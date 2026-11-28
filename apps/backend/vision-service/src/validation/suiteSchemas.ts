@@ -2,14 +2,7 @@ import { licenseSchema, z } from '@visin/backend-core';
 import { hubDataSchema } from '../services/huggingFace';
 import { SUBMISSION_POLICIES } from '../models/Suite';
 import { parseHttpUrl } from '../services/paperIdentifiers';
-import { paginationSchema, sortOrderSchema } from './common';
-
-const SHA256 = /^[0-9a-f]{64}$/;
-const sha256 = z
-  .string()
-  .trim()
-  .transform(value => value.toLowerCase())
-  .refine(value => SHA256.test(value), 'Expected a 64-character SHA-256 hex digest');
+import { paginationSchema, sha256Schema as sha256, sortOrderSchema } from './common';
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 const SLUG = /^[a-z0-9][a-z0-9-]{0,62}[a-z0-9]$|^[a-z0-9]$/;

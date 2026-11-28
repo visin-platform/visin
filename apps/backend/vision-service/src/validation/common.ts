@@ -18,3 +18,9 @@ export const paginationSchema = {
 export const sortOrderSchema = (fallback: 'asc' | 'desc' = 'desc') =>
   z.enum(['asc', 'desc']).default(fallback).transform((v): 1 | -1 => (v === 'desc' ? -1 : 1));
 
+/** A SHA-256 hex digest, lower-cased so two spellings of one digest compare equal. */
+export const sha256Schema = z
+  .string()
+  .trim()
+  .transform(value => value.toLowerCase())
+  .refine(value => /^[0-9a-f]{64}$/.test(value), 'Expected a 64-character SHA-256 hex digest');

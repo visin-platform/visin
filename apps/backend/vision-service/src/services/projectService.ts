@@ -248,3 +248,17 @@ export const transferProject = async (id: string, userId: string, to: ResourceOw
   logger.info('Project transferred', { projectId: id, from, to });
   return toProjectView(project, userId);
 };
+
+/**
+ * The projects a group owns, trashed ones included, since nobody could restore those after the group is gone: how many,
+ * and the first few names. For group-service, before it deletes a group for good.
+ */
+export async function projectsOwnedByGroup(groupId: string): Promise<{ count: number; names: string[] }> {
+  const owned: QueryFilter<IProject> = { 'owner.kind': 'group', 'owner.id': groupId };
+  // A count and the first few names, rather than every project to count them.
+  const [count, first] = await Promise.all([
+    Project.countDocuments(owned),
+    Project.find(owned).select('name').sort({ name: 1 }).limit(5).lean()
+  ]);
+  return { count, names: first.map(project => project.name) };
+}

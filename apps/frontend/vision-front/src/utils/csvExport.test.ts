@@ -60,6 +60,15 @@ describe('exportTrainingsToCSV', () => {
     expect(blobParts[0]).toContain('1h 1m 1s');
   });
 
+  it('rounds a fractional duration to the nearest second, as the tables do', () => {
+    const blobParts = captureBlobContent();
+
+    exportTrainingsToCSV([makeTraining({ metrics: { totalTime: 59.6, cpuCost: 0, gpuCost: 0, totalCost: 0, epochCount: 1, maxEpoch: 1 } as never })]);
+
+    expect(blobParts[0]).toContain('1m');
+    expect(blobParts[0]).not.toContain('59s');
+  });
+
   it('formats zero duration as "0s"', () => {
     const blobParts = captureBlobContent();
 

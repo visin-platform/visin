@@ -1,8 +1,9 @@
 import { Request, Response } from 'express';
 import { UpdateQuery } from 'mongoose';
-import { BadRequestError, ConflictError, NotFoundError, UnauthorizedError, logger } from '@visin/backend-core';
-import { User, IUser } from '../models/User';
-import { hashPassword, verifyPassword } from '../services/passwordService';
+import { BadRequestError, NotFoundError, UnauthorizedError, logger } from '@visin/backend-core';
+import { IUser } from '../models/User';
+import { verifyPassword } from '../services/passwordService';
+import { findAccountWithPassword, replacePassword, updateAccountProfile } from '../services/profileService';
 import { continueSessionAlone } from '../services/sessionService';
 import { ensureHandle } from '../services/handleService';
 
@@ -21,7 +22,7 @@ export const getProfile = async (req: Request, res: Response): Promise<void> => 
   }
 
   // passwordHash is select:false, so ask for it — only its presence is reported.
-  const dbUser = await User.findById(req.user.id).select('+passwordHash');
+  const dbUser = await findAccountWithPassword(req.user.id);
   if (!dbUser) {
     throw new NotFoundError('User not found');
   }
@@ -70,14 +71,7 @@ export const updateProfile = async (req: Request, res: Response): Promise<void> 
   if (profilePublic !== undefined) updateData.profilePublic = profilePublic;
   if (showActivity !== undefined) updateData.showActivity = showActivity;
 
-  let updatedUser: IUser | null;
-  try {
-    updatedUser = await User.findByIdAndUpdate(req.user.id, { $set: updateData }, { returnDocument: 'after' });
-  } catch (error) {
-    // The unique index is what decides who has a handle, however many ask at once.
-    if ((error as { code?: number }).code === 11000) throw new ConflictError('That handle is taken');
-    throw error;
-  }
+  const updatedUser = await updateAccountProfile(req.user.id, updateData);
 
   if (!updatedUser) {
     throw new NotFoundError('User not found');
@@ -117,7 +111,7 @@ export const changePassword = async (req: Request, res: Response): Promise<void>
 
   const { currentPassword, newPassword } = req.body as { currentPassword?: string; newPassword: string };
 
-  const dbUser = await User.findById(req.user.id).select('+passwordHash');
+  const dbUser = await findAccountWithPassword(req.user.id);
   if (!dbUser) {
     throw new NotFoundError('User not found');
   }
@@ -132,11 +126,7 @@ export const changePassword = async (req: Request, res: Response): Promise<void>
   }
 
   const hadPassword = Boolean(dbUser.passwordHash);
-  const updated = await User.findByIdAndUpdate(
-    req.user.id,
-    { $set: { passwordHash: await hashPassword(newPassword) }, $inc: { tokenVersion: 1 } },
-    { returnDocument: 'after' }
-  );
+  const updated = await replacePassword(req.user.id, newPassword);
 
   if (!updated) {
     throw new NotFoundError('User not found');

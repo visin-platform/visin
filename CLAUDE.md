@@ -29,7 +29,15 @@ npm test --workspace=vision-service  # scope any script to one workspace
 Don't report work as done until these pass. Work in two tiers, so iterating stays fast and the final check stays honest:
 
 - **While working:** run only the tests that cover what you are editing (`npm test --workspace=<ws> -- <pattern>`).
-- **Before reporting done:** the full list below, once, for the workspace that owns the change.
+- **Before reporting done:** size the check to the change. A full run is heavy (a front spawns hundreds of test
+  workers), and CI repeats it.
+  - **Default (a change inside one workspace that touches no shared module, config or dependency):** steps 1, 2 and 6
+    of the list below, plus only the tests the change can affect: `npx vitest related <changed files> --run` in that
+    workspace. Skip coverage, build and e2e, and say so in the report. CI runs them.
+  - **Full list (steps 1-6, once, for the workspace that owns the change):** when the change touches a module many
+    files import, build or test config, `package.json`, federation exposes, or a lib, or when the user asks.
+  - **Never** start a full suite, coverage run, build or e2e run, or run workspaces back to back, without saying so
+    first. The user's machine is also their editor.
 
 A change to a lib also touches every workspace that depends on it: rebuild the lib first (`npm run build` in it). The
 lib itself gets the full list. Each consumer gets a lighter one, because CI runs every consumer's full suite when a lib

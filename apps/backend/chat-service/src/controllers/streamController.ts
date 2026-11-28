@@ -3,11 +3,9 @@ import { flushMembershipEvents } from '../services/membershipAudit';
 import { authenticateToken, BadRequestError } from '@visin/backend-core';
 import { type RequestHandler } from 'express';
 import { z } from 'zod';
-import { AssistantRun } from '../models/AssistantRun';
 import { pendingScreenCalls, visibleRuns } from '../services/runViews';
-import { Conversation } from '../models/Conversation';
-import { Message } from '../models/Message';
-import { authorize, historyFilter } from '../services/access';
+import { authorize } from '../services/access';
+import { liveDrafts, messagesAfter, mutatedMessages, streamState } from '../services/streamFeed';
 import { listen, pollDelay } from '../services/wakeBus';
 import { paramId } from '../utils/request';
 import { streamCursorSchema } from '../validation/messageSchemas';
@@ -115,13 +113,7 @@ export function createStreamController(): RequestHandler {
         // the answer is published as a message, so reading in this order never finds neither.
         const draftFrames: string[] = [];
         if (conversation.kind === 'assistant' && (answering || sentDrafts.size > 0)) {
-          const live = await AssistantRun.find({
-            conversationId,
-            userId,
-            $or: [{ state: 'running' }, { state: 'completed', published: false }]
-          })
-            .select('_id messageId draft')
-            .lean();
+          const live = await liveDrafts(conversationId, userId);
           const present = new Set<string>();
           for (const run of live) {
             const runId = String(run._id);
@@ -141,28 +133,15 @@ export function createStreamController(): RequestHandler {
             );
           }
         }
-        let messages = await Message.find({
-          conversationId,
-          $and: [historyFilter(conversation, userId), { seq: { $gt: after } }]
-        })
-          .sort({ seq: 1 })
-          .limit(50);
+        let messages = await messagesAfter(conversation, conversationId, userId, after);
         // A membership change can commit after the flush but before this query. Never advance
         // a replay cursor past a reserved audit sequence that is not materialized yet.
-        const pending = await Conversation.findById(conversationId).select(
-          '+membershipEvents trainingIds trainingLabels messageVersion'
-        );
+        const pending = await streamState(conversationId);
         // A version check keeps idle polling cheap. Periodic reconciliation also repairs a process crash
         // between updating a message and bumping its conversation version.
         const messageVersion = pending?.messageVersion ?? 0;
         if (messageVersion !== lastMessageVersion || Date.now() - refreshedMutationsAt > STREAM_HEARTBEAT_MS) {
-          const mutations = await Message.find({
-            conversationId,
-            revision: { $gt: 0 },
-            ...historyFilter(conversation, userId)
-          })
-            .select('_id revision unsentAt supersededAt reactions')
-            .lean();
+          const mutations = await mutatedMessages(conversation, conversationId, userId);
           const changed = mutations.filter((row) => sentRevisions.get(String(row._id)) !== row.revision);
           if (changed.length && !stopped) {
             if (!res.write(`event: message-updates\ndata: ${JSON.stringify(changed)}\n\n`)) res.end();

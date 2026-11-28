@@ -1,8 +1,7 @@
 import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { avatarUrl, checkAvatar, NotFoundError, UnauthorizedError } from '@visin/backend-core';
-import { Avatar } from '../models/Avatar';
-import { User } from '../models/User';
+import { findPublicPicture, removePicture as deletePicture, savePicture } from '../services/pictureService';
 import { renewSession } from '../services/sessionService';
 
 /**
@@ -24,13 +23,8 @@ export const uploadPicture = async (req: Request, res: Response): Promise<void> 
     return;
   }
 
-  await Avatar.findOneAndUpdate(
-    { userId: req.user.id },
-    { $set: { contentType, data, updatedAt: now } },
-    { upsert: true }
-  );
-  const user = await User.findByIdAndUpdate(req.user.id, { $set: { picture, avatarUpdatedAt: now } });
-  if (!user) throw new NotFoundError('User not found');
+  if (!(await savePicture(req.user.id, { contentType, data, url: picture, at: now })))
+    throw new NotFoundError('User not found');
 
   req.user.picture = picture;
   await renewSession(req, res);
@@ -40,8 +34,7 @@ export const uploadPicture = async (req: Request, res: Response): Promise<void> 
 /** Removes the uploaded picture; the account then has none until Google shows one at the next sign-in. */
 export const removePicture = async (req: Request, res: Response): Promise<void> => {
   if (!req.user) throw new UnauthorizedError('Not authenticated');
-  await Avatar.deleteOne({ userId: req.user.id });
-  await User.updateOne({ _id: req.user.id }, { $unset: { picture: '', avatarUpdatedAt: '' } });
+  await deletePicture(req.user.id);
 
   req.user.picture = undefined;
   await renewSession(req, res);
@@ -56,9 +49,7 @@ export const removePicture = async (req: Request, res: Response): Promise<void> 
 export const getPicture = async (req: Request, res: Response): Promise<void> => {
   const id = String(req.params.userId);
   if (!mongoose.isValidObjectId(id)) throw new NotFoundError('No such picture');
-  const user = await User.findById(id).select('profilePublic avatarUpdatedAt');
-  if (!user || user.profilePublic !== true || !user.avatarUpdatedAt) throw new NotFoundError('No such picture');
-  const avatar = await Avatar.findOne({ userId: id });
+  const avatar = await findPublicPicture(id);
   if (!avatar) throw new NotFoundError('No such picture');
 
   const etag = `"${avatar.updatedAt.getTime()}"`;

@@ -18,7 +18,8 @@ import { selectedAttemptId } from './leaderboardPoolService';
 import { MAX_PAGE_SIZE } from '../validation/common';
 import { EvaluationView, Reader, toView } from './evaluationView';
 import { prepareSampleEvaluation } from './sampleEvaluation';
-import { requireActor, recordVisibility, withdrawSuperseded, writableProject, judge, touchRun, resolveSource, projectRefOf, claimCorrection, sameResult } from './evaluationWriteSupport';
+import { requireActor } from './writeAccessService';
+import { recordVisibility, withdrawSuperseded, writableProject, judge, touchRun, resolveSource, projectRefOf, claimCorrection, sameResult } from './evaluationWriteSupport';
 
 // The service's public surface stays here, whichever file a piece now lives in.
 export { promoteEvaluation } from './evaluationPromote';

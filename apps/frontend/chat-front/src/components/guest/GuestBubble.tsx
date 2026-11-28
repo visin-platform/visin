@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Avatar, Box } from '@mui/material';
+import { livePalette } from '@visin/frontend-core';
 import type { GuestCapabilities } from './useGuestCapabilities';
 
 /** What the visitor said: on the right, in the brand colour, as in the signed-in chat. */
@@ -49,8 +50,8 @@ export function ViviBubble({
           py: 1,
           minWidth: 0,
           borderRadius: '18px 18px 18px 4px',
-          bgcolor: tone === 'warning' ? theme.alpha(theme.palette.warning.main, 0.14) : 'action.hover',
-          border: tone === 'warning' ? `1px solid ${theme.alpha(theme.palette.warning.main, 0.5)}` : 'none',
+          bgcolor: tone === 'warning' ? theme.alpha(livePalette(theme).warning.main, 0.14) : 'action.hover',
+          border: tone === 'warning' ? `1px solid ${theme.alpha(livePalette(theme).warning.main, 0.5)}` : 'none',
           overflowWrap: 'anywhere'
         })}
       >

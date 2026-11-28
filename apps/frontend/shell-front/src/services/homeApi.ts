@@ -1,6 +1,7 @@
 import type { ActivityWeek } from '../components/home/activity';
 import { createApiClient } from '@visin/frontend-core';
 import { getGlobalConfig } from '../config/ConfigProvider';
+import { stripTrailingSlash } from '../utils/stripTrailingSlash';
 
 export type TrainingStatus = 'pending' | 'running' | 'completed' | 'failed';
 
@@ -56,8 +57,6 @@ interface Envelope<T> {
   success: boolean;
   data: T;
 }
-
-const stripTrailingSlash = (url: string): string => url.replace(/\/$/, '');
 
 // The same services the apps call, from the same origin, with the same session
 // cookie. The page leaves out whatever an unset URL would have fed, so these

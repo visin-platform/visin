@@ -1,5 +1,5 @@
 import { exportFindingQuerySchema } from '../../validation/findingSchemas';
-import { MAX_PAGE_SIZE, paginationSchema, sortOrderSchema } from '../../validation/common';
+import { MAX_PAGE_SIZE, paginationSchema, sha256Schema, sortOrderSchema } from '../../validation/common';
 import { createFindingBodySchema, listFindingsQuerySchema } from '../../validation/findingSchemas';
 import {
   getBenchmarksQuerySchema,
@@ -62,6 +62,13 @@ describe('common', () => {
     expect(sortOrderSchema().parse('asc')).toBe(1);
     expect(sortOrderSchema().parse('desc')).toBe(-1);
     expect(sortOrderSchema().safeParse('sideways').success).toBe(false);
+  });
+
+  it('sha256Schema trims and lower-cases a digest, and refuses anything else', () => {
+    const digest = 'ab'.repeat(32);
+    expect(sha256Schema.parse(`  ${digest.toUpperCase()} `)).toBe(digest);
+    expect(sha256Schema.safeParse(digest.slice(1)).success).toBe(false);
+    expect(sha256Schema.safeParse(`${'g'.repeat(64)}`).success).toBe(false);
   });
 });
 

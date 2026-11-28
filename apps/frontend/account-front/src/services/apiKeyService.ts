@@ -1,6 +1,7 @@
 import { ApiResponse } from '../types';
 import { ApiKey, CreateApiKeyRequest, CreatedApiKey } from '../types/apiKey';
 import { authApiClient } from './authApiClient';
+import { unwrap } from './unwrap';
 
 /**
  * API keys live on auth-service, which is the service that already knows who
@@ -9,8 +10,6 @@ import { authApiClient } from './authApiClient';
  * Shares `authApiClient` with profileService — same origin, same shared
  * `access_token` cookie, sent automatically.
  */
-const unwrap = <T>(response: ApiResponse<T>): T => response.data;
-
 export const apiKeyService = {
   list: async (): Promise<ApiKey[]> =>
     unwrap(await authApiClient.get<ApiResponse<ApiKey[]>>('/auth/api-keys')),

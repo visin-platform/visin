@@ -3,8 +3,7 @@ import { loadRemote, registerRemotes } from '@module-federation/runtime';
 import { VISIN_REMOTE_ENTRY, VISIN_REMOTE_MODULE, VISIN_UPLOADS_MODULE } from '@visin/frontend-core/federation';
 import { getGlobalConfig } from './config/ConfigProvider';
 import { APPS, SHELL_APPS, type ShellApp } from './apps';
-
-const stripTrailingSlash = (url: string): string => url.replace(/\/$/, '');
+import { stripTrailingSlash } from './utils/stripTrailingSlash';
 
 let registered = false;
 

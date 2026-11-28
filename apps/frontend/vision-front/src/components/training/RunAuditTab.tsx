@@ -18,12 +18,12 @@ import { Link as RouterLink } from 'react-router-dom';
 import { evaluationService, suiteService } from '../../services/evaluationService';
 import type { Evaluation, JudgePairGroup } from '../../types/evaluation';
 import type { Training } from '../../types/training';
+import { isRecord } from '../../taxonomy/discover';
 import { checkpointLabel } from '../evaluations/sources';
 import JudgeDisagreements, { type JudgeTransition } from '../evaluations/JudgeDisagreements';
 
 const pct = (value: number | null | undefined) => (value == null ? '-' : `${(value * 100).toFixed(1)}%`);
 const kappa = (value: number | null | undefined) => (value == null ? '-' : value.toFixed(2));
-const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
 /** A metric of the run's own evaluation, pooled over every condition, for one class (or `overall`). */
 const pooledMetric = (evaluation: Evaluation | undefined, classId: string, key: string): number | undefined => {

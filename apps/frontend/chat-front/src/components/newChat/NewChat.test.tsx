@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NewChat } from './NewChat';
+import { QueryWrapper } from '../../test/QueryWrapper';
 
 const state = vi.hoisted(() => ({ failing: false }));
 vi.mock('../../services/apiClient', () => ({
@@ -17,7 +18,7 @@ vi.mock('../../services/apiClient', () => ({
 vi.mock('../../services/assistantApiClient', async () => ({ assistantApi: (await import('../../services/apiClient')).api }));
 const mount = (props: Partial<React.ComponentProps<typeof NewChat>> = {}) => {
   const on = { onBack: vi.fn(), onAnalysis: vi.fn(), onPerson: vi.fn(), onGroup: vi.fn(), onRoom: vi.fn() };
-  render(<NewChat assistant groups={[{ groupId: 'g1', name: 'Road lab' }]} busy={false} {...on} {...props} />);
+  render(<NewChat assistant groups={[{ groupId: 'g1', name: 'Road lab' }]} busy={false} {...on} {...props} />, { wrapper: QueryWrapper });
   return on;
 };
 beforeEach(() => { vi.clearAllMocks(); state.failing = false; });

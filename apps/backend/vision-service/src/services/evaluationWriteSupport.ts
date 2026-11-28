@@ -1,4 +1,4 @@
-import { atLeast, BadRequestError, ConflictError, ForbiddenError, NotFoundError, recordResourceEvent, UnauthorizedError, logger } from '@visin/backend-core';
+import { atLeast, BadRequestError, ConflictError, ForbiddenError, NotFoundError, recordResourceEvent, logger } from '@visin/backend-core';
 import { isValidObjectId } from 'mongoose';
 import Epoch from '../models/Epoch';
 import Evaluation, { type IEvaluation } from '../models/Evaluation';
@@ -10,11 +10,6 @@ import { checkpointKey } from './checkpointIdentity';
 import { exploratoryReport, validateEvaluation, type ValidationReport } from './evaluationEligibility';
 import { isWithinTokenScope, permissionIgnoringKeyLimit, projectPermission, resolveProject } from './projectAccessService';
 import { readableSuite } from './suiteService';
-
-export const requireActor = (userId: string | undefined): string => {
-  if (!userId) throw new UnauthorizedError('Authentication required');
-  return userId;
-};
 
 /** Say, in the project's record, that an evaluation was put on or taken off the public leaderboard. */
 export function recordVisibility(

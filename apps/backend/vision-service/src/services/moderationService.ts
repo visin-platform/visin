@@ -1,9 +1,10 @@
-import { atLeast, ForbiddenError, NotFoundError, UnauthorizedError, ConflictError } from '@visin/backend-core';
+import { atLeast, ForbiddenError, NotFoundError, ConflictError } from '@visin/backend-core';
 import { isValidObjectId } from 'mongoose';
 import Evaluation, { type IEvaluation } from '../models/Evaluation';
 import Project from '../models/Project';
 import Suite, { type ISuite } from '../models/Suite';
 import { isWithinTokenScope } from './projectAccessService';
+import { requireActor } from './writeAccessService';
 import { recordVisibility } from './evaluationService';
 import { invalidatePublic } from './publicCache';
 import { publicCheckpoint } from './sourceRegistry';
@@ -15,11 +16,6 @@ import { canReadSuite, permissionOnSuiteProject, readableSuite } from './suiteSe
  * with a reason, whichever project it came from. They see only what the public sees of other projects' results: the
  * checkpoint, the project's name and the score, never the rest of that project's records.
  */
-
-const requireActor = (userId: string | undefined): string => {
-  if (!userId) throw new UnauthorizedError('Authentication required');
-  return userId;
-};
 
 /** A manager of the suite's project; to anyone who cannot read the suite, it is not found. */
 async function moderatedSuite(slug: string, version: number, actor: string): Promise<ISuite> {

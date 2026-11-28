@@ -1,3 +1,5 @@
+import { isRecord } from '../taxonomy/discover';
+
 /**
  * What a result blob reports, as rows: a condition (one test set), a class within it, and the numbers it has.
  * The names are whatever the evaluator wrote, so the conditions, classes and metrics are discovered from the blob and
@@ -23,9 +25,6 @@ export interface ResultTable {
 
 export const MAX_RESULT_ROWS = 500;
 const OVERALL = 'overall';
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
 const numbersOf = (block: Record<string, unknown>): Record<string, number> =>
   Object.fromEntries(Object.entries(block).filter((entry): entry is [string, number] => typeof entry[1] === 'number' && Number.isFinite(entry[1])));

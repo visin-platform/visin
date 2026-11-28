@@ -12,6 +12,7 @@ import {
   AnalystSettingsUpdate,
   AnalystUsage
 } from '../types/analyst';
+import { unwrap } from './unwrap';
 
 /**
  * The analyst's settings live on assistant-service, a separate origin from auth-service. The session rides the shared
@@ -21,8 +22,6 @@ import {
 const assistantApi = createApiClient({
   baseUrl: () => `${(getGlobalConfig().ASSISTANT_SERVICE_URL || '').replace(/\/$/, '')}/api/assistant`
 });
-
-const unwrap = <T>(response: ApiResponse<T>): T => response.data;
 
 export const analystService = {
   capabilities: async (): Promise<AnalystCapabilities> =>

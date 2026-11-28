@@ -8,7 +8,7 @@ import {
 } from '@visin/backend-core';
 import { verifyGoogleToken } from '../services/googleAuthService';
 import { signInWithGoogle } from '../services/googleSignInService';
-import { hashPassword, verifyPassword } from '../services/passwordService';
+import { verifyPassword } from '../services/passwordService';
 import {
   clearSessionCookie,
   renewSession,
@@ -16,9 +16,17 @@ import {
   revokeSession,
   startSession
 } from '../services/sessionService';
-import { User } from '../models/User';
+import {
+  bumpTokenVersion,
+  createPasswordAccount,
+  emailInUse,
+  findForPasswordLogin,
+  markSignedIn,
+  newestAccounts,
+  recordGoogleSignIn,
+  searchAccounts
+} from '../services/accountService';
 import { ensureHandle } from '../services/handleService';
-import { escapeRegex } from '../utils/escapeRegex';
 import { assertRegistrationOpen, createFirstUser, needsSetup } from '../services/bootstrapService';
 
 /**
@@ -66,19 +74,11 @@ export const register = async (req: Request, res: Response): Promise<void> => {
   };
 
   const normalizedEmail = email.toLowerCase();
-  if (await User.findOne({ email: normalizedEmail })) {
+  if (await emailInUse(normalizedEmail)) {
     throw new ConflictError('An account with that email already exists');
   }
 
-  const dbUser = await User.create({
-    email: normalizedEmail,
-    firstName,
-    lastName,
-    signupMethod: 'password',
-    passwordHash: await hashPassword(password),
-    roles: [],
-    lastLoginAt: new Date()
-  });
+  const dbUser = await createPasswordAccount({ email: normalizedEmail, password, firstName, lastName });
   await ensureHandle(dbUser);
 
   logger.info('User registered', { email: normalizedEmail });
@@ -91,7 +91,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
   const { email, password } = req.body as { email: string; password: string };
 
   // passwordHash is select:false on the schema, so it has to be asked for.
-  const dbUser = await User.findOne({ email: email.toLowerCase(), kind: { $ne: 'assistant' } }).select('+passwordHash');
+  const dbUser = await findForPasswordLogin(email);
 
   // One message for "no such user" and "wrong password", so the response can't
   // be used to enumerate which emails have accounts.
@@ -100,7 +100,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     throw new UnauthorizedError('Incorrect email or password');
   }
 
-  await User.updateOne({ _id: dbUser._id }, { $set: { lastLoginAt: new Date() } });
+  await markSignedIn(dbUser._id);
 
   const { payload, token } = await startSession(req, res, dbUser, 'password');
   res.json({ success: true, user: payload, token });
@@ -130,22 +130,7 @@ export const validateToken = async (req: Request, res: Response): Promise<void> 
   // An email match alone never enters an existing account: see signInWithGoogle.
   const dbUser = await signInWithGoogle(googleUser);
 
-  // Update last login, and the picture Google last showed for this account (the one place
-  // it is kept, for the avatar on what the account owns).
-  await User.updateOne(
-    { _id: dbUser._id },
-    {
-      $set: {
-        lastLoginAt: new Date(),
-        // A picture the person uploaded is theirs, and Google's never replaces it.
-        ...(googleUser.picture && !dbUser.avatarUpdatedAt ? { picture: googleUser.picture } : {}),
-        // Accounts Google signed up before names were kept have none, and so could not be found by name to be
-        // added to a group. Google's fills only a missing name, never one the person set.
-        ...(googleUser.given_name && !dbUser.firstName ? { firstName: googleUser.given_name } : {}),
-        ...(googleUser.family_name && !dbUser.lastName ? { lastName: googleUser.family_name } : {})
-      }
-    }
-  );
+  await recordGoogleSignIn(dbUser, googleUser);
   await ensureHandle(dbUser);
 
   const { payload, token } = await startSession(req, res, dbUser, 'google', {
@@ -166,9 +151,6 @@ export const logout = async (req: Request, res: Response): Promise<void> => {
 };
 
 
-/** A name with a word starting with `word`: "berg" finds "van der Berg", "jose" finds "Maria-Jose". */
-const nameWord = (word: string): RegExp => new RegExp(`(^|[\\s-])${escapeRegex(word)}`, 'i');
-
 /**
  * Accounts for group-service's "Add member" search: one word finds an email
  * with it anywhere before the "@" ("mauro" finds bellonemauro@…; never a whole
@@ -179,16 +161,7 @@ const nameWord = (word: string): RegExp => new RegExp(`(^|[\\s-])${escapeRegex(w
  */
 export const searchUsers = async (req: Request, res: Response): Promise<void> => {
   const { q, limit } = req.query as unknown as { q: string; limit: number };
-  const words = q.split(/\s+/);
-  const inName = (word: string) => ({ $or: [{ firstName: nameWord(word) }, { lastName: nameWord(word) }] });
-  const filter =
-    words.length === 1
-      ? { $or: [{ email: new RegExp(`^[^@]*${escapeRegex(q)}`, 'i') }, ...inName(q).$or] }
-      : { $and: words.map(inName) };
-  const users = await User.find({ $and: [filter, { kind: { $ne: 'assistant' } }] })
-    .select('email firstName lastName')
-    .sort({ email: 1 })
-    .limit(limit);
+  const users = await searchAccounts(q, limit);
   res.json({
     success: true,
     data: users.map((user) => ({
@@ -204,11 +177,7 @@ export const invalidateUserTokens = async (req: Request, res: Response): Promise
   const { email } = req.body;
 
   // Increment token version to invalidate all existing tokens for this user
-  const user = await User.findOneAndUpdate(
-    { email: email.toLowerCase() },
-    { $inc: { tokenVersion: 1 } },
-    { returnDocument: 'after' }
-  );
+  const user = await bumpTokenVersion(email);
 
   if (!user) {
     throw new NotFoundError('User not found');
@@ -251,6 +220,6 @@ export const refreshToken = async (req: Request, res: Response): Promise<void> =
 
 // Admin utility: list users
 export const listUsers = async (_req: Request, res: Response): Promise<void> => {
-  const users = await User.find().sort({ createdAt: -1 }).limit(200);
+  const users = await newestAccounts(200);
   res.json({ success: true, users });
 };

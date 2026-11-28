@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { api } from '../../services/apiClient';
+import { QueryWrapper } from '../../test/QueryWrapper';
 const state = vi.hoisted(() => ({ rows: [] as { _id: string; name: string; personality: string; paused: boolean }[] }));
 vi.mock('../../services/apiClient', () => ({
   api: vi.fn(async (path: string, body?: unknown) => {
@@ -21,7 +22,7 @@ beforeEach(() => {
 });
 it('creates a reusable assistant and opens it with the reviewed page context', async () => {
   const open = vi.fn();
-  render(<Assistants busy={false} onAnalysis={open} pageContext={{ projectId: 'p1', trainingIds: ['t1'] }} />);
+  render(<Assistants busy={false} onAnalysis={open} pageContext={{ projectId: 'p1', trainingIds: ['t1'] }} />, { wrapper: QueryWrapper });
   fireEvent.change(await screen.findByRole('textbox', { name: /Assistant name/ }), { target: { value: 'Reviewer' } });
   fireEvent.change(screen.getByLabelText('Communication instructions'), { target: { value: 'Explain assumptions' } });
   fireEvent.click(screen.getByRole('button', { name: 'Create assistant' }));
@@ -30,7 +31,7 @@ it('creates a reusable assistant and opens it with the reviewed page context', a
 });
 it('edits pause state and requires a deliberate removal confirmation', async () => {
   state.rows = [{ _id: 'a1', name: 'Reviewer', personality: 'Explain assumptions', paused: false }];
-  render(<Assistants busy={false} onAnalysis={vi.fn()} />);
+  render(<Assistants busy={false} onAnalysis={vi.fn()} />, { wrapper: QueryWrapper });
   fireEvent.click(await screen.findByRole('button', { name: 'Edit Reviewer' }));
   fireEvent.click(screen.getByLabelText('Paused'));
   fireEvent.click(screen.getByRole('button', { name: 'Save assistant' }));
@@ -48,7 +49,7 @@ const two = [
 
 it('shows which assistant answers new analyses, and makes another one the default without changing its settings', async () => {
   state.rows = two as never;
-  render(<Assistants busy={false} onAnalysis={vi.fn()} />);
+  render(<Assistants busy={false} onAnalysis={vi.fn()} />, { wrapper: QueryWrapper });
 
   expect(await screen.findByRole('button', { name: 'Vivi (default analyst)' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Stop using Vivi by default' })).toBeInTheDocument();
@@ -65,7 +66,7 @@ it('shows which assistant answers new analyses, and makes another one the defaul
 
 it('goes back to the built-in analyst when the default is turned off', async () => {
   state.rows = two as never;
-  render(<Assistants busy={false} onAnalysis={vi.fn()} />);
+  render(<Assistants busy={false} onAnalysis={vi.fn()} />, { wrapper: QueryWrapper });
 
   fireEvent.click(await screen.findByRole('button', { name: 'Stop using Vivi by default' }));
   await waitFor(() =>
@@ -80,6 +81,6 @@ it('goes back to the built-in analyst when the default is turned off', async () 
 
 it('does not offer a paused assistant as the default', async () => {
   state.rows = [{ _id: 'a1', name: 'Vivi', personality: '', paused: true, isDefault: false }] as never;
-  render(<Assistants busy={false} onAnalysis={vi.fn()} />);
+  render(<Assistants busy={false} onAnalysis={vi.fn()} />, { wrapper: QueryWrapper });
   expect(await screen.findByRole('button', { name: 'Use Vivi by default' })).toBeDisabled();
 });

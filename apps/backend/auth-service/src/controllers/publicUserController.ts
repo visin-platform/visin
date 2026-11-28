@@ -1,47 +1,29 @@
 import { Request, Response } from 'express';
 import { appLink, escapeHtml, excerpt, NotFoundError, sendSharePage } from '@visin/backend-core';
-import { User, type IUser } from '../models/User';
-import { Session } from '../models/Session';
 import { ensureHandle } from '../services/handleService';
-import { escapeRegex } from '../utils/escapeRegex';
-
-const PUBLIC_FIELDS =
-  'kind assistantId managerIds assistantPaused handle firstName lastName picture bio links profilePublic showActivity createdAt';
-
-/**
- * What the world may know of an account: never the email, and a name only as
- * the person gave it (the handle where they gave none), so there is nothing here
- * to fall back to that was not chosen to be shown.
- */
-export const toPublicUser = (user: IUser) => ({
-  ...(user.kind === 'assistant'
-    ? { kind: 'assistant' as const, assistantId: user.assistantId, paused: Boolean(user.assistantPaused) }
-    : {}),
-  id: user._id.toString(),
-  handle: user.handle as string,
-  name: [user.firstName, user.lastName].filter(Boolean).join(' ') || (user.handle as string),
-  ...(user.picture ? { picture: user.picture } : {}),
-  ...(user.bio ? { bio: user.bio } : {}),
-  links: user.links ?? [],
-  /** Whether the page may list what they have been doing. */
-  showActivity: user.showActivity !== false,
-  createdAt: user.createdAt.toISOString()
-});
+import {
+  findByHandle,
+  findByIds,
+  findPublicManagers,
+  lastActiveByUser,
+  listListed,
+  listedHandles,
+  searchByName,
+  toPublicUser
+} from '../services/publicUserService';
 
 /**
  * An account's public page, for anyone. An account that hid its profile reads as not
  * found, the same as one that never existed, so the answer does not say which.
  */
 export const getPublicUser = async (req: Request, res: Response): Promise<void> => {
-  const user = await User.findOne({ handle: req.params.handle }).select(PUBLIC_FIELDS);
+  const user = await findByHandle(req.params.handle as string);
   if (!user || user.profilePublic !== true) {
     throw new NotFoundError('No such user');
   }
   const managers =
     user.kind === 'assistant'
-      ? await User.find({ _id: { $in: user.managerIds || [] }, profilePublic: true }).select(
-          'handle firstName lastName'
-        )
+      ? await findPublicManagers(user.managerIds || [])
       : [];
   res.json({
     success: true,
@@ -65,17 +47,11 @@ export const getPublicUser = async (req: Request, res: Response): Promise<void> 
  */
 export const lookupPublicUsers = async (req: Request, res: Response): Promise<void> => {
   const { ids } = req.body as { ids: string[] };
-  const users = await User.find({ _id: { $in: ids } }).select(PUBLIC_FIELDS);
+  const users = await findByIds(ids);
   const activityIds = users
     .filter((user) => user.profilePublic === true && user.showActivity !== false && user.kind !== 'assistant')
     .map((user) => user._id);
-  const activity = activityIds.length
-    ? await Session.aggregate<{ _id: unknown; lastActiveAt: Date }>([
-        { $match: { userId: { $in: activityIds }, expiresAt: { $gt: new Date() } } },
-        { $group: { _id: '$userId', lastActiveAt: { $max: '$lastSeenAt' } } }
-      ])
-    : [];
-  const lastActive = new Map(activity.map((entry) => [String(entry._id), entry.lastActiveAt]));
+  const lastActive = await lastActiveByUser(activityIds);
   const data = await Promise.all(
     users.map(async (user) => {
       if (user.profilePublic !== true) return { id: user._id.toString() };
@@ -102,15 +78,7 @@ export const lookupPublicUsers = async (req: Request, res: Response): Promise<vo
  */
 export const searchPublicUsers = async (req: Request, res: Response): Promise<void> => {
   const { q, limit } = req.query as unknown as { q: string; limit: number };
-  const text = new RegExp(`^${escapeRegex(q)}`, 'i');
-  const users = await User.find({
-    profilePublic: true,
-    handle: { $type: 'string' },
-    $or: [{ handle: new RegExp(`^${escapeRegex(q.toLowerCase())}`) }, { firstName: text }, { lastName: text }]
-  })
-    .select(PUBLIC_FIELDS)
-    .sort({ handle: 1 })
-    .limit(limit);
+  const users = await searchByName(q, limit);
   res.json({
     success: true,
     data: users.map((user) => {
@@ -126,7 +94,7 @@ export const searchPublicUsers = async (req: Request, res: Response): Promise<vo
  */
 export const getUserShare = async (req: Request, res: Response): Promise<void> => {
   const handle = String(req.params.handle);
-  const user = await User.findOne({ handle }).select(PUBLIC_FIELDS);
+  const user = await findByHandle(handle);
   const url = appLink(`/u/${encodeURIComponent(handle)}`);
   if (!url || !user || user.profilePublic !== true) {
     throw new NotFoundError('Nothing to share here');
@@ -140,9 +108,6 @@ export const getUserShare = async (req: Request, res: Response): Promise<void> =
   });
 };
 
-/** Accounts with a handle and a public page: the ones a visitor can be sent to. */
-const LISTED = { profilePublic: true, handle: { $type: 'string' } } as const;
-
 /**
  * Everyone with a public page, a page at a time in handle order, for the app's People directory: what a search engine
  * follows from the app to each page. Only what a listing needs (never the email, a bio or links), and checked on
@@ -150,14 +115,7 @@ const LISTED = { profilePublic: true, handle: { $type: 'string' } } as const;
  */
 export const listPublicUsers = async (req: Request, res: Response): Promise<void> => {
   const { page, limit } = req.query as unknown as { page: number; limit: number };
-  const [users, total] = await Promise.all([
-    User.find(LISTED)
-      .select(PUBLIC_FIELDS)
-      .sort({ handle: 1 })
-      .skip((page - 1) * limit)
-      .limit(limit),
-    User.countDocuments(LISTED)
-  ]);
+  const { users, total } = await listListed(page, limit);
   res.set('Cache-Control', 'no-store').json({
     success: true,
     data: {
@@ -180,7 +138,7 @@ const SITEMAP_LIMIT = 5000;
  */
 export const getSitemap = async (_req: Request, res: Response): Promise<void> => {
   if (!appLink('/')) throw new NotFoundError('Nothing to share here');
-  const users = await User.find(LISTED).sort({ handle: 1 }).limit(SITEMAP_LIMIT).select('handle');
+  const users = await listedHandles(SITEMAP_LIMIT);
   const addresses = [
     appLink('/people')!,
     ...users.map((user) => appLink(`/u/${encodeURIComponent(user.handle as string)}`)!)

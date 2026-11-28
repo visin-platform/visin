@@ -1,15 +1,10 @@
 import { z } from '@visin/backend-core';
 import { hubCheckpointSchema, hubDataSchema } from '../services/huggingFace';
-import { paginationSchema, sortOrderSchema } from './common';
+import { paginationSchema, sha256Schema as sha256, sortOrderSchema } from './common';
 import { VALIDATION_STATES } from '../services/evaluationEligibility';
 
 const OBJECT_ID = /^[0-9a-fA-F]{24}$/;
 const text = (max: number) => z.string().trim().min(1).max(max);
-const sha256 = z
-  .string()
-  .trim()
-  .transform(value => value.toLowerCase())
-  .refine(value => /^[0-9a-f]{64}$/.test(value), 'Expected a 64-character SHA-256 hex digest');
 
 /** `slug@version`, a concrete version: `latest` moves, and a result must name what it was judged on. */
 export const SUITE_REF = /^([a-z0-9][a-z0-9-]{0,62}[a-z0-9]|[a-z0-9])@([1-9][0-9]{0,5})$/;

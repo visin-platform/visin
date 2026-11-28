@@ -1,6 +1,7 @@
 import { Training } from '../types';
+import { formatDuration } from './dateUtils';
 
-// Utility functions
+/** The full timestamp a spreadsheet row gets: DD.MM.YYYY HH:mm:ss, which the on-screen formats leave out. */
 const formatDate = (dateString: string) => {
   const date = new Date(dateString);
   const day = date.getDate().toString().padStart(2, '0');
@@ -13,21 +14,6 @@ const formatDate = (dateString: string) => {
     hour12: false 
   });
   return `${day}.${month}.${year} ${time}`;
-};
-
-const formatDuration = (seconds: number) => {
-  if (seconds === 0) return '0s';
-
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const secs = Math.floor(seconds % 60);
-
-  const parts: string[] = [];
-  if (hours > 0) parts.push(`${hours}h`);
-  if (minutes > 0) parts.push(`${minutes}m`);
-  if (secs > 0 || parts.length === 0) parts.push(`${secs}s`);
-
-  return parts.join(' ');
 };
 
 /**

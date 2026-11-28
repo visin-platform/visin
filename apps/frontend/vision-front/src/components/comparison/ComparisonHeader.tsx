@@ -3,15 +3,7 @@ import { Alert, Box, Button, IconButton, Menu, MenuItem, Tooltip, Typography } f
 import { Edit as EditIcon, Delete as DeleteIcon, Code as CodeIcon, TableView as TableIcon } from '@mui/icons-material';
 import { comparisonService } from '../../services/comparisonService';
 import type { Comparison } from '../../types';
-
-// Helper function to format dates as DD.MM.YYYY
-const formatDate = (date: string | Date) => {
-  const d = new Date(date);
-  const day = d.getDate().toString().padStart(2, '0');
-  const month = (d.getMonth() + 1).toString().padStart(2, '0');
-  const year = d.getFullYear();
-  return `${day}.${month}.${year}`;
-};
+import { formatDate } from '../../utils/dateUtils';
 
 interface ComparisonHeaderProps {
   comparison: Comparison;

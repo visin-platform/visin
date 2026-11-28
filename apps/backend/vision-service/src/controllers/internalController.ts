@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import { NotFoundError } from '@visin/backend-core';
-import Project from '../models/Project';
 import { canEditProject, resolveProject } from '../services/projectAccessService';
+import { projectsOwnedByGroup } from '../services/projectService';
 
 /**
  * For auth-service, about to issue an API key limited to this project: may the
@@ -29,9 +29,5 @@ export const getKeyAccess = async (req: Request, res: Response): Promise<void> =
  * still owns, trashed ones included, since nobody could restore those after.
  */
 export const getOwnedByGroup = async (req: Request, res: Response): Promise<void> => {
-  const projects = await Project.find({ 'owner.kind': 'group', 'owner.id': req.params.groupId as string })
-    .select('name')
-    .sort({ name: 1 })
-    .limit(1000);
-  res.json({ success: true, data: { count: projects.length, names: projects.slice(0, 5).map(project => project.name) } });
+  res.json({ success: true, data: await projectsOwnedByGroup(req.params.groupId as string) });
 };

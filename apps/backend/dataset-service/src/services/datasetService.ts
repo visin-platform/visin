@@ -9,6 +9,7 @@ import * as groupService from '../clients/groupServiceClient';
 import { DatasetAccess, readableDataset, requireDataset } from './accessService';
 import type { CreateDatasetBody, ListDatasetsQuery, UpdateDatasetBody } from '../validation/datasetSchemas';
 import { isImportActive, assertNotHeld, signedUrls, viewFor, withCovers, recordEvent } from './datasetSupport';
+import { escapeRegex } from '../utils/escapeRegex';
 
 // The service's public surface stays here, whichever file a piece now lives in.
 export { toDatasetView } from './datasetSupport';
@@ -17,8 +18,6 @@ export * from './datasetArchive';
 export * from './datasetImport';
 
 export const datasetStoragePrefix = (id: Types.ObjectId | string): string => `datasets/${id}/`;
-
-const escapeRegex = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** `owner=me`, `owner=<groupId>` or `user=<userId>`: a list narrowed to one owner. */
 const ownerFilter = (access: DatasetAccess, owner?: string, user?: string) => {

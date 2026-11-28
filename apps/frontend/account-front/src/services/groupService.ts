@@ -2,6 +2,7 @@ import { createApiClient } from '@visin/frontend-core';
 import { getGlobalConfig } from '../config/ConfigProvider';
 import { ApiResponse } from '../types';
 import { Candidate, Group, GroupActivityEvent, GroupRole, MyInvitation } from '../types/group';
+import { unwrap } from './unwrap';
 
 /**
  * group-service is a separate origin from auth-service, so it needs its own
@@ -21,8 +22,6 @@ export interface GroupPageUpdate {
   links?: string[];
   profilePublic?: boolean;
 }
-
-const unwrap = <T>(response: ApiResponse<T>): T => response.data;
 
 export const groupService = {
   listMine: async (): Promise<Group[]> =>

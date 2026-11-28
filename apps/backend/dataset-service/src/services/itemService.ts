@@ -4,10 +4,9 @@ import { DatasetItem, IDatasetItem } from '../models/DatasetItem';
 import * as files from '../clients/fileServiceClient';
 import { DatasetAccess, readableDataset } from './accessService';
 import type { ListItemsQuery } from '../validation/datasetSchemas';
+import { escapeRegex } from '../utils/escapeRegex';
 
 const URL_MINUTES = 60;
-
-const escapeRegex = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const toItemView = (item: IDatasetItem, urls: Record<string, string>, withData: boolean) => ({
   _id: item._id.toString(),

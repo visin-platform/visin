@@ -1,43 +1,40 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { assistantService } from '../services/assistantService';
 import type { PublicAssistant, Assistant } from '../types/assistant';
 const empty = { name: '', personality: '', paused: false };
 
+const CATALOG_KEY = ['chat', 'assistants', 'catalog'] as const;
+const MINE_KEY = ['chat', 'assistants', 'mine'] as const;
+
 export function useAssistants() {
-  const [catalog, setCatalog] = useState<PublicAssistant[]>([]);
-  const [rows, setRows] = useState<Assistant[]>([]);
+  const queryClient = useQueryClient();
+  // The catalog is a nicety: when it cannot be read the page shows the person's own assistants without it.
+  const catalogQuery = useQuery({
+    queryKey: CATALOG_KEY,
+    queryFn: ({ signal }) => assistantService.catalog(signal),
+    retry: false
+  });
+  const mine = useQuery({ queryKey: MINE_KEY, queryFn: ({ signal }) => assistantService.list(signal), retry: false });
+  const catalog: PublicAssistant[] = Array.isArray(catalogQuery.data) ? catalogQuery.data : [];
+  const rows: Assistant[] = mine.data ?? [];
   const [editing, setEditing] = useState<string>();
   const [form, setForm] = useState(empty);
-  const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<string>();
-  useEffect(() => {
-    const controller = new AbortController();
-    void assistantService
-      .catalog(controller.signal)
-      .then((rows) => {
-        if (!controller.signal.aborted) setCatalog(Array.isArray(rows) ? rows : []);
-      })
-      .catch(() => {});
-    void assistantService
-      .list(controller.signal)
-      .then(setRows)
-      .catch((cause: Error) => {
-        if (!controller.signal.aborted) setError(cause.message);
-      });
-    return () => controller.abort();
-  }, []);
+  const error = actionError || (mine.error instanceof Error ? mine.error.message : '');
   const change = async (operation: () => Promise<unknown>) => {
     setSaving(true);
-    setError('');
+    setActionError('');
     try {
       await operation();
-      setRows(await assistantService.list());
+      queryClient.setQueryData(MINE_KEY, await assistantService.list());
       setEditing(undefined);
       setForm(empty);
       setConfirmDelete(undefined);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not save assistant');
+      setActionError(cause instanceof Error ? cause.message : 'Could not save assistant');
     } finally {
       setSaving(false);
     }

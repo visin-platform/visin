@@ -5,7 +5,6 @@ import {
   ForbiddenError,
   NotFoundError,
   recordResourceEvent,
-  UnauthorizedError,
   type Permission
 } from '@visin/backend-core';
 import { isValidObjectId, Types, type QueryFilter } from 'mongoose';
@@ -19,6 +18,7 @@ import { reserveSuiteSlug } from './suiteSlugService';
 import { invalidatePublic } from './publicCache';
 import { clearPublications } from './publications';
 import { dataTermsView, type DataTermsView } from './suiteDataTerms';
+import { requireActor } from './writeAccessService';
 
 const MAX_PAGE = 100;
 
@@ -57,11 +57,6 @@ const toView = (suite: ISuite): SuiteView => ({
   createdAt: suite.createdAt,
   updatedAt: suite.updatedAt
 });
-
-const requireActor = (userId: string | undefined): string => {
-  if (!userId) throw new UnauthorizedError('Authentication required');
-  return userId;
-};
 
 /** The project's permission for the caller, or `none` once it is trashed or out of the credential's reach. */
 export async function permissionOnSuiteProject(suite: Pick<ISuite, 'projectId'>, userId: string | undefined): Promise<Permission> {

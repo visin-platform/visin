@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { QueryWrapper } from '../../test/QueryWrapper';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NotificationToggle } from './NotificationToggle';
 
@@ -25,18 +26,18 @@ beforeEach(() => {
 describe('NotificationToggle', () => {
   it('is not offered where the server cannot send', async () => {
     push.pushConfig.mockResolvedValue({ enabled: false, publicKey: null });
-    const { container } = render(<NotificationToggle />);
+    const { container } = render(<NotificationToggle />, { wrapper: QueryWrapper });
     await waitFor(() => expect(push.pushConfig).toHaveBeenCalled());
     expect(container).toBeEmptyDOMElement();
   });
 
   it('is not offered where there is nothing to deliver to', async () => {
     push.hasWorker.mockResolvedValue(false);
-    const { container } = render(<NotificationToggle />);
+    const { container } = render(<NotificationToggle />, { wrapper: QueryWrapper });
     await waitFor(() => expect(push.hasWorker).toHaveBeenCalled());
     expect(container).toBeEmptyDOMElement();
     push.pushSupport.mockReturnValue('unsupported');
-    render(<NotificationToggle />);
+    render(<NotificationToggle />, { wrapper: QueryWrapper });
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
@@ -45,7 +46,7 @@ describe('NotificationToggle', () => {
       push.pushSupport.mockReturnValue('ready');
       return 'ready';
     });
-    render(<NotificationToggle />);
+    render(<NotificationToggle />, { wrapper: QueryWrapper });
     const button = await screen.findByRole('button', { name: 'Turn on notifications' });
     expect(button).toHaveAttribute('aria-pressed', 'false');
     await userEvent.click(button);
@@ -56,7 +57,7 @@ describe('NotificationToggle', () => {
   it('turns them off again', async () => {
     push.pushSupport.mockReturnValue('ready');
     push.isSubscribed.mockResolvedValue(true);
-    render(<NotificationToggle />);
+    render(<NotificationToggle />, { wrapper: QueryWrapper });
     await userEvent.click(await screen.findByRole('button', { name: 'Turn off notifications' }));
     expect(push.disableNotifications).toHaveBeenCalledTimes(1);
     expect(await screen.findByRole('button', { name: 'Turn on notifications' })).toBeInTheDocument();
@@ -64,7 +65,7 @@ describe('NotificationToggle', () => {
 
   it('stays off when the person declines the browser’s prompt', async () => {
     push.enableNotifications.mockResolvedValue('denied');
-    render(<NotificationToggle />);
+    render(<NotificationToggle />, { wrapper: QueryWrapper });
     await userEvent.click(await screen.findByRole('button', { name: 'Turn on notifications' }));
     await waitFor(() => expect(push.enableNotifications).toHaveBeenCalled());
     expect(await screen.findByRole('button', { name: 'Turn on notifications' })).toHaveAttribute('aria-pressed', 'false');
@@ -72,7 +73,7 @@ describe('NotificationToggle', () => {
 
   it('shows what went wrong instead of failing silently', async () => {
     push.enableNotifications.mockRejectedValue(new Error('This server is not set up to send notifications.'));
-    render(<NotificationToggle />);
+    render(<NotificationToggle />, { wrapper: QueryWrapper });
     await userEvent.click(await screen.findByRole('button', { name: 'Turn on notifications' }));
     expect(await screen.findByText('This server is not set up to send notifications.')).toBeInTheDocument();
   });
@@ -81,7 +82,7 @@ describe('NotificationToggle', () => {
     'explains rather than asking when notifications cannot work (%s)',
     async (support) => {
       push.pushSupport.mockReturnValue(support);
-      render(<NotificationToggle />);
+      render(<NotificationToggle />, { wrapper: QueryWrapper });
       const button = await screen.findByRole('button', { name: 'Notifications unavailable' });
       await userEvent.click(button);
       expect(push.enableNotifications).not.toHaveBeenCalled();

@@ -11,7 +11,7 @@ import {
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Box, Button, IconButton, Tooltip, Typography } from '@mui/material';
 import { AutoAwesome, ForumOutlined, Close, OpenInFull } from '@mui/icons-material';
-import { Loader, chrome, tint, useCompactLayout } from '@visin/frontend-core';
+import { Loader, chrome, livePalette, tint, useCompactLayout } from '@visin/frontend-core';
 import { useConfig } from '../../config/ConfigProvider';
 import { useAuth } from '../../contexts/AuthContext';
 import { useGuestVivi } from '../../hooks/useGuestVivi';
@@ -207,7 +207,7 @@ export function ChatButton() {
         aria-pressed={dock.open}
         sx={{
           color: dock.open ? 'primary.main' : chrome.inkMuted,
-          bgcolor: dock.open ? (theme) => tint(theme.palette.primary.main, 0.12) : undefined,
+          bgcolor: dock.open ? (theme) => tint(livePalette(theme).primary.main, 0.12) : undefined,
           '&:hover': { color: dock.open ? 'primary.main' : chrome.ink }
         }}
       >

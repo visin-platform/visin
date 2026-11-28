@@ -1,32 +1,24 @@
 import { Science, ScienceOutlined } from '@mui/icons-material';
 import { IconButton, Tooltip } from '@mui/material';
-import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRunAlerts, setRunAlerts } from '../../services/runAlerts';
+
+const KEY = ['chat', 'run-alerts'] as const;
 
 /**
  * Next to the notification bell once it is on: whether a finished or failed run of yours is announced too. Shown only
  * when the person's setting is known, so a failed read never offers a switch that would act on a guess.
  */
 export function RunAlertsToggle() {
-  const [on, setOn] = useState<boolean>();
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    getRunAlerts().then(
-      (runs) => alive && setOn(runs),
-      () => undefined
-    );
-    return () => {
-      alive = false;
-    };
-  }, []);
+  const queryClient = useQueryClient();
+  const setting = useQuery({ queryKey: KEY, queryFn: getRunAlerts, retry: false });
+  const change = useMutation({
+    mutationFn: (runs: boolean) => setRunAlerts(runs),
+    onSuccess: (runs) => queryClient.setQueryData(KEY, runs)
+  });
+  const on = setting.data;
   if (on === undefined) return null;
-  const toggle = () => {
-    setBusy(true);
-    setRunAlerts(!on)
-      .then(setOn, () => undefined)
-      .finally(() => setBusy(false));
-  };
+  const toggle = () => change.mutate(!on);
   return (
     <Tooltip title={on ? 'Run alerts are on: you are told when a run finishes or fails' : 'Get notified when a run finishes or fails'} arrow>
       <span>
@@ -34,7 +26,7 @@ export function RunAlertsToggle() {
           size="small"
           aria-label={on ? 'Turn off run alerts' : 'Turn on run alerts'}
           aria-pressed={on}
-          disabled={busy}
+          disabled={change.isPending}
           onClick={toggle}
           color={on ? 'primary' : 'default'}
         >

@@ -1,5 +1,6 @@
 import { ApiError, createApiClient } from '@visin/frontend-core';
 import { getGlobalConfig } from '../config/ConfigProvider';
+import { stripTrailingSlash } from '../utils/stripTrailingSlash';
 
 /** Who owns something, as far as the owner agreed to show: a person without a name has hidden their profile. */
 export interface ExploreOwner {
@@ -198,8 +199,6 @@ interface Envelope<T> {
 
 /** Lines of activity a page shows. */
 export const ACTIVITY_LIMIT = 30;
-
-const stripTrailingSlash = (url: string): string => url.replace(/\/$/, '');
 
 // Everything here is readable without an account. The profile lists ask the member-aware endpoints and keep
 // only what is public; Explore asks the public catalogue, which is the same for everyone.

@@ -9,7 +9,8 @@ import { requireCheckpointStorage } from './sourceRegistry';
 import { contentHashOf } from './evaluationContent';
 import { touchProjectActivity } from './projectActivity';
 import { EvaluationView, toView } from './evaluationView';
-import { requireActor, withdrawSuperseded, writableProject, judge } from './evaluationWriteSupport';
+import { requireActor } from './writeAccessService';
+import { withdrawSuperseded, writableProject, judge } from './evaluationWriteSupport';
 
 /**
  * Make an unranked result rankable on a suite by copying it into a new evaluation.
