@@ -1,5 +1,7 @@
 # Visin Changelog
 
+## [2.23.1](https://github.com/visin-platform/visin/compare/v2.23.0...v2.23.1) (2026-11-28)
+
 ## [2.23.0](https://github.com/visin-platform/visin/compare/v2.22.3...v2.23.0) (2026-11-24)
 
 ### Features
