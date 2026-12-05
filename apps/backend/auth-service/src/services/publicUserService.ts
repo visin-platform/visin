@@ -1,6 +1,6 @@
 import { Session } from '../models/Session';
 import { User, type IUser } from '../models/User';
-import { escapeRegex } from '../utils/escapeRegex';
+import { escapeRegex } from '@visin/backend-core';
 
 /** What the world may read of an account: only accounts that chose a public page, and only the fields a page needs. */
 

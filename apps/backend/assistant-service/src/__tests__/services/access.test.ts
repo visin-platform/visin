@@ -3,12 +3,9 @@ import type { Request } from 'express';
 import { vi } from 'vitest';
 import type { ChatConversation } from '../../models/ChatConversation';
 import { Conversation } from '../../models/ChatConversation';
-import { accessCache, authorize, checkAccess, endpoint, groups, historyFilter, peer } from '../../services/access';
+import { accessCache, authorize, checkAccess, endpoint, groups, peer } from '../../services/access';
 
-/**
- * This service checks who may read a conversation with its own copy of chat's rule. These are chat's cases for it, so the two
- * cannot drift apart unnoticed, and the ones chat's own tests reach through its routes.
- */
+/** What this copy of the access rule asks other services; who it lets in is in `sharedAccessCases.test.ts`. */
 vi.mock('@visin/backend-core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@visin/backend-core')>()),
   fetchWithTimeout: vi.fn(),
@@ -81,40 +78,6 @@ describe("The access check", () => {
     );
   });
 
-  it('lets a group channel be read by the group’s members only, and a personal one by its creator', async () => {
-    vi.mocked(groups.checkMembership).mockResolvedValueOnce({ member: false, role: null });
-    await expect(checkAccess(req, conversation({ kind: 'group', groupId: 'g1', createdBy: 'bob' }))).rejects.toThrow(
-      'Conversation not found'
-    );
-    vi.mocked(groups.checkMembership).mockResolvedValueOnce({ member: true, role: 'member' });
-    await expect(checkAccess(req, conversation({ kind: 'group', groupId: 'g1', createdBy: 'bob' }))).resolves.toBeTruthy();
-    await expect(checkAccess(req, conversation({ kind: 'group', createdBy: 'bob' }))).rejects.toThrow(
-      'Conversation not found'
-    );
-    await expect(checkAccess(req, conversation({ kind: 'group', createdBy: 'alice' }))).resolves.toBeTruthy();
-  });
-
-  it('lets people read their own conversations only while they are in them', async () => {
-    const some = (state: string) => conversation({ kind: 'room', participants: [member('alice', state)] });
-    await expect(checkAccess(req, conversation({ kind: 'room', participants: [member('bob')] }))).rejects.toThrow(
-      'Conversation not found'
-    );
-    for (const state of ['left', 'blocked'])
-      await expect(checkAccess(req, some(state))).rejects.toThrow('Conversation not found');
-    await expect(checkAccess(req, some('active'))).resolves.toBeTruthy();
-    // An invited person reads, but cannot write until they accept.
-    await expect(checkAccess(req, some('invited'))).resolves.toBeTruthy();
-    await expect(checkAccess(req, some('invited'), true)).rejects.toThrow('Accept the invitation first');
-  });
-
-  it('closes a direct chat once either person has left or blocked', async () => {
-    const direct = (other: string) =>
-      conversation({ kind: 'direct', participants: [member('alice'), member('bob', other)] });
-    await expect(checkAccess(req, direct('active'))).resolves.toBeTruthy();
-    for (const state of ['left', 'blocked'])
-      await expect(checkAccess(req, direct(state))).rejects.toThrow('This conversation is closed');
-  });
-
   it('finds a live conversation and checks it, or says it is not there', async () => {
     vi.mocked(Conversation.findOne).mockResolvedValueOnce(null as never);
     await expect(authorize(req, 'c1')).rejects.toThrow('Conversation not found');
@@ -122,14 +85,5 @@ describe("The access check", () => {
     vi.mocked(Conversation.findOne).mockResolvedValueOnce(found as never);
     await expect(authorize(req, 'c1', true)).resolves.toBe(found);
     expect(Conversation.findOne).toHaveBeenLastCalledWith(expect.objectContaining({ _id: 'c1', deletedAt: null }));
-  });
-
-  it('hides what was said before a person joined a room, and applies no boundary elsewhere', () => {
-    const room = (state: string, joinedAt: Date | null) =>
-      conversation({ kind: 'room', participants: [member('alice', state, { joinedAt })] });
-    expect(historyFilter(room('active', new Date()), 'alice')).toEqual({ seq: { $gt: 3 } });
-    expect(historyFilter(room('invited', new Date()), 'alice')).toEqual({ seq: -1 });
-    expect(historyFilter(room('active', null), 'alice')).toEqual({ seq: -1 });
-    expect(historyFilter(conversation({ kind: 'direct' }), 'alice')).toEqual({});
   });
 });

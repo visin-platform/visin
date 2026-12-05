@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { requireEnv } from '../config/env';
+import { bearerToken } from '../auth/bearer';
 import { UserPayload } from '../types/auth';
 import { isAccessTokenClaims } from '../oauth/tokens';
 import { isCurrentSession } from '../auth/session';
@@ -14,7 +15,7 @@ import { ServiceUnavailableError, UnauthorizedError } from '../errors/HttpError'
  * Falls back to the Authorization header for non-browser callers.
  */
 function extractToken(req: Request): string | undefined {
-  return req.cookies?.access_token || req.headers.authorization?.replace('Bearer ', '');
+  return req.cookies?.access_token || bearerToken(req);
 }
 
 /**

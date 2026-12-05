@@ -1,4 +1,6 @@
-import { fetchWithTimeout, fileServiceAuthHeaders, fileServiceUrl } from '@visin/backend-core';
+import { BadGatewayError, NotFoundError, createFileServiceClient } from '@visin/backend-core';
+
+const files = createFileServiceClient();
 
 export const MAX_ANALYSIS_IMAGES = 5;
 /** What an image posted with no words asks: what is in it. The system prompt says how objects are listed. */
@@ -41,33 +43,27 @@ export async function loadImageInputs(
       throw new Error('Image is outside this conversation.');
     if (!['image/jpeg', 'image/png', 'image/gif', 'image/webp'].includes(ref.mime))
       throw new Error('Choose a PNG, JPEG, GIF or WebP image for Vivi to analyze.');
-    const response = await fetchWithTimeout(`${fileServiceUrl()}/internal/files/${ref.fileId}`, {
-      headers: fileServiceAuthHeaders(),
-      signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
-      streamBody: true,
-      timeoutMs: 30_000,
-      serviceName: 'file-service'
-    });
-    // Gone is not the same as not answering: trying again cannot bring a deleted file back.
-    if (response.status === 404)
-      throw new Error(`The image ${ref.name} is no longer stored. Attach it again to ask about it.`);
-    if (!response.ok || !response.body)
-      throw new Error(`Could not load image ${ref.name} from file-service. Try again.`);
-    const reader = response.body.getReader();
-    const chunks: Uint8Array[] = [];
+    const chunks: Buffer[] = [];
     let size = 0;
     try {
-      for (;;) {
-        const chunk = await reader.read();
-        if (chunk.done) break;
-        size += chunk.value.length;
-        if (size > MAX_IMAGE_INPUT_BYTES)
-          throw new Error('The image is too large to analyze. Choose an image up to 4 MB.');
-        chunks.push(chunk.value);
+      const stream = await files.streamFile(ref.fileId, {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
+        timeoutMs: 30_000
+      });
+      // Leaving the loop early closes the stream, so no more than the limit is ever read.
+      for await (const chunk of stream) {
+        size += chunk.length;
+        if (size > MAX_IMAGE_INPUT_BYTES) break;
+        chunks.push(chunk as Buffer);
       }
-    } finally {
-      await reader.cancel().catch(() => undefined);
+    } catch (error) {
+      // Gone is not the same as not answering: trying again cannot bring a deleted file back.
+      if (error instanceof NotFoundError)
+        throw new Error(`The image ${ref.name} is no longer stored. Attach it again to ask about it.`);
+      if (error instanceof BadGatewayError) throw new Error(`Could not load image ${ref.name} from file-service. Try again.`);
+      throw error;
     }
+    if (size > MAX_IMAGE_INPUT_BYTES) throw new Error('The image is too large to analyze. Choose an image up to 4 MB.');
     const bytes = Buffer.concat(chunks);
     signal.throwIfAborted();
     // File-service validates uploads. Check the container signature again to send its real media type,

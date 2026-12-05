@@ -54,11 +54,10 @@ import { LabelJob } from '../../models/LabelJob';
 import { LabelAnnotation } from '../../models/LabelAnnotation';
 import { LabelSuggestion } from '../../models/LabelSuggestion';
 import * as files from '../../clients/fileServiceClient';
-import { BadRequestError, ConflictError, NotFoundError } from '@visin/backend-core';
+import { BadRequestError, ConflictError, NotFoundError, decodePng } from '@visin/backend-core';
 import type { ILabelJob } from '../../models/LabelJob';
 import type { ILabelTask } from '../../models/LabelTask';
 import { encodeMaskRle } from '../../utils/mask';
-import { decodePng } from '../../utils/png';
 
 const mockedTask = LabelTask as unknown as Record<string, Mock>;
 const mockedJob = LabelJob as unknown as Record<string, Mock>;

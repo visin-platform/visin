@@ -1,5 +1,5 @@
 import { QueryFilter, Types } from 'mongoose';
-import { BadRequestError, canTransfer, ConflictError, ForbiddenError, logger, NotFoundError, type ResourceOwner } from '@visin/backend-core';
+import { BadRequestError, canTransfer, ConflictError, ForbiddenError, logger, NotFoundError, type ResourceOwner, escapeRegex } from '@visin/backend-core';
 import { Dataset, IDataset } from '../models/Dataset';
 import { DatasetItem } from '../models/DatasetItem';
 import { summarizeItems } from './importService';
@@ -9,7 +9,6 @@ import * as groupService from '../clients/groupServiceClient';
 import { DatasetAccess, readableDataset, requireDataset } from './accessService';
 import type { CreateDatasetBody, ListDatasetsQuery, UpdateDatasetBody } from '../validation/datasetSchemas';
 import { isImportActive, assertNotHeld, signedUrls, viewFor, withCovers, recordEvent } from './datasetSupport';
-import { escapeRegex } from '../utils/escapeRegex';
 
 // The service's public surface stays here, whichever file a piece now lives in.
 export { toDatasetView } from './datasetSupport';

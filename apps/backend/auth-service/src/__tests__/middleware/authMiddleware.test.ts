@@ -241,23 +241,24 @@ describe('optionalAuth', () => {
     await optionalAuth(req, makeRes(), next as unknown as NextFunction);
 
     expect(req.user).toBeUndefined();
-    expect(mockedUser.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(mockedUser.findOne).not.toHaveBeenCalled();
     expect(next).toHaveBeenCalledTimes(1);
   });
 
   it('attaches an existing user only when identity and token version match', async () => {
     mockedVerifyJWT.mockReturnValue(decoded);
-    mockedUser.findOneAndUpdate.mockResolvedValue(dbUser);
+    mockedUser.findOne.mockResolvedValue(dbUser);
     const req = makeReq({ cookies: { access_token: 't' } });
 
     await optionalAuth(req, makeRes(), next as unknown as NextFunction);
 
     expect(req.user).toEqual(decoded);
-    expect(mockedUser.findOneAndUpdate).toHaveBeenCalledWith(
+    expect(mockedUser.findOne).toHaveBeenCalledWith(
       { _id: 'db-id-1', kind: { $ne: 'assistant' }, email: 'test@example.com', tokenVersion: 3 },
-      { $set: { lastActiveAt: expect.any(Date) } },
-      { returnDocument: 'after', upsert: false }
+      undefined,
+      { readPreference: 'primary', maxTimeMS: 3000 }
     );
+    expect(mockedUser.findOneAndUpdate).not.toHaveBeenCalled();
     expect(next).toHaveBeenCalledTimes(1);
   });
 
@@ -273,13 +274,13 @@ describe('optionalAuth', () => {
 
     expect(req.user).toBeUndefined();
     expect(mockedSession.findOne).not.toHaveBeenCalled();
-    expect(mockedUser.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(mockedUser.findOne).not.toHaveBeenCalled();
     expect(next).toHaveBeenCalledWith();
   });
 
   it('continues anonymously when the account no longer matches', async () => {
     mockedVerifyJWT.mockReturnValue(decoded);
-    mockedUser.findOneAndUpdate.mockResolvedValue(null);
+    mockedUser.findOne.mockResolvedValue(null);
     const req = makeReq({ headers: { authorization: 'Bearer t' } });
 
     await optionalAuth(req, makeRes(), next);
@@ -295,7 +296,7 @@ describe('optionalAuth', () => {
 
     await optionalAuth(req, makeRes(), next);
 
-    expect(mockedUser.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(mockedUser.findOne).not.toHaveBeenCalled();
     expect(req.user).toBeUndefined();
     expect(next).toHaveBeenCalledTimes(1);
   });
@@ -378,7 +379,7 @@ describe('session-bearing tokens', () => {
     const session = makeSession({ _id: sid });
     mockedVerifyJWT.mockReturnValue(withSession);
     mockedSession.findOne.mockResolvedValue(session);
-    mockedUser.findOneAndUpdate.mockResolvedValue(dbUser);
+    mockedUser.findOne.mockResolvedValue(dbUser);
     const req = makeReq({ cookies: { access_token: 't' } });
 
     await optionalAuth(req, makeRes(), next);
@@ -395,7 +396,7 @@ describe('session-bearing tokens', () => {
     await optionalAuth(req, makeRes(), next);
 
     expect(req.user).toBeUndefined();
-    expect(mockedUser.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(mockedUser.findOne).not.toHaveBeenCalled();
     expect(next).toHaveBeenCalledTimes(1);
   });
 });

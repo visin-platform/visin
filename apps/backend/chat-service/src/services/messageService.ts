@@ -1,14 +1,13 @@
 import * as assistants from './assistantClient';
 import { verifyAbout } from './analysisContext';
 import { flushMembershipEvents } from './membershipAudit';
-import { BadRequestError, ForbiddenError, NotFoundError, logger } from '@visin/backend-core';
+import { BadRequestError, ForbiddenError, NotFoundError, logger, escapeRegex, objectIdSchema as id, parsed } from '@visin/backend-core';
 import { type Request } from 'express';
 import { Conversation } from '../models/Conversation';
 import { ConversationHidden } from '../models/ConversationHidden';
 import { Message } from '../models/Message';
 import { redactQuotes } from './quotes';
 import { authorize, historyFilter } from './access';
-import { id } from '../validation/commonSchemas';
 import { attachmentSummary } from './attachments';
 import { verifyAttachments } from './attachments';
 import { appendMessage } from './messages';
@@ -22,7 +21,6 @@ import {
   searchQuerySchema,
   sendSchema
 } from '../validation/messageSchemas';
-import { parsed } from '../validation/parse';
 
 export async function listMessages(req: Request, conversationId: string, beforeValue: unknown) {
   const c = await authorize(req, conversationId);
@@ -40,7 +38,6 @@ export async function listMessages(req: Request, conversationId: string, beforeV
 
 /** Messages shown per search, newest first; the person asks for more by passing the oldest `seq` as `before`. */
 const SEARCH_PAGE = 30;
-const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
  * Messages in one conversation whose text contains the term, in any case, newest first. A plain substring match,

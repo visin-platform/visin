@@ -5,10 +5,10 @@ import { LabelAnnotation, ILabelAnnotation, AnnotationStatus } from '../models/L
 import * as files from '../clients/fileServiceClient';
 import { getFormat } from '../formats';
 import type { FrameLabels } from '../formats';
-import { decodePng } from '../utils/png';
 import { ZipWriter } from '../utils/zip';
 import type { FormatId } from '../validation/jobSchemas';
 import { taskSet } from './taskGeneration';
+import { decodePng } from '@visin/backend-core';
 
 /**
  * Stream a job's labels to `out` as a zip in one of the supported formats.

@@ -1,6 +1,6 @@
 import type { CoversBody, ResolveDatasetBody } from '../validation/datasetSchemas';
 import { QueryFilter } from 'mongoose';
-import { BadRequestError, ConflictError, NotFoundError, type Permission } from '@visin/backend-core';
+import { BadRequestError, ConflictError, NotFoundError, type Permission, escapeRegex } from '@visin/backend-core';
 import { Dataset } from '../models/Dataset';
 import { DatasetItem, IDatasetItem } from '../models/DatasetItem';
 import { createDatasetAccess, findDataset, LIVE } from './accessService';
@@ -197,7 +197,7 @@ export async function resolveDatasetReference({ reference, userId, projectOwner 
   const filter = await access.filter('read');
   const candidates = await Dataset.find({ $and: [filter,
     /^[0-9a-fA-F]{24}$/.test(reference) ? { _id: reference } :
-      { name: { $regex: `^${reference.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, $options: 'i' } }
+      { name: { $regex: `^${escapeRegex(reference)}$`, $options: 'i' } }
   ] }).limit(2);
   if (!candidates.length) throw new NotFoundError('Dataset not found or not readable');
   if (candidates.length > 1) throw new BadRequestError('Dataset name is ambiguous; use its id');

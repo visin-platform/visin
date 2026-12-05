@@ -11,9 +11,10 @@ import { purgeExpiredTrash } from './services/datasetService';
 
 // JWT_SECRET verifies sessions; INTERNAL_SERVICE_TOKEN gates /internal and the
 // group-service calls; FILE_SERVICE_API_KEY every storage call; REDIS_URL the
-// import queue; AUTH_SERVICE_URL is where owners' names and avatars are asked for (best effort).
+// import queue; AUTH_SERVICE_URL is where owners' names and avatars are asked for (best effort); LABEL_SERVICE_URL is
+// asked to delete a dataset's labeling jobs before the dataset is deleted.
 // Missing any of them should fail boot, not the first request.
-assertRequiredEnv(['MONGODB_URI', 'JWT_SECRET', 'INTERNAL_SERVICE_TOKEN', 'FILE_SERVICE_API_KEY', 'REDIS_URL', 'AUTH_SERVICE_URL']);
+assertRequiredEnv(['MONGODB_URI', 'JWT_SECRET', 'INTERNAL_SERVICE_TOKEN', 'FILE_SERVICE_API_KEY', 'REDIS_URL', 'AUTH_SERVICE_URL', 'LABEL_SERVICE_URL']);
 
 const PORT = process.env.PORT || 5010;
 

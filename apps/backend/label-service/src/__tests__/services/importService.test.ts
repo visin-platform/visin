@@ -48,9 +48,9 @@ import { LabelAnnotation } from '../../models/LabelAnnotation';
 import { LabelSuggestion } from '../../models/LabelSuggestion';
 import * as files from '../../clients/fileServiceClient';
 import { ZipWriter } from '../../utils/zip';
-import { decodePng, encodeGrayscalePng } from '../../utils/png';
 import type { ILabelJob } from '../../models/LabelJob';
 import type { ImportQuery } from '../../validation/jobSchemas';
+import { decodePng, encodeGrayscalePng } from '@visin/backend-core';
 
 const mockedJob = LabelJob as unknown as Record<string, Mock>;
 const mockedTask = LabelTask as unknown as Record<string, Mock>;

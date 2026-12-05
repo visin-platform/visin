@@ -1,7 +1,6 @@
-import { ServiceUnavailableError, ForbiddenError } from '@visin/backend-core';
+import { ServiceUnavailableError, ForbiddenError, parsed } from '@visin/backend-core';
 import { GuestRun } from '../models/GuestRun';
 import { guestQuestionSchema } from '../validation/guestSchemas';
-import { parsed } from '../validation/parse';
 import { effectivePolicy } from './adminPolicy';
 import { FRAME_TOKENS_PER_ROUND } from './analysisLimits';
 import { platformAssistantPublic } from './assistantProfiles';

@@ -1,6 +1,6 @@
 import { visin } from '../../formats/visin';
-import { decodePng } from '../../utils/png';
 import { frame, job, mask, sizeOf, source, toFiles, WIDTH } from './fixtures';
+import { decodePng } from '@visin/backend-core';
 
 describe('Visin bundle export', () => {
   it('writes one JSON line per frame, the mask PNG, and job.json with the classes', () => {

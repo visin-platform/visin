@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { attachmentRefSchema, MAX_ATTACHMENTS } from './attachmentSchemas';
-import { id } from './commonSchemas';
+import { objectIdSchema as id } from '@visin/backend-core';
 
 /** What a question to the analyst is about. Ids only: the names are looked up, as the asker, when it is sent. */
 export const askedAboutSchema = z

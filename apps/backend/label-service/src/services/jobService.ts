@@ -1,5 +1,5 @@
 import { Types } from 'mongoose';
-import { atLeast, BadRequestError, ConflictError, ForbiddenError, NotFoundError, UserPayload } from '@visin/backend-core';
+import { atLeast, BadRequestError, ConflictError, ForbiddenError, logger, NotFoundError, UserPayload } from '@visin/backend-core';
 import { LabelJob, ILabelJob, IJobClass, JobStatus, MAX_CLASSES } from '../models/LabelJob';
 import { LabelTask } from '../models/LabelTask';
 import { LabelAnnotation } from '../models/LabelAnnotation';
@@ -325,6 +325,29 @@ export const deleteJob = async (
     await releaseLifecycleLease(job);
     throw error;
   }
+};
+
+/**
+ * Delete every job of a dataset that dataset-service is deleting. One that cannot go yet (still being created, or its
+ * tasks still being made) fails the call, so the dataset keeps its files and asks again.
+ */
+export const deleteJobsOfDataset = async (datasetId: string): Promise<{ deleted: number }> => {
+  const jobs = await LabelJob.find({ datasetId }).select('_id').lean();
+  let deleted = 0;
+  for (const job of jobs) {
+    try {
+      await deleteJob(job._id.toString());
+      deleted += 1;
+    } catch (error) {
+      logger.warn('Could not delete a job of a deleted dataset; will be asked again', {
+        jobId: job._id.toString(),
+        datasetId,
+        error: (error as Error).message
+      });
+    }
+  }
+  if (await LabelJob.exists({ datasetId })) throw new ConflictError('Some labeling jobs of this dataset are still being removed');
+  return { deleted };
 };
 
 export const transitionJob = async (jobId: string, action: JobAction): Promise<ILabelJob> => {

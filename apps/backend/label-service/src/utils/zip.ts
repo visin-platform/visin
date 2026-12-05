@@ -1,8 +1,7 @@
 import { open } from 'node:fs/promises';
-import { inflateRawSync, deflateRawSync } from 'node:zlib';
+import { crc32, inflateRawSync, deflateRawSync } from 'node:zlib';
 import type { Writable } from 'node:stream';
 import { BadRequestError } from '@visin/backend-core';
-import { crc32 } from './crc32';
 
 /**
  * A small ZIP reader and writer on `node:zlib`.

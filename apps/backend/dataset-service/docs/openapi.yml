@@ -1564,6 +1564,8 @@ paths:
       tags:
         - Datasets
       summary: Delete Permanently
+      description: >-
+        Deletes a trashed dataset now: its zip and images, and its labeling jobs with the labels collected in them.
       operationId: deletePermanently
       parameters:
         - name: id

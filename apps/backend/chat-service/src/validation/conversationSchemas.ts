@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { id } from './commonSchemas';
+import { objectIdSchema as id } from '@visin/backend-core';
 
 export const createSchema = z
   .object({

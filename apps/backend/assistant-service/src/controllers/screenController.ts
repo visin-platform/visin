@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import { answerScreen, screenCallsFor } from '../services/screen';
-import { paramId } from '../utils/request';
+import { paramId } from '@visin/backend-core';
 
 export async function answerScreenCall(req: Request, res: Response): Promise<void> {
   await answerScreen(req.user!.id, paramId(req), req.body);

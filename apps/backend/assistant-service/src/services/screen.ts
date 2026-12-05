@@ -1,7 +1,6 @@
-import { NotFoundError } from '@visin/backend-core';
+import { NotFoundError, parsed } from '@visin/backend-core';
 import { z } from 'zod';
 import { ScreenCall } from '../models/ScreenCall';
-import { parsed } from '../validation/parse';
 import type { Request } from 'express';
 import { authorize } from './access';
 

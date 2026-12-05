@@ -72,7 +72,7 @@ describe('getUploadSignedUrl', () => {
     mockFetch.mockResolvedValue({ ok: false, status: 500 });
     await expect(getUploadSignedUrl('f1', 'image/png')).rejects.toMatchObject({
       statusCode: 502,
-      message: expect.stringContaining('Failed to generate upload URL')
+      message: expect.stringContaining('upload-url failed (500)')
     });
 
     mockFetch.mockResolvedValue(okJson({ success: true }));
@@ -127,16 +127,10 @@ describe('deleteFile / deleteFolder', () => {
 });
 
 describe('fileExists / getFileMetadata / listFiles / copyFile', () => {
-  it('getFileMetadata shapes the metadata response', async () => {
+  it('getFileMetadata gives the size and when it changed', async () => {
     mockFetch.mockResolvedValue(okJson({ data: { size: 5, lastModified: 'yesterday' } }));
 
-    await expect(getFileMetadata('f1')).resolves.toEqual({
-      size: 5,
-      lastModified: 'yesterday',
-      etag: 'f1',
-      contentType: 'application/octet-stream',
-      metadata: {}
-    });
+    await expect(getFileMetadata('f1')).resolves.toEqual({ size: 5, lastModified: 'yesterday' });
   });
 
   it('getFileMetadata answers 404 for a missing file and 502 for any other failure', async () => {
@@ -185,7 +179,7 @@ describe('getFileStream', () => {
     const [url, init] = mockFetch.mock.calls[0];
     expect(url).toBe('http://files:5002/internal/files/models/t/a.pth');
     expect(init.headers).toMatchObject({ 'x-internal-api-key': 'key' });
-    expect(init.headers.Range).toBeUndefined();
+    expect(init.headers).not.toHaveProperty('Range');
   });
 
   it('asks for an inclusive byte range and takes only a 206 for it', async () => {
@@ -213,19 +207,19 @@ describe('getFileStream', () => {
     await expect(getFileStream('f')).rejects.toBeInstanceOf(BadGatewayError);
 
     mockFetch.mockRejectedValue(new TypeError('fetch failed'));
-    await expect(getFileStream('f')).rejects.toMatchObject({ statusCode: 502, message: 'File read failed' });
+    await expect(getFileStream('f')).rejects.toMatchObject({ statusCode: 502, message: 'file-service could not be reached' });
   });
 });
 
 describe('putFile', () => {
-  it('stores bytes under a file id with the service’s credential, and says how large they are', async () => {
+  it('stores bytes under a file id with the service’s credential, as the type given', async () => {
     mockFetch.mockResolvedValue({ ok: true, status: 200 });
     await putFile('papers/p1/a.pdf', Buffer.from('%PDF-1.4'), 'application/pdf');
 
     const [url, init] = mockFetch.mock.calls[0];
     expect(url).toBe('http://files:5002/internal/files/papers/p1/a.pdf');
     expect(init.method).toBe('PUT');
-    expect(init.headers).toMatchObject({ 'Content-Type': 'application/pdf', 'Content-Length': '8' });
+    expect(init.headers).toMatchObject({ 'Content-Type': 'application/pdf' });
     expect(Buffer.from(init.body).toString()).toBe('%PDF-1.4');
   });
 
@@ -239,7 +233,7 @@ describe('putFile', () => {
     mockFetch.mockRejectedValue(new TypeError('fetch failed'));
     await expect(putFile('f', Buffer.from('x'), 'application/pdf')).rejects.toMatchObject({
       statusCode: 502,
-      message: 'File write failed'
+      message: 'file-service could not be reached'
     });
 
     mockFetch.mockRejectedValue(new GatewayTimeoutError('file-service timed out'));

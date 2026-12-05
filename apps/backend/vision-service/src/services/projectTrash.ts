@@ -1,11 +1,11 @@
-import { atLeast, ConflictError, ForbiddenError, logger, NotFoundError, type Permission } from '@visin/backend-core';
+import { atLeast, ConflictError, ForbiddenError, logger, NotFoundError, type Permission, trashPurgeAt } from '@visin/backend-core';
 import Project, { IProject } from '../models/Project';
 import Training from '../models/Training';
 import Epoch from '../models/Epoch';
 import { restoreRunEvaluations, trashRunEvaluations } from './runEvaluations';
 import { requireUserCredential } from '../middleware/projectTokenContext';
 import { projectFilter, projectPermission } from './projectAccessService';
-import { purgeProject, TRASH_DAYS } from './purgeService';
+import { purgeProject } from './purgeService';
 import { invalidatePublic } from './publicCache';
 import { clearPublications } from './publications';
 import { ProjectView, toProjectView, requireProject, recordEvent } from './projectSupport';
@@ -49,7 +49,7 @@ export const listTrashedProjects = async (userId: string): Promise<(ProjectView 
   return Promise.all(
     projects.map(async project => ({
       ...(await toProjectView(project, userId)),
-      purgeAt: new Date(project.trashedAt!.getTime() + TRASH_DAYS * 24 * 60 * 60 * 1000)
+      purgeAt: trashPurgeAt(project.trashedAt!)
     }))
   );
 };

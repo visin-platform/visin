@@ -8,6 +8,7 @@ import {
   ListToolsRequestSchema
 } from '@modelcontextprotocol/sdk/types.js';
 import {
+  bearerToken,
   logger,
   looksLikeApiKey,
   metricsHandler,
@@ -306,7 +307,7 @@ export function createApp() {
    * anyway, so there is no per-connection state worth keeping.
    */
   app.post('/mcp', async (req: Request, res: Response) => {
-    const token = req.headers.authorization?.replace(/^Bearer /, '');
+    const token = bearerToken(req);
     if (!token) {
       unauthorized(
         res,

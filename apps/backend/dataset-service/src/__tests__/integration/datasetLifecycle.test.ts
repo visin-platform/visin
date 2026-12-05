@@ -196,7 +196,7 @@ describe('the trash', () => {
     expect((await events(4)).map((row) => row.action)).toEqual(['trash', 'restore', 'trash', 'purge']);
   });
 
-  it('deletes what has been in the trash for 30 days, except what labeling still uses', async () => {
+  it('deletes what has been in the trash for 30 days, what labeling uses included', async () => {
     const old = await createDataset({ name: 'old' });
     const held = await createDataset({ name: 'held' });
     const recent = await createDataset({ name: 'recent' });
@@ -208,10 +208,11 @@ describe('the trash', () => {
       { $push: { holds: { service: 'label-service', ref: 'j1', createdAt: new Date() } } }
     );
 
-    expect(await purgeExpiredTrash()).toBe(1);
+    expect(await purgeExpiredTrash()).toBe(2);
     expect(enqueueDelete).toHaveBeenCalledWith({ datasetId: old });
-    expect((await Dataset.findById(old).lean())?.deletingAt).toBeInstanceOf(Date);
-    expect((await Dataset.findById(held).lean())?.deletingAt).toBeUndefined();
+    expect(enqueueDelete).toHaveBeenCalledWith({ datasetId: held });
+    expect((await Dataset.findById(held).lean())?.deletingAt).toBeInstanceOf(Date);
+    expect((await Dataset.findById(recent).lean())?.deletingAt).toBeUndefined();
     expect(await purgeExpiredTrash()).toBe(0);
   });
 });

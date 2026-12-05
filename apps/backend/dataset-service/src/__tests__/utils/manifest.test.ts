@@ -1,8 +1,4 @@
-import { parseManifest, splitCsvLine } from '../../utils/manifest';
-
-it('splits quoted CSV cells', () => {
-  expect(splitCsvLine('a, "b, c" ,"d ""e"""')).toEqual(['a', 'b, c', 'd "e"']);
-});
+import { parseManifest } from '../../utils/manifest';
 
 it('parses CSV rows into stems and attributes', () => {
   expect(parseManifest('filename,stratum,score\nframes/0001.jpg,day,0.5\n0002.ids.png,night,\n', 'csv')).toEqual([

@@ -1,10 +1,9 @@
 import mongoose from 'mongoose';
 import { managedAssistant, usableAssistant } from './assistantAvailability';
-import { NotFoundError } from '@visin/backend-core';
+import { NotFoundError, parsed } from '@visin/backend-core';
 import { Assistant } from '../models/Assistant';
 import { revokeAssistantWork } from './sharedAssistants';
 import { assistantInput } from '../validation/assistantSchemas';
-import { parsed } from '../validation/parse';
 
 type AssistantDoc = InstanceType<typeof Assistant>;
 

@@ -6,7 +6,8 @@ import {
   createApiKey,
   deleteApiKey,
   fetchWithTimeout,
-  logger
+  logger,
+  parsed
 } from '@visin/backend-core';
 import { type Request } from 'express';
 import { setMessageFinding } from './chatClient';
@@ -14,7 +15,6 @@ import { authorize, endpoint } from './access';
 import { Message } from '../models/ChatMessage';
 import { actorName } from '../utils/request';
 import { saveFindingSchema } from '../validation/findingSchemas';
-import { parsed } from '../validation/parse';
 
 export async function saveFinding(req: Request, conversationId: string, body: unknown) {
   const c = await authorize(req, conversationId, true);

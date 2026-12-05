@@ -1,7 +1,7 @@
 import type { RawMask } from '../utils/mask';
-import { decodePng, encodePalettePng } from '../utils/png';
 import { baseName, boxesOf, hasExtension, inFolder, rgbOf, stemOfFile } from './helpers';
 import type { FormatModule, ImportedFrame, ImportedLabels } from './types';
+import { decodePng, encodePalettePng } from '@visin/backend-core';
 
 const escapeXml = (text: string): string =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

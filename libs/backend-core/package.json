@@ -12,6 +12,14 @@
     "./openapi-testing": {
       "types": "./dist/openapi-testing/index.d.ts",
       "default": "./dist/openapi-testing/index.js"
+    },
+    "./wake-bus": {
+      "types": "./dist/wakeBus/index.d.ts",
+      "default": "./dist/wakeBus/index.js"
+    },
+    "./conversation-testing": {
+      "types": "./dist/conversation-testing/index.d.ts",
+      "default": "./dist/conversation-testing/index.js"
     }
   },
   "files": [
@@ -64,7 +72,8 @@
     "express": "^5.2.1",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
-    "yaml": "^2.9.1"
+    "yaml": "^2.9.1",
+    "ioredis": "^6.0.0"
   },
   "peerDependenciesMeta": {
     "ajv": {
@@ -74,6 +83,9 @@
       "optional": true
     },
     "yaml": {
+      "optional": true
+    },
+    "ioredis": {
       "optional": true
     }
   },
@@ -89,6 +101,7 @@
     "yaml": "^2.9.1",
     "oxlint": "^1.91.0",
     "vitest": "^5.1.0",
-    "@vitest/coverage-istanbul": "^5.1.0"
+    "@vitest/coverage-istanbul": "^5.1.0",
+    "ioredis": "6.0.0"
   }
 }

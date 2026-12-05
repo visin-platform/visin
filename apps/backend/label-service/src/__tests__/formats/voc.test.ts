@@ -1,6 +1,6 @@
 import { voc } from '../../formats/voc';
-import { decodePng, encodeGrayscalePng, encodePalettePng } from '../../utils/png';
 import { flatPng, frame, HEIGHT, job, mask, sizeOf, source, toFiles, WIDTH } from './fixtures';
+import { decodePng, encodeGrayscalePng, encodePalettePng } from '@visin/backend-core';
 
 describe('Pascal VOC export', () => {
   it('writes one XML per image with 1-based inclusive boxes, and a palette mask', () => {
@@ -107,7 +107,7 @@ describe('Pascal VOC import', () => {
     rgb.writeUInt8(255, 4); // pixel 1: green → Road
     // Build an RGB PNG by hand: colour type 2, filter 0.
     const { deflateSync } = await import('node:zlib');
-    const { crc32 } = await import('../../utils/crc32');
+    const { crc32 } = await import('node:zlib');
     const chunk = (type: string, body: Buffer) => {
       const out = Buffer.alloc(12 + body.length);
       out.writeUInt32BE(body.length, 0);

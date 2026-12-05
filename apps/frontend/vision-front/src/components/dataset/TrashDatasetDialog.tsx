@@ -17,7 +17,8 @@ const TrashDatasetDialog: React.FC<TrashDatasetDialogProps> = ({ open, datasetNa
         <DialogContent>
           <DialogContentText>
             Move "{datasetName}" to the trash? It disappears at once, with its labeling jobs. Its owner can restore it
-            from the trash for 30 days; after that its zip and images are deleted.
+            from the trash for 30 days; after that its zip and images are deleted, and so are its labeling jobs and the
+            labels collected in them.
           </DialogContentText>
           {error && (
             <Alert severity="error" sx={{ mt: 2 }}>

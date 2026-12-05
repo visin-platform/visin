@@ -25,20 +25,22 @@ afterAll(() => {
 
 const answer = (status: number, body: unknown) => ({ ok: status < 300, status, json: async () => body });
 
-it('asks vision-service and dataset-service, as group-service', async () => {
+it('asks vision-service for projects and papers and dataset-service for datasets, as group-service', async () => {
   fetchMock.mockImplementation(async function (url: string) {
     return answer(200, {
-      data: url.startsWith('http://vision.test') ? { count: 2, names: ['A', 'B'] } : { count: 0, names: [] }
+      data: url.endsWith('/owned') && url.startsWith('http://vision.test') ? { count: 2, names: ['A', 'B'] } : { count: 0, names: [] }
     });
   });
   await expect(ownedByGroup('g 1')).resolves.toEqual({
     projects: { count: 2, names: ['A', 'B'] },
+    papers: { count: 0, names: [] },
     datasets: { count: 0, names: [] }
   });
   const urls = fetchMock.mock.calls.map(([url]) => url).sort();
   expect(urls).toEqual([
     'http://datasets.test/internal/groups/g%201/owned',
-    'http://vision.test/internal/groups/g%201/owned'
+    'http://vision.test/internal/groups/g%201/owned',
+    'http://vision.test/internal/groups/g%201/owned-papers'
   ]);
   expect(fetchMock.mock.calls[0][1].headers).toMatchObject({
     'x-internal-token': 'internal-token',
@@ -74,6 +76,7 @@ it('needs the peer addresses in production, and falls back to the dev ports outs
   await ownedByGroup('g1');
   expect(fetchMock.mock.calls.map(([url]) => url).sort()).toEqual([
     'http://localhost:4010/internal/groups/g1/owned',
+    'http://localhost:4010/internal/groups/g1/owned-papers',
     'http://localhost:5010/internal/groups/g1/owned'
   ]);
 });

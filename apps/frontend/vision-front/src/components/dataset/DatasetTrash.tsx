@@ -19,7 +19,7 @@ const DatasetTrash: React.FC<DatasetTrashProps> = ({ userId, groups }) => (
     invalidateKey={['datasets']}
     restore={(dataset) => restoreDataset(dataset._id)}
     deleteForever={(dataset) => deleteDatasetForever(dataset._id)}
-    deleteConsequence="its zip and every imported image"
+    deleteConsequence="its zip, every imported image, and its labeling jobs with the labels collected in them"
   />
 );
 

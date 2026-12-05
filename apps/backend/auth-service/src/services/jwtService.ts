@@ -1,23 +1,10 @@
 import * as jwt from 'jsonwebtoken';
-import { UnauthorizedError, SESSION_TOKEN_TYPE } from '@visin/backend-core';
+import { UnauthorizedError, SESSION_TOKEN_TYPE, type UserPayload as SharedUserPayload } from '@visin/backend-core';
 
-export interface UserPayload {
-  id: string;
+/** What a session token says about its account: the shared payload, with the email and name it always carries. */
+export interface UserPayload extends SharedUserPayload {
   email: string;
   name: string;
-  picture?: string;
-  roles?: string[];
-  /**
-   * Distinct group roles ('owner' | 'admin' | 'member') the user holds, from
-   * group-service. Group ids are not carried: nothing reads them, and callers
-   * needing the groups themselves query group-service directly.
-   */
-  groupRoles?: string[];
-  tokenVersion?: number;
-  /** The `user_sessions` document this token belongs to. */
-  sid?: string;
-  /** `SESSION_TOKEN_TYPE`, set by `generateJWT`. */
-  typ?: string;
 }
 
 /**

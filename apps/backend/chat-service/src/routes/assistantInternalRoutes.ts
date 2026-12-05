@@ -1,4 +1,4 @@
-import { requireInternalServiceToken } from '@visin/backend-core';
+import { requireInternalServiceToken, parsed } from '@visin/backend-core';
 import { Router } from 'express';
 import {
   ackRequest,
@@ -15,7 +15,6 @@ import {
   findingBodySchema,
   sharedAssistantsSaveSchema
 } from '../validation/internalAssistantSchemas';
-import { parsed } from '../validation/parse';
 import { notify } from '../services/wakeBus';
 
 /**

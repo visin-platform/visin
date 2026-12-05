@@ -1,4 +1,5 @@
-import { decodeGrey, encodeRgb, type GreyImage } from './png';
+import { encodeRgbPng } from '@visin/backend-core';
+import { decodeGrey, type GreyImage } from './png';
 
 /**
  * A model's `mask` and `confidence` outputs, made legible to a model reading them.
@@ -80,7 +81,7 @@ export const readGrey = (bytes: Buffer): Grey | undefined => decodeGrey(bytes);
 const encode = (width: number, height: number, paint: (pixel: number) => Rgb): Buffer => {
   const rgb = new Uint8Array(width * height * 3);
   for (let pixel = 0; pixel < width * height; pixel += 1) rgb.set(paint(pixel), pixel * 3);
-  return encodeRgb(width, height, rgb);
+  return encodeRgbPng(width, height, rgb);
 };
 
 const percent = (share: number): string => {

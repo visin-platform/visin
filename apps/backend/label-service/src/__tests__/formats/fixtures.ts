@@ -1,5 +1,5 @@
 import { deflateSync } from 'node:zlib';
-import { crc32 } from '../../utils/crc32';
+import { crc32 } from 'node:zlib';
 import type { ExportJob, ExportFile, FrameLabels, ImportSource } from '../../formats/types';
 import type { RawMask } from '../../utils/mask';
 

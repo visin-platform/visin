@@ -1,5 +1,4 @@
-import { BadRequestError } from '@visin/backend-core';
-import { MAX_PNG_PIXELS } from './png';
+import { BadRequestError, MAX_PNG_PIXELS } from '@visin/backend-core';
 
 /**
  * The wire form of a mask: what the editor uploads on every autosave.

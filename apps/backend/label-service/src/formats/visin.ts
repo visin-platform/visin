@@ -1,7 +1,7 @@
 import type { RawMask } from '../utils/mask';
-import { decodePng, encodeGrayscalePng } from '../utils/png';
 import { parseJson, stemOfFile, tidyBox } from './helpers';
 import type { FormatModule, ImportedFrame, ImportedLabels } from './types';
+import { decodePng, encodeGrayscalePng } from '@visin/backend-core';
 
 interface NativeJob {
   format?: string;

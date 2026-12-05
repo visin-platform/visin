@@ -1,7 +1,6 @@
-import { BadRequestError, ForbiddenError, NotFoundError } from '@visin/backend-core';
+import { BadRequestError, ForbiddenError, NotFoundError, parsed } from '@visin/backend-core';
 import { Assistant } from '../models/Assistant';
 import { Conversation } from '../models/ChatConversation';
-import { parsed } from '../validation/parse';
 import { usableAssistant } from './assistantAvailability';
 import { defaultAssistantFor } from './assistantService';
 import { screenContextSchema } from './screen';

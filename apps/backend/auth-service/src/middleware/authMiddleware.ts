@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import mongoose from 'mongoose';
-import { logger, hasSessionTokenType, ForbiddenError, ServiceUnavailableError, UnauthorizedError } from '@visin/backend-core';
+import { logger, hasSessionTokenType, bearerToken, activityIsStale, recordActivity, ForbiddenError, ServiceUnavailableError, UnauthorizedError } from '@visin/backend-core';
 import { verifyJWT, UserPayload } from '../services/jwtService';
 import { User, IUser } from '../models/User';
 import { ISession, Session } from '../models/Session';
@@ -38,7 +38,7 @@ async function loadSession(decoded: UserPayload): Promise<ISession | null> {
  * of the shared users collection. Neither path caches sessions across requests.
  */
 export const authenticateToken = async (req: Request, _res: Response, next: NextFunction) => {
-  const token = req.cookies?.access_token || req.headers.authorization?.replace('Bearer ', '');
+  const token = req.cookies?.access_token || bearerToken(req);
   if (!token) {
     next(new UnauthorizedError('Access token required'));
     return;
@@ -106,22 +106,24 @@ export const authenticateToken = async (req: Request, _res: Response, next: Next
 
 export const optionalAuth = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const token = req.cookies?.access_token || req.headers.authorization?.replace('Bearer ', '');
+    const token = req.cookies?.access_token || bearerToken(req);
     if (token) {
       const decoded = verifyJWT(token);
       // A retained session must not recreate a deleted user or consume setup.
-      // Matching identity and version in the update also rejects revoked tokens.
+      // Matching identity and version in the read also rejects revoked tokens.
       const session = hasSessionTokenType(decoded) && typeof decoded.id === 'string' && decoded.id
         ? await loadSession(decoded)
         : null;
       if (session !== null && decoded.tokenVersion != null) {
-        const dbUser = await User.findOneAndUpdate(
+        const dbUser = await User.findOne(
           { _id: decoded.id, kind: { $ne: 'assistant' }, email: decoded.email.toLowerCase(), tokenVersion: decoded.tokenVersion },
-          // A request is activity, not a sign-in: `lastLoginAt` is stamped where someone signs in.
-          { $set: { lastActiveAt: new Date() } },
-          { returnDocument: 'after', upsert: false }
+          undefined,
+          { readPreference: 'primary', maxTimeMS: 3000 }
         );
         if (dbUser && dbUser.status !== 'suspended' && dbUser.status !== 'deleted') {
+          // A request is activity, not a sign-in: `lastLoginAt` is stamped where someone signs in. Written only once
+          // stale, as for every other credential.
+          if (activityIsStale(dbUser.lastActiveAt)) recordActivity(dbUser._id);
           req.user = decoded;
           req.authSession = session;
           req.dbUser = dbUser;

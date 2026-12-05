@@ -1,18 +1,17 @@
-import { fetchWithTimeout } from '@visin/backend-core';
 import { vi } from 'vitest';
 import { loadImageInputs } from '../../services/imageInput';
-vi.mock('@visin/backend-core', async () => ({
-  ...(await vi.importActual<typeof import('@visin/backend-core')>('@visin/backend-core')),
-  fetchWithTimeout: vi.fn()
-}));
-const peer = vi.mocked(fetchWithTimeout);
+const peer = vi.fn<typeof fetch>();
 const ref = { fileId: 'chat/c/photo.png', name: 'photo.png', mime: 'image/png', size: 100 };
 beforeEach(() => {
   peer.mockReset();
+  vi.stubGlobal('fetch', peer);
   vi.stubEnv('FILE_SERVICE_URL', 'http://files.example.test');
   vi.stubEnv('FILE_SERVICE_API_KEY', 'file-secret');
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 it('reads from file-service and preserves original PNG bytes and media type', async () => {
   const png = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',

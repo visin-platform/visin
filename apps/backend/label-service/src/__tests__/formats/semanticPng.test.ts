@@ -1,6 +1,6 @@
 import { semanticPng } from '../../formats/semanticPng';
-import { encodeGrayscalePng, decodePng } from '../../utils/png';
 import { flatPng, frame, HEIGHT, job, mask, sizeOf, source, toFiles, WIDTH } from './fixtures';
+import { encodeGrayscalePng, decodePng } from '@visin/backend-core';
 
 describe('semantic PNG export', () => {
   it('writes the mask as class indices, and classes.json with each index and colour', () => {
@@ -113,7 +113,7 @@ describe('semantic PNG import', () => {
 
   it('reads an RGB mask through the class colours', async () => {
     const { deflateSync } = await import('node:zlib');
-    const { crc32 } = await import('../../utils/crc32');
+    const { crc32 } = await import('node:zlib');
     const chunk = (type: string, body: Buffer) => {
       const out = Buffer.alloc(12 + body.length);
       out.writeUInt32BE(body.length, 0);

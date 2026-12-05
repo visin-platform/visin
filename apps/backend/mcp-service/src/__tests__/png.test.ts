@@ -1,5 +1,6 @@
 import { deflateSync } from 'zlib';
-import { decodeGrey, encodeRgb } from '../png';
+import { encodeRgbPng } from '@visin/backend-core';
+import { decodeGrey } from '../png';
 import { chunk, png, rgbPixels } from './fixtures/png';
 
 /** Three rows that differ from row to row and pixel to pixel, so every filter predicts something different. */
@@ -64,10 +65,10 @@ describe('decodeGrey', () => {
   });
 });
 
-describe('encodeRgb', () => {
+describe('encodeRgbPng', () => {
   it('writes an RGB PNG with valid checksums that reads back as the pixels given', () => {
     const pixels = [[10, 20, 30], [40, 50, 60], [10, 20, 30], [255, 0, 7]];
-    const file = encodeRgb(2, 2, Uint8Array.from(pixels.flat()));
+    const file = encodeRgbPng(2, 2, Uint8Array.from(pixels.flat()));
     expect(file.subarray(1, 4).toString()).toBe('PNG');
     expect(rgbPixels(file)).toEqual(pixels);
   });

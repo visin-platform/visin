@@ -68,7 +68,9 @@ it('stores, streams, measures, ranges and deletes files', async () => {
 
   fetchMock.mockResolvedValueOnce(streamResponse(200, 'zip bytes')).mockResolvedValueOnce(streamResponse(404, null));
   expect(await read(await getFileStream('a.zip'))).toBe('zip bytes');
-  await expect(getFileStream('gone.zip')).rejects.toThrow('get failed');
+  await expect(getFileStream('gone.zip')).rejects.toMatchObject({ statusCode: 404 });
+  fetchMock.mockResolvedValueOnce(streamResponse(500, null));
+  await expect(getFileStream('broken.zip')).rejects.toMatchObject({ statusCode: 502 });
 
   fetchMock
     .mockResolvedValueOnce(jsonResponse({ data: { size: 42 } }))
@@ -77,13 +79,13 @@ it('stores, streams, measures, ranges and deletes files', async () => {
     .mockResolvedValueOnce(jsonResponse({ data: {} }));
   expect(await getFileSize('a.zip')).toBe(42);
   expect(await getFileSize('a.zip')).toBeNull();
-  await expect(getFileSize('a.zip')).rejects.toThrow('could not report');
+  await expect(getFileSize('a.zip')).rejects.toThrow('metadata failed');
   await expect(getFileSize('a.zip')).rejects.toThrow('no size');
 
   fetchMock.mockResolvedValueOnce(streamResponse(206, 'tail')).mockResolvedValueOnce(streamResponse(200, 'everything'));
   expect(await read(await getFileRange('a.zip', 5, 8))).toBe('tail');
   expect(fetchMock.mock.calls.at(-1)[1].headers.Range).toBe('bytes=5-8');
-  await expect(getFileRange('a.zip', 0, 1)).rejects.toThrow('ignored a Range');
+  await expect(getFileRange('a.zip', 0, 1)).rejects.toThrow('get failed');
 
   fetchMock.mockResolvedValueOnce(jsonResponse({}, 404)).mockResolvedValueOnce(jsonResponse({}, 500));
   await deleteFile('a.png');

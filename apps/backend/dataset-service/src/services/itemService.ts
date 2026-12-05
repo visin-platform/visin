@@ -1,10 +1,9 @@
 import { QueryFilter, Types } from 'mongoose';
-import { NotFoundError } from '@visin/backend-core';
+import { NotFoundError, escapeRegex } from '@visin/backend-core';
 import { DatasetItem, IDatasetItem } from '../models/DatasetItem';
 import * as files from '../clients/fileServiceClient';
 import { DatasetAccess, readableDataset } from './accessService';
 import type { ListItemsQuery } from '../validation/datasetSchemas';
-import { escapeRegex } from '../utils/escapeRegex';
 
 const URL_MINUTES = 60;
 

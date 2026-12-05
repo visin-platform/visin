@@ -1,7 +1,7 @@
 import { repairBotDirect } from './botConversations';
 import { Assistant } from '../models/Assistant';
 import * as assistants from './assistantClient';
-import { BadRequestError, ForbiddenError, NotFoundError, createOwnerIdentityLookup, logger } from '@visin/backend-core';
+import { BadRequestError, ForbiddenError, NotFoundError, createOwnerIdentityLookup, logger, objectIdSchema as id, parsed } from '@visin/backend-core';
 import { type Request } from 'express';
 import { Message } from '../models/Message';
 import { Block } from '../models/Block';
@@ -24,9 +24,7 @@ import {
 } from './access';
 import { attachmentSummary } from './attachments';
 import { actorName } from '../utils/request';
-import { id } from '../validation/commonSchemas';
 import { createSchema } from '../validation/conversationSchemas';
-import { parsed } from '../validation/parse';
 import { listQuerySchema } from '../validation/conversationSchemas';
 
 /**

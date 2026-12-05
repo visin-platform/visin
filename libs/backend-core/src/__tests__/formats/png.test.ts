@@ -1,6 +1,5 @@
-import { deflateSync } from 'node:zlib';
-import { crc32 } from '../../utils/crc32';
-import { decodePng, encodeGrayscalePng, encodePalettePng, readPngSize } from '../../utils/png';
+import { crc32, deflateSync } from 'node:zlib';
+import { decodePng, encodeGrayscalePng, encodePalettePng, encodeRgbPng, readPngSize } from '../../formats/png';
 
 const SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
@@ -89,6 +88,15 @@ describe('encoding', () => {
     ]);
   });
 
+  it('writes an RGB PNG that reads back as the pixels given', () => {
+    const rgb = Uint8Array.from([10, 20, 30, 40, 50, 60, 10, 20, 30, 255, 0, 7]);
+    const decoded = decodePng(encodeRgbPng(2, 2, rgb));
+
+    expect(decoded).toMatchObject({ width: 2, height: 2, colorType: 2, channels: 3, bitDepth: 8 });
+    expect(Array.from(decoded.data)).toEqual(Array.from(rgb));
+    expect(() => encodeRgbPng(2, 2, new Uint8Array(4))).toThrow('expected 12');
+  });
+
   it('refuses data that is not width × height bytes', () => {
     expect(() => encodeGrayscalePng(2, 2, new Uint8Array(3))).toThrow('expected 4');
   });
@@ -154,6 +162,16 @@ describe('decoding what other tools write', () => {
   });
 });
 
+describe('16-bit images', () => {
+  it('are read when asked for, high byte first', () => {
+    const png = build({ width: 2, height: 1, bitDepth: 16, colorType: 0, rows: [[0x12, 0x34, 0xff, 0x00]] });
+    const decoded = decodePng(png, { sixteenBit: true });
+
+    expect(decoded).toMatchObject({ channels: 1, bitDepth: 16 });
+    expect(Array.from(decoded.data)).toEqual([0x12, 0x34, 0xff, 0x00]);
+  });
+});
+
 describe('refusing what it cannot read', () => {
   it('rejects data that is not a PNG', () => {
     expect(() => decodePng(Buffer.from('definitely not a png file, no way at all.'))).toThrow('Not a PNG');
@@ -170,7 +188,10 @@ describe('refusing what it cannot read', () => {
 
   it('rejects an image larger than the pixel budget, before allocating it', () => {
     const png = encodeGrayscalePng(4, 4, new Uint8Array(16));
-    expect(() => decodePng(png, 10)).toThrow('outside what a mask may be');
+    expect(() => decodePng(png, { maxPixels: 10 })).toThrow('outside what may be read');
+    // Four rows of four bytes, each with its filter byte.
+    expect(() => decodePng(png, { maxBytes: 19 })).toThrow('outside what may be read');
+    expect(decodePng(png, { maxBytes: 20 }).width).toBe(4);
   });
 
   it('rejects corrupt and truncated image data and unknown row filters', () => {

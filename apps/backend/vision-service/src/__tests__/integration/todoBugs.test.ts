@@ -8,6 +8,7 @@ import { fetchWithTimeout, createApiKey, errorHandler, resetEncryptionKeyCache }
 import { API_ROUTE_GROUPS } from '../../routes/apiRoutes';
 import { identityContextMiddleware } from '../../middleware/requestIdentityContext';
 import { stallSilentTrainings } from '../../services/trainingHeartbeatService';
+import { epochUuidFor } from '../../utils/epochUuid';
 import Project from '../../models/Project';
 import Training from '../../models/Training';
 import Epoch from '../../models/Epoch';
@@ -310,6 +311,52 @@ it('inserts epochs after a duplicate and returns repeated UUIDs for full and par
   expect(repeated.status).toBe(201);
   expect(repeated.body.existing).toEqual(['before', 'epoch', 'after']);
   expect(await Epoch.countDocuments()).toBe(3);
+});
+
+it('refuses a repeated epoch that names no id, by every way of posting one', async () => {
+  const body = { trainingId, training_uuid: 'run', epoch: 7, results: {} };
+  const first = await call('POST', '/epochs', body);
+  expect(first.status).toBe(201);
+  expect(first.body.data).toMatchObject({ epoch_uuid: epochUuidFor('run', 7) });
+  expect((await call('POST', '/epochs', body)).status).toBe(409);
+  expect((await call('POST', '/epochs/upload', { training_uuid: 'run', epoch: 7, results: {} })).status).toBe(409);
+  const batch = await call('POST', '/epochs/batch', { epochs: [body, { ...body, epoch: 8 }] });
+  expect(batch.status).toBe(201);
+  expect(batch.body.existing).toEqual([epochUuidFor('run', 7)]);
+  expect(await Epoch.countDocuments({ trainingId, epoch: { $in: [7, 8] } })).toBe(2);
+});
+
+it.each([
+  ['/epochs', (body: Record<string, unknown>) => body],
+  ['/epochs/upload', (body: Record<string, unknown>) => ({ training_uuid: 'run', epoch: body.epoch, results: body.results })],
+  ['/epochs/batch', (body: Record<string, unknown>) => ({ epochs: [body] })]
+])('takes a deleted epoch again by %s, once, and keeps its old id reserved', async (path, shape) => {
+  const training = await Training.findOne({ uuid: 'run' });
+  const body = { trainingId: String(training!._id), training_uuid: 'run', epoch: 9, results: { loss: 1 } };
+  const live = () => Epoch.find({ trainingId: body.trainingId, epoch: 9, deletedAt: null });
+
+  // Twice over, so the second deletion finds the first replacement's id held too.
+  const ids: string[] = [];
+  for (let round = 0; round < 3; round++) {
+    expect((await call('POST', path, shape(body))).status).toBe(201);
+    const [epoch] = await live();
+    ids.push(epoch.epoch_uuid);
+    await call('POST', path, shape(body));
+    expect(await live()).toHaveLength(1);
+    expect((await call('DELETE', `/epochs/${epoch._id}`)).status).toBe(200);
+  }
+
+  expect(new Set(ids).size).toBe(3);
+  expect(await Epoch.countDocuments({ epoch_uuid: { $in: ids } })).toBe(3);
+});
+
+it('starts a pending run that reports, by an epoch or a heartbeat', async () => {
+  await Training.updateOne({ _id: trainingId }, { status: 'pending' });
+  await call('POST', '/epochs/upload', { training_uuid: 'run', epoch: 3, results: {} });
+  expect((await Training.findById(trainingId))?.status).toBe('running');
+  await Training.updateOne({ _id: trainingId }, { status: 'pending' });
+  await call('POST', `/trainings/${trainingId}/heartbeat`, {});
+  expect((await Training.findById(trainingId))?.status).toBe('running');
 });
 
 it('records a test a run reports as an evaluation of its epoch, taking the project and run from the epoch', async () => {

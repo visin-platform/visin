@@ -235,6 +235,8 @@ services:
       PORT: 5010
       SERVICE_NAME: dataset-service
       VISION_SERVICE_URL: http://vision-service:4010
+      # Asked to delete a dataset's labeling jobs before the dataset is deleted.
+      LABEL_SERVICE_URL: http://label-service:5008
       GROUP_SERVICE_URL: http://group-service:5006
       # Where the names and avatars of dataset owners come from.
       AUTH_SERVICE_URL: http://auth-service:5001

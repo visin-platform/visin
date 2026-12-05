@@ -1,4 +1,4 @@
-import { avatarUrl, ForbiddenError, NotFoundError, type AvatarType } from '@visin/backend-core';
+import { avatarUrl, ForbiddenError, NotFoundError, type AvatarType, escapeRegex } from '@visin/backend-core';
 import { isValidObjectId } from 'mongoose';
 import { Group, IGroup } from '../models/Group';
 import { GroupAvatar } from '../models/GroupAvatar';
@@ -48,7 +48,7 @@ export async function getPublicGroup(handle: string): Promise<PublicGroup> {
  * found, whatever it is called, and nothing about its members is ever in the answer.
  */
 export async function searchPublicGroups(q: string, limit: number): Promise<ListedGroup[]> {
-  const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const escaped = escapeRegex(q);
   const groups = await Group.find({
     ...PUBLIC,
     $or: [{ handle: new RegExp(`^${escaped.toLowerCase()}`) }, { name: new RegExp(`^${escaped}`, 'i') }]

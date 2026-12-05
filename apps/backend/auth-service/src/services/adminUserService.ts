@@ -1,9 +1,8 @@
 import { createHash, randomBytes } from 'node:crypto';
 import mongoose from 'mongoose';
-import { ApiKey, BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '@visin/backend-core';
+import { ApiKey, BadRequestError, ConflictError, ForbiddenError, NotFoundError, escapeRegex } from '@visin/backend-core';
 import { Session } from '../models/Session';
 import { User } from '../models/User';
-import { escapeRegex } from '../utils/escapeRegex';
 import { objectId, text, type NewUser, type UserListQuery } from '../validation/adminInput';
 import { revokeAllCredentials as revokeAll } from './adminCredentials';
 import { hashPassword } from './passwordService';

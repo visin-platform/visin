@@ -1,23 +1,6 @@
 import { randomBytes } from 'node:crypto';
-import { ConflictError } from '@visin/backend-core';
+import { ConflictError, isValidHandle } from '@visin/backend-core';
 import { User, type IUser } from '../models/User';
-
-/** 3 to 30 characters: lowercase letters, digits and single hyphens inside. */
-export const HANDLE_PATTERN = /^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){1,28}[a-z0-9]$/;
-
-/**
- * Words a handle may not be: the app's own paths and the names an account might be
- * mistaken for. `/u/:handle` is namespaced, so this is about looking official and
- * about never colliding with a path if handles ever move to the root.
- */
-export const RESERVED_HANDLES: ReadonlySet<string> = new Set([
-  'about', 'account', 'admin', 'api', 'assets', 'datasets', 'docs', 'evaluations', 'explore', 'g', 'help',
-  'jobs', 'leaderboards', 'login', 'logout', 'me', 'models', 'new', 'null', 'projects', 'register', 'root',
-  'search', 'settings', 'signup', 'static', 'suites', 'support', 'system', 'trainings', 'u', 'undefined',
-  'visin'
-]);
-
-export const isValidHandle = (handle: string): boolean => HANDLE_PATTERN.test(handle) && !RESERVED_HANDLES.has(handle);
 
 /** Lowercase ASCII words joined by hyphens, from any text (accents dropped, anything else a break). */
 export const slugify = (text: string): string =>

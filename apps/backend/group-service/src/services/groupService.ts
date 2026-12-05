@@ -121,14 +121,19 @@ const describe = (owned: Owned, singular: string, plural: string, where: string)
 
 /**
  * A group deleted for good leaves what it owned with nobody who could reach
- * it, so it must own nothing first: its projects and datasets are transferred
- * or deleted, including those in the trash.
+ * it, so it must own nothing first: its projects, papers and datasets are
+ * transferred or deleted, including those in the trash.
  */
 async function assertOwnsNothing(groupId: string): Promise<void> {
-  const { projects, datasets } = await ownedByGroup(groupId);
-  const left = [describe(projects, 'project', 'projects', 'Vision'), describe(datasets, 'dataset', 'datasets', 'Datasets')].filter(Boolean);
+  const { projects, papers, datasets } = await ownedByGroup(groupId);
+  const left = [
+    describe(projects, 'project', 'projects', 'Vision'),
+    describe(papers, 'paper', 'papers', 'Vision'),
+    describe(datasets, 'dataset', 'datasets', 'Datasets')
+  ].filter(Boolean);
   if (left.length > 0) {
-    throw new ConflictError(`The group still owns ${left.join(' and ')}. Transfer or delete them first, including any in the trash.`);
+    const list = left.length > 1 ? `${left.slice(0, -1).join(', ')} and ${left[left.length - 1]}` : left[0];
+    throw new ConflictError(`The group still owns ${list}. Transfer or delete them first, including any in the trash.`);
   }
 }
 

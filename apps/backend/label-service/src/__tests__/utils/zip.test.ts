@@ -3,7 +3,7 @@ import { createWriteStream } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
-import { crc32 } from '../../utils/crc32';
+import { crc32 } from 'node:zlib';
 import { openZip, ZIP_LIMITS, ZipWriter } from '../../utils/zip';
 
 let folder: string;

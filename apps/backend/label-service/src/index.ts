@@ -2,6 +2,7 @@ import { createBaseApp, errorHandler, logger, connectDb, createHealthCheckHandle
 import jobRoutes from './routes/jobRoutes';
 import taskRoutes from './routes/taskRoutes';
 import meRoutes from './routes/meRoutes';
+import internalRoutes from './routes/internalRoutes';
 import { recoverJobLifecycles } from './services/jobLifecycleService';
 import { recoverTaskSets } from './services/taskSetService';
 
@@ -25,6 +26,8 @@ app.get('/health', createHealthCheckHandler({
 // there; the routers that must have one apply `authenticateToken` themselves,
 // per-route in jobs/tasks (mixed) and wholesale here for /me, which has
 // no public surface at all.
+app.use('/internal', internalRoutes);
+
 app.use('/api', optionalAuth);
 app.use('/api/jobs', jobRoutes);
 app.use('/api/tasks', taskRoutes);

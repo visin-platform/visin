@@ -1,8 +1,7 @@
-import { requireInternalServiceToken } from '@visin/backend-core';
+import { requireInternalServiceToken, parsed } from '@visin/backend-core';
 import { Router } from 'express';
 import { notifyRunFinished } from '../services/runAlerts';
 import { runFinishedSchema } from '../validation/runAlertSchemas';
-import { parsed } from '../validation/parse';
 
 /**
  * Calls from other Visin services, by the shared internal token and never by a person's session. Mounted ahead of

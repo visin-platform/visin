@@ -5,6 +5,9 @@ info:
   version: 1.0.0
   contact:
     name: Visin Team
+  license:
+    name: AGPL-3.0-only
+    url: https://www.gnu.org/licenses/agpl-3.0.html
 servers:
   - url: http://localhost:5006
     description: Development server
@@ -196,22 +199,6 @@ components:
         - success
         - isMember
 
-    SuccessResponse:
-      type: object
-      properties:
-        success:
-          type: boolean
-          example: true
-        message:
-          type: string
-          example: "Operation completed successfully"
-        data:
-          type: object
-          description: "Response data (varies by endpoint)"
-      required:
-        - success
-        - message
-
     HealthResponse:
       type: object
       properties:
@@ -330,7 +317,7 @@ components:
       required: [id, email]
       properties:
         id: { type: string }
-        name: { type: string, description: First and last name, when the account has them }
+        name: { type: string, description: "First and last name, when the account has them" }
         email:
           type: string
           description: Masked (`m••••@taltech.ee`) unless the query was the whole address.
@@ -378,6 +365,7 @@ components:
 paths:
   /api/public/groups:
     get:
+      operationId: searchPublicGroups
       tags: [Public pages]
       summary: Find groups with a public page
       description: |
@@ -436,6 +424,7 @@ paths:
 
   /api/public/avatars/{groupId}:
     get:
+      operationId: getGroupPicture
       tags: [Public pages]
       summary: A group's uploaded picture
       description: |
@@ -461,6 +450,7 @@ paths:
 
   /api/public/directory:
     get:
+      operationId: listPublicGroups
       tags: [Public pages]
       summary: Every group with a public page, a page at a time
       description: |
@@ -475,6 +465,7 @@ paths:
           in: query
           schema: { type: integer, minimum: 1, maximum: 48, default: 24 }
       responses:
+        '429': { description: Too many requests }
         '200':
           description: One page of groups
           content:
@@ -510,6 +501,7 @@ paths:
 
   /api/public/sitemap.xml:
     get:
+      operationId: getGroupSitemap
       tags: [Public pages]
       summary: Public group page addresses for search engines
       description: |
@@ -533,6 +525,7 @@ paths:
 
   /api/public/share/groups/{handle}:
     get:
+      operationId: getGroupSharePage
       tags: [Public pages]
       summary: The preview page for a link to a group's page
       description: |
@@ -562,6 +555,7 @@ paths:
 
   /api/public/groups/{handle}:
     get:
+      operationId: getPublicGroup
       tags: [Public pages]
       summary: A group's public page
       description: |
@@ -595,6 +589,7 @@ paths:
 
   /api/internal/groups/public:
     post:
+      operationId: lookupPublicGroups
       tags: [Public pages]
       summary: Names and handles for the groups that own what a service lists
       description: |
@@ -654,6 +649,7 @@ paths:
 
   /api/internal/project-groups:
     post:
+      operationId: getProjectGroups
       tags: [Group Membership]
       summary: Resolve current groups for a verified vision-service identity
       description: >-
@@ -712,6 +708,8 @@ paths:
   # Health check endpoint
   /health:
     get:
+      operationId: getHealth
+      security: []
       tags:
         - Health
       summary: Health check
@@ -720,6 +718,7 @@ paths:
         Used for monitoring and load balancer health checks.
         This endpoint is public and does not require authentication.
       responses:
+        '429': { description: Too many requests }
         '200':
           description: Service is healthy
           content:
@@ -736,6 +735,7 @@ paths:
   # Group CRUD Endpoints
   /api/groups:
     post:
+      operationId: createGroup
       tags: [Groups]
       summary: Create a new group
       description: |
@@ -772,6 +772,7 @@ paths:
 
   /api/groups/mine:
     get:
+      operationId: listMyGroups
       tags: [My Groups]
       summary: List user's groups
       description: |
@@ -802,6 +803,7 @@ paths:
 
   /api/groups/mine/deleted:
     get:
+      operationId: listMyDeletedGroups
       tags: [My Groups]
       summary: List user's deleted groups
       description: |
@@ -832,6 +834,7 @@ paths:
 
   /api/groups/mine/roles:
     get:
+      operationId: getMyGroupRoles
       tags: [My Groups]
       summary: Get the distinct roles the user holds across their groups
       description: |
@@ -863,6 +866,7 @@ paths:
 
   /api/groups/{id}:
     get:
+      operationId: getGroup
       tags: [Groups]
       summary: Get group by ID
       description: |
@@ -905,6 +909,7 @@ paths:
         - internalAuth: []
 
     patch:
+      operationId: updateGroup
       tags: [Groups]
       summary: Update group
       description: |
@@ -949,7 +954,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: The group still owns projects or datasets
+          description: The group still owns projects, papers or datasets
           content:
             application/json:
               schema:
@@ -965,6 +970,7 @@ paths:
         - internalAuth: []
 
     delete:
+      operationId: deleteGroup
       tags: [Groups]
       summary: Soft delete group
       description: |
@@ -1006,6 +1012,7 @@ paths:
   # Group Restoration Endpoints
   /api/groups/{id}/picture:
     put:
+      operationId: uploadGroupPicture
       tags: [Groups]
       summary: Set the group's picture
       description: |
@@ -1041,12 +1048,13 @@ paths:
                     required: [picture]
                     properties:
                       picture: { type: string, format: uri }
-        '400': { description: Not a JPEG, PNG or WebP image }
+        '400': { description: "Not a JPEG, PNG or WebP image" }
         '403': { description: Only the group's owner can change its public page }
         '404': { description: No such group }
         '413': { description: The picture is over 256 KB }
         '501': { description: This deployment has no public address configured for picture links }
     delete:
+      operationId: removeGroupPicture
       tags: [Groups]
       summary: Remove the group's picture
       description: The owner's alone.
@@ -1064,6 +1072,7 @@ paths:
 
   /api/groups/{id}/restore:
     post:
+      operationId: restoreGroup
       tags: [Groups]
       summary: Restore deleted group
       description: |
@@ -1107,12 +1116,13 @@ paths:
 
   /api/groups/{id}/permanent:
     delete:
+      operationId: permanentlyDeleteGroup
       tags: [Groups]
       summary: Permanently delete group
       description: |
         Permanently deletes a group and all its data.
         This action cannot be undone.
-        User must be an owner of the group, and the group must own nothing: its projects and datasets,
+        User must be an owner of the group, and the group must own nothing: its projects, papers and datasets,
         including those in the trash, are transferred or deleted first. Otherwise it answers 409, naming them.
       parameters:
         - name: id
@@ -1149,6 +1159,7 @@ paths:
   # Member Management Endpoints
   /api/groups/{id}/candidates:
     get:
+      operationId: findInviteCandidates
       tags: [Group Members]
       summary: Find accounts to invite
       description: |
@@ -1177,12 +1188,14 @@ paths:
 
   /api/groups/invitations/mine:
     get:
+      operationId: listMyInvitations
       tags: [Group Members]
       summary: Invitations waiting for me
       description: Invitations addressed to the signed-in account that are unexpired and whose sender may still send them.
       security:
         - bearerAuth: []
       responses:
+        '401': { description: Not signed in }
         '200':
           description: Pending invitations
           content:
@@ -1195,6 +1208,7 @@ paths:
 
   /api/groups/invitations/{invitationId}/accept:
     post:
+      operationId: acceptAccountInvitation
       tags: [Group Members]
       summary: Accept an invitation addressed to me
       security:
@@ -1208,11 +1222,12 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/GroupResponse' }
         '403': { description: The sender can no longer send this invitation }
-        '404': { description: Invalid, expired, or someone else's invitation }
+        '404': { description: "Invalid, expired, or someone else's invitation" }
         '409': { description: Already a member or concurrent change }
 
   /api/groups/invitations/{invitationId}/decline:
     post:
+      operationId: declineAccountInvitation
       tags: [Group Members]
       summary: Decline an invitation addressed to me
       security:
@@ -1230,6 +1245,7 @@ paths:
         required: true
         schema: { type: string }
     post:
+      operationId: createInvitation
       tags: [Group Members]
       summary: Create a single-use invitation, or invite an account
       description: |
@@ -1264,8 +1280,9 @@ paths:
                       role: { type: string, enum: [owner, admin, member] }
         '403': { description: Insufficient permissions }
         '404': { description: Group not found }
-        '409': { description: Already a member, already invited, concurrent change, or invitation limit reached }
+        '409': { description: "Already a member, already invited, concurrent change, or invitation limit reached" }
     delete:
+      operationId: revokeInvitations
       tags: [Group Members]
       summary: Revoke all pending invitations
       security:
@@ -1279,6 +1296,7 @@ paths:
 
   /api/groups/invitations/preview:
     post:
+      operationId: previewInvitation
       tags: [Group Members]
       summary: Preview an invitation without consuming it
       security:
@@ -1294,10 +1312,11 @@ paths:
           description: Non-cacheable groupId, name, role and expiresAt in the data envelope
         '401': { description: Sign-in required }
         '403': { description: Inviter no longer has permission }
-        '404': { description: Invalid, expired, revoked, or consumed invitation }
+        '404': { description: "Invalid, expired, revoked, or consumed invitation" }
 
   /api/groups/invitations/accept:
     post:
+      operationId: acceptInvitation
       tags: [Group Members]
       summary: Explicitly accept an invitation as the signed-in account
       description: Binds membership to req.user.id and consumes the token atomically. Email and caller-supplied account IDs do not grant authority.
@@ -1318,11 +1337,12 @@ paths:
                 $ref: '#/components/schemas/GroupResponse'
         '401': { description: Sign-in required }
         '403': { description: Inviter no longer has permission }
-        '404': { description: Invalid, expired, revoked, or consumed invitation }
+        '404': { description: "Invalid, expired, revoked, or consumed invitation" }
         '409': { description: Already a member or concurrent change }
 
   /api/groups/{id}/members/{memberId}:
     patch:
+      operationId: updateMemberRole
       tags: [Group Members]
       summary: Update member role
       description: |
@@ -1384,6 +1404,7 @@ paths:
         - internalAuth: []
 
     delete:
+      operationId: removeMember
       tags: [Group Members]
       summary: Remove member from group
       description: |
@@ -1434,6 +1455,7 @@ paths:
 
   /api/groups/{id}/activity:
     get:
+      operationId: getGroupActivity
       tags: [Groups]
       summary: What happened to what the group owns
       description: |
@@ -1491,6 +1513,7 @@ paths:
 
   /api/groups/{id}/membership:
     get:
+      operationId: getMembership
       tags: [Group Membership]
       summary: Check membership status
       description: |

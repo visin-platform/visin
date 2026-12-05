@@ -5,7 +5,8 @@ import {
   ForbiddenError,
   NotFoundError,
   recordResourceEvent,
-  type Permission
+  type Permission,
+  escapeRegex
 } from '@visin/backend-core';
 import { isValidObjectId, Types, type QueryFilter } from 'mongoose';
 import Project from '../models/Project';
@@ -107,7 +108,7 @@ export async function listSuites(userId: string | undefined, query: ListSuitesQu
   if (query.slug) clauses.push({ slug: query.slug });
   if (query.search) {
     // A substring, case-insensitive: what the person typed is text, never a pattern.
-    const found = { $regex: query.search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
+    const found = { $regex: escapeRegex(query.search), $options: 'i' };
     clauses.push({ $or: [{ name: found }, { slug: found }, { description: found }, { 'protocol.task': found }] });
   }
   if (query.projectId) {

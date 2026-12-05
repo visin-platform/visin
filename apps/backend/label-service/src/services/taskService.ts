@@ -1,12 +1,11 @@
 import { Types } from 'mongoose';
-import { BadRequestError, ConflictError, UserPayload, logger } from '@visin/backend-core';
+import { BadRequestError, ConflictError, UserPayload, logger, encodeGrayscalePng } from '@visin/backend-core';
 import { LabelTask, ILabelTask } from '../models/LabelTask';
 import { LabelJob, ILabelJob, IJobClass } from '../models/LabelJob';
 import { LabelAnnotation, ILabelAnnotation, IBoxObject } from '../models/LabelAnnotation';
 import * as files from '../clients/fileServiceClient';
 import { SaveAnnotationBody } from '../validation/taskSchemas';
 import { decodeMaskRle, countPixels } from '../utils/mask';
-import { encodeGrayscalePng } from '../utils/png';
 import { taskSet } from './taskGeneration';
 
 // The service's public surface stays here, whichever file a piece now lives in.

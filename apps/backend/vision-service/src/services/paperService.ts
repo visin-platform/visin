@@ -190,6 +190,19 @@ async function assertPublishable(paper: IPaper, checkResults: boolean): Promise<
   }
 }
 
+/**
+ * The papers a group owns, trashed ones included, for group-service before it deletes a group for good: how many, and
+ * the first few titles.
+ */
+export async function papersOwnedByGroup(groupId: string): Promise<{ count: number; names: string[] }> {
+  const owned: QueryFilter<IPaper> = { 'owner.kind': 'group', 'owner.id': groupId };
+  const [count, first] = await Promise.all([
+    Paper.countDocuments(owned),
+    Paper.find(owned).select('title').sort({ title: 1 }).limit(5).lean()
+  ]);
+  return { count, names: first.map((paper) => paper.title) };
+}
+
 /** A new paper belongs to the caller, or to a group they are in; making a group's paper public takes its owner. */
 export async function createPaper(userId: string, body: CreatePaperBody): Promise<PaperView> {
   requireUserCredential();

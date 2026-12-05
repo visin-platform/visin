@@ -27,6 +27,10 @@ describe('parseManifest csv', () => {
     ]);
   });
 
+  it('keeps a comma inside a quoted cell', () => {
+    expect(parseManifest('filename,stratum\n"frames/a, left.png","day, wet"', 'csv')).toEqual([{ stem: 'a, left', stratum: 'day, wet' }]);
+  });
+
   it('works without a stratum column', () => {
     expect(parseManifest('filename\na.png', 'csv')).toEqual([{ stem: 'a' }]);
   });

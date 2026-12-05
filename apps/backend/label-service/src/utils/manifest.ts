@@ -1,4 +1,4 @@
-import { BadRequestError } from '@visin/backend-core';
+import { BadRequestError, splitCsvLine } from '@visin/backend-core';
 
 export interface ManifestRow {
   stem: string;
@@ -41,7 +41,7 @@ export const parseManifest = (content: string, format: 'csv' | 'jsonl'): Manifes
     });
   }
 
-  const header = lines[0].split(',').map((column) => column.trim().toLowerCase());
+  const header = splitCsvLine(lines[0]).map((column) => column.toLowerCase());
   const filenameIdx = header.indexOf('filename');
   if (filenameIdx === -1) {
     throw new BadRequestError('Manifest CSV needs a "filename" header column');
@@ -49,7 +49,7 @@ export const parseManifest = (content: string, format: 'csv' | 'jsonl'): Manifes
   const stratumIdx = header.indexOf('stratum');
 
   return lines.slice(1).map((line, i) => {
-    const cells = line.split(',').map((cell) => cell.trim());
+    const cells = splitCsvLine(line);
     const filename = cells[filenameIdx];
     if (!filename) {
       throw new BadRequestError(`Manifest CSV row ${i + 2} is missing "filename"`);

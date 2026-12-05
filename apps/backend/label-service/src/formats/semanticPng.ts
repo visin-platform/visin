@@ -1,7 +1,7 @@
 import type { RawMask } from '../utils/mask';
-import { decodePng, encodeGrayscalePng } from '../utils/png';
 import { hasExtension, hexOf, parseJson, rgbOf, stemOfFile } from './helpers';
 import type { FormatModule, ImportedFrame, ImportedLabels } from './types';
+import { decodePng, encodeGrayscalePng } from '@visin/backend-core';
 
 interface ClassesFile {
   unlabeled?: number;

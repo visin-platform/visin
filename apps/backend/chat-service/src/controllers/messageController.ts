@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import * as service from '../services/messageService';
-import { paramId } from '../utils/request';
+import { paramId } from '@visin/backend-core';
 
 export async function listMessages(req: Request, res: Response): Promise<void> {
   const data = await service.listMessages(req, paramId(req), req.query.before);

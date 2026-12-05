@@ -267,7 +267,7 @@ describe('restoreGroup', () => {
 
 describe('permanentlyDeleteGroup', () => {
   beforeEach(() => {
-    ownedByGroup.mockResolvedValue({ projects: { count: 0, names: [] }, datasets: { count: 0, names: [] } });
+    ownedByGroup.mockResolvedValue({ projects: { count: 0, names: [] }, papers: { count: 0, names: [] }, datasets: { count: 0, names: [] } });
   });
 
   it('throws NotFound when no deleted group matches', async () => {
@@ -282,17 +282,18 @@ describe('permanentlyDeleteGroup', () => {
     await expect(permanentlyDeleteGroup('g1', 'admin@x.com')).rejects.toThrow('Access denied');
   });
 
-  it('refuses while the group still owns projects or datasets, naming them', async () => {
+  it('refuses while the group still owns projects, papers or datasets, naming them', async () => {
     mockedGroup.findOne.mockResolvedValue(makeGroup({ deletedAt: new Date() }));
     ownedByGroup.mockResolvedValue({
       projects: { count: 7, names: ['A', 'B', 'C', 'D', 'E'] },
+      papers: { count: 2, names: ['Fog', 'Rain'] },
       datasets: { count: 1, names: ['Road'] }
     });
 
     await expect(permanentlyDeleteGroup('g1', 'owner@x.com')).rejects.toMatchObject({
       statusCode: 409,
       message:
-        'The group still owns 7 projects in Vision ("A", "B", "C", "D", "E", and 2 more) and 1 dataset in Datasets ("Road"). ' +
+        'The group still owns 7 projects in Vision ("A", "B", "C", "D", "E", and 2 more), 2 papers in Vision ("Fog", "Rain") and 1 dataset in Datasets ("Road"). ' +
         'Transfer or delete them first, including any in the trash.'
     });
     expect(mockedGroup.findOneAndDelete).not.toHaveBeenCalled();

@@ -136,6 +136,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockedCheckAccess.mockResolvedValue(true);
   mockedTokenScope.mockReturnValue(true);
+  // No deleted epoch holds a derived id; the tests that list epochs set their own.
+  mockedEpoch.find.mockReturnValue({ select: () => ({ lean: async () => [] }) });
   // A projectId filter may be a slug; the query always uses the resolved id.
   mockedResolveProject.mockImplementation(function (identifier: string) {
     return { _id: identifier };

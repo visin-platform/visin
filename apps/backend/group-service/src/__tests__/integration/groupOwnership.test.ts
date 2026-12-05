@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
 vi.mock('../../clients/ownedResourcesClient', async () => {
   const module = await (() => ({
-    ownedByGroup: vi.fn().mockResolvedValue({ projects: { count: 0, names: [] }, datasets: { count: 0, names: [] } })
+    ownedByGroup: vi.fn().mockResolvedValue({ projects: { count: 0, names: [] }, papers: { count: 0, names: [] }, datasets: { count: 0, names: [] } })
   }))();
   return Object.assign({ default: module }, module);
 });

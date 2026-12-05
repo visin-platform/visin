@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { NotFoundError } from '@visin/backend-core';
 import { canEditProject, resolveProject } from '../services/projectAccessService';
 import { projectsOwnedByGroup } from '../services/projectService';
+import { papersOwnedByGroup } from '../services/paperService';
 
 /**
  * For auth-service, about to issue an API key limited to this project: may the
@@ -30,4 +31,9 @@ export const getKeyAccess = async (req: Request, res: Response): Promise<void> =
  */
 export const getOwnedByGroup = async (req: Request, res: Response): Promise<void> => {
   res.json({ success: true, data: await projectsOwnedByGroup(req.params.groupId as string) });
+};
+
+/** The same for the papers it owns, which would be left just as unreachable. */
+export const getPapersOwnedByGroup = async (req: Request, res: Response): Promise<void> => {
+  res.json({ success: true, data: await papersOwnedByGroup(req.params.groupId as string) });
 };

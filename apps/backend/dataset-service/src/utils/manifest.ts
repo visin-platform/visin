@@ -1,3 +1,4 @@
+import { splitCsvLine } from '@visin/backend-core';
 import type { ManifestRow } from '../models/Dataset';
 import { stemAndVariant } from './zipPaths';
 
@@ -11,35 +12,6 @@ const toAttributes = (row: Record<string, unknown>, filenameKey: string): Record
       .filter(([key, value]) => key !== filenameKey && value !== null && value !== undefined && typeof value !== 'object')
       .map(([key, value]) => [key, String(value)])
   );
-
-/** Split one CSV line, honouring double-quoted cells with `""` escapes. */
-export const splitCsvLine = (line: string): string[] => {
-  const cells: string[] = [];
-  let cell = '';
-  let quoted = false;
-  for (let i = 0; i < line.length; i += 1) {
-    const char = line[i];
-    if (quoted) {
-      if (char === '"' && line[i + 1] === '"') {
-        cell += '"';
-        i += 1;
-      } else if (char === '"') {
-        quoted = false;
-      } else {
-        cell += char;
-      }
-    } else if (char === '"') {
-      quoted = true;
-    } else if (char === ',') {
-      cells.push(cell.trim());
-      cell = '';
-    } else {
-      cell += char;
-    }
-  }
-  cells.push(cell.trim());
-  return cells;
-};
 
 /**
  * Rows of a manifest CSV (header row) or JSONL (one object per line), keyed by

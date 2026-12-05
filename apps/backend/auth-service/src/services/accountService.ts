@@ -1,6 +1,6 @@
 import { User, type IUser } from '../models/User';
-import { escapeRegex } from '../utils/escapeRegex';
 import { hashPassword } from './passwordService';
+import { escapeRegex } from '@visin/backend-core';
 
 /** The queries behind signing up and signing in. What to do with the answers is the controller's. */
 

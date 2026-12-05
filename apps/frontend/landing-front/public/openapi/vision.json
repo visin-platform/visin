@@ -7938,6 +7938,7 @@
         ],
         "summary": "Create a new epoch",
         "operationId": "createEpoch",
+        "description": "Without an `epoch_uuid`, it is the version 5 UUID of `<training_uuid>:<epoch>` in the namespace\n`1d4809b8-d4d0-5426-96e0-2eb320003dbe` (`uuid5(NAMESPACE_DNS, \"epochs.visin\")`), so posting the same epoch again\nanswers `409`. A deleted epoch keeps its id: sending it again gives it the id of `<training_uuid>:<epoch>#2`,\nthen `#3`. A `pending` or `stalled` run becomes `running`.\n",
         "security": [
           {
             "BearerCredential": []
@@ -8064,7 +8065,7 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "description": "Unordered insertion saves every new epoch even if another UUID already exists. The data array contains inserted epochs; existing contains repeated UUIDs. Other database or validation errors still fail the request."
+        "description": "Unordered insertion saves every new epoch even if another UUID already exists. The data array contains inserted epochs; existing contains repeated UUIDs. A row without an epoch_uuid gets the one POST /epochs derives, so a repeated epoch is reported there too. A pending or stalled run becomes running. Other database or validation errors still fail the request."
       }
     },
     "/epochs/upload": {
@@ -8074,7 +8075,7 @@
         ],
         "summary": "Upload epoch data from JSON",
         "operationId": "createEpochFromJson",
-        "description": "Post one epoch of a run, usually at the end of each epoch in the training loop.\nName the run with `training_uuid` (or its `trainingId`); it must already exist,\nso create it with `POST /trainings` first.\n\n`results` is stored as sent. The run's charts read `train` and `val` (the training and validation\ncurves) and the metrics under them, such as `loss` and `mean_iou`; a key under `val` or `train` that\nholds metrics such as `iou` is a class, found without being declared. A metric an epoch did not\nreport is left out, not sent as `0`. See /docs/sending-results for every name the charts read.\n",
+        "description": "Post one epoch of a run, usually at the end of each epoch in the training loop.\nName the run with `training_uuid` (or its `trainingId`); it must already exist,\nso create it with `POST /trainings` first.\n\n`results` is stored as sent. The run's charts read `train` and `val` (the training and validation\ncurves) and the metrics under them, such as `loss` and `mean_iou`; a key under `val` or `train` that\nholds metrics such as `iou` is a class, found without being declared. A metric an epoch did not\nreport is left out, not sent as `0`. See /docs/sending-results for every name the charts read.\n\nWithout an `epoch_uuid`, one is derived from the run and the epoch number (see `POST /epochs`), so posting\nthe same epoch again answers `409`. A `pending` or `stalled` run becomes `running`.\n",
         "security": [
           {
             "BearerCredential": []

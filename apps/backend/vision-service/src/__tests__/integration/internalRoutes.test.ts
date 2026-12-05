@@ -7,6 +7,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import { errorHandler } from '@visin/backend-core';
 import { identityContextMiddleware } from '../../middleware/requestIdentityContext';
 import internalRoutes from '../../routes/internalRoutes';
+import Paper from '../../models/Paper';
 import Project from '../../models/Project';
 import { getUserGroups } from '../../clients/projectGroupsClient';
 
@@ -118,6 +119,21 @@ describe('internal key-access check for auth-service', () => {
     expect((await (await owned()).json()).data).toEqual({ count: 2, names: ['Team one', 'Team trashed'] });
     expect((await owned('wrong')).status).toBe(401);
     await Project.deleteMany({ 'owner.id': group });
+    expect((await (await owned()).json()).data).toEqual({ count: 0, names: [] });
+  });
+
+  it('tells group-service which papers a group still owns, trashed ones included', async () => {
+    const group = '0000000000000000000000cc';
+    const paper = { owner: { kind: 'group', id: group }, createdBy: owner };
+    await Paper.create([
+      { ...paper, title: 'Alpha' },
+      { ...paper, title: 'Beta', trashedAt: new Date() }
+    ]);
+    const owned = async (token = 'internal-test-token') =>
+      fetch(`${url}/groups/${group}/owned-papers`, { headers: { 'x-internal-token': token } });
+    expect((await (await owned()).json()).data).toEqual({ count: 2, names: ['Alpha', 'Beta'] });
+    expect((await owned('wrong')).status).toBe(401);
+    await Paper.deleteMany({ 'owner.id': group });
     expect((await (await owned()).json()).data).toEqual({ count: 0, names: [] });
   });
 });

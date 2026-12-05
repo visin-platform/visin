@@ -1,7 +1,7 @@
 import fs from 'fs';
 import { randomUUID } from 'crypto';
 import path from 'path';
-import { logger, NotFoundError } from '@visin/backend-core';
+import { logger, NotFoundError, escapeRegex } from '@visin/backend-core';
 
 import { dataDir, CONTROL_DIRECTORY, resolvePath } from './paths';
 import { openUploadStore, pendingFileIds, readUploadState, uploadLocation, UPLOAD_LEASE_MS } from '../services/uploadStore';
@@ -190,7 +190,7 @@ export const listFiles = async (
   const baseDir = prefix ? resolveSafePath(prefix) : path.resolve(DATA_DIR());
 
   const normalized = path.relative(dataDir(), baseDir);
-  const escaped = normalized.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const escaped = escapeRegex(normalized);
   const pattern = (normalized ? `^${escaped}/` : '^') + (recursive ? '' : '[^/]+$');
   const managed = await FileUpload.find({ fileId: { $regex: pattern } }, { fileId: 1, 'state.published': 1, 'state.mode': 1, 'state.status': 1 }).readConcern('majority').lean();
   const managedIds = new Set(managed.filter(row => row.state?.published || row.state?.mode === 'public' || row.state?.status === 'retired').map(row => row.fileId));

@@ -7,11 +7,11 @@ import cookieParser from 'cookie-parser';
 import type { Server } from 'node:http';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
-import { errorHandler } from '@visin/backend-core';
+import { errorHandler, isValidHandle } from '@visin/backend-core';
 import { Session } from '../../models/Session';
 import { User } from '../../models/User';
 import authRoutes from '../../routes/authRoutes';
-import { ensureHandle, isValidHandle, slugify, suggestHandle } from '../../services/handleService';
+import { ensureHandle, slugify, suggestHandle } from '../../services/handleService';
 
 /** Handles, the public page they address, and the lookup other services use for owners. */
 describe('handles and public users with in-memory MongoDB', () => {

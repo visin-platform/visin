@@ -10,9 +10,10 @@ import type { Request } from 'express';
 import { Conversation, type ChatConversation } from '../models/ChatConversation';
 
 /**
- * Who may read a conversation, as Vivi checks it. This is chat's own rule (`services/access.ts` there), kept in step by
- * hand, because Vivi stands on it for every request about a conversation: the same members, the same group and
- * project checks, the same history boundary. What chat does besides (repairing old bot threads) is not here.
+ * Who may read a conversation, as Vivi checks it. This is chat's own rule (`services/access.ts` there), because Vivi
+ * stands on it for every request about a conversation: the same members, the same group and project checks, the same
+ * history boundary. Both run the cases in `@visin/backend-core/conversation-testing`, so change the rule there first.
+ * What chat does besides (repairing old bot threads) is not here.
  */
 
 /** A conversation that still exists for people. */

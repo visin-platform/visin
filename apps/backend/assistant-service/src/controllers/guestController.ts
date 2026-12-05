@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { BadRequestError, ForbiddenError } from '@visin/backend-core';
+import { BadRequestError, ForbiddenError, parsed } from '@visin/backend-core';
 import { searchPublicProjects } from '../services/guestCatalogue';
 import {
   assertGuestAvailable,
@@ -9,7 +9,6 @@ import {
 } from '../services/guestQuestionService';
 import { GUEST_COOKIE, guestCookieOptions, guestSessionId, newGuestCookie } from '../services/guestSession';
 import { projectSearchQuerySchema } from '../validation/guestSchemas';
-import { parsed } from '../validation/parse';
 
 /** What a visitor without an account may do: look at what is offered, start a session, ask, and read the answer. */
 

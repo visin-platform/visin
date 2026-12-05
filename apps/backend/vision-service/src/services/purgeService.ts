@@ -1,4 +1,4 @@
-import { logger } from '@visin/backend-core';
+import { logger, trashCutoff } from '@visin/backend-core';
 import { isValidObjectId } from 'mongoose';
 import Project, { type IProject } from '../models/Project';
 import Training from '../models/Training';
@@ -20,11 +20,6 @@ import { forgetPaperDocument } from './paperDocumentService';
 import Paper from '../models/Paper';
 import Config from '../models/Config';
 import { deleteFiles } from '../clients/fileServiceClient';
-
-/** How long something waits in the trash before it is deleted for good. */
-export const TRASH_DAYS = 30;
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Remove cached judge comparisons, and the disagreements stored for them, that involve any of these evaluations. */
 async function purgeJudgePairs(evaluationIds: string[]): Promise<void> {
@@ -119,7 +114,7 @@ export async function purgeProject(project: IProject): Promise<void> {
  * Idempotent, so a missed or repeated run does no harm.
  */
 export async function purgeExpiredTrash(now = new Date()): Promise<{ projects: number; trainings: number; evaluations: number; papers: number }> {
-  const cutoff = new Date(now.getTime() - TRASH_DAYS * DAY_MS);
+  const cutoff = trashCutoff(now);
   const found = await Project.find({ trashedAt: { $lte: cutoff } });
   // One project that cannot be purged (a suite name with conflicting past owners) must not stop the sweep: it is
   // retried on the next run, and every other project, run and evaluation is still purged on schedule.

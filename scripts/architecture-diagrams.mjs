@@ -557,13 +557,23 @@ files['context.svg'] = doc(
       { label: 'dataset tools', at: [vx, rowY(3) - gap / 2] }
     )
   );
+  // Both ways: labeling reads a dataset's images; deleting a dataset deletes its jobs.
   b.push(
     edge(
       [
-        [vx, rowY(4)],
-        [vx, rowY(3) + bh]
+        [vx + 55, rowY(4)],
+        [vx + 55, rowY(3) + bh]
       ],
-      { label: 'job images', at: [vx, rowY(4) - gap / 2] }
+      { label: 'job images', at: [vx + 55, rowY(4) - gap / 2] }
+    )
+  );
+  b.push(
+    edge(
+      [
+        [vx - 55, rowY(3) + bh],
+        [vx - 55, rowY(4)]
+      ],
+      { label: 'deletes jobs', at: [vx - 55, rowY(4) - gap / 2] }
     )
   );
 
@@ -614,7 +624,7 @@ files['context.svg'] = doc(
     800,
     sy + 90,
     'Visin: service to service',
-    'Calls between the backend services. The auth, vision, dataset and label services check access with the group service, which in turn searches users and lists what a group owns. The vision, dataset and label services store files through the file service. The MCP service calls the vision and dataset services. Vision resolves dataset references through Dataset; Dataset verifies a pipeline key’s project owner and current permissions through Vision.',
+    'Calls between the backend services. The auth, vision, dataset and label services check access with the group service, which in turn searches users and lists what a group owns. The vision, dataset and label services store files through the file service. The MCP service calls the vision and dataset services. Vision resolves dataset references through Dataset; Dataset verifies a pipeline key’s project owner and current permissions through Vision. Before deleting a dataset for good, Dataset has Label delete its labeling jobs.',
     b
   );
 }

@@ -38,9 +38,11 @@ const { instances, FakeRedis, warn } = vi.hoisted(() => {
   return { instances, FakeRedis, warn: vi.fn() };
 });
 vi.mock('ioredis', () => ({ default: FakeRedis }));
-vi.mock('@visin/backend-core', () => ({ logger: { warn } }));
+vi.mock('../../logging/logger', () => ({ logger: { warn } }));
 
-import { listen, notify, pollDelay, reliable, startWakeBus } from '../../services/wakeBus';
+import { CHAT_WAKE_CHANNEL, createWakeBus } from '../../wakeBus';
+
+const { listen, notify, pollDelay, reliable, start: startWakeBus } = createWakeBus({ channel: CHAT_WAKE_CHANNEL });
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -132,6 +134,15 @@ describe('wakeBus with Redis', () => {
     expect(reliable()).toBe(false);
   });
 
+  it('drops a signal that cannot be sent, and stops even when quitting fails', async () => {
+    const [publisher, subscriber] = [publisherOf(), subscriberOf()];
+    vi.spyOn(publisher as unknown as { publish: () => Promise<number> }, 'publish').mockRejectedValue(new Error('down'));
+    publisher.quit.mockRejectedValue(new Error('down'));
+    subscriber.quit.mockRejectedValue(new Error('down'));
+    notify('worker');
+    await expect(stop()).resolves.toBeUndefined();
+  });
+
   it('closes both connections when stopped', async () => {
     const [publisher, subscriber] = [publisherOf(), subscriberOf()];
     await stop();
@@ -139,5 +150,14 @@ describe('wakeBus with Redis', () => {
     expect(subscriber.quit).toHaveBeenCalled();
     notify('after');
     expect(publisher.published).toEqual([]);
+  });
+});
+
+describe('two buses in one process', () => {
+  it('do not hear each other', () => {
+    const heard = vi.fn();
+    createWakeBus({ channel: 'one' }).listen('t', heard);
+    createWakeBus({ channel: 'two' }).notify('t');
+    expect(heard).not.toHaveBeenCalled();
   });
 });

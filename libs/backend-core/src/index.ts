@@ -23,6 +23,17 @@ export {
   ServiceUnavailableError
 } from './errors/HttpError';
 
+// The token of an `Authorization: Bearer` header, however its scheme is written
+export { bearerToken } from './auth/bearer';
+
+// Text a person typed, taken literally in a pattern
+export { escapeRegex } from './text/escapeRegex';
+export { splitCsvLine } from './text/csv';
+
+// PNG masks and maps
+export { MAX_PNG_PIXELS, readPngSize, decodePng, encodeGrayscalePng, encodePalettePng, encodeRgbPng } from './formats/png';
+export type { DecodedPng, DecodePngOptions } from './formats/png';
+
 // Shared-secret comparison, constant-time and safe on any header value
 export { sharedSecretMatches } from './auth/sharedSecret';
 
@@ -38,7 +49,7 @@ export type { SharePage } from './http/sharePage';
 export { createGroupServiceClient, groupServiceUrl } from './clients/groupService';
 export type { GroupRole, GroupMembership, MyGroup, GroupServiceClient } from './clients/groupService';
 export { fileServiceUrl, fileServiceAuthHeaders, createFileServiceClient } from './clients/fileService';
-export type { FileServiceClient } from './clients/fileService';
+export type { FileServiceClient, UploadUrlOptions, StreamOptions } from './clients/fileService';
 export { HF_COMMIT_PATTERN, HF_REPO_PATTERN, HF_NAMESPACE_PATTERN } from './huggingFace/ids';
 export { createOwnerIdentityLookup } from './clients/ownerIdentity';
 export type { OwnerIdentity, OwnerIdentityLookup } from './clients/ownerIdentity';
@@ -48,6 +59,7 @@ export { expandLink, profileLinksSchema, MAX_PROFILE_LINKS, SHORTHAND_NAMES } fr
 export type { ExpandedLink } from './profile/socialLinks';
 export { sniffAvatarType, checkAvatar, avatarUrl, MAX_AVATAR_BYTES } from './profile/avatar';
 export type { AvatarType } from './profile/avatar';
+export { HANDLE_PATTERN, RESERVED_HANDLES, isValidHandle, directoryQuerySchema, handleParamsSchema } from './profile/handle';
 
 // Logging
 export { logger } from './logging/logger';
@@ -81,6 +93,9 @@ export { initTracer, getTracer, tracingMiddleware, traceHeaders, sampleRatio } f
 export { observeCommands } from './db/commandMonitoring';
 export { validateRequest } from './middleware/validate';
 export type { RequestSchemas, ValidateRequestHandler } from './middleware/validate';
+
+// Reading a request by hand, where a route does not use `validateRequest`
+export { objectIdSchema, parsed, paramId } from './validation/parse';
 
 // Re-exported so services can author zod schemas without their own direct
 // dependency on zod — one version, declared once, in this package.

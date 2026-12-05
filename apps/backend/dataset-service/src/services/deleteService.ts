@@ -2,18 +2,21 @@ import { logger } from '@visin/backend-core';
 import { Dataset } from '../models/Dataset';
 import { DatasetItem } from '../models/DatasetItem';
 import * as files from '../clients/fileServiceClient';
+import { deleteDatasetJobs } from '../clients/labelServiceClient';
 import { refreshCover, summarizeItems } from './importService';
 
 const REMOVE_BATCH = 1000;
 
 /**
- * Remove a dataset marked for deletion: its files, its item rows, then the
- * record itself, last — so an attempt that dies part-way leaves the mark in
+ * Remove a dataset marked for deletion: the labeling jobs that hold it, its
+ * files, its item rows, then the record itself, last — so an attempt that dies part-way leaves the mark in
  * place and the next one finishes the job. Every step is safe to repeat.
  */
 export const runDelete = async (datasetId: string): Promise<void> => {
   const dataset = await Dataset.findOne({ _id: datasetId, deletingAt: { $exists: true } });
   if (!dataset) return;
+  // First: a job shows these files, so they stay until none is left to show them.
+  if (dataset.holds.length > 0) await deleteDatasetJobs(datasetId);
   await files.deleteFolder(dataset.storagePrefix);
   await DatasetItem.deleteMany({ datasetId: dataset._id });
   await Dataset.deleteOne({ _id: dataset._id });

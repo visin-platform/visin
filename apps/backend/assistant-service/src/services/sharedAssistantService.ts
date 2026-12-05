@@ -1,5 +1,5 @@
 import { usableAssistant } from './assistantAvailability';
-import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '@visin/backend-core';
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, parsed } from '@visin/backend-core';
 import { type Request } from 'express';
 import { Assistant } from '../models/Assistant';
 import { ConversationAssistant } from '../models/ConversationAssistant';
@@ -8,7 +8,6 @@ import { authorize } from './access';
 import { assistantAdditionPolicy, audienceKey, requireSharedManager, sharedView } from './sharedAssistants';
 import { actorName } from '../utils/request';
 import { sharedAssistantSchema } from '../validation/assistantSchemas';
-import { parsed } from '../validation/parse';
 
 export async function getSharedAssistants(req: Request, conversationId: string) {
   const c = await authorize(req, conversationId, true);

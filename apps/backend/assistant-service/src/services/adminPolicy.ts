@@ -1,7 +1,6 @@
 import mongoose from 'mongoose';
-import { BadRequestError, ConflictError, ForbiddenError } from '@visin/backend-core';
+import { BadRequestError, ConflictError, ForbiddenError, parsed } from '@visin/backend-core';
 import { AdminPolicy } from '../models/AdminPolicy';
-import { parsed } from '../validation/parse';
 import {
   globalPolicyBodySchema,
   POLICY_DEFAULTS,

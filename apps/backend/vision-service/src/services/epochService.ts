@@ -1,6 +1,6 @@
 import { touchTraining } from './trainingHeartbeatService';
 import { assertResourceWrite } from './writeAccessService';
-import { randomUUID as uuidv4 } from 'crypto';
+import { epochUuidFor } from '../utils/epochUuid';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '@visin/backend-core';
 import Epoch, { IEpoch } from '../models/Epoch';
 import Training, { ITraining } from '../models/Training';
@@ -138,6 +138,22 @@ export const getEpochByUuid = async (uuid: string, userId: string | undefined) =
   return epoch;
 };
 
+/**
+ * The ids for epochs posted without one: the derived one or, where a deleted epoch still holds it (deleted ids stay
+ * reserved), the next in its sequence. So a deleted epoch can be sent again, and sending it twice is still refused.
+ */
+const unnamedEpochUuids = async (rows: { uuid: string; epoch: number }[]): Promise<string[]> => {
+  const ids = rows.map(({ uuid, epoch }) => epochUuidFor(uuid, epoch));
+  let unsure = ids.map((_, index) => index);
+  for (let sending = 2; unsure.length > 0; sending++) {
+    const held = await Epoch.find({ epoch_uuid: { $in: unsure.map((i) => ids[i]) }, deletedAt: { $ne: null } }).select('epoch_uuid').lean();
+    const reserved = new Set(held.map((row) => row.epoch_uuid));
+    unsure = unsure.filter((i) => reserved.has(ids[i]));
+    for (const i of unsure) ids[i] = epochUuidFor(rows[i].uuid, rows[i].epoch, sending);
+  }
+  return ids;
+};
+
 export const createEpoch = async (
   data: CreateEpochData,
   userId: string | undefined,
@@ -147,10 +163,12 @@ export const createEpoch = async (
   await assertTrainingAccess(training, userId, tokenProjectId, true);
   await assertResourceWrite(training, userId);
 
+  const epochUuid = data.epoch_uuid || (await unnamedEpochUuids([{ uuid: training.uuid, epoch: data.epoch }]))[0];
+
   const epochData = new Epoch({
     trainingId: data.trainingId,
     training_uuid: training.uuid,
-    epoch_uuid: data.epoch_uuid || uuidv4(),
+    epoch_uuid: epochUuid,
     epoch: data.epoch,
     timestamp: data.timestamp || new Date(),
     results: data.results,
@@ -242,17 +260,15 @@ export const createEpochFromJson = async (
   await assertTrainingAccess(training, userId, tokenProjectId, true);
   await assertResourceWrite(training, userId);
 
-  if (data.epoch_uuid) {
-    const existingEpoch = await Epoch.findOne({ epoch_uuid: data.epoch_uuid });
-    if (existingEpoch) {
-      throw new ConflictError(`Epoch with uuid ${data.epoch_uuid} already exists`);
-    }
+  const epochUuid = data.epoch_uuid || (await unnamedEpochUuids([{ uuid: trainUuid, epoch: data.epoch }]))[0];
+  if (await Epoch.findOne({ epoch_uuid: epochUuid })) {
+    throw new ConflictError(`Epoch with uuid ${epochUuid} already exists`);
   }
 
   const epochData = new Epoch({
     trainingId: trainId,
     training_uuid: trainUuid,
-    epoch_uuid: data.epoch_uuid || uuidv4(),
+    epoch_uuid: epochUuid,
     epoch: data.epoch,
     timestamp: data.timestamp || new Date(),
     results: data.results,
@@ -273,13 +289,7 @@ export const createEpochsBatch = async (
   userId: string | undefined,
   tokenProjectId?: string
 ) => {
-  const preparedEpochs = epochs.map((epoch) => ({
-    ...epoch,
-    epoch_uuid: epoch.epoch_uuid || uuidv4(),
-    timestamp: epoch.timestamp || new Date()
-  }));
-
-  const uniqueTrainingIds = [...new Set(preparedEpochs.map((epoch) => epoch.trainingId))];
+  const uniqueTrainingIds = [...new Set(epochs.map((epoch) => epoch.trainingId))];
   const trainings = await Training.find({ _id: { $in: uniqueTrainingIds } });
   const trainingById = new Map(trainings.map((training) => [training._id.toString(), training]));
 
@@ -291,12 +301,22 @@ export const createEpochsBatch = async (
     await assertResourceWrite(training, userId);
   }
 
+  // After the checks: an epoch's id is derived from its run's uuid.
+  const uuidOf = (trainingId: string) => trainingById.get(trainingId)!.uuid;
+  const unnamed = epochs.filter((epoch) => !epoch.epoch_uuid);
+  const derived = await unnamedEpochUuids(unnamed.map((epoch) => ({ uuid: uuidOf(epoch.trainingId), epoch: epoch.epoch })));
+  const derivedFor = new Map(unnamed.map((epoch, index) => [epoch, derived[index]]));
+  const preparedEpochs = epochs.map((epoch) => ({
+    ...epoch,
+    training_uuid: uuidOf(epoch.trainingId),
+    epoch_uuid: epoch.epoch_uuid || derivedFor.get(epoch)!,
+    timestamp: epoch.timestamp || new Date()
+  }));
+
   let savedEpochs: IEpoch[];
   let existing: string[] = [];
   try {
-    savedEpochs = await Epoch.insertMany(preparedEpochs.map(epoch => ({
-      ...epoch, training_uuid: trainingById.get(epoch.trainingId)!.uuid
-    })), { ordered: false, throwOnValidationError: true });
+    savedEpochs = await Epoch.insertMany(preparedEpochs, { ordered: false, throwOnValidationError: true });
   } catch (error) {
     const failure = error as { writeErrors?: { code?: number; err?: { code?: number }; index: number }[]; insertedDocs?: IEpoch[] };
     if (!failure.writeErrors?.length || failure.writeErrors.some(row => (row.code ?? row.err?.code) !== 11000)) throw error;

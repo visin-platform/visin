@@ -13,7 +13,8 @@ export async function touchTraining(trainingId: string) {
   );
   // A run that is posting epochs is a project that is active.
   await touchProjectActivity(touched?.projectId, now);
-  await Training.updateOne({ _id: trainingId, deletedAt: null, status: 'stalled' }, { $set: { status: 'running' } });
+  // A run that reports is running, whether it never said so or had gone silent.
+  await Training.updateOne({ _id: trainingId, deletedAt: null, status: { $in: ['pending', 'stalled'] } }, { $set: { status: 'running' } });
   return now;
 }
 

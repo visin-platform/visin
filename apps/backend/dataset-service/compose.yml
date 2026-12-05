@@ -27,6 +27,8 @@ services:
       # The web app's address: where the preview pages for shared links send people on to. Blank: no previews.
       - SHELL_FRONT_URL=${SHELL_FRONT_URL:-}
       - VISION_SERVICE_URL=${VISION_SERVICE_URL}
+      # Asked to delete a dataset's labeling jobs before the dataset is deleted.
+      - LABEL_SERVICE_URL=${LABEL_SERVICE_URL}
       - FILE_SERVICE_URL=${FILE_SERVICE_URL}
       - FILE_SERVICE_INTERNAL_URL=${FILE_SERVICE_INTERNAL_URL:-}
       - FILE_SERVICE_API_KEY=${FILE_SERVICE_API_KEY}

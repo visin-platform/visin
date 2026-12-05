@@ -1,6 +1,5 @@
 import '../helpers/mocks';
-import { fetchWithTimeout } from '@visin/backend-core';
-import { type Mock } from 'vitest';
+import { vi } from 'vitest';
 import { Message } from '../../models/Message';
 import { attachmentSummary } from '../../services/attachments';
 import { base, create, request, setupChatTests } from '../helpers/testServer';
@@ -10,11 +9,16 @@ setupChatTests();
 /** file-service, faked at the HTTP boundary: what it has stored, and what it was asked. */
 const stored = new Map<string, number>();
 const asked: { url: string; body?: Record<string, unknown> }[] = [];
-const file = fetchWithTimeout as Mock;
+const file = vi.fn<(url: string, init?: { body?: string }) => Promise<Response>>();
+const realFetch = global.fetch;
 
 beforeEach(() => {
   stored.clear();
   asked.length = 0;
+  // Only file-service is faked; the test server is reached for real.
+  vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
+    String(url).startsWith('http://files.example.test') ? file(String(url), init as { body?: string }) : realFetch(url, init)
+  );
   process.env.FILE_SERVICE_API_KEY = 'file-key';
   process.env.FILE_SERVICE_URL = 'http://files.example.test';
   file.mockImplementation(async (url: string, init?: { body?: string }) => {
@@ -34,6 +38,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  vi.unstubAllGlobals();
   delete process.env.FILE_SERVICE_API_KEY;
   delete process.env.FILE_SERVICE_URL;
 });
@@ -137,9 +142,12 @@ describe('a message with files', () => {
     const other = await create('room', ['bob']);
     const theirs = await upload(other);
     expect((await send(mine, { body: 'x', attachments: [theirs] })).status).toBe(403);
-    const sneaky = { fileId: `chat/${mine}/../${other}/x.png`, name: 'x.png', mime: 'image/png' };
-    stored.set(sneaky.fileId, 10);
-    expect((await send(mine, { body: 'x', attachments: [sneaky] })).status).toBe(403);
+    // As a URL parser reads them, all three are `..`.
+    for (const up of ['..', '%2e%2e', '.\t.']) {
+      const sneaky = { fileId: `chat/${mine}/${up}/${other}/x.png`, name: 'x.png', mime: 'image/png' };
+      stored.set(sneaky.fileId, 10);
+      expect((await send(mine, { body: 'x', attachments: [sneaky] })).status).toBe(403);
+    }
   });
 
   it('cannot put a file in two messages, even at the same moment', async () => {

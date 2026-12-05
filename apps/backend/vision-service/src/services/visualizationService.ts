@@ -2,7 +2,7 @@ import { claimUpload, reserveUpload } from './uploadReservationService';
 import { assertEpochWrite } from './writeAccessService';
 import { randomUUID as uuidv4 } from 'crypto';
 import { QueryFilter } from 'mongoose';
-import { ConflictError, ForbiddenError, NotFoundError, logger } from '@visin/backend-core';
+import { ConflictError, ForbiddenError, NotFoundError, logger, escapeRegex } from '@visin/backend-core';
 import EpochVisualization, { IEpochVisualization } from '../models/EpochVisualization';
 import Epoch from '../models/Epoch';
 import Training from '../models/Training';
@@ -282,7 +282,7 @@ export const getVisualizationsByTraining = async (
 
     const query: QueryFilter<IEpochVisualization> = { epoch_uuid: { $in: epochUuids } };
     // Searched in the database, so a name on any page is found, not only on the one loaded. Matched literally.
-    if (search) query.filename = { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
+    if (search) query.filename = { $regex: escapeRegex(search), $options: 'i' };
     if (type) {
       query.type = type;
     }

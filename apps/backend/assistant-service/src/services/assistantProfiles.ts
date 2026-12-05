@@ -1,9 +1,8 @@
 import mongoose from 'mongoose';
-import { BadRequestError, ConflictError, NotFoundError } from '@visin/backend-core';
+import { BadRequestError, ConflictError, NotFoundError, parsed } from '@visin/backend-core';
 import { z } from 'zod';
 import { Assistant } from '../models/Assistant';
 import { managedAssistant } from './assistantAvailability';
-import { parsed } from '../validation/parse';
 
 const profileInput = z
   .object({

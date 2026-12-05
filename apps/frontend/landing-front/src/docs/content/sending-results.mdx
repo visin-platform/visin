@@ -33,7 +33,7 @@ Besides `results`, an epoch can carry:
 | Field           | What it is for                                                                                                                                                                                                    |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `epoch`         | The epoch number. Required.                                                                                                                                                                                       |
-| `epoch_uuid`    | Your own id for the epoch, so [test results](/docs/test-results-and-benchmarks) and [frames](/docs/prediction-frames) can name it later. One is generated if you leave it out, and returned as `data.epoch_uuid`. |
+| `epoch_uuid`    | Your own id for the epoch, so [test results](/docs/test-results-and-benchmarks) and [frames](/docs/prediction-frames) can name it later. Left out, it is derived from the run and the epoch number, and returned as `data.epoch_uuid`. An epoch you deleted keeps its id: send it again without one, and it gets a new one. |
 | `epoch_time`    | Seconds the epoch took. Visin adds these up for the run's training time, and for its cost when the project has rates set.                                                                                         |
 | `learning_rate` | The learning rate at the end of the epoch.                                                                                                                                                                        |
 | `timestamp`     | When the epoch finished, as an ISO date. The time of the request otherwise.                                                                                                                                       |
@@ -102,7 +102,7 @@ requests.post(
 ).raise_for_status()
 ```
 
-A request may be up to 50 MB, which is thousands of epochs. Supply an `epoch_uuid` for each row to make retries safe. The response contains the newly inserted epochs in `data` and repeated UUIDs in `existing`; duplicates do not stop later rows.
+A request may be up to 50 MB, which is thousands of epochs. Retries are safe: a row without an `epoch_uuid` gets the one its run and epoch number give. The response contains the newly inserted epochs in `data` and repeated UUIDs in `existing`; duplicates do not stop later rows.
 
 <Callout kind="tip" title="Numbers, not strings">
   Send metrics as JSON numbers. `"0.58"` in quotes is stored as a string, not a number.
@@ -113,7 +113,7 @@ A request may be up to 50 MB, which is thousands of epochs. Supply an `epoch_uui
 
 Send `POST /api/trainings/{id}/heartbeat` during long epochs. Each accepted epoch also refreshes `lastSeenAt`.
 After the project's silence timeout (30 minutes by default, adjustable in Settings), a running job becomes `stalled`.
-A fresh heartbeat or epoch resumes it; completed and failed jobs keep their terminal status. The Python client sends
+A fresh heartbeat or epoch resumes it, and starts a run still `pending`; completed and failed jobs keep their terminal status. The Python client sends
 heartbeats every 30 seconds for active online training.
 
 A run can carry `dataset: { source: 'visin' | 'hf' | 'other', id?, name, revision? }`. Visin references resolve to a

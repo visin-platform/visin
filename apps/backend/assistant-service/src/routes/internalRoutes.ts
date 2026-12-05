@@ -1,6 +1,5 @@
-import { requireInternalServiceToken } from '@visin/backend-core';
+import { requireInternalServiceToken, parsed } from '@visin/backend-core';
 import { Router } from 'express';
-import { parsed } from '../validation/parse';
 import {
   cancelMessageRunsSchema,
   cancelRunsSchema,

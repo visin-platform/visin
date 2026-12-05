@@ -50,9 +50,10 @@ def post(path, body, attempts=5):
 post("/api/epochs/upload", {"training_uuid": run_id, "epoch": 13, "results": {"train": {"loss": 0.4}}})
 ```
 
-A retry can repeat a request that did arrive, whose answer was lost. Send your own ids and a repeat is harmless:
-with a `uuid` on the run and an `epoch_uuid` on each epoch, the second copy answers `409` instead of being stored
-twice. Without an `epoch_uuid`, a repeated epoch is stored again.
+A retry can repeat a request that did arrive, whose answer was lost. A repeat is harmless when the run has your own
+`uuid`: the second copy answers `409` instead of being stored twice. An epoch without an `epoch_uuid` gets one derived
+from its run and epoch number, so a run holds one record per epoch number; to keep two, give each its own
+`epoch_uuid`.
 
 Configs accept `config_uuid`; benchmarks accept `benchmark_uuid`. Generate these once per report and keep them through every retry. Visualization reservations accept `visualization_uuid`: a repeat renews the same pending allocation, and returns `409` once the visualization is recorded.
 

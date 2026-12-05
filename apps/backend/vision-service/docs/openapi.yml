@@ -2532,6 +2532,11 @@ paths:
       tags: [Epochs]
       summary: Create a new epoch
       operationId: createEpoch
+      description: |
+        Without an `epoch_uuid`, it is the version 5 UUID of `<training_uuid>:<epoch>` in the namespace
+        `1d4809b8-d4d0-5426-96e0-2eb320003dbe` (`uuid5(NAMESPACE_DNS, "epochs.visin")`), so posting the same epoch again
+        answers `409`. A deleted epoch keeps its id: sending it again gives it the id of `<training_uuid>:<epoch>#2`,
+        then `#3`. A `pending` or `stalled` run becomes `running`.
       security:
         - { BearerCredential: [] }
         - { SessionCookie: [] }
@@ -2610,8 +2615,9 @@ paths:
         default:
           $ref: '#/components/responses/Error'
       description: Unordered insertion saves every new epoch even if another UUID already exists. The data array
-        contains inserted epochs; existing contains repeated UUIDs. Other database or validation errors still
-        fail the request.
+        contains inserted epochs; existing contains repeated UUIDs. A row without an epoch_uuid gets the one
+        POST /epochs derives, so a repeated epoch is reported there too. A pending or stalled run becomes
+        running. Other database or validation errors still fail the request.
 
   /epochs/upload:
     post:
@@ -2627,6 +2633,9 @@ paths:
         curves) and the metrics under them, such as `loss` and `mean_iou`; a key under `val` or `train` that
         holds metrics such as `iou` is a class, found without being declared. A metric an epoch did not
         report is left out, not sent as `0`. See /docs/sending-results for every name the charts read.
+
+        Without an `epoch_uuid`, one is derived from the run and the epoch number (see `POST /epochs`), so posting
+        the same epoch again answers `409`. A `pending` or `stalled` run becomes `running`.
       security:
         - { BearerCredential: [] }
         - { SessionCookie: [] }

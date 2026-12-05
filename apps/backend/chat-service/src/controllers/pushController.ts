@@ -1,11 +1,10 @@
 import type { Request, Response } from 'express';
 import { pushConfig, removeSubscription, saveSubscription } from '../services/pushService';
 import { unreadFor } from '../services/pushNotify';
-import { id } from '../validation/commonSchemas';
-import { parsed } from '../validation/parse';
 import { pushSubscriptionSchema, unsubscribeSchema } from '../validation/pushSchemas';
 import { setRunAlerts, wantsRunAlerts } from '../services/runAlerts';
 import { pushPreferencesSchema } from '../validation/runAlertSchemas';
+import { objectIdSchema as id, parsed } from '@visin/backend-core';
 
 /** GET /push/config: whether this server can send notifications, and the public key a browser subscribes with. */
 export async function config(_req: Request, res: Response): Promise<void> {

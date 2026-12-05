@@ -1,4 +1,4 @@
-import { BadRequestError, ConflictError, ForbiddenError } from '@visin/backend-core';
+import { BadRequestError, ConflictError, ForbiddenError, parsed } from '@visin/backend-core';
 import { type Request } from 'express';
 import { flushMembershipEvents } from './membershipAudit';
 import { Block } from '../models/Block';
@@ -10,7 +10,6 @@ import {
   participantHandleSchema,
   participantIdSchema
 } from '../validation/conversationSchemas';
-import { parsed } from '../validation/parse';
 
 async function saveWithAudit(c: InstanceType<typeof Conversation>, body: string) {
   const previousSeq = c.seq;

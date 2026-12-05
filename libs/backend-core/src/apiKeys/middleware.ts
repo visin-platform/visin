@@ -7,6 +7,7 @@ import { verifyApiKey } from './service';
 import { looksLikeAccessToken, verifyAccessToken } from '../oauth/tokens';
 import { readScope, writeScope, type ApiKeyDomain, type ApiKeyScope } from './types';
 import { activityIsStale, recordActivity } from '../activity/lastActive';
+import { bearerToken } from '../auth/bearer';
 
 /**
  * Request-scoped facts about the key a request arrived on.
@@ -137,7 +138,7 @@ export function apiKeyAuth(domain: ApiKeyDomain, options: ApiKeyAuthOptions = {}
     // Header only. An API key is pasted into a config file by a person and sent
     // by software; it is never a browser cookie, and accepting it as one would
     // make it usable in a cross-site request.
-    const token = req.headers.authorization?.replace('Bearer ', '');
+    const token = bearerToken(req);
 
     // Several credentials arrive in this header and only two are ours: a
     // `vsn_live_` key and an OAuth access token. Session JWTs and, on

@@ -216,9 +216,11 @@ describe('public reads and authorized writes with in-memory MongoDB', () => {
 
   it('checks epoch normal/upload/update and every batch parent before writing', async () => {
     const epoch = await Epoch.findOne({ epoch_uuid: 'public-epoch' });
-    for (const path of ['epochs', 'epochs/upload']) {
-      expect((await request(path, 'POST', epochBody(), STRANGER)).status).toBe(403);
-      expect((await request(path, 'POST', epochBody())).status).toBe(201);
+    // A number each: without an epoch_uuid, the same epoch twice is a duplicate.
+    for (const [index, path] of ['epochs', 'epochs/upload'].entries()) {
+      const body = { ...epochBody(), epoch: 2 + index };
+      expect((await request(path, 'POST', body, STRANGER)).status).toBe(403);
+      expect((await request(path, 'POST', body)).status).toBe(201);
     }
     expect((await request(`epochs/${epoch!._id}`, 'PUT', { results: { changed: true } }, STRANGER)).status).toBe(403);
     expect((await request(`epochs/${epoch!._id}`, 'PUT', { results: { changed: true } })).status).toBe(200);

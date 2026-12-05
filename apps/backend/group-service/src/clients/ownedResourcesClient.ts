@@ -18,16 +18,17 @@ const serviceUrl = (envVar: string, devPort: number): string =>
   );
 
 const PEERS = {
-  projects: { envVar: 'VISION_SERVICE_URL', devPort: 4010, service: 'vision-service' },
-  datasets: { envVar: 'DATASET_SERVICE_URL', devPort: 5010, service: 'dataset-service' }
+  projects: { envVar: 'VISION_SERVICE_URL', devPort: 4010, service: 'vision-service', path: 'owned' },
+  papers: { envVar: 'VISION_SERVICE_URL', devPort: 4010, service: 'vision-service', path: 'owned-papers' },
+  datasets: { envVar: 'DATASET_SERVICE_URL', devPort: 5010, service: 'dataset-service', path: 'owned' }
 } as const;
 
 /** What `groupId` owns in one service. Any failure is that service's: a 502, or the 504 a timeout already is. */
 async function ownedIn(kind: keyof typeof PEERS, groupId: string): Promise<Owned> {
-  const { envVar, devPort, service } = PEERS[kind];
+  const { envVar, devPort, service, path } = PEERS[kind];
   // Resolved before the call, so missing configuration says so instead of
   // passing for an unreachable peer.
-  const url = `${serviceUrl(envVar, devPort)}/internal/groups/${encodeURIComponent(groupId)}/owned`;
+  const url = `${serviceUrl(envVar, devPort)}/internal/groups/${encodeURIComponent(groupId)}/${path}`;
   const headers = { 'x-internal-token': requireEnv('INTERNAL_SERVICE_TOKEN'), 'x-service-id': 'group-service' };
   let response: Awaited<ReturnType<typeof fetchWithTimeout>>;
   try {
@@ -44,8 +45,12 @@ async function ownedIn(kind: keyof typeof PEERS, groupId: string): Promise<Owned
   return body.data;
 }
 
-/** The projects and datasets a group owns, asked of both services at once. */
-export async function ownedByGroup(groupId: string): Promise<{ projects: Owned; datasets: Owned }> {
-  const [projects, datasets] = await Promise.all([ownedIn('projects', groupId), ownedIn('datasets', groupId)]);
-  return { projects, datasets };
+/** The projects, papers and datasets a group owns, asked at once. */
+export async function ownedByGroup(groupId: string): Promise<{ projects: Owned; papers: Owned; datasets: Owned }> {
+  const [projects, papers, datasets] = await Promise.all([
+    ownedIn('projects', groupId),
+    ownedIn('papers', groupId),
+    ownedIn('datasets', groupId)
+  ]);
+  return { projects, papers, datasets };
 }

@@ -1,15 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import {
-  BadGatewayError,
   BadRequestError,
   ConflictError,
   ForbiddenError,
   NotFoundError,
-  fetchWithTimeout,
-  fileServiceAuthHeaders,
+  createFileServiceClient,
   fileServiceUrl,
-  getUploadPolicy,
-  logger
+  getUploadPolicy
 } from '@visin/backend-core';
 import type { Request } from 'express';
 import { Message } from '../models/Message';
@@ -46,6 +43,8 @@ export function attachmentsEnabled(): boolean {
   }
 }
 
+const files = createFileServiceClient();
+
 const folder = (conversationId: string) => `chat/${conversationId}/`;
 
 const KINDS: Record<string, AttachmentKind> = { png: 'image', jpeg: 'image', gif: 'image', webp: 'image', mp4: 'video', mov: 'video', weba: 'audio', ogg: 'audio', m4a: 'audio' };
@@ -66,27 +65,12 @@ export async function reserveUpload(req: Request, conversationId: string, input:
   const conversation = await authorize(req, conversationId, true);
   const { extension } = classify(input.name, input.mime);
   const fileId = `${folder(conversation.id)}${randomUUID()}.${extension}`;
-  const response = await fetchWithTimeout(`${fileServiceUrl()}/internal/upload-url`, {
-    method: 'POST',
-    headers: { ...fileServiceAuthHeaders(), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ fileId, mimetype: input.mime, maxBytes: Math.min(input.size, MAX_ATTACHMENT_BYTES), expiresInMinutes: 15 }),
-    serviceName: 'file-service'
+  const { url } = await files.getUploadUrl(fileId, {
+    mimetype: input.mime,
+    maxBytes: Math.min(input.size, MAX_ATTACHMENT_BYTES),
+    expiresInMinutes: 15
   });
-  if (!response.ok) throw new BadGatewayError(`file-service answered ${response.status}`);
-  const body = (await response.json()) as { data?: { uploadUrl?: string } };
-  if (!body.data?.uploadUrl) throw new BadGatewayError('file-service gave no upload address');
-  return { fileId, uploadUrl: body.data.uploadUrl };
-}
-
-/** The size of a file that has finished uploading, or null while it has not (file-service has no file until it has). */
-async function storedSize(fileId: string): Promise<number | null> {
-  const response = await fetchWithTimeout(`${fileServiceUrl()}/internal/meta/${fileId}`, {
-    headers: fileServiceAuthHeaders(),
-    serviceName: 'file-service'
-  });
-  if (response.status === 404) return null;
-  if (!response.ok) throw new BadGatewayError(`file-service answered ${response.status}`);
-  return ((await response.json()) as { data: { size: number } }).data.size;
+  return { fileId, uploadUrl: url };
 }
 
 /**
@@ -105,11 +89,13 @@ export async function verifyAttachments(
   if (new Set(refs.map((ref) => ref.fileId)).size !== refs.length) throw new BadRequestError('The same file is attached twice');
   const verified: Attachment[] = [];
   for (const ref of refs) {
-    if (!ref.fileId.startsWith(folder(conversationId)) || ref.fileId.includes('..'))
+    // The id goes into a URL to file-service, where `%2e%2e` or a tab between two dots would also climb out of the folder.
+    if (!ref.fileId.startsWith(folder(conversationId)) || ref.fileId.includes('..') || !/^[\w./-]+$/.test(ref.fileId))
       throw new ForbiddenError('That file was not uploaded to this conversation');
     const { kind: fileKind } = classify(ref.name, ref.mime);
-    const size = await storedSize(ref.fileId);
-    if (size === null) throw new ConflictError(`${ref.name} has not finished uploading`);
+    // File-service has no file until its upload has finished.
+    const size = (await files.getMetadata(ref.fileId))?.size;
+    if (size === undefined) throw new ConflictError(`${ref.name} has not finished uploading`);
     if (size > MAX_ATTACHMENT_BYTES) throw new BadRequestError(`${ref.name} is larger than ${MAX_ATTACHMENT_BYTES / 1024 ** 2} MB`);
     // A file can be put in more than one message only by naming it twice; one message owns it.
     if (await Message.exists({ 'attachments.fileId': ref.fileId })) throw new ConflictError(`${ref.name} was already sent`);
@@ -136,17 +122,7 @@ export async function downloadUrls(req: Request, conversationId: string, fileIds
   const allowed = new Set(messages.flatMap((message) => (message.attachments ?? []).map((a) => a.fileId)));
   const ids = wanted.filter((id) => allowed.has(id));
   if (ids.length === 0) return { urls: {}, expiresMs: Date.now() };
-  const response = await fetchWithTimeout(`${fileServiceUrl()}/internal/download-urls`, {
-    method: 'POST',
-    headers: { ...fileServiceAuthHeaders(), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ fileIds: ids, expiresInMinutes: 60 }),
-    serviceName: 'file-service'
-  });
-  if (!response.ok) {
-    logger.warn('Could not sign attachment downloads', { status: response.status });
-    throw new BadGatewayError(`file-service answered ${response.status}`);
-  }
-  return ((await response.json()) as { data: { urls: Record<string, string>; expiresMs: number } }).data;
+  return files.getDownloadUrls(ids, 60);
 }
 
 /** A short line for what a message carries, where there is no text: for a notification or a list. */

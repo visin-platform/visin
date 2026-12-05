@@ -1,5 +1,5 @@
 import { Settings } from '../models/Settings';
-import { BadGatewayError, BadRequestError, isEncryptionConfigured, logger } from '@visin/backend-core';
+import { BadGatewayError, BadRequestError, isEncryptionConfigured, logger, parsed } from '@visin/backend-core';
 import { reservationFor, TOOL_TOKENS_PER_ROUND, MIN_TOOL_ROUNDS, MAX_TOOL_ROUNDS } from './analysisLimits';
 import { TOOL_REQUEST_BYTES } from './providers';
 import { removeProviderKey, saveProviderKey } from './keys';
@@ -15,7 +15,6 @@ import {
   saveAssistantSettings
 } from './settings';
 import { backfillPrices, getPricing, savePricing, usageReport } from './usage';
-import { parsed } from '../validation/parse';
 
 import {
   keyParamsSchema,

@@ -1,6 +1,5 @@
-import { z, API_KEY_SCOPES, profileLinksSchema } from '@visin/backend-core';
+import { z, API_KEY_SCOPES, profileLinksSchema, isValidHandle } from '@visin/backend-core';
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '../services/passwordService';
-import { isValidHandle } from '../services/handleService';
 
 const email = z.string().trim().toLowerCase().email('A valid email is required');
 const password = z
@@ -63,15 +62,7 @@ export const peopleSearchQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(20).default(8)
 });
 
-/** The directory of public pages: a page at a time, in handle order. */
-export const directoryQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).max(10_000).default(1),
-  limit: z.coerce.number().int().min(1).max(48).default(24)
-});
-
-export const handleParamsSchema = z.object({
-  handle: z.string().trim().toLowerCase().min(1).max(60)
-});
+export { directoryQuerySchema, handleParamsSchema } from '@visin/backend-core';
 
 /** group-service, vision-service and dataset-service ask who owns what they show, in one call. */
 export const publicUsersBodySchema = z.object({

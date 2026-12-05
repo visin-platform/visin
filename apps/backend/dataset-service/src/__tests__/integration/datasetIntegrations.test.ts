@@ -28,6 +28,7 @@ vi.mock('../../clients/groupServiceClient', async () => {
   const module = await (() => ({ checkMembership: vi.fn(), getMyGroups: vi.fn() }))();
   return Object.assign({ default: module }, module);
 });
+vi.mock('../../clients/labelServiceClient', () => ({ deleteDatasetJobs: vi.fn() }));
 vi.mock('../../queue/importQueue', async () => {
   const module = await (() => ({
     enqueueImport: vi.fn(),
@@ -40,6 +41,7 @@ vi.mock('../../queue/importQueue', async () => {
 });
 
 import { enqueueDelete, removeQueuedImport } from '../../queue/importQueue';
+import { deleteDatasetJobs } from '../../clients/labelServiceClient';
 import { runDelete } from '../../services/deleteService';
 import { recoverDatasetJobs } from '../../services/jobRecoveryService';
 import { fetchDatasetInfo } from '../../clients/hubClient';
@@ -145,7 +147,7 @@ describe('holds', () => {
     ).toBe(404);
   });
 
-  it('keeps a dataset labeling uses from being deleted for good, though it can go in the trash', async () => {
+  it('keeps a dataset labeling uses from being re-imported, though it can go in the trash and be deleted', async () => {
     const id = await createDataset();
     const { fileId } = await uploadZip(id, [{ path: 'frames/1.png', data: Buffer.from('x') }]);
     expect((await call(`/internal/datasets/${id}/holds/label-service/job1`, { method: 'PUT' })).status).toBe(401);
@@ -176,7 +178,6 @@ describe('holds', () => {
       ).status
     ).toBe(409);
     expect((await call(`/api/datasets/${id}`, { method: 'DELETE', user: OWNER })).status).toBe(200);
-    expect((await call(`/api/datasets/${id}/permanent`, { method: 'DELETE', user: OWNER })).status).toBe(409);
 
     // A job deleted while its dataset is in the trash still lets go of it.
     expect(
@@ -209,18 +210,15 @@ describe('holds', () => {
     await runDelete(id);
   });
 
-  it('refuses a permanent delete that loses the race to a new hold', async () => {
+  it('refuses a permanent delete that loses the race to a restore', async () => {
     const id = await createDataset();
     await call(`/api/datasets/${id}`, { method: 'DELETE', user: OWNER });
     const findOne = Dataset.findOne.bind(Dataset);
-    // The hold lands between reading the dataset and marking it.
+    // The restore lands between reading the dataset and marking it.
     const spy = vi.spyOn(Dataset, 'findOne').mockImplementationOnce(((...args: Parameters<typeof Dataset.findOne>) => {
       const read = findOne(...args).exec();
       return read.then(async (dataset) => {
-        await Dataset.updateOne(
-          { _id: id },
-          { $push: { holds: { service: 'label-service', ref: 'late', createdAt: new Date() } } }
-        );
+        await Dataset.updateOne({ _id: id }, { $unset: { trashedAt: '' } });
         return dataset;
       });
     }) as unknown as typeof Dataset.findOne);
@@ -228,6 +226,50 @@ describe('holds', () => {
     spy.mockRestore();
     expect(response.status).toBe(409);
     expect((await Dataset.findById(id).lean())?.deletingAt).toBeUndefined();
+    expect(enqueueDelete).not.toHaveBeenCalledWith({ datasetId: id });
+  });
+
+  it('refuses to restore a dataset a purge marked meanwhile', async () => {
+    const id = await createDataset();
+    await call(`/api/datasets/${id}`, { method: 'DELETE', user: OWNER });
+    const findOne = Dataset.findOne.bind(Dataset);
+    const spy = vi.spyOn(Dataset, 'findOne').mockImplementationOnce(((...args: Parameters<typeof Dataset.findOne>) => {
+      const read = findOne(...args).exec();
+      return read.then(async (dataset) => {
+        await Dataset.updateOne({ _id: id }, { $set: { deletingAt: new Date() } });
+        return dataset;
+      });
+    }) as unknown as typeof Dataset.findOne);
+    const response = await call(`/api/datasets/${id}/restore`, { method: 'POST', user: OWNER });
+    spy.mockRestore();
+    expect(response.status).toBe(409);
+    expect((await Dataset.findById(id).lean())?.trashedAt).toBeInstanceOf(Date);
+  });
+
+  it('refuses to delete a dataset held by something that would not let go', async () => {
+    const id = await createDataset();
+    await call(`/api/datasets/${id}`, { method: 'DELETE', user: OWNER });
+    await Dataset.updateOne({ _id: id }, { $push: { holds: { service: 'other-service', ref: 'x', createdAt: new Date() } } });
+    expect((await call(`/api/datasets/${id}/permanent`, { method: 'DELETE', user: OWNER })).status).toBe(409);
+    expect((await Dataset.findById(id).lean())?.deletingAt).toBeUndefined();
+  });
+
+  it('keeps a held dataset’s files until its labeling jobs are deleted', async () => {
+    const id = await createDataset();
+    const { fileId } = await uploadZip(id, [{ path: 'frames/1.png', data: Buffer.from('x') }]);
+    await call(`/internal/datasets/${id}/holds/label-service/job1`, { method: 'PUT', internal: true });
+    await call(`/api/datasets/${id}`, { method: 'DELETE', user: OWNER });
+    expect((await call(`/api/datasets/${id}/permanent`, { method: 'DELETE', user: OWNER })).status).toBe(202);
+
+    vi.mocked(deleteDatasetJobs).mockRejectedValueOnce(new Error('label-service unavailable'));
+    await expect(runDelete(id)).rejects.toThrow('label-service unavailable');
+    expect(fileStore.stored.has(fileId)).toBe(true);
+    expect((await Dataset.findById(id).lean())?.deletingAt).toBeInstanceOf(Date);
+
+    await runDelete(id);
+    expect(deleteDatasetJobs).toHaveBeenLastCalledWith(id);
+    expect(fileStore.stored.has(fileId)).toBe(false);
+    expect(await Dataset.countDocuments({ _id: id })).toBe(0);
   });
 });
 

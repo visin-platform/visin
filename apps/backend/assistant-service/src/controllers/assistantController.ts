@@ -3,7 +3,7 @@ import type { Request, Response } from 'express';
 import * as service from '../services/assistantService';
 import { myAllowance } from '../services/allowance';
 import { assistantCapabilities } from '../services/capabilities';
-import { paramId } from '../utils/request';
+import { paramId } from '@visin/backend-core';
 
 export async function listAssistants(req: Request, res: Response): Promise<void> {
   const data = await service.listAssistants(req.user!.id);

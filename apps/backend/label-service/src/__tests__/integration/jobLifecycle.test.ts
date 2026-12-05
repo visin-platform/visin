@@ -26,6 +26,7 @@ import * as files from '../../clients/fileServiceClient';
 import {
   createJob,
   deleteJob,
+  deleteJobsOfDataset,
   getJob,
   listJobsForUser,
   listPublicJobs,
@@ -295,4 +296,29 @@ it('blocks task access, labeling and materialization while cleanup is pending', 
   await expect(materializeTasks(deleting, { kind: 'filter' })).rejects.toThrow(ConflictError);
   await expect(saveObjects(task, deleting, user, { objects: [] })).rejects.toThrow(ConflictError);
   expect(holds.has(job.id)).toBe(true);
+});
+
+describe('deleting every job of a deleted dataset', () => {
+  it('removes its jobs and what was collected in them, even when the dataset answers 404 to the release', async () => {
+    const job = await fixture();
+    const other = await createJob(user, { ...body, datasetId: 'other-dataset' });
+    vi.mocked(datasets.removeHold).mockRejectedValue(new NotFoundError('Dataset not found'));
+
+    expect(await deleteJobsOfDataset('dataset')).toEqual({ deleted: 1 });
+    expect(await LabelJob.exists({ _id: job._id })).toBeNull();
+    expect(await LabelTask.countDocuments({ jobId: job.id })).toBe(0);
+    expect(await LabelAnnotation.countDocuments({ jobId: job.id })).toBe(0);
+    expect(await LabelJob.exists({ _id: other._id })).toBeTruthy();
+    expect(await deleteJobsOfDataset('dataset')).toEqual({ deleted: 0 });
+  });
+
+  it('fails while a job is left, and deletes the others', async () => {
+    const stuck = await createJob(user, body);
+    const gone = await createJob(user, body);
+    await LabelJob.updateOne({ _id: stuck._id }, { $set: { lifecycle: 'creating', ...newLifecycleLease() } });
+
+    await expect(deleteJobsOfDataset('dataset')).rejects.toBeInstanceOf(ConflictError);
+    expect(await LabelJob.exists({ _id: gone._id })).toBeNull();
+    expect(await LabelJob.exists({ _id: stuck._id })).toBeTruthy();
+  });
 });
