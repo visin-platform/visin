@@ -30,6 +30,14 @@ fix(auth-service): reject empty JWT_SECRET at startup
 docs: update local development setup
 ```
 
+## Project rules and checks
+
+[AGENTS.md](AGENTS.md) holds the project's rules: architecture, conventions, and the checks to run before a change
+is done. Rules for one area live beside it, in the `CLAUDE.md` files under `apps/`. It is written for coding agents
+and people alike. `node scripts/check-plan.mjs` prints the checks your change needs. Run them for each
+affected workspace (`npm test --workspace=<name>`), not for the whole repo at once, and finish with
+`npm run check:repo`.
+
 ## Pull requests
 
 - Keep PRs focused — one concern per PR.

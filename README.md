@@ -87,25 +87,30 @@ condition axis ("Weather", "Site", "Split"), display names, colours and order �
 higher or lower is better**, the one thing your data cannot say. It never restricts what a pipeline may report.
 
 <details>
-<summary><b>What's inside</b> — seven services, six frontends</summary>
+<summary><b>What's inside</b> — ten services, eight frontends</summary>
 
 <br />
 
-| Workspace         | Port | Purpose                                           |
-| ----------------- | ---- | ------------------------------------------------- |
-| `vision-service`  | 4010 | Projects, training, analysis, benchmarks          |
-| `auth-service`    | 5001 | Authentication, sessions, user management         |
-| `file-service`    | 5002 | File upload and download with signed URLs         |
-| `group-service`   | 5006 | User groups                                       |
-| `label-service`   | 5008 | Labeling jobs, tasks, answers, export             |
-| `mcp-service`     | 5009 | MCP server exposing Visin data to AI assistants   |
-| `dataset-service` | 5010 | Dataset zips, their imported images, image groups |
-| `landing-front`   | 3000 | Public landing page                               |
-| `auth-front`      | 3004 | Sign-in                                           |
-| `account-front`   | 3007 | Account settings                                  |
-| `label-front`     | 3008 | Labeling workbench and job administration         |
-| `shell-front`     | 3010 | One page for Vision, Labeling and Account         |
-| `vision-front`    | 3012 | Main application UI                               |
+| Workspace           | Port | Purpose                                                      |
+| ------------------- | ---- | ------------------------------------------------------------ |
+| `vision-service`    | 4010 | Projects, training, analysis, benchmarks                     |
+| `auth-service`      | 5001 | Authentication, sessions, user management                    |
+| `file-service`      | 5002 | File upload and download with signed URLs                    |
+| `group-service`     | 5006 | User groups                                                  |
+| `label-service`     | 5008 | Labeling jobs, tasks, answers, export                        |
+| `mcp-service`       | 5009 | MCP server exposing Visin data to AI assistants              |
+| `dataset-service`   | 5010 | Dataset zips, their imported images, image groups            |
+| `chat-service`      | 5012 | Direct messages, rooms, channels, project discussions        |
+| `admin-service`     | 5016 | Platform administration, for admins only                     |
+| `assistant-service` | 5018 | Vivi and the other assistants, and the worker that runs them |
+| `landing-front`     | 3000 | Public landing page                                          |
+| `auth-front`        | 3004 | Sign-in                                                      |
+| `account-front`     | 3007 | Account settings                                             |
+| `label-front`       | 3008 | Labeling workbench and job administration                    |
+| `shell-front`       | 3010 | One page for Vision, Labeling and Account                    |
+| `vision-front`      | 3012 | Main application UI                                          |
+| `chat-front`        | 3014 | Chat and Vivi                                                |
+| `admin-front`       | 3016 | Administration                                               |
 
 Each app has its own `package.json`, `Dockerfile` and `compose.yml`, and depends on nothing outside its own
 directory at build or run time. MongoDB serves every service except file-service; Redis serves dataset-service's
@@ -145,13 +150,25 @@ Fill in the `<change-me>` values in the copied `.env` files. Mongo and Redis are
 `npm run dev:back` and `npm run dev:front` start each half; `--profile tools` on the compose command adds
 mongo-express on <http://localhost:8081>.
 
+To work on one part, start only what it needs, and give an empty database something to show:
+
 ```sh
-npm run lint            # ESLint, zero warnings allowed
-npm run typecheck       # tsc --noEmit per workspace
-npm test                # Vitest across all workspaces
-npm run test:coverage   # every workspace enforces a coverage floor
-npm run format          # Prettier
-npm run test:e2e --workspace=chat-front   # a front's Playwright suite (account, auth, chat, label, landing, shell, vision)
+npm run dev:app -- vision   # auth, file, group and vision services, the shell and vision-front (--list for every area)
+npm run dev:seed            # two accounts and two projects with training runs, through the API, on localhost only
+```
+
+The seed prints its logins (`dev@example.test`, and `admin@example.test` when it set up the database). Seed only a
+database meant for development. `node scripts/demo-run.mjs` sends one more run, slowly enough to watch.
+
+```sh
+npm run lint                                # oxlint, zero warnings allowed (every workspace; fast)
+npm run typecheck --workspace=vision-service
+npm test --workspace=vision-service         # Vitest; scope test runs to one workspace at a time
+npm run test:coverage --workspace=vision-service   # every workspace enforces a coverage floor
+npm run test:e2e --workspace=chat-front     # a front's Playwright suite (account, auth, chat, label, landing, shell, vision)
+npm run check:repo                          # the repo-wide CI checks: lib pins, lockfiles, docs, diagrams, API specs
+npm run format                              # Prettier
+node scripts/check-plan.mjs                 # which of these your change needs, in order
 ```
 
 The e2e suites need Playwright's browser once per machine, and again when `@playwright/test` is upgraded

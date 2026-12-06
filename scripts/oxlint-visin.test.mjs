@@ -6,13 +6,14 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 const cli = fileURLToPath(new URL('../node_modules/oxlint/bin/oxlint', import.meta.url));
-const config = fileURLToPath(new URL('../apps/frontend/account-front/.oxlintrc.json', import.meta.url));
-function lint(source, check) {
+const configOf = (workspace) => fileURLToPath(new URL(`../${workspace}/.oxlintrc.json`, import.meta.url));
+const config = configOf('apps/frontend/account-front');
+function lint(source, check, { config: cfg = config, name = 'Example.tsx' } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'visin-lint-'));
   try {
-    const file = join(dir, 'Example.tsx');
+    const file = join(dir, name);
     writeFileSync(file, source);
-    const result = spawnSync(process.execPath, [cli, '--config', config, file], { encoding: 'utf8' });
+    const result = spawnSync(process.execPath, [cli, '--config', cfg, file], { encoding: 'utf8' });
     check(result.status, result.stdout + result.stderr);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -43,3 +44,37 @@ test('preserves React refresh export boundaries', () =>
     assert.notEqual(status, 0);
     assert.match(output, /only-export-components/);
   }));
+test('rejects MUI alpha and theme.palette in fronts', () =>
+  lint(
+    'import { alpha } from "@mui/material/styles"; export function Example({ theme }: { theme: { palette: { text: string } } }) { return <div title={alpha(theme.palette.text, 0.5)} />; }',
+    (status, output) => {
+      assert.notEqual(status, 0);
+      assert.match(output, /visin\(no-mui-alpha\)/);
+      assert.match(output, /visin\(no-theme-palette\)/);
+    }
+  ));
+test('rejects literal condition and class names in vision-front, but not in type positions', () => {
+  const vision = { config: configOf('apps/frontend/vision-front') };
+  lint(
+    'export function Example() { return <div title={"day_fair"} data-class="vehicle" />; }',
+    (status, output) => {
+      assert.notEqual(status, 0);
+      assert.equal(output.match(/visin\(no-taxonomy-literals\)/g)?.length, 2, output);
+    },
+    vision
+  );
+  lint(
+    'type Kind = "vehicle"; export function Example({ k }: { k: Kind }) { return <div title={k} />; }',
+    (status, output) => assert.equal(status, 0, output),
+    vision
+  );
+});
+test('rejects bare fetch in backends', () =>
+  lint(
+    'export async function load() { await fetch("http://peer.example.test"); return globalThis.fetch("http://peer.example.test"); }',
+    (status, output) => {
+      assert.notEqual(status, 0);
+      assert.equal(output.match(/visin\(no-bare-fetch\)/g)?.length, 2, output);
+    },
+    { config: configOf('apps/backend/vision-service'), name: 'example.ts' }
+  ));

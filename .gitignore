@@ -26,3 +26,8 @@ paper
 
 # One-off data migrations, run by hand against a deployment (not part of the open-source code)
 /migrations
+
+# Agent working files: the cross-session todo.md plan, and personal Claude Code settings and notes
+/todo.md
+/.claude/settings.local.json
+CLAUDE.local.md

@@ -64,7 +64,10 @@
     "typescript/triple-slash-reference": "error",
     "no-array-constructor": "error",
     "no-unused-expressions": "error",
-    "typescript/no-extra-non-null-assertion": "error"
+    "typescript/no-extra-non-null-assertion": "error",
+    "visin/no-mui-alpha": "error",
+    "visin/no-theme-palette": "error",
+    "visin/no-taxonomy-literals": "error"
   },
   "overrides": [
     {
@@ -76,7 +79,10 @@
     {
       "files": ["**/*.test.ts", "**/*.test.tsx", "**/__tests__/**/*.ts", "**/__tests__/**/*.tsx", "e2e/**/*.ts"],
       "rules": {
-        "visin/no-color-literals": "off"
+        "visin/no-color-literals": "off",
+        "visin/no-mui-alpha": "off",
+        "visin/no-theme-palette": "off",
+        "visin/no-taxonomy-literals": "off"
       }
     }
   ],

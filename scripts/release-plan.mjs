@@ -11,7 +11,7 @@
  *     comparing two refs — normally the previous v* tag and the new one.
  *
  * "Publishable" leaves out what never reaches a package or an image: unit tests,
- * end-to-end suites and Markdown. A change to those alone republishes nothing.
+ * end-to-end suites, Markdown and lint config. A change to those alone republishes nothing.
  * Everything else counts, package.json and lockfiles included — which is how a
  * library release reaches its consumers: re-pinning them changes their files, so
  * the release rebuilds them against it.
@@ -27,7 +27,13 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();
 
-const NOT_PUBLISHED = [/(^|\/)__tests__\//, /\.(test|spec)\.[cm]?[jt]sx?$/, /(^|\/)e2e\//, /\.md$/i];
+const NOT_PUBLISHED = [
+  /(^|\/)__tests__\//,
+  /\.(test|spec)\.[cm]?[jt]sx?$/,
+  /(^|\/)e2e\//,
+  /\.md$/i,
+  /(^|\/)\.oxlintrc\.json$/
+];
 
 const publishable = (file) => !NOT_PUBLISHED.some((pattern) => pattern.test(file));
 

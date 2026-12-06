@@ -53,6 +53,27 @@
     "typescript/triple-slash-reference": "error",
     "no-array-constructor": "error",
     "no-unused-expressions": "error",
-    "typescript/no-extra-non-null-assertion": "error"
-  }
+    "typescript/no-extra-non-null-assertion": "error",
+    "visin/no-bare-fetch": "error"
+  },
+  "overrides": [
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx", "**/__tests__/**/*.ts", "**/__tests__/**/*.tsx", "e2e/**/*.ts"],
+      "rules": {
+        "visin/no-bare-fetch": "off"
+      }
+    },
+    {
+      "files": ["src/http/fetchWithTimeout.ts"],
+      "rules": {
+        "visin/no-bare-fetch": "off"
+      }
+    }
+  ],
+  "jsPlugins": [
+    {
+      "name": "visin",
+      "specifier": "../../scripts/oxlint-visin.mjs"
+    }
+  ]
 }

@@ -46,6 +46,7 @@ jobs:
               - 'package-lock.json'
               - '.github/workflows/test.yml'
               - 'libs/frontend-core/**'
+              - 'scripts/oxlint-*.mjs'
             "@visin/backend-core":
               - *backend-shared
             "@visin/frontend-core":
@@ -142,6 +143,28 @@ jobs:
       # been tagged. Catch it here instead.
       - name: Check per-service lockfiles match their package.json
         run: npm run lockfiles:check
+
+  # Repo tooling that needs Node alone, no install: the agent hooks and check planner in .claude/, and the demo-run
+  # script the quickstart sends people to.
+  agent-tooling:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Test the agent hooks
+        run: node --test .claude/hooks/*.test.mjs
+
+      - name: Run the check planner
+        run: node scripts/check-plan.mjs
+
+      # The dev scripts the quickstart and the README point people at.
+      - name: Test the demo run
+        run: node --test scripts/demo-run.test.mjs
 
   api-docs:
     runs-on: ubuntu-latest

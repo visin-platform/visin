@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(npm run lint *)",
+      "Bash(npm run typecheck *)",
+      "Bash(npm test --workspace=*)",
+      "Bash(npm run test --workspace=*)",
+      "Bash(npx vitest related *)",
+      "Bash(npx oxlint *)",
+      "Bash(npx prettier --check *)",
+      "Bash(npm run check:repo)",
+      "Bash(npm run docs:check)",
+      "Bash(npm run openapi:lint)",
+      "Bash(npm run openapi:bundle)",
+      "Bash(npm run openapi:types)",
+      "Bash(npm run docs:generate *)",
+      "Bash(npm run diagrams)",
+      "Bash(npm run diagrams:check)",
+      "Bash(npm run sync:libs:check)",
+      "Bash(npm run lockfiles:check)",
+      "Bash(node --test *)",
+      "Bash(node scripts/check-plan.mjs *)",
+      "Bash(node scripts/check-plan.mjs)",
+      "Bash(node scripts/release-plan.mjs *)",
+      "Bash(git status *)",
+      "Bash(git status)",
+      "Bash(git diff *)",
+      "Bash(git diff)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(git grep *)",
+      "Bash(gh run list *)",
+      "Bash(gh run view *)",
+      "Bash(node scripts/test-brief.mjs *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-heavy-checks.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/after-edit.mjs\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}
