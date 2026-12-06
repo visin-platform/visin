@@ -1,5 +1,17 @@
 # Visin Changelog
 
+## [2.23.2](https://github.com/visin-platform/visin/compare/v2.23.1...v2.23.2) (2026-12-06)
+
+### Bug Fixes
+
+* delete label jobs with purged datasets, dedupe epochs, fix other review bugs and share duplicated backend code ([d42a4e4](https://github.com/visin-platform/visin/commit/d42a4e4e2a90a349db3cfecd18315ba5961fcb31))
+* export unpriced runs to CSV, lease labelling tasks per answer, check admin edits after access, and unify validation, API types and large files ([9bc03ee](https://github.com/visin-platform/visin/commit/9bc03eea22a7ba8a90b4ea5afd792dd489f5d3de))
+
+### Chores
+
+* **release:** @visin/backend-core 1.23.1 ([adcf472](https://github.com/visin-platform/visin/commit/adcf4729cb6d5b1c21c42504f0f2736421928346))
+* **release:** @visin/frontend-core 1.27.1 ([6d44cd1](https://github.com/visin-platform/visin/commit/6d44cd1b6c9a57fd8ad2af133c14615164b86d20))
+
 ## [2.23.1](https://github.com/visin-platform/visin/compare/v2.23.0...v2.23.1) (2026-11-28)
 
 ## [2.23.0](https://github.com/visin-platform/visin/compare/v2.22.3...v2.23.0) (2026-11-24)
