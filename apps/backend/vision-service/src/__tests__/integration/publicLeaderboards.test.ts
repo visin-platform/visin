@@ -9,7 +9,7 @@ import { createHash, createHmac } from 'crypto';
 import express from 'express';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
-import { errorHandler } from '@visin/backend-core';
+import { errorHandler, ResourceEvent } from '@visin/backend-core';
 import { getUserGroups } from '../../clients/projectGroupsClient';
 import { identityContextMiddleware } from '../../middleware/requestIdentityContext';
 import Evaluation from '../../models/Evaluation';
@@ -83,6 +83,20 @@ const results = (day: number, night: number) => ({ day: { overall: { m: day } },
 const counts = { day: 10, night: 5 };
 
 describe('publishing and the public leaderboards, with in-memory MongoDB', () => {
+  // `recordResourceEvent` writes after the HTTP response. Wait for those writes before reading the history or
+  // clearing collections, so a late row is neither missed here nor leaked into the next test.
+  const eventWrites = vi.spyOn(ResourceEvent, 'create');
+  const finishEventWrites = () =>
+    Promise.all(eventWrites.mock.results.filter((result) => result.type === 'return').map((result) => result.value));
+  const evaluationEvents = async (filter: Record<string, unknown> = {}) => {
+    await finishEventWrites();
+    return mongoose.connection
+      .collection('resource_events')
+      .find({ resourceType: 'evaluation', ...filter })
+      .sort({ at: 1, _id: 1 })
+      .toArray();
+  };
+  const countEvaluationEvents = async () => (await evaluationEvents()).length;
   let mongo: MongoMemoryServer;
   let server: Server;
   let baseUrl: string;
@@ -127,6 +141,8 @@ describe('publishing and the public leaderboards, with in-memory MongoDB', () =>
     });
   });
   afterEach(async () => {
+    await finishEventWrites();
+    eventWrites.mockClear();
     await Promise.all(Object.values(mongoose.connection.collections).map((collection) => collection.deleteMany({})));
   });
   afterAll(async () => {
@@ -307,11 +323,7 @@ describe('publishing and the public leaderboards, with in-memory MongoDB', () =>
       expect(again.body.data.publishedAt).toBe(first.body.data.publishedAt);
       expect((await withdraw(evaluation)).body.data.publishedAt).toBeUndefined();
       expect((await withdraw(evaluation)).status).toBe(200);
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      const events = await mongoose.connection
-        .collection('resource_events')
-        .find({ resourceType: 'evaluation' })
-        .toArray();
+      const events = await evaluationEvents();
       expect(events.map((event) => event.visibility)).toEqual(['public', 'private']);
       expect(events[0]).toMatchObject({ action: 'visibility', actorId: OWNER, resourceId: evaluation });
     });
@@ -742,8 +754,7 @@ describe('publishing and the public leaderboards, with in-memory MongoDB', () =>
       const theirs = await recordAs(away, 'Theirs', 0.99, 0.99);
       await publish(theirs, STRANGER);
       expect(await names()).toEqual(['Theirs']);
-      const events = () =>
-        mongoose.connection.collection('resource_events').countDocuments({ resourceType: 'evaluation' });
+      const events = countEvaluationEvents;
       const before = await events();
 
       expect((await call(`/evaluations/${theirs}/hide`, { method: 'POST', user: OWNER, body: {} })).status).toBe(400);
@@ -949,10 +960,7 @@ describe('publishing and the public leaderboards, with in-memory MongoDB', () =>
 
       await call(`/evaluations/${evaluation}`, { method: 'DELETE' });
       expect((await Evaluation.findById(evaluation))?.publishedAt).toBeUndefined();
-      const logged = await mongoose.connection
-        .collection('resource_events')
-        .find({ resourceType: 'evaluation', resourceId: evaluation })
-        .toArray();
+      const logged = await evaluationEvents({ resourceId: evaluation });
       expect(logged.map((event) => event.visibility)).toEqual(['public', 'private']);
       await call(`/evaluations/${evaluation}/restore`, { method: 'POST' });
       expect(await entries()).toEqual([]);
@@ -966,8 +974,7 @@ describe('publishing and the public leaderboards, with in-memory MongoDB', () =>
       const id = await project();
       await publishSuite(id);
       const evaluation = await record(id, 'A', 0.8, 0.6);
-      const recorded = () =>
-        mongoose.connection.collection('resource_events').countDocuments({ resourceType: 'evaluation' });
+      const recorded = countEvaluationEvents;
       const before = await recorded();
       await call(`/evaluations/${evaluation}`, { method: 'DELETE' });
       expect(await recorded()).toBe(before);
