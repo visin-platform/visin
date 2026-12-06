@@ -36,7 +36,7 @@ npm run typecheck --workspace=vision-service
 ```
 
 The finding pagination and project-token integration tests run automatically under `npm test`
-using `mongodb-memory-server` 11.2.0 with MongoDB 8.3.9. They need no separate
+using `mongodb-memory-server` 11.2.0 with MongoDB 9.0.8. They need no separate
 MongoDB service or Docker container. The first run downloads and caches the binary.
 
 ## API docs

@@ -1,10 +1,10 @@
 import mongoMemoryServer from 'mongodb-memory-server';
 
 export default async function setup() {
-  // Match Compose by default; a deliberate MONGOMS_VERSION override also applies
-  // to every suite. Download outside test-hook timeouts and before Vitest creates
-  // isolated module registries, whose same-PID locks can race on a cold cache.
-  process.env.MONGOMS_VERSION ??= '8.3.9';
+  // Match Compose by default; a deliberate MONGOMS_VERSION override also applies to every suite. Download
+  // outside test-hook timeouts and before Vitest creates isolated module registries, whose same-PID locks
+  // can race on a cold cache.
+  process.env.MONGOMS_VERSION ??= '9.0.8';
   const version = process.env.MONGOMS_VERSION;
   try {
     const binary = await mongoMemoryServer.MongoBinary.getPath({ version });

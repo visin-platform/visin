@@ -36,7 +36,7 @@ function run(overrides = {}, vmModules = true) {
 test('prepares the pinned executable and disables worker downloads', () => {
   const result = run();
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(JSON.parse(result.stdout), { version: '8.3.9', binary, download: 'false' });
+  assert.deepEqual(JSON.parse(result.stdout), { version: '9.0.8', binary, download: 'false' });
 });
 
 test('applies an explicit version override to preparation and suites', () => {
@@ -54,7 +54,7 @@ test('reports a preparation failure once with its original cause', () => {
   const missing = join(directory, 'missing');
   const result = run({ MONGOMS_SYSTEM_BINARY: missing });
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /Could not prepare MongoDB 8\.3\.9 before starting Vitest suites/);
+  assert.match(result.stderr, /Could not prepare MongoDB 9\.0\.8 before starting Vitest suites/);
   assert.ok(result.stderr.includes(missing));
   assert.equal(result.stdout, '');
 });

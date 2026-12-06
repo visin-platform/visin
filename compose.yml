@@ -80,7 +80,7 @@ services:
 
   # ---------------------------------------------------------------- data stores
   mongodb:
-    image: mongo:8.3.9
+    image: mongo:9.0.8
     <<: *common
     # Bound to loopback, not 0.0.0.0: the containers reach Mongo over the compose
     # network and don't need this at all. It is published so `npm run dev` — which
