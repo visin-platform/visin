@@ -158,6 +158,20 @@ describe('platform user administration', () => {
       400
     );
   });
+  it('refuses an administrator write that is not a JSON object', async () => {
+    const asForm = await fetch(`${base}/users/${userId}`, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${adminToken}`,
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Origin: 'https://admin.example.test'
+      },
+      body: 'revision=0&reason=Test&status=suspended'
+    });
+    expect(asForm.status).toBe(400);
+    expect((await request(`/users/${userId}`, 'PUT', [])).status).toBe(400);
+    expect((await User.findById(userId))?.status).not.toBe('suspended');
+  });
   it('does not let session/key revocation reach another owner', async () => {
     const own = await Session.findOne({ userId: adminId });
     expect((await request(`/users/${userId}/sessions/${own!.id}`, 'DELETE')).status).toBe(200);

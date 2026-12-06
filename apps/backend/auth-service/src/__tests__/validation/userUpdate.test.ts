@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { userUpdateSchema } from '../../validation/adminInput';
+import { BadRequestError } from '@visin/backend-core';
+import { parseUserUpdate, userUpdateSchema } from '../../validation/adminInput';
 
 const edit = { revision: 0, reason: 'Asked by the person' };
 const refusal = (body: unknown) => userUpdateSchema.safeParse(body).error?.issues[0].message;
@@ -24,5 +25,10 @@ describe('userUpdateSchema', () => {
     [{ ...edit, email: 'a@example.com' }, 'Unknown user setting']
   ])('refuses %j', (body, message) => {
     expect(refusal(body)).toBe(message);
+  });
+
+  it('refuses a body that is not an object with the schema message, not an unknown setting', () => {
+    expect(refusal(null)).toMatch(/expected object/);
+    expect(() => parseUserUpdate([])).toThrow(BadRequestError);
   });
 });

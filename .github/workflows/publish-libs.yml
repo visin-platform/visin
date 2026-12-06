@@ -194,15 +194,18 @@ jobs:
       # A fresh publish is not immediately resolvable: registry metadata can lag
       # by seconds, and `npm ci` above cached this lib's metadata from before the
       # publish. Resolving consumers any earlier fails with ETARGET — after the
-      # version is already out, which a re-run cannot repeat.
+      # version is already out, which a re-run cannot repeat. The tarball is
+      # served separately and can lag the metadata by minutes: images built
+      # once only the metadata was visible failed `npm ci` with E404.
       - name: Wait for the registry to serve the new version
         env:
           NAME: ${{ steps.version.outputs.name }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          for attempt in $(seq 1 30); do
-            if npm view "$NAME@$VERSION" version --prefer-online >/dev/null 2>&1; then
-              echo "$NAME@$VERSION is resolvable"
+          for attempt in $(seq 1 60); do
+            TARBALL=$(npm view "$NAME@$VERSION" dist.tarball --prefer-online 2>/dev/null)
+            if [ -n "$TARBALL" ] && curl -fsSL -o /dev/null "$TARBALL"; then
+              echo "$NAME@$VERSION is resolvable and its tarball is served"
               exit 0
             fi
             sleep 10
