@@ -14,6 +14,12 @@ import taskRoutes from '../../routes/taskRoutes';
 import { addHold, datasetIdsFor, getDataset, getPermission } from '../../clients/datasetServiceClient';
 import { getDownloadUrls } from '../../clients/fileServiceClient';
 import { setJobVisibility } from '../../services/jobService';
+import { join } from 'node:path';
+import { createResponseChecker, loadSpec } from '@visin/backend-core/openapi-testing';
+
+/** Every JSON response here is also held to docs/openapi.yml, a signed-out reader's included. */
+const { responseProblems } = createResponseChecker(loadSpec(join(__dirname, '../../../docs')));
+const problems: string[] = [];
 
 vi.mock('../../clients/datasetServiceClient', async () => {
   const module = await (() => ({
@@ -90,10 +96,14 @@ describe('job publication and task access with in-memory MongoDB', () => {
     (getDataset as Mock).mockResolvedValue({
       _id: 'd1',
       name: 'Frames',
+      owner: { kind: 'user', id: 'owner' },
       groups: [{ name: 'frames', images: 1, jsons: 0 }]
     });
     (addHold as Mock).mockResolvedValue(undefined);
     sign.mockResolvedValue({ 'frame-file': 'SIGNED_IMAGE_URL' });
+  });
+  afterEach(async () => {
+    expect(problems.splice(0)).toEqual([]);
   });
   afterEach(async () => {
     await Promise.all([
@@ -112,8 +122,8 @@ describe('job publication and task access with in-memory MongoDB', () => {
     if (oldSecret === undefined) delete process.env.JWT_SECRET;
     else process.env.JWT_SECRET = oldSecret;
   });
-  const request = (path: string, userId?: string, method = 'GET', body?: object) =>
-    fetch(`${base}${path}`, {
+  const request = async (path: string, userId?: string, method = 'GET', body?: object) => {
+    const response = await fetch(`${base}${path}`, {
       method,
       headers: {
         'content-type': 'application/json',
@@ -125,6 +135,10 @@ describe('job publication and task access with in-memory MongoDB', () => {
       },
       ...(body ? { body: JSON.stringify(body) } : {})
     });
+    const json = await response.clone().json().catch(() => undefined);
+    if (json !== undefined) problems.push(...responseProblems({ method, url: path, status: response.status, body: json }));
+    return response;
+  };
   const fixture = async (status: JobStatus = 'active', isPublic?: boolean) => {
     const job = await LabelJob.create({
       name: 'Private content',

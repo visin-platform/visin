@@ -14,7 +14,8 @@ import {
   ListRow,
   PageHeader,
   Panel,
-  useCompactLayout
+  useCompactLayout,
+  usePageTitle
 } from '@visin/frontend-core';
 import { useQuery } from '@tanstack/react-query';
 import { projectService } from '../services/projectService';
@@ -25,7 +26,6 @@ import ProjectThumb from '../components/project/ProjectThumb';
 import ProjectCard from '../components/project/ProjectCard';
 import ProjectFormDialog from '../components/ProjectFormDialog';
 import { ProjectCosting, ProjectTaxonomy } from '../types/taxonomy';
-import { usePageTitle } from '../hooks/usePageTitle';
 import { useAuth } from '../contexts/AuthContext';
 import { formatRelativeTime, runsLabel } from '../utils';
 

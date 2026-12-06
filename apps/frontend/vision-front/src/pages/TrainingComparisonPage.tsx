@@ -2,7 +2,7 @@ import AnalyzeButton from '../components/analysis/AnalyzeButton';
 import { usePageChatContext } from '../hooks/usePageChatContext';
 import React, { useState } from 'react';
 import ScrollableTabs from '../components/common/ScrollableTabs';
-import { PageHeader } from '@visin/frontend-core';
+import { PageHeader, usePageTitle } from '@visin/frontend-core';
 import {
   Container,
   Typography,
@@ -15,7 +15,6 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { trainingService } from '../services/trainingService';
-import { usePageTitle } from '../hooks/usePageTitle';
 import { useAuth } from '../contexts/AuthContext';
 import ComparisonTable from '@/components/comparison/ComparisonTable';
 import PerformanceMetricsTable from '../components/result-tables/PerformanceMetricsTable';

@@ -1,3 +1,4 @@
+import { unwrap, type ApiResponse } from '@visin/frontend-core';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../contexts/AuthContext';
 import { visionApi } from '../config/visionApi';
@@ -15,10 +16,10 @@ export function useWriteCapabilities(kind: Kind, ids: string[]) {
     queryFn: async () => {
       const capabilities: Record<string, boolean> = {};
       for (let offset = 0; offset < uniqueIds.length; offset += 100) {
-        const response = await visionApi.get('/write-capabilities', {
+        const response = await visionApi.get<ApiResponse<Record<string, boolean>>>('/write-capabilities', {
           params: { kind, ids: uniqueIds.slice(offset, offset + 100).join(',') }
         });
-        Object.assign(capabilities, (response.data as { data: Record<string, boolean> }).data);
+        Object.assign(capabilities, unwrap(response));
       }
       return capabilities;
     }

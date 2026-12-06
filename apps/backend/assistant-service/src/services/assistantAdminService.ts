@@ -1,5 +1,5 @@
 import { Settings } from '../models/Settings';
-import { BadGatewayError, BadRequestError, isEncryptionConfigured, logger, parsed } from '@visin/backend-core';
+import { BadGatewayError, BadRequestError, isEncryptionConfigured, logger } from '@visin/backend-core';
 import { reservationFor, TOOL_TOKENS_PER_ROUND, MIN_TOOL_ROUNDS, MAX_TOOL_ROUNDS } from './analysisLimits';
 import { TOOL_REQUEST_BYTES } from './providers';
 import { removeProviderKey, saveProviderKey } from './keys';
@@ -16,14 +16,7 @@ import {
 } from './settings';
 import { backfillPrices, getPricing, savePricing, usageReport } from './usage';
 
-import {
-  keyParamsSchema,
-  keySchema,
-  modelsQuerySchema,
-  pricesSchema,
-  settingsSchema,
-  usageQuerySchema
-} from '../validation/assistantAdminSchemas';
+import type { ModelsQuery, PricesInput, ProviderId, SettingsInput, UsageQuery } from '../validation/assistantAdminSchemas';
 
 const settingsView = async () => {
   const { settings, missing, ready } = await assistantStatus();
@@ -54,8 +47,8 @@ export async function getSettings() {
   return await settingsView();
 }
 
-export async function listModels(query: unknown) {
-  const { provider = (await assistantSettings()).provider } = parsed(modelsQuerySchema, query);
+export async function listModels(query: ModelsQuery) {
+  const { provider = (await assistantSettings()).provider } = query;
   const choices = await providerModelChoices(provider);
   return {
     provider,
@@ -65,8 +58,7 @@ export async function listModels(query: unknown) {
   };
 }
 
-export async function updateSettings(userId: string, body: unknown) {
-  const input = parsed(settingsSchema, body);
+export async function updateSettings(userId: string, input: SettingsInput) {
   if (input.enabled && !input.model) throw new BadRequestError('Choose a model before turning the analyst on');
   const current = await assistantSettings();
   // A model belongs to its provider: a switch of provider that does not name them takes them back to the main model.
@@ -100,13 +92,11 @@ export async function updateSettings(userId: string, body: unknown) {
   return await settingsView();
 }
 
-export async function getUsage(query: unknown) {
-  const { days } = parsed(usageQuerySchema, query);
+export async function getUsage({ days }: UsageQuery) {
   return await usageReport(days);
 }
 
-export async function updatePrices(userId: string, body: unknown) {
-  const prices = parsed(pricesSchema, body);
+export async function updatePrices(userId: string, prices: PricesInput) {
   const seen = new Set<string>();
   for (const entry of prices.entries) {
     const key = `${entry.provider}:${entry.model}`;
@@ -132,9 +122,7 @@ export async function refreshModelPrices(userId: string) {
   return await refreshPrices(userId);
 }
 
-export async function saveKey(userId: string, params: unknown, body: unknown) {
-  const { provider } = parsed(keyParamsSchema, params);
-  const { key } = parsed(keySchema, body);
+export async function saveKey(userId: string, provider: ProviderId, key: string) {
   const { name } = PROVIDERS[provider];
   if (!isEncryptionConfigured())
     throw new BadRequestError('API_KEY_ENCRYPTION_SECRET must be set on the server before keys can be saved here');
@@ -153,8 +141,7 @@ export async function saveKey(userId: string, params: unknown, body: unknown) {
   return await settingsView();
 }
 
-export async function deleteKey(userId: string, params: unknown) {
-  const { provider } = parsed(keyParamsSchema, params);
+export async function deleteKey(userId: string, provider: ProviderId) {
   await removeProviderKey(provider);
   forgetProviderModels(provider);
   logger.info('Assistant key removed', { by: userId, provider });

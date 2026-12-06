@@ -1,8 +1,7 @@
 import React from 'react';
 import { Container } from '@mui/material';
-import { PageHeader } from '@visin/frontend-core';
+import { PageHeader, usePageTitle } from '@visin/frontend-core';
 import EvaluationList from '../components/evaluations/EvaluationList';
-import { usePageTitle } from '../hooks/usePageTitle';
 
 const EvaluationsPage: React.FC = () => {
   usePageTitle('Evaluations');

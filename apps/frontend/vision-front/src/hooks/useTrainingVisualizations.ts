@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { visualizationService } from '../services/visualizationService';
 import { Visualization, VisualizationsPaginatedResponse } from '../types';
+import { logError } from '@visin/frontend-core';
 
 /** Images a page: four rows of a desktop grid. */
 const PAGE_SIZE = 24;
@@ -69,7 +70,7 @@ export const useTrainingVisualizations = ({ training_uuid }: UseTrainingVisualiz
       invalidate();
     },
     onError: (err) => {
-      console.error('Failed to upload visualization:', err);
+      logError('Failed to upload visualization:', err);
       setError('Failed to upload visualization');
     }
   });
@@ -80,7 +81,7 @@ export const useTrainingVisualizations = ({ training_uuid }: UseTrainingVisualiz
       invalidate();
     },
     onError: (err) => {
-      console.error('Failed to delete visualization:', err);
+      logError('Failed to delete visualization:', err);
       setError('Failed to delete visualization');
     }
   });

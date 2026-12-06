@@ -25,8 +25,7 @@ import {
   VisibilitySwitch,
   useCompactLayout,
   type OwnerGroup,
-  type OwnerRef
-} from '@visin/frontend-core';
+  type OwnerRef, unwrap, type ApiResponse } from '@visin/frontend-core';
 import { projectService } from '../services/projectService';
 import { Project, ProjectStorage, UpdateProjectData } from '../types/Project';
 import { useAuth } from '../contexts/AuthContext';
@@ -82,8 +81,7 @@ const ProjectSettings: React.FC<ProjectSettingsProps> = ({ project, discovered, 
   const { data: groups = [], isError: groupsFailed } = useQuery({
     queryKey: ['project-groups', user?.id],
     queryFn: async () => {
-      const response = await visionApi.get('/write-capabilities/groups');
-      return (response.data as { data: OwnerGroup[] }).data;
+      return unwrap(await visionApi.get<ApiResponse<OwnerGroup[]>>('/write-capabilities/groups'));
     }
   });
   const groupOptions = [...new Set([...groups.map((group) => group.id), ...editorGroupIds])];

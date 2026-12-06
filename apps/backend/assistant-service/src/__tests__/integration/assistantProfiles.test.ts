@@ -9,11 +9,15 @@ import { saveAssistantProfile } from '../../services/assistantProfiles';
 import { enableAnalyst } from '../helpers/analystFixtures';
 import { startWorker } from '../../services/worker';
 import { create, request, setupAssistantTests } from '../helpers/testServer';
+import { assistantInput, profileInput } from '../../validation/assistantSchemas';
 setupAssistantTests();
 async function publish() {
   const manager = new mongoose.Types.ObjectId();
   await mongoose.connection.collection('users').insertOne({ _id: manager, handle: 'manager', profilePublic: true });
-  const bot = await createAssistant(manager.toString(), { name: 'Research helper', personality: 'Explain evidence' });
+  const bot = await createAssistant(
+    manager.toString(),
+    assistantInput.parse({ name: 'Research helper', personality: 'Explain evidence' })
+  );
   await saveAssistantProfile(manager.toString(), bot.id, {
     handle: 'research-helper',
     bio: 'Research bot',
@@ -38,13 +42,13 @@ it('creates bot profiles dynamically and keeps legacy assistants private', async
 });
 it('rejects human handle collisions and supports manager unpublishing and pausing', async () => {
   const { manager, bot } = await publish();
-  await expect(saveAssistantProfile(manager, bot.id, { handle: 'manager', public: true })).rejects.toThrow(
+  await expect(saveAssistantProfile(manager, bot.id, profileInput.parse({ handle: 'manager', public: true }))).rejects.toThrow(
     'already taken'
   );
   expect((await mongoose.connection.collection('users').findOne({ handle: 'manager' }))?.kind).not.toBe('assistant');
   expect((await request(`/assistants/${bot.id}`, manager, { name: 'Research helper', paused: true })).status).toBe(200);
   expect((await mongoose.connection.collection('users').findOne({ assistantId: bot.id }))?.assistantPaused).toBe(true);
-  await saveAssistantProfile(manager, bot.id, { handle: 'research-helper', public: false });
+  await saveAssistantProfile(manager, bot.id, profileInput.parse({ handle: 'research-helper', public: false }));
   expect((await request('/assistants/catalog')).body.data).toEqual([]);
 });
 it('lets another user ask a public bot privately using their own authority and budget', async () => {

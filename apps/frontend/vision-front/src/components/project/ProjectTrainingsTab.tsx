@@ -14,7 +14,7 @@ import { trainingService } from '../../services/trainingService';
 import { projectService } from '../../services/projectService';
 import { useTrainingTags } from '../../hooks/useTrainingTags';
 import { Training } from '../../types';
-import { ConfirmDialog } from '@visin/frontend-core';
+import { ConfirmDialog, logError } from '@visin/frontend-core';
 
 export type TrainingSortColumn = 'name' | 'createdAt' | 'updatedAt' | 'status' | 'totalTime' | 'cpuCost' | 'gpuCost' | 'totalCost' | 'epochCount';
 
@@ -139,7 +139,7 @@ const ProjectTrainingsTab: React.FC<ProjectTrainingsTabProps> = ({
       queryClient.invalidateQueries({ queryKey: ['project-stats', projectId] });
       queryClient.invalidateQueries({ queryKey: ['project-dashboard-stats', projectId] });
     } catch (err) {
-      console.error('Failed to update training:', err);
+      logError('Failed to update training:', err);
       setTrainingError(err instanceof Error ? err.message : 'Failed to update training');
     } finally {
       setSavingTraining(false);
@@ -163,7 +163,7 @@ const ProjectTrainingsTab: React.FC<ProjectTrainingsTabProps> = ({
       queryClient.invalidateQueries({ queryKey: ['project-stats', projectId] });
       queryClient.invalidateQueries({ queryKey: ['project-dashboard-stats', projectId] });
     } catch (err) {
-      console.error('Failed to delete training:', err);
+      logError('Failed to delete training:', err);
       // The dialog stays open with the reason, rather than a button that quietly did nothing.
       setDeleteTrainingError(err instanceof Error ? err.message : 'Failed to delete the training');
     } finally {

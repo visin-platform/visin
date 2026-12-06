@@ -15,7 +15,7 @@ import {
   Typography
 } from '@mui/material';
 import { Article as ArticleIcon, Delete as DeleteIcon, Edit as EditIcon } from '@mui/icons-material';
-import { EmptyState, OwnerChip, ShareButton } from '@visin/frontend-core';
+import { EmptyState, OwnerChip, ShareButton, usePageTitle } from '@visin/frontend-core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import PaperAuthors from '../components/papers/PaperAuthors';
 import AskAboutPaper from '../components/papers/AskAboutPaper';
@@ -23,7 +23,6 @@ import PaperLinks from '../components/papers/PaperLinks';
 import PaperReader from '../components/papers/PaperReader';
 import PaperResultsList from '../components/papers/PaperResultsList';
 import { useAuth } from '../contexts/AuthContext';
-import { usePageTitle } from '../hooks/usePageTitle';
 import { usePaperDocument } from '../hooks/usePaperDocument';
 import { paperService } from '../services/paperService';
 import { formatDate } from '../utils';

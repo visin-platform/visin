@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { PageHeader } from '@visin/frontend-core';
+import { PageHeader, ConfirmDialog } from '@visin/frontend-core';
 import { Alert, Box, Chip, CircularProgress, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material';
 import { LinkOff } from '@mui/icons-material';
-import { ConfirmDialog } from '../groups/GroupDialogs';
 import { useConnections, useRevokeConnection } from '../../hooks/useConnections';
 import { useMcpEndpoint } from '../../hooks/useMcpEndpoint';
 import { SCOPE_DESCRIPTIONS } from '../../types/apiKey';
@@ -99,7 +98,6 @@ const ConnectionsTab: React.FC = () => {
           // Said plainly rather than implying the cut is instant: access tokens
           // are stateless and unrevokable, so one already issued keeps working
           // until it expires. Revoking stops it getting another.
-          message="It will not be able to renew its access. Anything it is holding right now keeps working for up to an hour."
           confirmLabel="Disconnect"
           busy={revoke.isPending}
           onCancel={() => setConfirm(null)}
@@ -107,7 +105,9 @@ const ConnectionsTab: React.FC = () => {
             revoke.mutate(confirm.clientId);
             setConfirm(null);
           }}
-        />
+        >
+          It will not be able to renew its access. Anything it is holding right now keeps working for up to an hour.
+        </ConfirmDialog>
       )}
     </Box>
   );

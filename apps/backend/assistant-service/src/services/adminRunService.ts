@@ -1,9 +1,9 @@
 import mongoose from 'mongoose';
-import { NotFoundError, parsed } from '@visin/backend-core';
+import { NotFoundError } from '@visin/backend-core';
 import { AssistantRun } from '../models/AssistantRun';
 import { cancelRequests } from './chatClient';
 import { ProviderUsage } from '../models/ProviderUsage';
-import { runIdSchema, runsQuerySchema } from '../validation/adminControlSchemas';
+import type { RunsQuery } from '../validation/adminControlSchemas';
 import { effectivePolicy } from './adminPolicy';
 import { guestBudgetSnapshot } from './guestAdmission';
 
@@ -38,8 +38,7 @@ const usageByAccountAndModel = (match: Record<string, unknown>) =>
   ]);
 
 /** The latest questions, provider-call usage and today's shared guest budget for one period. */
-export async function runsReport(rawQuery: unknown) {
-  const query = parsed(runsQuerySchema, rawQuery);
+export async function runsReport(query: RunsQuery) {
   const since = new Date(Date.now() - query.days * 86400000);
   const match = { ...(query.userId ? { userId: query.userId } : {}), createdAt: { $gte: since } };
   const [runs, usage, budget, policy] = await Promise.all([
@@ -70,8 +69,7 @@ export async function runsReport(rawQuery: unknown) {
  * Stops a queued or running question the way its asker's own cancel does: the run is cancelled (a running worker
  * notices within a second and aborts) and its message no longer waits for an answer.
  */
-export async function cancelRun(rawId: unknown): Promise<void> {
-  const id = parsed(runIdSchema, rawId);
+export async function cancelRun(id: string): Promise<void> {
   const run = await AssistantRun.findOneAndUpdate(
     { _id: id, state: { $in: [...ACTIVE] } },
     { $set: { state: 'cancelled', activity: 'Cancelled by administrator', finishedAt: new Date() }, $unset: { draft: 1 } }

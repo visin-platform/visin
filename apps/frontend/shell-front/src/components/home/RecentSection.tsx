@@ -1,7 +1,7 @@
 import { Button, useTheme } from '@mui/material';
-import { clearVisits, livePalette, useRecentVisits } from '@visin/frontend-core';
+import { clearVisits, livePalette, useRecentVisits, ListRow, RowIcon } from '@visin/frontend-core';
 import { formatRelative } from './formatting';
-import { HomeSection, ListRow, RowIcon } from './HomeSection';
+import { HomeSection } from './HomeSection';
 import { visitIcon, visitLabel } from './visitKinds';
 
 /**

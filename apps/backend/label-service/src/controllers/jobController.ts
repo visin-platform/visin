@@ -4,7 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import { BadRequestError, ConflictError, HttpError } from '@visin/backend-core';
+import { BadRequestError, ConflictError, HttpError, ok, routeParam } from '@visin/backend-core';
 import * as svc from '../services/jobService';
 import * as materialization from '../services/materializationService';
 import * as exportSvc from '../services/exportService';
@@ -20,7 +20,7 @@ import { JobAction } from '../services/jobService';
 export const createJob = async (req: Request, res: Response): Promise<void> => {
   const user = requireUser(req);
   const job = await svc.createJob(user, req.body);
-  res.status(201).json({ success: true, data: job });
+  ok(res, job, 201);
 };
 
 /**
@@ -32,30 +32,30 @@ export const createJob = async (req: Request, res: Response): Promise<void> => {
 export const listJobs = async (req: Request, res: Response): Promise<void> => {
   const role = (req.query.role as 'worker' | 'admin') || 'worker';
   if (!req.user?.id) {
-    res.json({ success: true, data: role === 'admin' ? [] : await svc.listPublicJobs() });
+    ok(res, role === 'admin' ? [] : await svc.listPublicJobs());
     return;
   }
   const user = requireUser(req);
   const jobs = await svc.listJobsForUser(user.id, role);
-  res.json({ success: true, data: jobs });
+  ok(res, jobs);
 };
 
 /** Resolve visibility before reading or returning job content and progress. */
 export const getJob = async (req: Request, res: Response): Promise<void> => {
-  const job = await svc.getJob(req.params.id as string);
+  const job = await svc.getJob(routeParam(req));
   const access = await getJobReadAccess(job, req.user?.id);
   const progress = await svc.getJobProgress(job, req.user?.id || '');
   const body = access.member ? job.toObject() : svc.withoutCreatorIdentity(job);
   // Who the job belongs to is its dataset's owner, shown to those who can reach it.
   const dataset = access.member ? await svc.jobDataset(job) : undefined;
-  res.json({ success: true, data: { ...body, ...(dataset ? { dataset } : {}), progress, canLabel: access.canWork, canManage: access.isAdmin } });
+  ok(res, { ...body, ...(dataset ? { dataset } : {}), progress, canLabel: access.canWork, canManage: access.isAdmin });
 };
 
 const transition = (action: JobAction) => async (req: Request, res: Response): Promise<void> => {
-  const job = await svc.getJob(req.params.id as string);
+  const job = await svc.getJob(routeParam(req));
   await assertJobAdmin(job, req.user?.id);
   const updated = await svc.transitionJob(job._id.toString(), action);
-  res.json({ success: true, data: updated });
+  ok(res, updated);
 };
 
 export const activateJob = transition('activate');
@@ -64,30 +64,30 @@ export const resumeJob = transition('resume');
 export const archiveJob = transition('archive');
 
 export const setJobVisibility = async (req: Request, res: Response): Promise<void> => {
-  const job = await svc.getJob(req.params.id as string);
+  const job = await svc.getJob(routeParam(req));
   await assertJobAdmin(job, req.user?.id);
-  res.json({ success: true, data: await svc.setJobVisibility(job._id.toString(), req.body.isPublic) });
+  ok(res, await svc.setJobVisibility(job._id.toString(), req.body.isPublic));
 };
 
 export const setModelClassMapping = async (req: Request, res: Response): Promise<void> => {
-  const job = await svc.getJob(req.params.id as string);
+  const job = await svc.getJob(routeParam(req));
   await assertJobAdmin(job, req.user?.id);
-  res.json({ success: true, data: await svc.setModelClassMapping(job, req.body.mapping) });
+  ok(res, await svc.setModelClassMapping(job, req.body.mapping));
 };
 
 /** Irreversible: the job, its tasks and every label collected against it. */
 export const deleteJob = async (req: Request, res: Response): Promise<void> => {
-  const job = await svc.getJob(req.params.id as string, true);
+  const job = await svc.getJob(routeParam(req), true);
   await assertJobAdmin(job, req.user?.id);
   const removed = await svc.deleteJob(job._id.toString());
-  res.json({ success: true, data: removed });
+  ok(res, removed);
 };
 
 export const materializeTasks = async (req: Request, res: Response): Promise<void> => {
-  const job = await svc.getJob(req.params.id as string);
+  const job = await svc.getJob(routeParam(req));
   await assertJobAdmin(job, req.user?.id);
   const result = await materialization.materializeTasks(job, req.body);
-  res.json({ success: true, data: result });
+  ok(res, result);
 };
 
 /**
@@ -96,7 +96,7 @@ export const materializeTasks = async (req: Request, res: Response): Promise<voi
  * progress about them.
  */
 export const exportJob = async (req: Request, res: Response): Promise<void> => {
-  const job = await svc.getJob(req.params.id as string);
+  const job = await svc.getJob(routeParam(req));
   await assertJobAdmin(job, req.user?.id);
   const { format, include } = req.query as unknown as ExportQuery;
 
@@ -126,7 +126,7 @@ export const exportJob = async (req: Request, res: Response): Promise<void> => {
 
 /** The formats labels can be exported and imported as, with what each can hold. */
 export const listFormats = async (_req: Request, res: Response): Promise<void> => {
-  res.json({ success: true, data: describeFormats() });
+  ok(res, describeFormats());
 };
 
 
@@ -137,7 +137,7 @@ export const listFormats = async (_req: Request, res: Response): Promise<void> =
  */
 export const importLabels = async (req: Request, res: Response): Promise<void> => {
   const user = requireUser(req);
-  const job = await svc.getJob(req.params.id as string);
+  const job = await svc.getJob(routeParam(req));
   await assertJobAdmin(job, user.id);
   if (job.tasksCount === 0) {
     throw new ConflictError('The job has no frames yet — materialize it first');
@@ -170,7 +170,7 @@ export const importLabels = async (req: Request, res: Response): Promise<void> =
       throw new BadRequestError('Send the labels archive as the request body');
     }
     const report = await importer.importLabels(job, user, target, req.query as unknown as ImportQuery);
-    res.json({ success: true, data: report });
+    ok(res, report);
   } finally {
     await rm(folder, { recursive: true, force: true });
   }
@@ -181,10 +181,10 @@ export const importLabels = async (req: Request, res: Response): Promise<void> =
  * job's dataset, matching the identity-bearing exports.
  */
 export const jobStats = async (req: Request, res: Response): Promise<void> => {
-  const job = await svc.getJob(req.params.id as string);
+  const job = await svc.getJob(routeParam(req));
   const { isAdmin: includeIdentities } = await getJobReadAccess(job, req.user?.id);
   const stats = await exportSvc.jobStats(job);
-  res.json({ success: true, data: {
+  ok(res, {
     tasks: stats.tasks,
     completed: stats.completed,
     done: stats.done,
@@ -193,5 +193,5 @@ export const jobStats = async (req: Request, res: Response): Promise<void> => {
     perClass: stats.perClass,
     perStratum: stats.perStratum,
     ...(includeIdentities ? { perUser: stats.perUser } : {})
-  } });
+  });
 };

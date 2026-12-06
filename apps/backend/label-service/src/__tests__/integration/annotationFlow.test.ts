@@ -4,7 +4,7 @@ import type { Server } from 'node:http';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
-import { errorHandler, optionalAuth, decodePng } from '@visin/backend-core';
+import { errorHandler, optionalAuth, decodePng, ZipWriter, openZip } from '@visin/backend-core';
 import { LabelJob } from '../../models/LabelJob';
 import { LabelTask } from '../../models/LabelTask';
 import { LabelAnnotation } from '../../models/LabelAnnotation';
@@ -15,11 +15,11 @@ import { getPermission } from '../../clients/datasetServiceClient';
 import * as files from '../../clients/fileServiceClient';
 import { encodeMaskRle } from '../../utils/mask';
 import { finishTask } from '../../services/taskService';
-import { ZipWriter, openZip } from '../../utils/zip';
 import { PassThrough } from 'node:stream';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createResponseChecker, loadSpec } from '@visin/backend-core/openapi-testing';
 
 /**
  * The annotation lifecycle against a real MongoDB: what the mocked unit tests
@@ -69,6 +69,10 @@ vi.mock('../../clients/fileServiceClient', async () => {
 });
 
 const stored = (files as unknown as { stored: Map<string, Buffer> }).stored;
+
+/** Every JSON response here is also held to docs/openapi.yml. */
+const { responseProblems } = createResponseChecker(loadSpec(join(__dirname, '../../../docs')));
+const problems: string[] = [];
 
 const actors: Record<string, string> = {
   owner: '000000000000000000000011',
@@ -122,6 +126,10 @@ describe('annotation lifecycle with in-memory MongoDB', () => {
   });
 
   afterEach(async () => {
+    expect(problems.splice(0)).toEqual([]);
+  });
+
+  afterEach(async () => {
     await rm(folder, { recursive: true, force: true });
     await Promise.all([
       mongoose.connection.collection('users').deleteMany({}),
@@ -171,6 +179,7 @@ describe('annotation lifecycle with in-memory MongoDB', () => {
     } catch {
       json = undefined;
     }
+    if (json !== undefined) problems.push(...responseProblems({ method, url: path, status: response.status, body: json }));
     return { status: response.status, json, raw: text };
   };
 
@@ -401,6 +410,40 @@ describe('annotation lifecycle with in-memory MongoDB', () => {
         )
       ).status
     ).toBe(400);
+  });
+
+  it('leases a frame once per answer it still needs', async () => {
+    const { job, tasks } = await fixture(2, 2);
+    const [first, second] = tasks.map((task) => task._id.toString());
+    const next = async (who: Parameters<typeof request>[1]) =>
+      ((await request(`/jobs/${job.id}/next`, who, 'POST', {})).json!.data as { task: { _id: string } } | null)?.task._id;
+    const holders = async (id: string) => (await LabelTask.findById(id))!.leases.map((lease) => lease.userId).sort();
+
+    // Two answers wanted, so two annotators share the first frame and the third moves on.
+    expect(await next('ann')).toBe(first);
+    expect(await next('bea')).toBe(first);
+    expect(await next('owner')).toBe(second);
+    // Pulling again resumes the same frame without taking a second slot.
+    expect(await next('ann')).toBe(first);
+    expect(await holders(first)).toEqual([actors.ann, actors.bea].sort());
+
+    // Finishing gives up only one's own lease, and the answer uses up that slot.
+    await request(`/tasks/${first}/annotation/done`, 'ann', 'POST', {});
+    expect(await holders(first)).toEqual([actors.bea]);
+    expect(await next('owner')).toBe(second);
+
+    // A lapsed lease frees its slot and is dropped by whoever takes it.
+    await LabelTask.updateOne({ _id: first }, { $set: { 'leases.0.expiresAt': new Date(0) } });
+    expect(await next('owner')).toBe(first);
+    expect(await holders(first)).toEqual([actors.owner]);
+  });
+
+  it('never leases more slots than are free to pulls that arrive together', async () => {
+    const { job, tasks } = await fixture(1, 2);
+
+    await Promise.all((['ann', 'bea', 'owner'] as const).map((who) => request(`/jobs/${job.id}/next`, who, 'POST', {})));
+
+    expect((await LabelTask.findById(tasks[0]._id))!.leases).toHaveLength(2);
   });
 
   it('skips a frame, reopens it when the annotator draws on it, and finishes it', async () => {

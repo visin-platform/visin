@@ -14,8 +14,7 @@ export const configService = {
     sortBy?: string;
     order?: 'asc' | 'desc';
   }): Promise<ConfigsPaginatedResponse> {
-    const response = await visionApi.get(`/configs`, { params });
-    return response.data as ConfigsPaginatedResponse;
+    return visionApi.get<ConfigsPaginatedResponse>(`/configs`, { params });
   },
 
   // Get configs by training
@@ -25,37 +24,31 @@ export const configService = {
     sortBy?: string;
     order?: 'asc' | 'desc';
   }): Promise<ConfigsPaginatedResponse> {
-    const response = await visionApi.get(`/trainings/${trainingId}/configs`, { params });
-    return response.data as ConfigsPaginatedResponse;
+    return visionApi.get<ConfigsPaginatedResponse>(`/trainings/${trainingId}/configs`, { params });
   },
 
   // Get config by ID
   async getConfigById(id: string): Promise<ApiResponse<Config>> {
-    const response = await visionApi.get(`/configs/${id}`);
-    return response.data as ApiResponse<Config>;
+    return visionApi.get<ApiResponse<Config>>(`/configs/${id}`);
   },
 
   // Get config by UUID
   async getConfigByUuid(uuid: string): Promise<ApiResponse<Config>> {
-    const response = await visionApi.get(`/configs/uuid/${uuid}`);
-    return response.data as ApiResponse<Config>;
+    return visionApi.get<ApiResponse<Config>>(`/configs/uuid/${uuid}`);
   },
 
   // Create config
   async createConfig(configData: CreateConfigData): Promise<ApiResponse<Config>> {
-    const response = await visionApi.post('/configs', configData);
-    return response.data as ApiResponse<Config>;
+    return visionApi.post<ApiResponse<Config>>('/configs', configData);
   },
 
   // Upload config from JSON file
   async uploadConfig(configData: CreateConfigData): Promise<ApiResponse<Config>> {
-    const response = await visionApi.post('/configs/upload', configData);
-    return response.data as ApiResponse<Config>;
+    return visionApi.post<ApiResponse<Config>>('/configs/upload', configData);
   },
 
   // Create multiple configs (batch)
   async createConfigsBatch(configs: CreateConfigData[]): Promise<ApiResponse<Config[]>> {
-    const response = await visionApi.post('/configs/batch', { configs });
-    return response.data as ApiResponse<Config[]>;
+    return visionApi.post<ApiResponse<Config[]>>('/configs/batch', { configs });
   }
 };

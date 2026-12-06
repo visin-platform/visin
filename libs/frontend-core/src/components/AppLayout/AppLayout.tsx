@@ -1,16 +1,18 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
-import { Avatar, Box, Button, ButtonBase, CssBaseline, IconButton, Link as MuiLink, ListItemIcon, ListItemText, Menu, MenuItem, Typography, useColorScheme, useMediaQuery, useTheme } from '@mui/material';
-import { Add, ChevronLeft, DarkModeOutlined, ExpandMore, LightModeOutlined, Menu as MenuIcon, Search } from '@mui/icons-material';
-import { Link, useLocation } from 'react-router-dom';
-import { chrome, livePalette, pageBackground, surface } from '../../theme';
+import { Box, CssBaseline, ListItemIcon, ListItemText, MenuItem, Typography, useTheme } from '@mui/material';
+import { useLocation } from 'react-router-dom';
+import { pageBackground } from '../../theme';
 import { FAB_CLEARANCE_VAR, TAB_BAR_HEIGHT, useCompactLayout, useKeyboardAwareHeight } from '../Page/layout';
 import { AppLayoutNavItem, AppLayoutNavGroup, AppLayoutProps } from './types';
 import { ownsPath, linkProps } from './navLinks';
-import AccountMenu, { userInitial } from './AccountMenu';
+import AccountMenu from './AccountMenu';
 import { MoreSheet } from './MoreSheet';
 import { publishBarBack } from './barBack';
-import { SHORTCUT, SearchDialog } from './SearchDialog';
-import { NavButton } from './NavButton';
+import { SearchDialog } from './SearchDialog';
+import { AppHeader } from './AppHeader';
+import { HeaderActions } from './HeaderActions';
+import { NavRail } from './NavRail';
+import { TabBar, splitTabs } from './TabBar';
 
 export type {
   AppLayoutProps,
@@ -24,12 +26,8 @@ export type {
   AppLayoutUser
 } from './types';
 
-const RAIL_WIDTH = 88;
-const APP_BAR_HEIGHT = 56;
 /** The page's gutters, by breakpoint. */
 const GUTTER = { xs: 2, sm: 3, md: 5 };
-/** Tabs a phone's bar holds, More included: five is as many as carry a label at 360px. */
-const PHONE_TABS = 5;
 
 /**
  * The navigation behind every Visin front. Groups sit in a rail beside the
@@ -86,22 +84,12 @@ export function AppLayout({
   const fills = mobile && (flush || immersive);
   const screenHeight = useKeyboardAwareHeight(takesScreen);
 
-  const palette = livePalette(theme);
-  const { mode, systemMode, setMode } = useColorScheme();
-  // What is showing, whether chosen or the device's: the switch flips that, so it always does something visible.
-  const dark = (mode && mode !== 'system' ? mode : systemMode) === 'dark';
-
   const [moreOpen, setMoreOpen] = useState(false);
   // Whatever moved the page (a link in it, the back button) or the layout (a rotated tablet) closes More.
   useEffect(() => setMoreOpen(false), [pathname, mobile]);
   const [accountAnchor, setAccountAnchor] = useState<HTMLElement | null>(null);
-  const [sectionAnchor, setSectionAnchor] = useState<HTMLElement | null>(null);
-  const [createAnchor, setCreateAnchor] = useState<HTMLElement | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const closeAccount = () => setAccountAnchor(null);
-  const closeSections = () => setSectionAnchor(null);
-  const closeCreate = () => setCreateAnchor(null);
-  const wideSearch = useMediaQuery(theme.breakpoints.up('lg')) && !mobile;
 
   // Ctrl/Cmd+K opens search from anywhere on the page.
   useEffect(() => {
@@ -137,8 +125,6 @@ export function AppLayout({
   // A group of one has nothing to choose between.
   const sectionGroup = activeGroup && activeGroup.items.length > 1 ? activeGroup : null;
 
-  const initial = userInitial(user);
-
   const menuItem = (item: AppLayoutNavItem, onClose: () => void) => (
     <MenuItem key={item.text} {...linkProps(item)} selected={isActive(item)} onClick={onClose}>
       <ListItemIcon>{item.icon}</ListItemIcon>
@@ -146,55 +132,7 @@ export function AppLayout({
     </MenuItem>
   );
 
-  const groupEntry = (group: AppLayoutNavGroup) => (
-    <NavButton
-      key={group.label}
-      label={group.label}
-      icon={group.icon}
-      target={group.items[0]}
-      active={group === activeGroup}
-      current={group === activeGroup}
-      mobile={mobile}
-    />
-  );
-  const railEntries = <>{navGroups.map(groupEntry)}</>;
-
-  // The phone's tabs: the groups that fit (More is one of the five, and so is the centre tab where there is one), the
-  // centre tab in the middle of them, and More last with whatever did not fit.
-  const groupSlots = PHONE_TABS - 1 - (centerTab ? 1 : 0);
-  const tabGroups = navGroups.slice(0, groupSlots);
-  const overflowGroups = navGroups.slice(groupSlots);
-  const centerAt = Math.ceil(tabGroups.length / 2);
-  const centerActive =
-    centerTab && (centerTab.active ?? (pathname === centerTab.path || pathname.startsWith(`${centerTab.path}/`)));
-  const tabEntries = (
-    <>
-      {tabGroups.slice(0, centerAt).map(groupEntry)}
-      {centerTab && (
-        <NavButton
-          label={centerTab.label}
-          icon={centerTab.icon}
-          target={{ text: centerTab.label, icon: centerTab.icon, path: centerTab.path }}
-          active={Boolean(centerActive)}
-          current={Boolean(centerActive)}
-          badge={centerTab.badge}
-          ariaLabel={centerTab.ariaLabel}
-          mobile
-        />
-      )}
-      {tabGroups.slice(centerAt).map(groupEntry)}
-      <NavButton
-        label="More"
-        // Three lines: what a menu looks like, and the tab holds the account, the extra places and the settings.
-        icon={<MenuIcon />}
-        active={moreOpen || overflowGroups.some((group) => group === activeGroup)}
-        current={false}
-        expanded={moreOpen}
-        onClick={() => setMoreOpen(true)}
-        mobile
-      />
-    </>
-  );
+  const { overflow: overflowGroups } = splitTabs(navGroups, Boolean(centerTab));
 
   const accountMenu = (
     <AccountMenu
@@ -208,191 +146,13 @@ export function AppLayout({
     />
   );
 
-  // What the app bar calls the page: its section, else its group, else the app.
-  const barTitle = activeItem?.text ?? activeGroup?.label ?? appName;
-
-  const appBarSx = {
-    position: 'sticky',
-    top: 0,
-    zIndex: theme.zIndex.appBar,
-    display: 'flex',
-    alignItems: 'center',
-    ...chrome.surface,
-    color: chrome.ink,
-    borderBottom: `1px solid ${chrome.edge}`,
-    // Under a status bar the installed app draws into (viewport-fit=cover).
-    pt: 'env(safe-area-inset-top)'
-  } as const;
-
-  const sectionMenu = sectionGroup && (
-    <Menu
-      anchorEl={sectionAnchor}
-      open={Boolean(sectionAnchor)}
-      onClose={closeSections}
-      anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-      transformOrigin={{ vertical: 'top', horizontal: 'left' }}
-      slotProps={{ paper: { sx: { minWidth: 220 } } }}
-    >
-      {sectionGroup.items.map((item) => menuItem(item, closeSections))}
-    </Menu>
-  );
-
-  const avatarButton = (
-    <IconButton
-      onClick={(event) => setAccountAnchor(event.currentTarget)}
-      aria-label="Account"
-      aria-haspopup="menu"
-      aria-expanded={Boolean(accountAnchor)}
-      sx={{ p: 0.5 }}
-    >
-      <Avatar src={user?.picture} alt="" sx={{ width: 32, height: 32, fontSize: '0.9rem', bgcolor: 'secondary.main' }}>
-        {initial}
-      </Avatar>
-    </IconButton>
-  );
-
-  const createMenu = !mobile && isAuthenticated && createItems.length > 0 && (
-    <>
-      <Button
-        variant="contained"
-        size="small"
-        startIcon={<Add />}
-        endIcon={<ExpandMore />}
-        onClick={(event) => setCreateAnchor(event.currentTarget)}
-        aria-haspopup="menu"
-        aria-expanded={Boolean(createAnchor)}
-        sx={{ flexShrink: 0, height: 36 }}
-      >
-        New
-      </Button>
-      <Menu
-        anchorEl={createAnchor}
-        open={Boolean(createAnchor)}
-        onClose={closeCreate}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-        slotProps={{ paper: { sx: { mt: 0.5, minWidth: 220 } }, list: { 'aria-label': 'New' } }}
-      >
-        {createItems.map((item) => menuItem(item, closeCreate))}
-      </Menu>
-    </>
-  );
-
-  const searchTrigger =
-    onSearch &&
-    (wideSearch ? (
-      <ButtonBase
-        onClick={() => setSearchOpen(true)}
-        aria-label="Search"
-        aria-keyshortcuts="Control+K Meta+K"
-        sx={{
-          width: 280,
-          height: 38,
-          px: 1.5,
-          gap: 1,
-          flexShrink: 0,
-          justifyContent: 'flex-start',
-          borderRadius: 999,
-          border: `1px solid ${chrome.edge}`,
-          color: chrome.inkMuted,
-          '&:hover': { bgcolor: surface.hover, color: chrome.ink }
-        }}
-      >
-        <Search fontSize="small" />
-        <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', color: 'inherit' }}>
-          {searchPlaceholder}
-        </Typography>
-        <Typography variant="caption" aria-hidden sx={{ color: 'inherit' }}>
-          {SHORTCUT}
-        </Typography>
-      </ButtonBase>
-    ) : (
-      <IconButton
-        onClick={() => setSearchOpen(true)}
-        aria-label="Search"
-        // 44px on a phone, where it is thumbed rather than pointed at.
-        sx={{ color: chrome.inkMuted, ...(mobile && { width: 44, height: 44 }) }}
-      >
-        <Search />
-      </IconButton>
-    ));
-
-  // Out of the app, for anyone: a desktop bar has room for them, a phone's does not.
-  const siteLinkButtons =
-    !mobile &&
-    siteLinks.map((link) =>
-      link.icon ? (
-        <IconButton
-          key={link.href}
-          component="a"
-          href={link.href}
-          {...(link.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-          aria-label={link.text}
-          title={link.text}
-          sx={{ color: chrome.inkMuted, '&:hover': { color: chrome.ink } }}
-        >
-          {link.icon}
-        </IconButton>
-      ) : (
-        <MuiLink
-          key={link.href}
-          href={link.href}
-          {...(link.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-          underline="none"
-          sx={{ flexShrink: 0, fontWeight: 500, color: chrome.inkMuted, '&:hover': { color: chrome.ink } }}
-        >
-          {link.text}
-        </MuiLink>
-      )
-    );
-
-  const visitorActions = !isAuthenticated && (
-    <>
-      <Button onClick={onLogin} size="small" sx={{ flexShrink: 0, height: mobile ? 44 : 36, color: chrome.ink }}>
-        Sign in
-      </Button>
-      {onSignup && (
-        <Button onClick={onSignup} variant="contained" size="small" sx={{ flexShrink: 0, height: mobile ? 44 : 36 }}>
-          Sign up
-        </Button>
-      )}
-    </>
-  );
-
-  // Light or dark, in the bar rather than a menu: a visitor has no account menu, and the page they are reading is
-  // the one they want to change. It shows the one a click gives (a sun while dark) and always sets a choice; "Auto"
-  // is still there, in Account's appearance settings, for whoever wants the device to decide.
-  const themeButton = (
-    <IconButton
-      onClick={() => setMode(dark ? 'light' : 'dark')}
-      aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-      title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-      sx={{ color: chrome.inkMuted, '&:hover': { color: chrome.ink } }}
-    >
-      {dark ? <LightModeOutlined /> : <DarkModeOutlined />}
-    </IconButton>
-  );
-
-  // Who the viewer is and what they can do, at the end of the bar: the rail is for places.
-  const headerActions = (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: mobile ? 0.5 : 1.5, flexShrink: 0, ml: 'auto' }}>
-      {searchTrigger}
-      {siteLinkButtons}
-      {appActions}
-      {/* On a phone these live in the More sheet: the bar keeps room for the page's name. */}
-      {!mobile && themeButton}
-      {!authPending && visitorActions}
-      {!authPending && createMenu}
-      {!authPending && !mobile && isAuthenticated && avatarButton}
-    </Box>
-  );
-
   // A page inside a section (a project, a training, a benchmark) is not one of the section's pages, so a dropdown of
   // them says nothing about where the person is; the way back to the list does. The section's first page is the
   // group's own: "Projects", not "All projects".
   const here = pathname.replace(/\/+$/, '') || '/';
   const inSection = activeItem?.path !== undefined && here !== activeItem.path ? activeItem : null;
-  const backTarget = inSection ?? (!activeItem && activeGroup && activeGroup !== accountGroup ? activeGroup.items[0] : null);
+  const backTarget =
+    inSection ?? (!activeItem && activeGroup && activeGroup !== accountGroup ? activeGroup.items[0] : null);
   const backLabel = !backTarget
     ? ''
     : backTarget === activeGroup?.items[0]
@@ -406,99 +166,35 @@ export function AppLayout({
     return () => publishBarBack(undefined);
   }, [barBackPath, backLabel]);
 
-  const header = mobile ? (
-    <Box component="header" sx={{ ...appBarSx, minHeight: APP_BAR_HEIGHT, px: 1 }}>
-      {backTarget && activeGroup ? (
-        <Box component="nav" aria-label={activeGroup.label} sx={{ minWidth: 0 }}>
-          <Button
-            {...linkProps(backTarget)}
-            startIcon={<ChevronLeft />}
-            aria-label={`Back to ${backLabel}`}
-            sx={{
-              fontWeight: 700,
-              fontSize: '1.125rem',
-              color: 'inherit',
-              minWidth: 0,
-              maxWidth: '100%',
-              pl: 0.5,
-              pr: 1.25,
-              '&:hover': { bgcolor: surface.hover }
-            }}
-          >
-            <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {backLabel}
-            </Box>
-          </Button>
-        </Box>
-      ) : sectionGroup ? (
-        <Box component="nav" aria-label={sectionGroup.label} sx={{ minWidth: 0 }}>
-          <Button
-            onClick={(event) => setSectionAnchor(event.currentTarget)}
-            endIcon={<ExpandMore />}
-            aria-haspopup="menu"
-            aria-expanded={Boolean(sectionAnchor)}
-            sx={{
-              fontWeight: 700,
-              fontSize: '1.125rem',
-              color: 'inherit',
-              minWidth: 0,
-              maxWidth: '100%',
-              px: 1.25,
-              '&:hover': { bgcolor: surface.hover }
-            }}
-          >
-            {/* A page of the group that is none of its sections is named by the group. */}
-            <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {sectionGroup.items.find(isActive)?.text ?? sectionGroup.label}
-            </Box>
-          </Button>
-          {sectionMenu}
-        </Box>
-      ) : (
-        <Typography component="span" noWrap sx={{ fontWeight: 700, fontSize: '1.125rem', px: 1.25 }}>
-          {barTitle}
-        </Typography>
-      )}
-      {headerActions}
-    </Box>
-  ) : (
-    <Box component="header" sx={{ ...appBarSx, minHeight: 64, gap: 3, px: { md: 5 } }}>
-      {sectionGroup && (
-        <Box
-          component="nav"
-          aria-label={sectionGroup.label}
-          sx={{ display: 'flex', alignItems: 'center', gap: 0.5, overflowX: 'auto', minWidth: 0 }}
-        >
-          {sectionGroup.items.map((item) => {
-            const active = isActive(item);
-            return (
-              <Button
-                key={item.text}
-                {...linkProps(item)}
-                startIcon={item.icon}
-                aria-current={active ? 'page' : undefined}
-                sx={{
-                  flexShrink: 0,
-                  px: 1.75,
-                  height: 36,
-                  fontWeight: active ? 700 : 500,
-                  color: active ? palette.primary.main : chrome.inkMuted,
-                  bgcolor: active ? theme.alpha(palette.primary.main, 0.12) : 'transparent',
-                  '& .MuiButton-startIcon svg': { fontSize: 20 },
-                  '&:hover': {
-                    bgcolor: active ? theme.alpha(palette.primary.main, 0.18) : surface.hover,
-                    color: active ? palette.primary.main : chrome.ink
-                  }
-                }}
-              >
-                {item.text}
-              </Button>
-            );
-          })}
-        </Box>
-      )}
-      {headerActions}
-    </Box>
+  const header = (
+    <AppHeader
+      mobile={mobile}
+      appName={appName}
+      activeItem={activeItem}
+      activeGroup={activeGroup}
+      sectionGroup={sectionGroup}
+      back={backTarget ? { target: backTarget, label: backLabel } : null}
+      isActive={isActive}
+      renderItem={menuItem}
+      actions={
+        <HeaderActions
+          mobile={mobile}
+          isAuthenticated={isAuthenticated}
+          authPending={authPending}
+          user={user}
+          onOpenSearch={onSearch ? () => setSearchOpen(true) : undefined}
+          searchPlaceholder={searchPlaceholder}
+          siteLinks={siteLinks}
+          appActions={appActions}
+          createItems={createItems}
+          renderItem={menuItem}
+          onLogin={onLogin}
+          onSignup={onSignup}
+          accountOpen={Boolean(accountAnchor)}
+          onOpenAccount={setAccountAnchor}
+        />
+      }
+    />
   );
 
   // On a phone the app bar already names the page.
@@ -520,52 +216,7 @@ export function AppLayout({
     >
       <CssBaseline />
 
-      {!mobile && (
-        <Box
-          component="nav"
-          aria-label="Main"
-          sx={{
-            width: RAIL_WIDTH,
-            flexShrink: 0,
-            // Stays on screen while the page scrolls; flex-start, or the row
-            // stretches it to the page's height and there is nothing to stick.
-            position: 'sticky',
-            top: 0,
-            alignSelf: 'flex-start',
-            height: '100vh',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 1,
-            px: 0.5,
-            py: 2,
-            overflowY: 'auto',
-            ...chrome.surface,
-            color: chrome.ink,
-            borderRight: `1px solid ${chrome.edge}`
-          }}
-        >
-          {homePath ? (
-            <ButtonBase
-              component={Link}
-              to={homePath}
-              aria-label="Visin home"
-              disableRipple
-              sx={{
-                alignSelf: 'center',
-                mb: 2,
-                p: 0.5,
-                borderRadius: '10px',
-                '&.Mui-focusVisible': { outline: `2px solid ${palette.primary.main}`, outlineOffset: 1 }
-              }}
-            >
-              <Box component="img" src="/logo.svg" alt="Visin" sx={{ display: 'block', width: 32, height: 32 }} />
-            </ButtonBase>
-          ) : (
-            <Box component="img" src="/logo.svg" alt="Visin" sx={{ width: 32, height: 32, mx: 'auto', mb: 2.5, mt: 0.5 }} />
-          )}
-          {railEntries}
-        </Box>
-      )}
+      {!mobile && <NavRail navGroups={navGroups} activeGroup={activeGroup} homePath={homePath} />}
 
       <Box sx={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column', ...(fills && { minHeight: 0 }) }}>
         {!takesScreen && header}
@@ -615,32 +266,21 @@ export function AppLayout({
 
       {!mobile && sidePanel && (
         // Beside the bar and the page, not under the bar: as tall as the window, and still there when the page scrolls.
-        <Box sx={{ position: 'sticky', top: 0, alignSelf: 'flex-start', height: '100vh', display: 'flex', flexShrink: 0 }}>
+        <Box
+          sx={{ position: 'sticky', top: 0, alignSelf: 'flex-start', height: '100vh', display: 'flex', flexShrink: 0 }}
+        >
           {sidePanel}
         </Box>
       )}
 
       {mobile && !takesScreen && (
-        <Box
-          component="nav"
-          aria-label="Main"
-          sx={{
-            position: 'fixed',
-            left: 0,
-            right: 0,
-            bottom: 0,
-            zIndex: theme.zIndex.appBar,
-            display: 'flex',
-            px: 0.5,
-            pt: 0.75,
-            pb: 'calc(6px + env(safe-area-inset-bottom))',
-            ...chrome.surface,
-            color: chrome.inkMuted,
-            borderTop: `1px solid ${chrome.edge}`
-          }}
-        >
-          {tabEntries}
-        </Box>
+        <TabBar
+          navGroups={navGroups}
+          activeGroup={activeGroup}
+          centerTab={centerTab}
+          moreOpen={moreOpen}
+          onMore={() => setMoreOpen(true)}
+        />
       )}
 
       {isAuthenticated && !mobile && accountMenu}

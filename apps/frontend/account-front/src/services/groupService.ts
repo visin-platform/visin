@@ -1,8 +1,7 @@
-import { createApiClient } from '@visin/frontend-core';
+import { createApiClient, unwrap } from '@visin/frontend-core';
 import { getGlobalConfig } from '../config/ConfigProvider';
 import { ApiResponse } from '../types';
 import { Candidate, Group, GroupActivityEvent, GroupRole, MyInvitation } from '../types/group';
-import { unwrap } from './unwrap';
 
 /**
  * group-service is a separate origin from auth-service, so it needs its own

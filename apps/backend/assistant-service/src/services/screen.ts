@@ -1,4 +1,4 @@
-import { NotFoundError, parsed } from '@visin/backend-core';
+import { NotFoundError } from '@visin/backend-core';
 import { z } from 'zod';
 import { ScreenCall } from '../models/ScreenCall';
 import type { Request } from 'express';
@@ -91,11 +91,14 @@ export const screenContextSchema = z.strictObject({
     .optional()
 });
 export type ScreenContext = z.infer<typeof screenContextSchema>;
+/** Which of the person's tabs is asking for its calls. */
+export const screenCallsQuerySchema = z.object({ tab: screenContextSchema.shape.tabId });
 
 export const screenResultSchema = z.strictObject({
   ok: z.boolean(),
   summary: z.string().trim().max(200).default('')
 });
+export type ScreenResult = z.infer<typeof screenResultSchema>;
 
 /**
  * The tool the model sees: plain JSON Schema, kept short because it is input tokens on every turn.
@@ -227,8 +230,7 @@ export async function requestScreen(
 }
 
 /** The one answer a call takes: from its own user, while it is still pending. */
-export async function answerScreen(userId: string, callId: string, body: unknown) {
-  const result = parsed(screenResultSchema, body);
+export async function answerScreen(userId: string, callId: string, result: ScreenResult) {
   if (!/^[a-f\d]{24}$/i.test(callId)) throw new NotFoundError('Screen call not found');
   const updated = await ScreenCall.updateOne(
     { _id: callId, userId, state: 'pending' },
@@ -255,8 +257,7 @@ export async function pendingScreenCalls(userId: string, tabId: string, conversa
 }
 
 /** HTTP fallback for tabs whose event stream is unavailable or buffered. Same audience filter as SSE. */
-export async function screenCallsFor(req: Request, conversationId: string, tab: unknown) {
-  const tabId = parsed(screenContextSchema.shape.tabId, tab);
+export async function screenCallsFor(req: Request, conversationId: string, tabId: string) {
   const conversation = await authorize(req, conversationId);
   if (conversation.kind !== 'assistant') return [];
   return pendingScreenCalls(req.user!.id, tabId, conversationId);

@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const client = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
-vi.mock('@visin/frontend-core', () => ({ createApiClient: () => client }));
+const client = vi.hoisted(() => ({ data: vi.fn(), post: vi.fn() }));
+vi.mock('@visin/frontend-core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@visin/frontend-core')>()),
+  createApiClient: () => client
+}));
 vi.mock('../config/ConfigProvider', () => ({ getGlobalConfig: () => ({ AUTH_SERVICE_URL: 'https://auth.example.test' }) }));
 
 import { apiKeyService, PIPELINE_SCOPES } from './apiKeyService';
@@ -10,16 +13,14 @@ describe('apiKeyService', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("lists only the caller's keys limited to the project", async () => {
-    client.get.mockResolvedValue({
-      data: [
+    client.data.mockResolvedValue([
         { id: 'k1', project: { id: 'p1', name: 'A' } },
         { id: 'k2', project: { id: 'p2', name: 'B' } },
         { id: 'k3', project: null }
-      ]
-    });
+    ]);
 
     expect((await apiKeyService.listForProject('p1')).map((key) => key.id)).toEqual(['k1']);
-    expect(client.get).toHaveBeenCalledWith('/auth/api-keys');
+    expect(client.data).toHaveBeenCalledWith('/auth/api-keys');
   });
 
   it('creates a key limited to the project with only what a pipeline needs', async () => {

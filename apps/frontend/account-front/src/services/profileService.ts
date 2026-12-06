@@ -1,5 +1,6 @@
 import { UpdateProfileRequest, UpdateProfileResponse } from '../types';
 import { authApiClient } from './authApiClient';
+import { logError } from '@visin/frontend-core';
 
 export interface ChangePasswordRequest {
   /** Omitted when the account has no password yet (created through Google). */
@@ -13,7 +14,7 @@ export const profileService = {
     try {
       return await authApiClient.put<UpdateProfileResponse>('/auth/profile', profileData, { credentials: 'include' });
     } catch (error) {
-      console.error('Profile update failed:', error);
+      logError('Profile update failed:', error);
       throw error;
     }
   },

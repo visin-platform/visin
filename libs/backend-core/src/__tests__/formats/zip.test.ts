@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { crc32 } from 'node:zlib';
-import { openZip, ZIP_LIMITS, ZipWriter } from '../../utils/zip';
+import { openZip, ZIP_LIMITS, zipBuffer, ZipWriter } from '../../formats/zip';
 
 let folder: string;
 beforeEach(async () => {
@@ -97,6 +97,21 @@ describe('ZipWriter and openZip', () => {
     const pending = writer.add('a.txt', 'x'.repeat(100));
     out.destroy(new Error('socket closed'));
     await expect(pending).rejects.toThrow('socket closed');
+  });
+});
+
+describe('zipBuffer', () => {
+  it('builds the same archive in memory, readable by openZip', async () => {
+    const path = join(folder, 'memory.zip');
+    await writeFile(path, zipBuffer([{ name: 'a.txt', data: 'a'.repeat(100) }, { name: 'b.png', data: Buffer.from([1, 2]) }]));
+
+    const archive = await openZip(path);
+    try {
+      expect(archive.entries.map((entry) => [entry.name, entry.method])).toEqual([['a.txt', 8], ['b.png', 0]]);
+      expect((await archive.read(archive.entries[0])).toString()).toBe('a'.repeat(100));
+    } finally {
+      await archive.close();
+    }
   });
 });
 

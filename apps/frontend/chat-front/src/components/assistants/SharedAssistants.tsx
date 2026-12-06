@@ -62,7 +62,7 @@ export function SharedAssistants({
               </Typography>
               <Button
                 disabled={saving || !view.bots.length || view.lockedOff}
-                onClick={() => void change({ action: 'consent', enabled: !view.agreed })}
+                onClick={() => change({ action: 'consent', enabled: !view.agreed })}
               >
                 {view.agreed ? 'Withdraw agreement' : 'Agree to shared assistants'}
               </Button>
@@ -85,7 +85,7 @@ export function SharedAssistants({
               value={view.whoCanAdd || 'admins'}
               disabled={saving || busy}
               onChange={(event) =>
-                void change({ action: 'addition-policy', whoCanAdd: event.target.value as 'everyone' | 'admins' })
+                change({ action: 'addition-policy', whoCanAdd: event.target.value as 'everyone' | 'admins' })
               }
             >
               <MenuItem value="admins">Administrators only</MenuItem>
@@ -102,7 +102,7 @@ export function SharedAssistants({
                 {bot.personality || 'Default research communication instructions'}
               </Typography>
               {view.canManage && (
-                <Button disabled={saving} onClick={() => void change({ action: 'remove', assistantId: bot.id })}>
+                <Button disabled={saving} onClick={() => change({ action: 'remove', assistantId: bot.id })}>
                   Remove {bot.name} from chat
                 </Button>
               )}
@@ -113,13 +113,13 @@ export function SharedAssistants({
               {view.policy === 'admins' && (
                 <Button
                   disabled={saving || view.lockedOff || !view.bots.length}
-                  onClick={() => void change({ action: 'switch', enabled: !view.enabled })}
+                  onClick={() => change({ action: 'switch', enabled: !view.enabled })}
                 >
                   Turn shared assistants {view.enabled ? 'off' : 'on'}
                 </Button>
               )}
               {view.canLock && (
-                <Button disabled={saving} onClick={() => void change({ action: 'lock', enabled: !view.lockedOff })}>
+                <Button disabled={saving} onClick={() => change({ action: 'lock', enabled: !view.lockedOff })}>
                   {view.lockedOff ? 'Unlock assistants' : 'Lock assistants off'}
                 </Button>
               )}
@@ -138,7 +138,7 @@ export function SharedAssistants({
                   <Button
                     key={a._id}
                     disabled={saving || view.lockedOff}
-                    onClick={() => void change({ action: 'add', assistantId: a._id })}
+                    onClick={() => change({ action: 'add', assistantId: a._id })}
                   >
                     Share {a.name} in this chat
                   </Button>

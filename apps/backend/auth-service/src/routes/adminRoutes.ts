@@ -30,6 +30,7 @@ export function createAdminRoutes() {
   // Declared before `/users/:id`, which would otherwise take "lookup" for an id.
   router.get('/users/lookup', admin.lookupUsers);
   router.get('/users/:id', admin.getUser);
+  // The edit is checked inside, after the lease, the administrator and the account: see `updateUser`.
   router.put('/users/:id', admin.updateUser);
   router.post('/users/:id/password', admin.issueRecovery);
   router.get('/users/:id/sessions', admin.listUserSessions);

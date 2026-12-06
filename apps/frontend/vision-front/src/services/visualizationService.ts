@@ -1,3 +1,4 @@
+import { unwrap } from '@visin/frontend-core';
 import { visionApi } from '../config/visionApi';
 import {
   Visualization,
@@ -13,8 +14,7 @@ import {
 export const visualizationService = {
   // Get upload URL for visualization
   async getUploadUrl(data: VisualizationUploadUrlRequest): Promise<ApiResponse<VisualizationUploadUrlResponse>> {
-    const response = await visionApi.post('/visualizations/upload-url', data);
-    return response.data as ApiResponse<VisualizationUploadUrlResponse>;
+    return visionApi.post<ApiResponse<VisualizationUploadUrlResponse>>('/visualizations/upload-url', data);
   },
 
   // Upload file to file-service using a signed URL
@@ -30,8 +30,7 @@ export const visualizationService = {
 
   // Create visualization record after upload
   async createVisualization(data: CreateVisualizationData): Promise<ApiResponse<Visualization>> {
-    const response = await visionApi.post('/visualizations', data);
-    return response.data as ApiResponse<Visualization>;
+    return visionApi.post<ApiResponse<Visualization>>('/visualizations', data);
   },
 
   // Complete upload process (get URL, upload file, create record)
@@ -73,8 +72,7 @@ export const visualizationService = {
     total: number;
   }>> {
     const params = type ? { type } : {};
-    const response = await visionApi.get(`/visualizations/epoch/${epoch_uuid}`, { params });
-    return response.data as ApiResponse<{ visualizations: Visualization[]; total: number; }>;
+    return visionApi.get<ApiResponse<{ visualizations: Visualization[]; total: number; }>>(`/visualizations/epoch/${epoch_uuid}`, { params });
   },
 
   // Get visualizations by training UUID
@@ -104,26 +102,22 @@ export const visualizationService = {
       queryParams.includeUrls = String(queryParams.includeUrls);
     }
 
-    const response = await visionApi.get(endpoint, { params: queryParams });
-    return response.data as VisualizationsPaginatedResponse | ApiResponse<VisualizationsGroupedResponse>;
+    return visionApi.get<VisualizationsPaginatedResponse | ApiResponse<VisualizationsGroupedResponse>>(endpoint, { params: queryParams });
   },
 
   /** Per visible training, visualization counts and epochs by type — no images. */
   async getVisualizationSummary(): Promise<VisualizationSummary[]> {
-    const response = await visionApi.get('/visualizations/summary');
-    return (response.data as ApiResponse<{ trainings: VisualizationSummary[] }>).data.trainings;
+    return unwrap(await visionApi.get<ApiResponse<{ trainings: VisualizationSummary[] }>>('/visualizations/summary')).trainings;
   },
 
   // Get visualization by UUID
   async getVisualizationByUuid(visualization_uuid: string): Promise<ApiResponse<Visualization>> {
-    const response = await visionApi.get(`/visualizations/${visualization_uuid}`);
-    return response.data as ApiResponse<Visualization>;
+    return visionApi.get<ApiResponse<Visualization>>(`/visualizations/${visualization_uuid}`);
   },
 
   // Delete visualization
   async deleteVisualization(visualization_uuid: string): Promise<ApiResponse<void>> {
-    const response = await visionApi.delete(`/visualizations/${visualization_uuid}`);
-    return response.data as ApiResponse<void>;
+    return visionApi.delete<ApiResponse<void>>(`/visualizations/${visualization_uuid}`);
   },
 
   // Get all visualization types
@@ -131,7 +125,6 @@ export const visualizationService = {
     training_uuid?: string;
     epoch_uuid?: string;
   }): Promise<ApiResponse<{ types: string[] }>> {
-    const response = await visionApi.get('/visualizations/types', { params });
-    return response.data as ApiResponse<{ types: string[]; }>;
+    return visionApi.get<ApiResponse<{ types: string[]; }>>('/visualizations/types', { params });
   }
 };

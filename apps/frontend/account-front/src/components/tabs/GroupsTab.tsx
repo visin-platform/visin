@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, Box, CircularProgress } from '@mui/material';
 import { GroupAdd, Groups } from '@mui/icons-material';
-import { EmptyState, PageHeader, Panel } from '@visin/frontend-core';
+import { EmptyState, PageHeader, Panel, ConfirmDialog } from '@visin/frontend-core';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   useCreateGroup,
@@ -18,7 +18,7 @@ import { Group } from '../../types/group';
 import GroupCard from '../groups/GroupCard';
 import DeletedGroups from '../groups/DeletedGroups';
 import MyInvitations from '../groups/MyInvitations';
-import { ConfirmDialog, CreateGroupDialog } from '../groups/GroupDialogs';
+import { CreateGroupDialog } from '../groups/GroupDialogs';
 
 type PendingConfirm =
   | { kind: 'deleteGroup'; group: Group }
@@ -62,13 +62,13 @@ const GroupsTab: React.FC = () => {
       case 'deleteGroup':
         return {
           title: `Delete ${pending.group.name}?`,
-          message: 'The group moves to deleted groups, where an owner can restore it.',
+          children: 'The group moves to deleted groups, where an owner can restore it.',
           confirmLabel: 'Delete'
         };
       case 'deleteForever':
         return {
           title: `Permanently delete ${pending.group.name}?`,
-          message: 'This cannot be undone. The group and its membership are removed for good.',
+          children: 'This cannot be undone. The group and its membership are removed for good.',
           confirmLabel: 'Delete forever'
         };
       case 'removeMember':
@@ -77,7 +77,7 @@ const GroupsTab: React.FC = () => {
             pending.userId === user?.id
               ? `Leave ${pending.group.name}?`
               : `Remove ${pending.group.members.find((member) => member.userId === pending.userId)?.email || pending.userId}?`,
-          message: `They lose access to everything shared with ${pending.group.name}.`,
+          children: `They lose access to everything shared with ${pending.group.name}.`,
           confirmLabel: 'Remove'
         };
     }

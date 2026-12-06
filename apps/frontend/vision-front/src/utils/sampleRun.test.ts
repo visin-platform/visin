@@ -22,8 +22,8 @@ describe('sampleEpoch', () => {
 describe('sendSampleRun', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    api.post.mockImplementation(async (path: string) => (path === '/trainings' ? { data: { data: { _id: 't1' } } } : { data: {} }));
-    api.put.mockResolvedValue({ data: {} });
+    api.post.mockImplementation(async (path: string) => (path === '/trainings' ? { data: { _id: 't1' } } : {}));
+    api.put.mockResolvedValue({});
   });
 
   it('creates a tagged run in the project, sends every epoch under a fixed id, and completes it', async () => {
@@ -58,7 +58,7 @@ describe('sendSampleRun', () => {
 
   it('finds a run the failed attempt created after all', async () => {
     api.post.mockRejectedValueOnce(conflict());
-    api.get.mockResolvedValue({ data: { data: { _id: 't2' } } });
+    api.get.mockResolvedValue({ data: { _id: 't2' } });
 
     const done = await sendSampleRun('p1', { runUuid: 'r2', sent: 0 }, vi.fn());
 
@@ -69,9 +69,9 @@ describe('sendSampleRun', () => {
   it('stops on any other failure, with the progress so far reported', async () => {
     const onProgress = vi.fn();
     api.post.mockImplementation(async (path: string, body: { epoch?: number }) => {
-      if (path === '/trainings') return { data: { data: { _id: 't1' } } };
+      if (path === '/trainings') return { data: { _id: 't1' } };
       if (body.epoch === 3) throw Object.assign(new Error('Service Unavailable'), { status: 503 });
-      return { data: {} };
+      return {};
     });
 
     await expect(sendSampleRun('p1', { runUuid: 'r3', sent: 0 }, onProgress)).rejects.toThrow('Service Unavailable');

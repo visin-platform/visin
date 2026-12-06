@@ -189,7 +189,8 @@ export const maybeCompleteJob = async (job: ILabelJob): Promise<void> => {
 
 /** Count an annotator once, including concurrent requests and retries after a partial write. */
 export const recordTaskCompletion = async (taskId: Types.ObjectId, userId: string): Promise<boolean> => {
-  const cleanup = { $pull: { skippedBy: userId }, $unset: { leasedBy: '', leaseExpiresAt: '' } };
+  // Only this annotator's lease: others may be working the same frame.
+  const cleanup = { $pull: { skippedBy: userId, leases: { userId } } };
   const result = await LabelTask.updateOne(
     { _id: taskId, answeredBy: { $ne: userId } },
     { $inc: { answersCount: 1 }, $addToSet: { answeredBy: userId }, ...cleanup }
@@ -240,7 +241,7 @@ export const finishTask = async (
   if (outcome === 'skipped') {
     await LabelTask.updateOne(
       { _id: task._id },
-      { $addToSet: { skippedBy: user.id }, $unset: { leasedBy: '', leaseExpiresAt: '' } }
+      { $addToSet: { skippedBy: user.id }, $pull: { leases: { userId: user.id } } }
     );
   }
   if (newlyDone) {

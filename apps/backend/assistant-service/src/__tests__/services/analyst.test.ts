@@ -32,6 +32,8 @@ const call = vi.fn(),
   activity = vi.fn();
 const transport = { connect: vi.fn(), listTools: vi.fn(), callTool: call, close };
 const provider = fetchWithTimeout as Mock;
+// Pictures are read by the shared file-service client, which the mock above does not reach: file-service is faked here.
+const fileService = vi.fn<typeof fetch>();
 const input = () => ({
   provider: 'anthropic' as const,
   model: 'configured-model',
@@ -46,10 +48,13 @@ const input = () => ({
 });
 const answer = (content: unknown[], stop_reason = 'end_turn') =>
   new Response(JSON.stringify({ content, stop_reason, usage: { input_tokens: 100, output_tokens: 20 } }));
+afterEach(() => vi.unstubAllGlobals());
 beforeEach(() => {
   vi.clearAllMocks();
   resetToolListCache();
   provider.mockReset();
+  fileService.mockReset();
+  vi.stubGlobal('fetch', fileService);
   call.mockReset();
   (Client as Mock).mockImplementation(function () {
     return transport;
@@ -1034,7 +1039,7 @@ it.each(['anthropic', 'openai'] as const)(
     );
     process.env.FILE_SERVICE_URL = 'http://files.example.test';
     process.env.FILE_SERVICE_API_KEY = 'file-secret';
-    provider.mockResolvedValueOnce(new Response(new Uint8Array(png)));
+    fileService.mockResolvedValueOnce(new Response(new Uint8Array(png)));
     provider.mockResolvedValueOnce(
       providerId === 'anthropic'
         ? answer([{ type: 'text', text: 'I see a red square.' }])
@@ -1062,7 +1067,7 @@ it.each(['anthropic', 'openai'] as const)(
       ]
     });
     expect(result.text).toBe('I see a red square.');
-    const payload = JSON.parse(provider.mock.calls[1][1].body);
+    const payload = JSON.parse(provider.mock.calls[0][1].body);
     const user = payload.messages.findLast((message: { role: string }) => message.role === 'user');
     const block = user.content.find((item: { type: string }) => ['image', 'image_url'].includes(item.type));
     const data = providerId === 'anthropic' ? block.source.data : block.image_url.url.split(',')[1];
@@ -1087,7 +1092,7 @@ describe('a picture from an earlier question that is no longer stored', () => {
   });
 
   it('is left out of a follow-up, which is answered and told the picture is gone', async () => {
-    provider.mockResolvedValueOnce(new Response('', { status: 404 }));
+    fileService.mockResolvedValueOnce(new Response('', { status: 404 }));
     provider.mockResolvedValueOnce(answer([{ type: 'text', text: 'A validation curve shows held-out loss.' }]));
     const result = await analyze(
       imageInput([
@@ -1097,13 +1102,13 @@ describe('a picture from an earlier question that is no longer stored', () => {
       ])
     );
     expect(result.text).toBe('A validation curve shows held-out loss.');
-    const body = provider.mock.calls[1][1].body as string;
+    const body = provider.mock.calls[0][1].body as string;
     expect(body).toContain('An earlier attached image is no longer available: \\"photo.png\\"');
     expect(body).not.toMatch(/"type":"image"/);
   });
 
   it('still fails the question that asks about it, saying it must be attached again', async () => {
-    provider.mockResolvedValueOnce(new Response('', { status: 404 }));
+    fileService.mockResolvedValueOnce(new Response('', { status: 404 }));
     await expect(
       analyze(imageInput([{ role: 'user', content: 'What is on this screenshot?', imageRefs: [photo] }]))
     ).rejects.toThrow('The image photo.png is no longer stored. Attach it again to ask about it.');

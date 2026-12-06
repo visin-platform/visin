@@ -1,0 +1,398 @@
+{
+  "CreateJobBody": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "description": {
+        "type": "string",
+        "maxLength": 1000
+      },
+      "datasetId": {
+        "type": "string",
+        "minLength": 1
+      },
+      "taskType": {
+        "default": "annotate",
+        "type": "string",
+        "enum": [
+          "annotate"
+        ]
+      },
+      "sensors": {
+        "minItems": 1,
+        "maxItems": 3,
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string",
+              "enum": [
+                "camera",
+                "lidar",
+                "radar"
+              ]
+            },
+            "group": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "kind": {
+              "default": "image",
+              "type": "string",
+              "enum": [
+                "image",
+                "points"
+              ]
+            },
+            "variant": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 50
+            }
+          },
+          "required": [
+            "key",
+            "group"
+          ]
+        }
+      },
+      "classes": {
+        "minItems": 1,
+        "maxItems": 100,
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "hotkey": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1
+            },
+            "tools": {
+              "default": [
+                "box",
+                "mask"
+              ],
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "box",
+                  "mask"
+                ]
+              }
+            },
+            "modelClass": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            }
+          },
+          "required": [
+            "name"
+          ]
+        }
+      },
+      "redundancy": {
+        "default": 1,
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 10
+      }
+    },
+    "required": [
+      "name",
+      "datasetId",
+      "sensors",
+      "classes"
+    ]
+  },
+  "ExportQuery": {
+    "type": "object",
+    "properties": {
+      "format": {
+        "default": "visin",
+        "type": "string",
+        "enum": [
+          "yolo",
+          "coco",
+          "voc",
+          "semantic-png",
+          "visin",
+          "manifest"
+        ]
+      },
+      "include": {
+        "default": "done",
+        "type": "string",
+        "enum": [
+          "done",
+          "all"
+        ]
+      }
+    }
+  },
+  "FinishBody": {
+    "type": "object",
+    "properties": {
+      "elapsedMs": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  },
+  "ImportQuery": {
+    "type": "object",
+    "properties": {
+      "dryRun": {
+        "default": "false",
+        "type": "string",
+        "enum": [
+          "true",
+          "false"
+        ]
+      },
+      "as": {
+        "default": "suggestions",
+        "type": "string",
+        "enum": [
+          "suggestions",
+          "done"
+        ]
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "yolo",
+          "coco",
+          "voc",
+          "semantic-png",
+          "visin"
+        ]
+      },
+      "classMap": {
+        "type": "string",
+        "maxLength": 20000
+      }
+    }
+  },
+  "JobVisibilityBody": {
+    "type": "object",
+    "properties": {
+      "isPublic": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "isPublic"
+    ]
+  },
+  "ListJobsQuery": {
+    "type": "object",
+    "properties": {
+      "role": {
+        "default": "worker",
+        "type": "string",
+        "enum": [
+          "worker",
+          "admin"
+        ]
+      }
+    }
+  },
+  "MaterializeBody": {
+    "oneOf": [
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "manifest"
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "csv",
+              "jsonl"
+            ]
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "filter"
+          },
+          "sampleN": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      }
+    ]
+  },
+  "ModelClassMappingBody": {
+    "type": "object",
+    "properties": {
+      "mapping": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "additionalProperties": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "required": [
+      "mapping"
+    ]
+  },
+  "NextBody": {
+    "type": "object",
+    "properties": {
+      "excludeTaskIds": {
+        "default": [],
+        "maxItems": 10,
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$"
+        }
+      }
+    }
+  },
+  "SaveAnnotationBody": {
+    "type": "object",
+    "properties": {
+      "objects": {
+        "maxItems": 2000,
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "classKey": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "bbox": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "items": false,
+              "minItems": 4,
+              "maxItems": 4
+            },
+            "source": {
+              "default": "human",
+              "type": "string",
+              "enum": [
+                "human",
+                "model",
+                "import"
+              ]
+            },
+            "score": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "id",
+            "classKey",
+            "bbox"
+          ]
+        }
+      },
+      "elapsedMs": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "required": [
+      "objects"
+    ]
+  },
+  "TaskAtParams": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{24}$"
+      },
+      "index": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "required": [
+      "id",
+      "index"
+    ]
+  }
+}

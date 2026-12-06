@@ -1,4 +1,4 @@
-import { createApiClient } from '@visin/frontend-core';
+import { createApiClient, unwrap } from '@visin/frontend-core';
 import { getGlobalConfig } from '../config/ConfigProvider';
 import { ApiResponse } from '../types';
 import {
@@ -12,7 +12,6 @@ import {
   AnalystSettingsUpdate,
   AnalystUsage
 } from '../types/analyst';
-import { unwrap } from './unwrap';
 
 /**
  * The analyst's settings live on assistant-service, a separate origin from auth-service. The session rides the shared

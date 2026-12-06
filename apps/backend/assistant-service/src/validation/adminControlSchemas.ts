@@ -66,11 +66,15 @@ const revisioned = { revision: z.number().int().min(0), reason: z.string().trim(
 export const globalPolicyBodySchema = z.object({ ...revisioned, settings: policySchema }).strict();
 export const userPolicyBodySchema = z.object({ ...revisioned, settings: userPolicySchema }).strict();
 
-/** `undefined` is the global policy. */
-export const policyIdSchema = objectId.optional();
 
 export const runsQuerySchema = z.object({
   userId: objectId.optional(),
   days: z.coerce.number().int().min(1).max(365).default(30)
 });
-export const runIdSchema = objectId;
+
+export const policyParamsSchema = z.object({ id: objectId });
+export const runParamsSchema = z.object({ id: objectId });
+
+export type GlobalPolicyBody = z.infer<typeof globalPolicyBodySchema>;
+export type UserPolicyBody = z.infer<typeof userPolicyBodySchema>;
+export type RunsQuery = z.infer<typeof runsQuerySchema>;

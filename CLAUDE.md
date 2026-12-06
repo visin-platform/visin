@@ -57,7 +57,7 @@ changes:
    vision). It needs the browser: `npx playwright install chromium` once, and again after a Playwright upgrade
 6. `npm run check:repo` once, at the end, for **every** change, even one that touches no spec or diagram. It runs the
    repo-wide checks CI runs outside any workspace (lib pins, lockfiles, doc links, architecture diagrams, `openapi:lint`,
-   published API specs), in under a second. They are separate CI jobs, so a green workspace run says nothing about them,
+   published API specs, generated API types), in a few seconds. They are separate CI jobs, so a green workspace run says nothing about them,
    and the OpenAPI lint (every operation needs a `4XX`, a summary, an `operationId`) has failed CI after work was reported
    done. After a spec edit, run `npm run openapi:bundle` first so the published copy is current.
 
@@ -86,9 +86,13 @@ including any failures.
     every version.
 - **Coverage floors** sit just below current coverage. Raise them when you add coverage; never lower one to pass.
 - **CI** runs checks only for the workspaces a change touches; a lib change triggers every consumer.
-- **API docs:** a vision- or auth-service API change updates that service's `docs/openapi.yml` in the same change.
-  Then run `npm run docs:generate --workspace=<service>` (request schemas from Zod) and `npm run openapi:bundle`
-  (the copies landing-front publishes at `/docs/api`). The service's tests and CI's `api-docs` job fail on drift.
+- **API docs:** a vision-, auth-, label-, chat- or assistant-service API change updates that service's
+  `docs/openapi.yml` in the same change. Then run `npm run docs:generate --workspace=<service>` (request schemas from
+  Zod) and `npm run openapi:bundle` (the copies landing-front publishes at `/docs/api`; the label, chat and assistant
+  specs are linted but not published). The service's tests and CI's `api-docs` job fail on drift.
+  A vision spec change also runs `npm run openapi:types`, which rewrites vision-front's
+  `src/types/generated/` from it (`tools/openapi-types`, its own folder because the generator needs TypeScript 5).
+  Take a front type from there once the spec marks its fields `required`; until then they would all be optional.
   Operations only Visin's own pages use are marked `x-internal`, which keeps them out of the public reference.
 - **Architecture diagrams** (`/docs/architecture`) are drawn by `scripts/architecture-diagrams.mjs` into
   landing-front's `public/architecture/`. A new service, web app or call between services updates that script in the
@@ -156,6 +160,15 @@ including any failures.
   (member `contribute`, admin `manage`, owner `own`); `canChangeItem` lets `contribute` change only what the caller
   added. Transfers go through `canTransfer`; changes are recorded with `recordResourceEvent`.
 - **Deleting is the trash:** `trashedAt`, restorable by `own` for 30 days, then a `startSweeper` purge.
+- **A `deletedAt` or `trashedAt` does not by itself mean "trash".** Which resources can come back, and which are
+  purged, differs; check here before adding a delete or a restore:
+  - restorable and purged after 30 days: projects, datasets, papers (`trashedAt`); trainings, evaluations
+    (`deletedAt`);
+  - goes and comes back with its parent: epochs (deleted with their run; one deleted alone is not restorable, and is
+    purged with the run);
+  - hidden for good, never purged by age: benchmarks, comparisons, findings (removed with their run or project),
+    conversations, assistants;
+  - restorable by an owner, never purged by age: groups (`DELETE /groups/:id/permanent` removes one).
 - **One-off data migrations are never in the repo:** local scripts in the gitignored `/migrations`.
 
 ### vision-service project privacy
@@ -202,8 +215,9 @@ including any failures.
 ### Backend layering and errors
 
 - **Layers:** `routes/` → `controllers/` → `services/` → `models/`.
-- **Validation:** Zod schemas in `validation/`, applied by `validateRequest`, which also coerces and fills defaults.
-  Controller tests should parse their request through the same schema.
+- **Validation:** Zod schemas in `validation/`, applied by `validateRequest` in the route, which also coerces and fills
+  defaults. Controller tests should parse their request through the same schema. `parsed(schema, value)` is only for
+  what the route can't check: a value that is not the body, query or params, or one that must wait for another check.
 - **Errors:** controllers throw backend-core `HttpError` subclasses (`BadRequestError`, `NotFoundError`, …), and the
   shared `errorHandler` maps them. A plain `Error` for an expected condition is reported as a 500.
   - Middleware refuses with `next(new UnauthorizedError(…))`, not `res.status().json()` and not `throw`: a wrapper

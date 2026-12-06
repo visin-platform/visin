@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { appLink, escapeHtml, excerpt, NotFoundError, sendSharePage } from '@visin/backend-core';
+import { appLink, escapeHtml, excerpt, NotFoundError, sendSharePage, routeParam, ok } from '@visin/backend-core';
 import { ensureHandle } from '../services/handleService';
 import {
   findByHandle,
@@ -17,7 +17,7 @@ import {
  * found, the same as one that never existed, so the answer does not say which.
  */
 export const getPublicUser = async (req: Request, res: Response): Promise<void> => {
-  const user = await findByHandle(req.params.handle as string);
+  const user = await findByHandle(routeParam(req, 'handle'));
   if (!user || user.profilePublic !== true) {
     throw new NotFoundError('No such user');
   }
@@ -25,18 +25,15 @@ export const getPublicUser = async (req: Request, res: Response): Promise<void> 
     user.kind === 'assistant'
       ? await findPublicManagers(user.managerIds || [])
       : [];
-  res.json({
-    success: true,
-    data: {
-      ...toPublicUser(user),
-      ...(user.kind === 'assistant'
-        ? {
-            managers: managers
-              .filter((m) => m.handle)
-              .map((m) => ({ handle: m.handle, name: [m.firstName, m.lastName].filter(Boolean).join(' ') || m.handle }))
-          }
-        : {})
-    }
+  ok(res, {
+    ...toPublicUser(user),
+    ...(user.kind === 'assistant'
+      ? {
+          managers: managers
+            .filter((m) => m.handle)
+            .map((m) => ({ handle: m.handle, name: [m.firstName, m.lastName].filter(Boolean).join(' ') || m.handle }))
+        }
+      : {})
   });
 };
 
@@ -68,7 +65,7 @@ export const lookupPublicUsers = async (req: Request, res: Response): Promise<vo
       };
     })
   );
-  res.json({ success: true, data });
+  ok(res, data);
 };
 
 /**
@@ -79,13 +76,10 @@ export const lookupPublicUsers = async (req: Request, res: Response): Promise<vo
 export const searchPublicUsers = async (req: Request, res: Response): Promise<void> => {
   const { q, limit } = req.query as unknown as { q: string; limit: number };
   const users = await searchByName(q, limit);
-  res.json({
-    success: true,
-    data: users.map((user) => {
-      const { id, handle, name, picture, kind } = toPublicUser(user);
-      return { id, handle, name, ...(kind ? { kind } : {}), ...(picture ? { picture } : {}) };
-    })
-  });
+  ok(res, users.map((user) => {
+    const { id, handle, name, picture, kind } = toPublicUser(user);
+    return { id, handle, name, ...(kind ? { kind } : {}), ...(picture ? { picture } : {}) };
+  }));
 };
 
 /**
@@ -93,7 +87,7 @@ export const searchPublicUsers = async (req: Request, res: Response): Promise<vo
  * who does not exist, and a deployment with no app address, all answer the same: nothing to share.
  */
 export const getUserShare = async (req: Request, res: Response): Promise<void> => {
-  const handle = String(req.params.handle);
+  const handle = routeParam(req, 'handle');
   const user = await findByHandle(handle);
   const url = appLink(`/u/${encodeURIComponent(handle)}`);
   if (!url || !user || user.profilePublic !== true) {

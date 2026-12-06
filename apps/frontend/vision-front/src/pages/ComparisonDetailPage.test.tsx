@@ -38,10 +38,6 @@ vi.mock('../services/projectService', () => ({
   }
 }));
 
-vi.mock('../hooks/usePageTitle', () => ({
-  usePageTitle: vi.fn()
-}));
-
 vi.mock('../utils/latex/comparisonExportLatex', () => ({
   generateTrainingLatex: vi.fn(() => 'training-latex'),
   generateTestingLatex: vi.fn(() => 'testing-latex'),

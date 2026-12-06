@@ -1,7 +1,7 @@
 import * as assistants from './assistantClient';
 import { verifyAbout } from './analysisContext';
 import { flushMembershipEvents } from './membershipAudit';
-import { BadRequestError, ForbiddenError, NotFoundError, logger, escapeRegex, objectIdSchema as id, parsed } from '@visin/backend-core';
+import { BadRequestError, ForbiddenError, NotFoundError, logger, escapeRegex } from '@visin/backend-core';
 import { type Request } from 'express';
 import { Conversation } from '../models/Conversation';
 import { ConversationHidden } from '../models/ConversationHidden';
@@ -14,18 +14,11 @@ import { appendMessage } from './messages';
 import { notifyNewMessage } from './pushNotify';
 import { notify } from './wakeBus';
 import { actorName } from '../utils/request';
-import {
-  messageCursorSchema,
-  readSequenceSchema,
-  reactionSchema,
-  searchQuerySchema,
-  sendSchema
-} from '../validation/messageSchemas';
+import type { ReactionInput, SearchQuery, SendInput } from '../validation/messageSchemas';
 
-export async function listMessages(req: Request, conversationId: string, beforeValue: unknown) {
+export async function listMessages(req: Request, conversationId: string, before?: number) {
   const c = await authorize(req, conversationId);
   await flushMembershipEvents(conversationId);
-  const before = beforeValue === undefined ? undefined : parsed(messageCursorSchema, beforeValue);
   const rows = await Message.find({
     conversationId: c.id,
     $and: [historyFilter(c, req.user!.id), ...(before ? [{ seq: { $lt: before } }] : [])]
@@ -44,10 +37,9 @@ const SEARCH_PAGE = 30;
  * since people type the start of a word. Only what the person may already read: the same filter as the history, and
  * never an unsent message. Bounded in time as well as in size, so a long thread cannot hold the database.
  */
-export async function searchMessages(req: Request, conversationId: string, query: unknown) {
+export async function searchMessages(req: Request, conversationId: string, { q, before }: SearchQuery) {
   const c = await authorize(req, conversationId);
   await flushMembershipEvents(conversationId);
-  const { q, before } = parsed(searchQuerySchema, query);
   const rows = await Message.find({
     conversationId: c.id,
     unsentAt: null,
@@ -68,9 +60,8 @@ export async function searchMessages(req: Request, conversationId: string, query
   return rows;
 }
 
-export async function sendMessage(req: Request, conversationId: string, body: unknown) {
-  const c = await authorize(req, conversationId, true),
-    input = parsed(sendSchema, body);
+export async function sendMessage(req: Request, conversationId: string, input: SendInput) {
+  const c = await authorize(req, conversationId, true);
   const existing = await Message.findOne({ conversationId: c.id, clientId: input.clientId, senderId: req.user!.id });
   if (existing) {
     await redactQuotes([existing]);
@@ -175,9 +166,9 @@ export async function sendMessage(req: Request, conversationId: string, body: un
   return { message: view, created: true };
 }
 
-export async function markRead(req: Request, conversationId: string, seqValue: unknown) {
+export async function markRead(req: Request, conversationId: string, seq: number) {
   const c = await authorize(req, conversationId);
-  const seq = parsed(readSequenceSchema(c.seq), seqValue);
+  if (seq > c.seq) throw new BadRequestError('No message has that number');
   if (['group', 'project'].includes(c.kind))
     await Conversation.updateOne(
       { _id: c.id, 'participants.userId': { $ne: req.user!.id } },
@@ -202,10 +193,10 @@ export async function markRead(req: Request, conversationId: string, seqValue: u
   return;
 }
 
-async function visibleMessage(req: Request, conversationId: string, messageId: unknown) {
+async function visibleMessage(req: Request, conversationId: string, messageId: string) {
   const conversation = await authorize(req, conversationId, true);
   const message = await Message.findOne({
-    _id: parsed(id, messageId),
+    _id: messageId,
     conversationId: conversation.id,
     ...historyFilter(conversation, req.user!.id)
   });
@@ -213,8 +204,7 @@ async function visibleMessage(req: Request, conversationId: string, messageId: u
   return { conversation, message };
 }
 
-export async function react(req: Request, conversationId: string, messageId: unknown, body: unknown) {
-  const { emoji } = parsed(reactionSchema, body);
+export async function react(req: Request, conversationId: string, messageId: string, { emoji }: ReactionInput) {
   const { conversation, message } = await visibleMessage(req, conversationId, messageId);
   const others = {
     $filter: {
@@ -291,7 +281,7 @@ async function retireMessage(
   );
 }
 
-export async function unsend(req: Request, conversationId: string, messageId: unknown) {
+export async function unsend(req: Request, conversationId: string, messageId: string) {
   const { conversation, message } = await visibleMessage(req, conversationId, messageId);
   if (message.kind !== 'person' || message.senderId !== req.user!.id)
     throw new ForbiddenError('You can only unsend your own messages');
@@ -313,9 +303,8 @@ export async function unsend(req: Request, conversationId: string, messageId: un
 /** How long a claim on a question being edited holds, if its request never finishes. */
 const EDIT_CLAIM_MS = 30_000;
 
-export async function editQuestion(req: Request, conversationId: string, messageId: unknown, body: unknown) {
+export async function editQuestion(req: Request, conversationId: string, messageId: string, input: SendInput) {
   const { conversation, message } = await visibleMessage(req, conversationId, messageId);
-  const input = parsed(sendSchema, body);
   if (conversation.kind !== 'assistant') throw new BadRequestError('Only a question to your assistant can be edited');
   if (message.kind !== 'person' || message.senderId !== req.user!.id)
     throw new ForbiddenError('You can only edit your own questions');
@@ -354,7 +343,7 @@ export async function editQuestion(req: Request, conversationId: string, message
   }
   let sent: Awaited<ReturnType<typeof sendMessage>>;
   try {
-    sent = await sendMessage(req, conversationId, body);
+    sent = await sendMessage(req, conversationId, input);
   } catch (error) {
     // A refused edit leaves the question as it was, and free to be edited again.
     if (claimed) await Message.updateOne({ _id: message._id, 'editClaim.by': input.clientId }, { $unset: { editClaim: 1 } });

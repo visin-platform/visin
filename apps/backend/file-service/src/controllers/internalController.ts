@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { NotFoundError, logger } from '@visin/backend-core';
+import { NotFoundError, logger, ok } from '@visin/backend-core';
 import {
   openRead,
   deleteFile,
@@ -96,7 +96,7 @@ export const internalMetadata = async (req: Request, res: Response): Promise<voi
   }
 
   const meta = await getMetadata(fileId);
-  res.json({ success: true, data: meta });
+  ok(res, meta);
 };
 
 /**
@@ -141,5 +141,5 @@ export const internalList = async (req: Request, res: Response): Promise<void> =
     recursive: boolean;
   };
   const files = await listFiles(prefix, maxKeys, recursive);
-  res.json({ success: true, data: files });
+  ok(res, files);
 };

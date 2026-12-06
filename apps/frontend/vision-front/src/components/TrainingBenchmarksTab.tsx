@@ -32,6 +32,7 @@ import { Benchmark } from '../types';
 import { benchmarkService } from '../services/benchmarkService';
 import type { Training } from '../types/training';
 import { describeEmpty } from '../utils/trainingStatus';
+import { logError } from '@visin/frontend-core';
 
 interface TrainingBenchmarksTabProps {
   training_uuid: string;
@@ -70,7 +71,7 @@ const TrainingBenchmarksTab: React.FC<TrainingBenchmarksTabProps> = ({ training_
     },
     onError: (err) => {
       setActionError('Failed to delete benchmark');
-      console.error('Error deleting benchmark:', err);
+      logError('Error deleting benchmark:', err);
     }
   });
 

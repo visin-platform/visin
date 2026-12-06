@@ -31,6 +31,7 @@ vi.mock('../../services/apiClient', () => ({
 vi.mock('../../services/assistantApiClient', async () => ({ assistantApi: (await import('../../services/apiClient')).api }));
 
 import { SharedAssistants } from './SharedAssistants';
+import { QueryWrapper } from '../../test/QueryWrapper';
 beforeEach(() => {
   vi.clearAllMocks();
   state.view = {
@@ -49,7 +50,7 @@ beforeEach(() => {
 });
 it('discloses shared instructions and consent policy, then requires explicit assistant selection', async () => {
   const target = vi.fn();
-  render(<SharedAssistants conversationId="c1" target="" onTarget={target} busy={false} />);
+  render(<SharedAssistants conversationId="c1" target="" onTarget={target} busy={false} />, { wrapper: QueryWrapper });
   fireEvent.click(await screen.findByRole('button', { name: 'Shared assistants off' }));
   expect(await screen.findByText('Explain assumptions')).toBeInTheDocument();
   expect(await screen.findAllByRole('button', { name: 'Share Helper in this chat' })).toHaveLength(1);
@@ -66,7 +67,7 @@ it('discloses shared instructions and consent policy, then requires explicit ass
 });
 it('does not offer administrator controls to ordinary members', async () => {
   state.view = { ...state.view, policy: 'admins', canManage: false };
-  render(<SharedAssistants conversationId="c1" target="" onTarget={vi.fn()} busy={false} />);
+  render(<SharedAssistants conversationId="c1" target="" onTarget={vi.fn()} busy={false} />, { wrapper: QueryWrapper });
   fireEvent.click(await screen.findByRole('button', { name: 'Shared assistants off' }));
   expect(await screen.findByText('Group administrators control enablement.')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Turn shared assistants/ })).not.toBeInTheDocument();
@@ -75,13 +76,13 @@ it('does not offer administrator controls to ordinary members', async () => {
 });
 it('clears the selected assistant when consent is revoked', async () => {
   const target = vi.fn();
-  render(<SharedAssistants conversationId="c1" target="a1" onTarget={target} busy={false} />);
+  render(<SharedAssistants conversationId="c1" target="a1" onTarget={target} busy={false} />, { wrapper: QueryWrapper });
   await waitFor(() => expect(target).toHaveBeenCalledWith(''));
 });
 
 it('allows delegated additions without offering management controls', async () => {
   state.view = { ...state.view, canManage: false, canAdd: true, whoCanAdd: 'everyone' };
-  render(<SharedAssistants conversationId="c1" target="" onTarget={vi.fn()} busy={false} />);
+  render(<SharedAssistants conversationId="c1" target="" onTarget={vi.fn()} busy={false} />, { wrapper: QueryWrapper });
   fireEvent.click(await screen.findByRole('button', { name: 'Shared assistants off' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Share Helper in this chat' }));
   await waitFor(() =>
@@ -92,7 +93,7 @@ it('allows delegated additions without offering management controls', async () =
 });
 it('lets administrators choose who may add assistants', async () => {
   state.view = { ...state.view, canSetAdditionPolicy: true };
-  render(<SharedAssistants conversationId="c1" target="" onTarget={vi.fn()} busy={false} />);
+  render(<SharedAssistants conversationId="c1" target="" onTarget={vi.fn()} busy={false} />, { wrapper: QueryWrapper });
   fireEvent.click(await screen.findByRole('button', { name: 'Shared assistants off' }));
   fireEvent.mouseDown(await screen.findByRole('combobox', { name: 'Who may add assistants' }));
   fireEvent.click(await screen.findByRole('option', { name: 'All members' }));

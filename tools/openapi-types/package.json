@@ -1,0 +1,14 @@
+{
+  "name": "visin-openapi-types",
+  "private": true,
+  "type": "module",
+  "description": "Front types generated from the services' API specs. Its own folder, not a workspace: openapi-typescript needs TypeScript 5 and the repo is on 6.",
+  "scripts": {
+    "generate": "node generate.mjs",
+    "check": "node generate.mjs --check"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}

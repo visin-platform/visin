@@ -179,7 +179,6 @@ export const createEpoch = async (
   });
 
   const savedEpoch = await epochData.save();
-  await Training.findByIdAndUpdate(data.trainingId, { updatedAt: new Date() });
 
   await touchTraining(savedEpoch.trainingId);
   return savedEpoch;
@@ -278,7 +277,6 @@ export const createEpochFromJson = async (
   });
 
   const savedEpoch = await epochData.save();
-  await Training.findByIdAndUpdate(trainId, { updatedAt: new Date() });
 
   await touchTraining(savedEpoch.trainingId);
   return savedEpoch;
@@ -323,11 +321,6 @@ export const createEpochsBatch = async (
     savedEpochs = failure.insertedDocs ?? [];
     existing = failure.writeErrors.map(row => preparedEpochs[row.index].epoch_uuid);
   }
-
-  await Training.updateMany(
-    { _id: { $in: uniqueTrainingIds } },
-    { updatedAt: new Date() }
-  );
 
   await Promise.all(uniqueTrainingIds.map(touchTraining));
   return { epochs: savedEpochs, existing };

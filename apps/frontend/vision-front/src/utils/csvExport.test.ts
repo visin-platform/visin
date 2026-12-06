@@ -105,6 +105,16 @@ describe('exportTrainingsToCSV', () => {
     expect(blobParts[0]).not.toContain('EUR');
   });
 
+  it('leaves the costs empty for a run whose project has not priced its hardware', () => {
+    const blobParts = captureBlobContent();
+
+    exportTrainingsToCSV([
+      makeTraining({ metrics: { totalTime: 60, epochCount: 1, maxEpoch: 1, lastEpochTimestamp: null } }),
+    ]);
+
+    expect(blobParts[0].split('\n')[1]).toContain('"","","",""');
+  });
+
   it('doubles a quote inside a field, so one run name cannot shift the columns after it', () => {
     const blobParts = captureBlobContent();
 

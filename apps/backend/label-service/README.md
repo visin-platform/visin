@@ -90,7 +90,7 @@ in the repository's `todo.md`.
 ## Labels
 
 ```
-POST /api/jobs/:id/next                    the next frame for this annotator (leases it)
+POST /api/jobs/:id/next                    the next frame for this annotator (leases an answer slot on it)
 GET  /api/tasks/:id                        a frame by id
 PUT  /api/jobs/:id/model-mapping           { mapping: { jobClassKey: modelClassName | null } }
 GET  /api/jobs/:id/tasks/at/:index         a frame by position (stepping back and forward)
@@ -105,6 +105,8 @@ POST /api/tasks/:id/annotation/skip        not this one — not counted, not off
   the whole box list; a `done` frame stays done while it is edited. With `redundancy`
   K a frame is finished once K annotators have done it; exports take the most recently
   finished set. Concurrent Done requests and imports count each annotator only once.
+- **Leases** last 5 minutes and are counted per answer slot: a frame can be handed to as many annotators at once as
+  the answers it still needs, so with `redundancy` above 1 they work the same frames in the job's order.
 - **Model class mappings** may be changed by the job's managers, including after activation.
   Each class has one optional detector name (`modelClass`); null restores name matching.
   Updates preserve class keys, mask values and existing labels. Unknown keys and duplicate explicit
@@ -186,6 +188,12 @@ jobs with no generation keep their current tasks until their first replacement;
 no database migration or replica-set transaction is needed. A lost publication
 acknowledgement can fail the request even though the new set was published;
 reloading shows the committed generation.
+
+## API docs
+
+The API is described in [docs/openapi.yml](docs/openapi.yml). A route or request change updates it in the same change;
+run `npm run docs:generate` for the request schemas. Tests fail when routes and spec drift apart, and the integration
+tests hold their responses to it.
 
 ## Develop
 

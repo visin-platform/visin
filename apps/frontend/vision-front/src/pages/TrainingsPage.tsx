@@ -1,10 +1,9 @@
 import React from 'react';
 import { Box, Container, Alert } from '@mui/material';
-import { PageHeader } from '@visin/frontend-core';
+import { PageHeader, usePageTitle } from '@visin/frontend-core';
 import TrainingsTable from '../components/TrainingsTable';
 import TrainingFilters from '../components/TrainingFilters';
 import TrainingFormDialog from '../components/TrainingFormDialog';
-import { usePageTitle } from '../hooks/usePageTitle';
 import { useTrainingsPage } from '../hooks/useTrainingsPage';
 import BulkActionsBar from '../components/trainings/BulkActionsBar';
 import DeleteTrainingDialog from '../components/trainings/DeleteTrainingDialog';

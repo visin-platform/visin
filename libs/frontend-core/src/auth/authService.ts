@@ -1,4 +1,5 @@
 import { createApiClient, ApiError } from '../apiClient';
+import { logError } from '../logError';
 
 /**
  * Fields observed across the auth-service endpoints frontends call:
@@ -95,7 +96,7 @@ export function createAuthService({ authServiceUrl, authFrontUrl }: AuthServiceO
         // A 401 here just means "not logged in" — the normal state for an
         // anonymous visitor, not a bug worth an error-level log.
         if (!(error instanceof ApiError && error.status === 401)) {
-          console.error('Auth check failed:', error);
+          logError('Auth check failed:', error);
           return { authenticated: false, user: null, failed: true };
         }
         return { authenticated: false, user: null };
@@ -117,7 +118,7 @@ export function createAuthService({ authServiceUrl, authFrontUrl }: AuthServiceO
       const data = await client.get<{ success: boolean; user?: AuthUser }>('/auth/profile');
       return data.success ? (data.user ?? null) : null;
     } catch (error) {
-      console.error('Get profile failed:', error);
+      logError('Get profile failed:', error);
       return null;
     }
   }
@@ -132,7 +133,7 @@ export function createAuthService({ authServiceUrl, authFrontUrl }: AuthServiceO
       const data = await client.post<{ success: boolean }>('/auth/logout');
       return data.success;
     } catch (error) {
-      console.error('Logout failed:', error);
+      logError('Logout failed:', error);
       return false;
     }
   }
@@ -144,7 +145,7 @@ export function createAuthService({ authServiceUrl, authFrontUrl }: AuthServiceO
       // With no auth-front address the target would be `?redirect_uri=…` on this
       // same page: it reloads, finds no session, redirects again, forever. Say
       // what is missing and stay put instead.
-      console.error('Cannot redirect to sign-in: the auth-front URL (AUTH_FRONT_URL) is not configured.');
+      logError('Cannot redirect to sign-in: the auth-front URL (AUTH_FRONT_URL) is not configured.');
       return;
     }
     const currentUrl = returnUrl || window.location.href;

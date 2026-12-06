@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { PageHeader } from '@visin/frontend-core';
+import { PageHeader, ConfirmDialog } from '@visin/frontend-core';
 import { Alert, Box, Chip, CircularProgress, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material';
 import { Delete, Key, Visibility, Block } from '@mui/icons-material';
-import { ConfirmDialog } from '../groups/GroupDialogs';
 import { CreateApiKeyDialog, ShowTokenDialog } from '../apiKeys/ApiKeyDialogs';
 import { useApiKeys, useCreateApiKey, useDeleteApiKey, useRevealApiKey, useRevokeApiKey } from '../../hooks/useApiKeys';
 import { ApiKey, ApiKeyScope, SCOPE_DESCRIPTIONS, statusOf } from '../../types/apiKey';
@@ -57,13 +56,13 @@ const ApiKeysTab: React.FC = () => {
     pending.kind === 'revoke'
       ? {
           title: `Revoke ${pending.key.name}?`,
-          message:
+          children:
             'Anything using this key stops working immediately. The key stays in the list so you can see it existed.',
           confirmLabel: 'Revoke'
         }
       : {
           title: `Delete ${pending.key.name}?`,
-          message: 'This cannot be undone. The record is removed entirely.',
+          children: 'This cannot be undone. The record is removed entirely.',
           confirmLabel: 'Delete'
         };
 

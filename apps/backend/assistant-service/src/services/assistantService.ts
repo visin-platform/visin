@@ -1,9 +1,9 @@
 import mongoose from 'mongoose';
 import { managedAssistant, usableAssistant } from './assistantAvailability';
-import { NotFoundError, parsed } from '@visin/backend-core';
+import { NotFoundError } from '@visin/backend-core';
 import { Assistant } from '../models/Assistant';
 import { revokeAssistantWork } from './sharedAssistants';
-import { assistantInput } from '../validation/assistantSchemas';
+import type { AssistantInput } from '../validation/assistantSchemas';
 
 type AssistantDoc = InstanceType<typeof Assistant>;
 
@@ -44,8 +44,7 @@ export async function listAssistants(userId: string) {
   return rows.map((row) => assistantView(row, userId));
 }
 
-export async function createAssistant(userId: string, body: unknown) {
-  const { default: makeDefault, ...input } = parsed(assistantInput, body);
+export async function createAssistant(userId: string, { default: makeDefault, ...input }: AssistantInput) {
   const assistant = await Assistant.create({ ...input, createdBy: userId });
   // A platform default remains selected unless this person explicitly chooses another assistant.
   const has = await defaultAssistantFor(userId);
@@ -53,8 +52,7 @@ export async function createAssistant(userId: string, body: unknown) {
   return (await Assistant.findById(assistant.id).select('+defaultForUserIds'))!;
 }
 
-export async function updateAssistant(userId: string, assistantId: string, body: unknown) {
-  const { default: makeDefault, ...input } = parsed(assistantInput, body);
+export async function updateAssistant(userId: string, assistantId: string, { default: makeDefault, ...input }: AssistantInput) {
   const assistant = await Assistant.findOneAndUpdate(
     { _id: assistantId, ...managedAssistant(userId) },
     { $set: input },

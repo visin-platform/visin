@@ -1,4 +1,5 @@
 import { vi, type Mock } from 'vitest';
+import { touchTraining } from '../../services/trainingHeartbeatService';
 vi.mock('../../services/trainingHeartbeatService', async () => {
   const module = await (() => ({ touchTraining: vi.fn() }))();
   return Object.assign({ default: module }, module);
@@ -202,7 +203,7 @@ describe('epochController.createEpoch (token scope + success)', () => {
     ).rejects.toThrow("Training does not belong to the token's project");
   });
 
-  it('creates the epoch and touches the training timestamp', async () => {
+  it('creates the epoch and touches its training', async () => {
     mockedTraining.findById.mockResolvedValue({ projectId: 'p1' });
     mockedTraining.findByIdAndUpdate.mockResolvedValue({});
     mockedEpoch.mockImplementation(function (d: AnyDoc) {
@@ -219,7 +220,7 @@ describe('epochController.createEpoch (token scope + success)', () => {
     );
 
     expect(mockedEpoch.mock.calls[0][0].epoch_uuid).toMatch(/^[0-9a-f-]{36}$/);
-    expect(mockedTraining.findByIdAndUpdate).toHaveBeenCalledWith('t1', { updatedAt: expect.any(Date) });
+    expect(touchTraining).toHaveBeenCalledWith('t1');
     expect(res.status).toHaveBeenCalledWith(201);
   });
 });
@@ -365,10 +366,9 @@ describe('epochController.createEpochsBatch', () => {
     ).rejects.toThrow();
   });
 
-  it('inserts prepared epochs and bumps every training timestamp', async () => {
+  it('inserts prepared epochs and touches each training once', async () => {
     mockedTraining.find.mockResolvedValue([{ _id: { toString: () => 't1' }, projectId: 'p1' }]);
     mockedEpoch.insertMany.mockResolvedValue([{ _id: 'e1' }, { _id: 'e2' }]);
-    mockedTraining.updateMany.mockResolvedValue({});
     const res = makeRes();
 
     await epochCtrl.createEpochsBatch(
@@ -386,7 +386,7 @@ describe('epochController.createEpochsBatch', () => {
     const inserted = mockedEpoch.insertMany.mock.calls[0][0];
     expect(inserted[0].epoch_uuid).toMatch(/^[0-9a-f-]{36}$/);
     expect(inserted[1].epoch_uuid).toBe('keep');
-    expect(mockedTraining.updateMany).toHaveBeenCalledWith({ _id: { $in: ['t1'] } }, { updatedAt: expect.any(Date) });
+    expect(vi.mocked(touchTraining).mock.calls.map(([id]) => id)).toEqual(['t1']);
     expect(res.json.mock.calls[0][0].message).toBe('2 epochs created successfully');
   });
 });

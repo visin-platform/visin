@@ -15,7 +15,7 @@ import FirstRunPanel from './FirstRunPanel';
 import { renderWithClient } from '../../test/renderWithClient';
 
 const project = { _id: 'p1', slug: 'road-seg', name: 'Road scenes' };
-const runs = (trainings: { _id: string; name: string }[]) => ({ data: { data: { trainings } } });
+const runs = (trainings: { _id: string; name: string }[]) => ({ data: { trainings } });
 const render = (path = '/projects/p1') => renderWithClient(<FirstRunPanel project={project} />, { path, route: '/projects/:id' });
 
 describe('FirstRunPanel', () => {

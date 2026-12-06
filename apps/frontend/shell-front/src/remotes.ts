@@ -4,6 +4,7 @@ import { VISIN_REMOTE_ENTRY, VISIN_REMOTE_MODULE, VISIN_UPLOADS_MODULE } from '@
 import { getGlobalConfig } from './config/ConfigProvider';
 import { APPS, SHELL_APPS, type ShellApp } from './apps';
 import { stripTrailingSlash } from './utils/stripTrailingSlash';
+import { logError } from '@visin/frontend-core';
 
 let registered = false;
 
@@ -89,7 +90,7 @@ export function remoteComponent(app: ShellApp): LazyExoticComponent<ComponentTyp
       } catch (cause) {
         // The runtime's own message is a paragraph of diagnostics and a docs
         // link: the console's business, not the page's.
-        console.error(`Loading ${title} failed`, cause);
+        logError(`Loading ${title} failed`, cause);
         throw new Error(`Could not reach ${title} at ${baseUrl}.`, { cause });
       }
       if (!module) {

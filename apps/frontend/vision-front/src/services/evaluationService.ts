@@ -1,3 +1,4 @@
+import { unwrap } from '@visin/frontend-core';
 import { visionApi } from '../config/visionApi';
 import type { ApiResponse } from '../types';
 import type {
@@ -24,61 +25,50 @@ import type {
 
 export const evaluationService = {
   async leaderboard(params: RecordedLeaderboardQuery): Promise<RecordedLeaderboardPage> {
-    const response = await visionApi.get('/evaluations/leaderboard', { params: { ...params } });
-    return (response.data as ApiResponse<RecordedLeaderboardPage>).data;
+    return unwrap(await visionApi.get<ApiResponse<RecordedLeaderboardPage>>('/evaluations/leaderboard', { params: { ...params } }));
   },
 
   /** Managers and their automated jobs use the same verification action. */
   async verify(id: string, verified: boolean): Promise<{ verified: boolean; verifiedAt?: string; verifiedBy?: string }> {
-    const response = await visionApi.post(`/evaluations/${id}/verification`, { verified });
-    return (response.data as ApiResponse<{ verified: boolean; verifiedAt?: string; verifiedBy?: string }>).data;
+    return unwrap(await visionApi.post<ApiResponse<{ verified: boolean; verifiedAt?: string; verifiedBy?: string }>>(`/evaluations/${id}/verification`, { verified }));
   },
 
   async list(params: EvaluationQuery): Promise<EvaluationPage> {
-    const response = await visionApi.get('/evaluations', { params: { ...params } });
-    return (response.data as ApiResponse<EvaluationPage>).data;
+    return unwrap(await visionApi.get<ApiResponse<EvaluationPage>>('/evaluations', { params: { ...params } }));
   },
 
   async get(id: string): Promise<Evaluation> {
-    const response = await visionApi.get(`/evaluations/${id}`);
-    return (response.data as ApiResponse<Evaluation>).data;
+    return unwrap(await visionApi.get<ApiResponse<Evaluation>>(`/evaluations/${id}`));
   },
 
   /** The human reference a sample evaluation is measured against; rejects (404) where the suite has none. */
   async reference(id: string): Promise<Evaluation> {
-    const response = await visionApi.get(`/evaluations/${encodeURIComponent(id)}/reference`);
-    return (response.data as ApiResponse<Evaluation>).data;
+    return unwrap(await visionApi.get<ApiResponse<Evaluation>>(`/evaluations/${encodeURIComponent(id)}/reference`));
   },
 
   async compareJudges(a: string, b: string): Promise<JudgePair> {
-    const response = await visionApi.get(`/evaluations/${encodeURIComponent(a)}/compare/${encodeURIComponent(b)}`);
-    return (response.data as ApiResponse<JudgePair>).data;
+    return unwrap(await visionApi.get<ApiResponse<JudgePair>>(`/evaluations/${encodeURIComponent(a)}/compare/${encodeURIComponent(b)}`));
   },
 
   async judgeDisagreements(a: string, b: string, params: JudgeDisagreementQuery): Promise<JudgeDisagreementPage> {
-    const response = await visionApi.get(`/evaluations/${encodeURIComponent(a)}/disagreements/${encodeURIComponent(b)}`, { params: { ...params } });
-    return (response.data as ApiResponse<JudgeDisagreementPage>).data;
+    return unwrap(await visionApi.get<ApiResponse<JudgeDisagreementPage>>(`/evaluations/${encodeURIComponent(a)}/disagreements/${encodeURIComponent(b)}`, { params: { ...params } }));
   },
 
   async trash(id: string): Promise<Evaluation> {
-    const response = await visionApi.delete(`/evaluations/${id}`);
-    return (response.data as ApiResponse<Evaluation>).data;
+    return unwrap(await visionApi.delete<ApiResponse<Evaluation>>(`/evaluations/${id}`));
   },
 
   async restore(id: string): Promise<Evaluation> {
-    const response = await visionApi.post(`/evaluations/${id}/restore`);
-    return (response.data as ApiResponse<Evaluation>).data;
+    return unwrap(await visionApi.post<ApiResponse<Evaluation>>(`/evaluations/${id}/restore`));
   },
 
   /** Put a ranked result on its suite's public leaderboard. Needs manage on the project. */
   async publish(id: string): Promise<Evaluation> {
-    const response = await visionApi.post(`/evaluations/${id}/publish`);
-    return (response.data as ApiResponse<Evaluation>).data;
+    return unwrap(await visionApi.post<ApiResponse<Evaluation>>(`/evaluations/${id}/publish`));
   },
 
   async withdraw(id: string): Promise<Evaluation> {
-    const response = await visionApi.post(`/evaluations/${id}/withdraw`);
-    return (response.data as ApiResponse<Evaluation>).data;
+    return unwrap(await visionApi.post<ApiResponse<Evaluation>>(`/evaluations/${id}/withdraw`));
   },
 
   /** A manager of a suite shows another project's pending submission. */
@@ -97,58 +87,48 @@ export const evaluationService = {
 
   /** Copy a legacy test result into an evaluation so it can be ranked. */
   async promote(body: PromoteRequest): Promise<Evaluation> {
-    const response = await visionApi.post('/evaluations/promote', body);
-    return (response.data as ApiResponse<Evaluation>).data;
+    return unwrap(await visionApi.post<ApiResponse<Evaluation>>('/evaluations/promote', body));
   }
 };
 
 export const suiteService = {
   async list(params: { slug?: string; projectId?: string; includeArchived?: boolean; page?: number; limit?: number } = {}): Promise<SuitePage> {
-    const response = await visionApi.get('/suites', { params: { ...params, includeArchived: params.includeArchived ? 'true' : undefined } });
-    return (response.data as ApiResponse<SuitePage>).data;
+    return unwrap(await visionApi.get<ApiResponse<SuitePage>>('/suites', { params: { ...params, includeArchived: params.includeArchived ? 'true' : undefined } }));
   },
 
   async get(slug: string, version: string): Promise<Suite> {
-    const response = await visionApi.get(`/suites/${slug}/${version}`);
-    return (response.data as ApiResponse<Suite>).data;
+    return unwrap(await visionApi.get<ApiResponse<Suite>>(`/suites/${slug}/${version}`));
   },
 
   async update(slug: string, version: string, body: { submissions?: SubmissionPolicy; archived?: boolean; visibility?: 'private' | 'public' }): Promise<Suite> {
-    const response = await visionApi.patch(`/suites/${slug}/${version}`, body);
-    return (response.data as ApiResponse<Suite>).data;
+    return unwrap(await visionApi.patch<ApiResponse<Suite>>(`/suites/${slug}/${version}`, body));
   },
 
   /** What waits for approval on a suite and what was hidden from it; only a manager of the suite's project may ask. */
   async submissions(slug: string, version: string): Promise<SuiteSubmissions> {
-    const response = await visionApi.get(`/suites/${slug}/${version}/submissions`);
-    return (response.data as ApiResponse<SuiteSubmissions>).data;
+    return unwrap(await visionApi.get<ApiResponse<SuiteSubmissions>>(`/suites/${slug}/${version}/submissions`));
   },
 
   async leaderboard(slug: string, version: string, params?: LeaderboardPageQuery): Promise<Leaderboard> {
-    const response = await visionApi.get(`/suites/${slug}/${version}/leaderboard`, ...(params ? [{ params: { ...params } }] : []));
-    return (response.data as ApiResponse<Leaderboard>).data;
+    return unwrap(await visionApi.get<ApiResponse<Leaderboard>>(`/suites/${slug}/${version}/leaderboard`, ...(params ? [{ params: { ...params } }] : [])));
   }
 };
 
 /** The anonymous rankings: the same answer whoever asks, and never cached. */
 export const publicLeaderboardService = {
   async listPage(params: LeaderboardPageQuery): Promise<PublicLeaderboardListPage> {
-    const response = await visionApi.get('/public/leaderboards', { params: { ...params } });
-    return (response.data as ApiResponse<PublicLeaderboardListPage>).data;
+    return unwrap(await visionApi.get<ApiResponse<PublicLeaderboardListPage>>('/public/leaderboards', { params: { ...params } }));
   },
 
   async list(): Promise<PublicLeaderboardListItem[]> {
-    const response = await visionApi.get('/public/leaderboards');
-    return (response.data as ApiResponse<{ leaderboards: PublicLeaderboardListItem[] }>).data.leaderboards;
+    return unwrap(await visionApi.get<ApiResponse<{ leaderboards: PublicLeaderboardListItem[] }>>('/public/leaderboards')).leaderboards;
   },
 
   async get(slug: string, version: string, params?: LeaderboardPageQuery): Promise<PublicLeaderboard> {
-    const response = await visionApi.get(`/public/leaderboards/${slug}/${version}`, ...(params ? [{ params: { ...params } }] : []));
-    return (response.data as ApiResponse<PublicLeaderboard>).data;
+    return unwrap(await visionApi.get<ApiResponse<PublicLeaderboard>>(`/public/leaderboards/${slug}/${version}`, ...(params ? [{ params: { ...params } }] : [])));
   },
 
   async evaluation(id: string): Promise<PublicEvaluation> {
-    const response = await visionApi.get(`/public/evaluations/${id}`);
-    return (response.data as ApiResponse<PublicEvaluation>).data;
+    return unwrap(await visionApi.get<ApiResponse<PublicEvaluation>>(`/public/evaluations/${id}`));
   }
 };

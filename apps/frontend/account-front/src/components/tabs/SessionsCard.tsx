@@ -12,9 +12,9 @@ import {
   Typography
 } from '@mui/material';
 import { Computer, Logout, Smartphone } from '@mui/icons-material';
-import { ConfirmDialog } from '../groups/GroupDialogs';
 import { useRevokeOtherSessions, useRevokeSession, useSessions } from '../../hooks/useSessions';
 import { Session, SignInMethod } from '../../types/session';
+import { ConfirmDialog } from '@visin/frontend-core';
 
 const METHOD_LABELS: Record<SignInMethod, string | null> = {
   password: 'Signed in with password',
@@ -154,11 +154,6 @@ const SessionsCard: React.FC = () => {
         <ConfirmDialog
           open
           title={confirm === 'others' ? 'Sign out all other devices?' : `Sign out ${confirm.device}?`}
-          message={
-            confirm === 'others'
-              ? `Every device except this one (${others.length}) will need to sign in again.`
-              : 'It will need to sign in again. Anything open there stops working on its next request.'
-          }
           confirmLabel="Sign out"
           busy={busy}
           onCancel={() => setConfirm(null)}
@@ -167,7 +162,11 @@ const SessionsCard: React.FC = () => {
             else revoke.mutate(confirm.id);
             setConfirm(null);
           }}
-        />
+        >
+          {confirm === 'others'
+            ? `Every device except this one (${others.length}) will need to sign in again.`
+            : 'It will need to sign in again. Anything open there stops working on its next request.'}
+        </ConfirmDialog>
       )}
     </Paper>
   );

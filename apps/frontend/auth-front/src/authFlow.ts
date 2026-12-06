@@ -1,4 +1,5 @@
 import { validateGoogleCredential } from './services/authApi';
+import { logError } from '@visin/frontend-core';
 
 // Minimal shape of the Google Identity Services SDK (loaded via external <script>,
 // not installed as an npm package) covering only what this file calls.
@@ -35,7 +36,7 @@ function handleCredentialResponse(response: { credential: string }, redirectUri:
       }
     })
     .catch((err) => {
-      console.error('Error:', err);
+      logError('Error:', err);
       const authFrontUrl = window.location.origin;
       const errorParam = encodeURIComponent('Authentication error: ' + err.message);
       window.location.href = `${authFrontUrl}?error=${errorParam}&redirect_uri=${encodeURIComponent(redirectUri)}`;
@@ -70,7 +71,7 @@ export function initializeGoogleSignIn(clientId: string, redirectUri: string, on
       window.google!.accounts.id.renderButton(buttonElement, { theme: 'outline', size: 'large' });
       return true;
     } catch (error) {
-      console.error('Error rendering Google Sign-In button:', error);
+      logError('Error rendering Google Sign-In button:', error);
       return false;
     }
   };
@@ -83,7 +84,7 @@ export function initializeGoogleSignIn(clientId: string, redirectUri: string, on
         setTimeout(initializeGoogle, 100);
         return;
       } else {
-        console.error('Google Sign-In library failed to load after maximum retries');
+        logError('Google Sign-In library failed to load after maximum retries');
         showFallbackMessage();
         return;
       }
@@ -98,7 +99,7 @@ export function initializeGoogleSignIn(clientId: string, redirectUri: string, on
         });
         googleInitialized = true;
       } catch (error) {
-        console.error('Error during Google Sign-In initialization:', error);
+        logError('Error during Google Sign-In initialization:', error);
         showFallbackMessage();
         return;
       }
@@ -110,7 +111,7 @@ export function initializeGoogleSignIn(clientId: string, redirectUri: string, on
     if (!buttonRendered && retryCount < maxRetries) {
       setTimeout(initializeGoogle, 100);
     } else if (!buttonRendered) {
-      console.error('Failed to render Google Sign-In button after maximum retries');
+      logError('Failed to render Google Sign-In button after maximum retries');
       showFallbackMessage();
     }
   };

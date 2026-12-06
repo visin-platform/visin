@@ -17,7 +17,7 @@ import {
   TableRow,
   Typography
 } from '@mui/material';
-import { PageHeader, useCompactLayout } from '@visin/frontend-core';
+import { PageHeader, useCompactLayout, usePageTitle } from '@visin/frontend-core';
 import AskAboutThisPage from '../components/analysis/AskAboutThisPage';
 import { useQuery } from '@tanstack/react-query';
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
@@ -33,7 +33,6 @@ import ObservedSwitch from '../components/evaluations/ObservedSwitch';
 import SubmissionsPanel from '../components/evaluations/SubmissionsPanel';
 import { SUBMISSION_POLICIES } from '../components/evaluations/submissionPolicies';
 import { useLeaderboardPagination } from '../hooks/useLeaderboardPagination';
-import { usePageTitle } from '../hooks/usePageTitle';
 import { suiteService } from '../services/evaluationService';
 import type { Leaderboard, Suite } from '../types/evaluation';
 import { formatDate } from '../utils';

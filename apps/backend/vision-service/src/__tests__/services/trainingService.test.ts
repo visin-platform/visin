@@ -40,7 +40,7 @@ vi.mock('../../models/Training', async () => {
 vi.mock('../../models/Epoch', async () => {
   const module = await (() => ({
     __esModule: true,
-    default: { find: vi.fn(), updateMany: vi.fn() }
+    default: { find: vi.fn(), updateMany: vi.fn(), aggregate: vi.fn() }
   }))();
   return Object.assign({ default: module }, module);
 });
@@ -177,6 +177,7 @@ beforeEach(() => {
   // Cost-rate lookup: no project overrides unless a test says otherwise, so
   // costs fall back to the platform defaults.
   mockedProject.find.mockResolvedValue([]);
+  mockedEpoch.aggregate.mockResolvedValue([]);
 });
 
 describe('getTrainings', () => {
@@ -185,9 +186,7 @@ describe('getTrainings', () => {
     const doc = trainingDoc('t1');
     mockFindChain([doc]);
     mockedTraining.countDocuments.mockResolvedValue(1);
-    mockedTraining.aggregate.mockResolvedValue([
-      { _id: { toString: () => 't1' }, metrics: { totalTime: 7200, epochCount: 2, maxEpoch: 2 } }
-    ]);
+    mockedEpoch.aggregate.mockResolvedValue([{ _id: 't1', totalTime: 7200, epochCount: 2, maxEpoch: 2 }]);
 
     const result = await trainingService.getTrainings('u1', {}, { page: 2, limit: 10 });
 
@@ -210,7 +209,7 @@ describe('getTrainings', () => {
     const result = await trainingService.getTrainings(undefined, {}, {});
 
     expect(mockedVisibleProjects).toHaveBeenCalledWith(undefined);
-    expect(mockedTraining.aggregate).not.toHaveBeenCalled();
+    expect(mockedEpoch.aggregate).not.toHaveBeenCalled();
     expect(result.trainings).toEqual([]);
     expect(result.pagination.pages).toBe(0);
   });
@@ -311,7 +310,6 @@ describe('getTrainings', () => {
     mockProjectSelect([]);
     mockFindChain([trainingDoc('t-solo')]);
     mockedTraining.countDocuments.mockResolvedValue(1);
-    mockedTraining.aggregate.mockResolvedValue([]);
 
     const result = await trainingService.getTrainings('u1', {}, {});
 
@@ -333,8 +331,8 @@ describe('getTrainings', () => {
     doc.projectId = 'p1';
     mockFindChain([doc]);
     mockedTraining.countDocuments.mockResolvedValue(1);
-    mockedTraining.aggregate.mockResolvedValue([
-      { _id: doc._id, metrics: { totalTime: 7200, epochCount: 2, maxEpoch: 2, lastEpochTimestamp: null } }
+    mockedEpoch.aggregate.mockResolvedValue([
+      { _id: 't-priced', totalTime: 7200, epochCount: 2, maxEpoch: 2, lastEpochTimestamp: null }
     ]);
     mockProjectFind(
       ['p1'],

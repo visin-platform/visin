@@ -49,6 +49,15 @@ it('stops before reading when cancelled', async () => {
   await expect(loadImageInputs('c', [ref], controller.signal)).rejects.toThrow();
   expect(peer).not.toHaveBeenCalled();
 });
+it('reports a cancel during the read as the cancel, not as a file-service failure', async () => {
+  const controller = new AbortController();
+  peer.mockImplementationOnce(async () => {
+    controller.abort(new Error('the person stopped it'));
+    throw controller.signal.reason;
+  });
+  await expect(loadImageInputs('c', [ref], controller.signal)).rejects.toThrow('the person stopped it');
+});
+
 it('bounds file reads even when a peer streams more bytes than the message declared', async () => {
   peer.mockResolvedValueOnce(new Response(new Uint8Array(4 * 1024 ** 2 + 1)));
   await expect(loadImageInputs('c', [ref], new AbortController().signal)).rejects.toThrow('too large');

@@ -50,20 +50,17 @@ export const comparisonService = {
     sortBy?: string;
     order?: 'asc' | 'desc';
   }): Promise<ComparisonsPaginatedResponse> {
-    const response = await visionApi.get('/comparisons', { params });
-    return response.data as ComparisonsPaginatedResponse;
+    return visionApi.get<ComparisonsPaginatedResponse>('/comparisons', { params });
   },
 
   // Get comparison by ID
   async getComparisonById(id: string): Promise<ApiResponse<Comparison>> {
-    const response = await visionApi.get(`/comparisons/${id}`);
-    return response.data as ApiResponse<Comparison>;
+    return visionApi.get<ApiResponse<Comparison>>(`/comparisons/${id}`);
   },
 
   // Get comparison by UUID
   async getComparisonByUuid(uuid: string): Promise<ApiResponse<Comparison>> {
-    const response = await visionApi.get(`/comparisons/uuid/${uuid}`);
-    return response.data as ApiResponse<Comparison>;
+    return visionApi.get<ApiResponse<Comparison>>(`/comparisons/uuid/${uuid}`);
   },
 
   // Get comparison statistics
@@ -71,25 +68,21 @@ export const comparisonService = {
     type?: 'trainings' | 'tests' | 'benchmarks' | 'epochs';
     projectId?: string;
   }): Promise<ApiResponse<ComparisonStats>> {
-    const response = await visionApi.get('/comparisons/stats', { params });
-    return response.data as ApiResponse<ComparisonStats>;
+    return visionApi.get<ApiResponse<ComparisonStats>>('/comparisons/stats', { params });
   },
 
   // Create comparison
   async createComparison(comparisonData: CreateComparisonData): Promise<ApiResponse<Comparison>> {
-    const response = await visionApi.post('/comparisons', comparisonData);
-    return response.data as ApiResponse<Comparison>;
+    return visionApi.post<ApiResponse<Comparison>>('/comparisons', comparisonData);
   },
 
   // Update comparison
   async updateComparison(id: string, comparisonData: UpdateComparisonData): Promise<ApiResponse<Comparison>> {
-    const response = await visionApi.put(`/comparisons/${id}`, comparisonData);
-    return response.data as ApiResponse<Comparison>;
+    return visionApi.put<ApiResponse<Comparison>>(`/comparisons/${id}`, comparisonData);
   },
 
   // Delete comparison
   async deleteComparison(id: string): Promise<ApiResponse<void>> {
-    const response = await visionApi.delete(`/comparisons/${id}`);
-    return response.data as ApiResponse<void>;
+    return visionApi.delete<ApiResponse<void>>(`/comparisons/${id}`);
   }
 };

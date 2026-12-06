@@ -4,7 +4,8 @@ import {
   ForbiddenError,
   NotFoundError,
   UnauthorizedError,
-  logger
+  logger,
+  ok
 } from '@visin/backend-core';
 import { verifyGoogleToken } from '../services/googleAuthService';
 import { signInWithGoogle } from '../services/googleSignInService';
@@ -162,15 +163,12 @@ export const logout = async (req: Request, res: Response): Promise<void> => {
 export const searchUsers = async (req: Request, res: Response): Promise<void> => {
   const { q, limit } = req.query as unknown as { q: string; limit: number };
   const users = await searchAccounts(q, limit);
-  res.json({
-    success: true,
-    data: users.map((user) => ({
-      id: user._id.toString(),
-      email: user.email,
-      firstName: user.firstName,
-      lastName: user.lastName
-    }))
-  });
+  ok(res, users.map((user) => ({
+    id: user._id.toString(),
+    email: user.email,
+    firstName: user.firstName,
+    lastName: user.lastName
+  })));
 };
 
 export const invalidateUserTokens = async (req: Request, res: Response): Promise<void> => {

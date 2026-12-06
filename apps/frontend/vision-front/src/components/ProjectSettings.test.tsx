@@ -1,5 +1,5 @@
 import { visionApi } from '../config/visionApi';
-vi.mock('../config/visionApi', () => ({ visionApi: { get: vi.fn(async () => ({ data: { data: [] } })) } }));
+vi.mock('../config/visionApi', () => ({ visionApi: { get: vi.fn(async () => ({ data: [] })) } }));
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -58,12 +58,12 @@ const renderComponent = (value: Project = project, onMoveToTrash?: () => void) =
 describe('ProjectSettings', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(visionApi.get).mockResolvedValue({ data: { data: [] } });
+    vi.mocked(visionApi.get).mockResolvedValue({ data: [] });
   });
 
   it('saves an editor group selected from the owner’s groups', async () => {
     const id = 'a'.repeat(24);
-    vi.mocked(visionApi.get).mockResolvedValue({ data: { data: [{ id, name: 'Researchers' }] } });
+    vi.mocked(visionApi.get).mockResolvedValue({ data: [{ id, name: 'Researchers' }] });
     mockedProjectService.updateProject.mockResolvedValue({ data: project } as any);
     renderComponent();
     fireEvent.click(screen.getByRole('button', { name: 'Access and keys' }));
@@ -208,7 +208,7 @@ describe('ProjectSettings', () => {
 
   it('transfers the project to a selected group and displays a refused transfer', async () => {
     const id = 'a'.repeat(24);
-    vi.mocked(visionApi.get).mockResolvedValue({ data: { data: [{ id, name: 'Researchers', role: 'member' }] } });
+    vi.mocked(visionApi.get).mockResolvedValue({ data: [{ id, name: 'Researchers', role: 'member' }] });
     mockedProjectService.transferProject.mockRejectedValueOnce(new Error('Membership changed'));
     renderComponent();
     fireEvent.click(screen.getByRole('button', { name: 'Ownership' }));

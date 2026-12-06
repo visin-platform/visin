@@ -14,11 +14,10 @@ import {
   Typography
 } from '@mui/material';
 import { Add as AddIcon, Article as ArticleIcon, Search as SearchIcon } from '@mui/icons-material';
-import { EmptyState, PageHeader } from '@visin/frontend-core';
+import { EmptyState, PageHeader, usePageTitle } from '@visin/frontend-core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import PaperListItem from '../components/papers/PaperListItem';
 import { useAuth } from '../contexts/AuthContext';
-import { usePageTitle } from '../hooks/usePageTitle';
 import { paperService } from '../services/paperService';
 import type { PaperCard } from '../types/paper';
 

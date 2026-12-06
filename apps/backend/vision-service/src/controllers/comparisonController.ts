@@ -1,3 +1,4 @@
+import { ok, routeParam } from '@visin/backend-core';
 import { Request, Response } from 'express';
 import * as comparisonExport from '../services/comparisonExportService';
 import type { ExportComparisonQuery } from '../validation/comparisonSchemas';
@@ -8,10 +9,7 @@ import type { GetComparisonsQuery, GetComparisonStatsQuery } from '../validation
 export const getComparisons = async (req: Request, res: Response): Promise<void> => {
   const data = await comparisonService.getComparisons(req.query as unknown as GetComparisonsQuery, req.user?.id);
 
-  res.json({
-    success: true,
-    data
-  });
+  ok(res, data);
 };
 
 // Get comparison by ID
@@ -19,10 +17,7 @@ export const getComparisonById = async (req: Request, res: Response): Promise<vo
   const { id } = req.params as { id: string };
   const comparison = await comparisonService.getComparisonById(id, req.user?.id);
 
-  res.json({
-    success: true,
-    data: comparison
-  });
+  ok(res, comparison);
 };
 
 // Get comparison by UUID
@@ -30,10 +25,7 @@ export const getComparisonByUuid = async (req: Request, res: Response): Promise<
   const { uuid } = req.params as { uuid: string };
   const comparison = await comparisonService.getComparisonByUuid(uuid, req.user?.id);
 
-  res.json({
-    success: true,
-    data: comparison
-  });
+  ok(res, comparison);
 };
 
 // Create comparison
@@ -54,10 +46,7 @@ export const getComparisonStats = async (req: Request, res: Response): Promise<v
     req.user?.id
   );
 
-  res.json({
-    success: true,
-    data
-  });
+  ok(res, data);
 };
 
 // Update comparison
@@ -86,7 +75,7 @@ export const deleteComparison = async (req: Request, res: Response): Promise<voi
 // A comparison of trainings as a spreadsheet file
 export const exportComparison = async (req: Request, res: Response): Promise<void> => {
   const { format } = req.query as unknown as ExportComparisonQuery;
-  const file = await comparisonExport.exportComparison(String(req.params.id), req.user?.id, format);
+  const file = await comparisonExport.exportComparison(routeParam(req), req.user?.id, format);
   res.setHeader('Content-Type', file.contentType);
   res.setHeader('Content-Disposition', `attachment; filename="${file.filename}"`);
   res.send(file.body);

@@ -2,12 +2,11 @@ import { ReactNode, useMemo } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { Box, Button, Link, Skeleton, Typography, useTheme } from '@mui/material';
 import { AutoAwesome, Folder, Insights, ModelTraining, PhotoLibrary, Science } from '@mui/icons-material';
-import { livePalette } from '@visin/frontend-core';
+import { livePalette, RowIcon } from '@visin/frontend-core';
 import { useQuery } from '@tanstack/react-query';
 import { exploreApi, type ActivityItem, type ActivityProject, type OwnerFilter } from '../../services/exploreApi';
 import { formatRelative } from '../home/formatting';
 import { panelSx } from '../home/panel';
-import { RowIcon } from '../home/HomeSection';
 
 const projectPath = (project: ActivityProject): string => `/projects/${project.slug || project.id}`;
 

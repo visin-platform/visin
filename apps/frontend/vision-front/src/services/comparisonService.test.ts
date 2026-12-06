@@ -15,44 +15,44 @@ describe('comparisonService', () => {
   });
 
   it('getComparisons passes params through', async () => {
-    mockedApi.get.mockResolvedValue({ data: { success: true, data: [] } });
+    mockedApi.get.mockResolvedValue({ success: true, data: [] });
     await comparisonService.getComparisons({ type: 'trainings', page: 1 });
     expect(mockedApi.get).toHaveBeenCalledWith('/comparisons', { params: { type: 'trainings', page: 1 } });
   });
 
   it('getComparisonById fetches by id', async () => {
-    mockedApi.get.mockResolvedValue({ data: { success: true, data: { _id: 'c1' } } });
+    mockedApi.get.mockResolvedValue({ success: true, data: { _id: 'c1' } });
     const result = await comparisonService.getComparisonById('c1');
     expect(mockedApi.get).toHaveBeenCalledWith('/comparisons/c1');
     expect(result).toEqual({ success: true, data: { _id: 'c1' } });
   });
 
   it('getComparisonByUuid fetches by uuid', async () => {
-    mockedApi.get.mockResolvedValue({ data: { success: true, data: { _id: 'c1' } } });
+    mockedApi.get.mockResolvedValue({ success: true, data: { _id: 'c1' } });
     await comparisonService.getComparisonByUuid('uuid-1');
     expect(mockedApi.get).toHaveBeenCalledWith('/comparisons/uuid/uuid-1');
   });
 
   it('getComparisonStats passes optional params', async () => {
-    mockedApi.get.mockResolvedValue({ data: { success: true, data: {} } });
+    mockedApi.get.mockResolvedValue({ success: true, data: {} });
     await comparisonService.getComparisonStats({ type: 'tests' });
     expect(mockedApi.get).toHaveBeenCalledWith('/comparisons/stats', { params: { type: 'tests' } });
   });
 
   it('createComparison posts comparison data', async () => {
-    mockedApi.post.mockResolvedValue({ data: { success: true, data: {} } });
+    mockedApi.post.mockResolvedValue({ success: true, data: {} });
     await comparisonService.createComparison({ type: 'trainings' } as any);
     expect(mockedApi.post).toHaveBeenCalledWith('/comparisons', { type: 'trainings' });
   });
 
   it('updateComparison puts data by id', async () => {
-    mockedApi.put.mockResolvedValue({ data: { success: true, data: {} } });
+    mockedApi.put.mockResolvedValue({ success: true, data: {} });
     await comparisonService.updateComparison('c1', { name: 'new' } as any);
     expect(mockedApi.put).toHaveBeenCalledWith('/comparisons/c1', { name: 'new' });
   });
 
   it('deleteComparison deletes by id', async () => {
-    mockedApi.delete.mockResolvedValue({ data: { success: true } });
+    mockedApi.delete.mockResolvedValue({ success: true });
     await comparisonService.deleteComparison('c1');
     expect(mockedApi.delete).toHaveBeenCalledWith('/comparisons/c1');
   });

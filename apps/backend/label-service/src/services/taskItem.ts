@@ -187,10 +187,12 @@ const buildTaskItem = async (task: ILabelTask, userId?: string, total?: number):
 
 /**
  * Lease-based pull: atomically grab the first task this user hasn't finished or
- * skipped, that still needs labels (< K) and has no live lease held by someone
- * else. A task leased by the caller is eligible again (resume after refresh), so
- * a client holding tasks (the editor prefetches one ahead) must pass their ids
- * in `excludeTaskIds` or it would be handed the same task twice.
+ * skipped that has an answer slot free: it still needs labels (< K), and fewer
+ * others hold a live lease on it than the answers it lacks. So K annotators can
+ * work one frame at once, and nobody is told there is nothing left while a frame
+ * still needs them. A task leased by the caller is eligible again (resume after
+ * refresh), so a client holding tasks (the editor prefetches one ahead) must
+ * pass their ids in `excludeTaskIds` or it would be handed the same task twice.
  * Returns null when the user is done with this job.
  */
 export const nextTask = async (
@@ -199,6 +201,16 @@ export const nextTask = async (
   excludeTaskIds: string[] = []
 ): Promise<TaskItem | null> => {
   const now = new Date();
+  // Live leases held by anyone but the caller: lapsed ones and their own take no slot.
+  const others = {
+    $filter: {
+      input: { $ifNull: ['$leases', []] },
+      as: 'lease',
+      cond: { $and: [{ $gt: ['$$lease.expiresAt', now] }, { $ne: ['$$lease.userId', user.id] }] }
+    }
+  };
+  const lease = { userId: user.id, expiresAt: new Date(now.getTime() + TASK_LEASE_MINUTES * 60 * 1000) };
+  // One write checks for a free slot and takes it, so two pulls cannot both get the last one.
   const task = await LabelTask.findOneAndUpdate(
     {
       ...taskSet(job),
@@ -206,10 +218,11 @@ export const nextTask = async (
       answersCount: { $lt: job.redundancy },
       answeredBy: { $ne: user.id },
       skippedBy: { $ne: user.id },
-      $or: [{ leaseExpiresAt: null }, { leaseExpiresAt: { $lt: now } }, { leasedBy: user.id }]
+      $expr: { $lt: [{ $size: others }, { $subtract: [job.redundancy, '$answersCount'] }] }
     },
-    { $set: { leasedBy: user.id, leaseExpiresAt: new Date(now.getTime() + TASK_LEASE_MINUTES * 60 * 1000) } },
-    { sort: { order: 1 }, returnDocument: 'after' }
+    // Lapsed leases and the caller's old one are dropped as the new one is added.
+    [{ $set: { leases: { $concatArrays: [others, [{ $literal: lease }]] } } }],
+    { sort: { order: 1 }, returnDocument: 'after', updatePipeline: true }
   );
 
   if (!task) {

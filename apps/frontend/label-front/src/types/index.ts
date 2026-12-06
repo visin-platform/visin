@@ -1,8 +1,4 @@
-export interface ApiResponse<T> {
-  success: boolean;
-  message?: string;
-  data: T;
-}
+export type { ApiResponse } from '@visin/frontend-core';
 
 export type JobStatus = 'draft' | 'active' | 'paused' | 'completed' | 'archived';
 

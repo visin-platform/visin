@@ -182,6 +182,14 @@
       },
       "Training": {
         "type": "object",
+        "required": [
+          "_id",
+          "uuid",
+          "name",
+          "status",
+          "createdAt",
+          "updatedAt"
+        ],
         "properties": {
           "_id": {
             "type": "string"
@@ -201,6 +209,12 @@
           },
           "suite": {
             "type": "object",
+            "required": [
+              "slug",
+              "version",
+              "digest"
+            ],
+            "description": "The sample suite an inference run is pinned to.",
             "properties": {
               "slug": {
                 "type": "string"
@@ -215,6 +229,12 @@
           },
           "progress": {
             "type": "object",
+            "required": [
+              "done",
+              "total",
+              "unit"
+            ],
+            "description": "How far an inference run has got.",
             "properties": {
               "done": {
                 "type": "integer"
@@ -278,6 +298,13 @@
           },
           "metrics": {
             "type": "object",
+            "description": "Totals over the run's epochs, on the rows of `GET /trainings`. The costs and `currency` are left out when the run's project has not set its hardware rates.",
+            "required": [
+              "totalTime",
+              "epochCount",
+              "maxEpoch",
+              "lastEpochTimestamp"
+            ],
             "properties": {
               "totalTime": {
                 "type": "number"
@@ -289,7 +316,11 @@
                 "type": "integer"
               },
               "lastEpochTimestamp": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
               },
               "cpuCost": {
                 "type": "number"
@@ -299,6 +330,10 @@
               },
               "totalCost": {
                 "type": "number"
+              },
+              "currency": {
+                "type": "string",
+                "description": "ISO code the costs are in."
               }
             }
           },
@@ -308,6 +343,10 @@
           },
           "dataset": {
             "type": "object",
+            "required": [
+              "source",
+              "name"
+            ],
             "properties": {
               "source": {
                 "type": "string",
@@ -347,6 +386,83 @@
           },
           "provenance": {
             "$ref": "#/components/schemas/Provenance"
+          },
+          "deletedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Present only on rows of `GET /trainings/deleted`."
+          },
+          "visualizationTypes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "On dataset-filtered rows of `GET /trainings`, the kinds of output the run recorded."
+          },
+          "bestMetrics": {
+            "type": "array",
+            "description": "On dataset-filtered rows of `GET /trainings`, each metric's best and last reading.",
+            "items": {
+              "type": "object",
+              "required": [
+                "path",
+                "direction",
+                "directionFrom",
+                "best",
+                "last"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Where the result sits in an epoch, e.g. `val.mean_iou`."
+                },
+                "direction": {
+                  "type": "string",
+                  "enum": [
+                    "higher",
+                    "lower"
+                  ]
+                },
+                "directionFrom": {
+                  "type": "string",
+                  "enum": [
+                    "taxonomy",
+                    "default"
+                  ],
+                  "description": "`taxonomy` when the project said, `default` when guessed from the name."
+                },
+                "best": {
+                  "type": "object",
+                  "required": [
+                    "value",
+                    "epoch"
+                  ],
+                  "properties": {
+                    "value": {
+                      "type": "number"
+                    },
+                    "epoch": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "last": {
+                  "type": "object",
+                  "required": [
+                    "value",
+                    "epoch"
+                  ],
+                  "properties": {
+                    "value": {
+                      "type": "number"
+                    },
+                    "epoch": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       },
@@ -2776,10 +2892,12 @@
             "type": "string"
           },
           "body": {
-            "type": "string"
+            "type": "string",
+            "description": "Markdown."
           },
           "recommendations": {
-            "type": "string"
+            "type": "string",
+            "description": "What to change for the next run. Kept apart from `body`; the LaTeX export writes it commented out."
           },
           "createdAt": {
             "type": "string",
@@ -2790,7 +2908,8 @@
             "enum": [
               "person",
               "assistant"
-            ]
+            ],
+            "description": "Shown, never inferred, so a reader knows whether software wrote this."
           },
           "authorLabel": {
             "type": "string"
@@ -2799,12 +2918,19 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "The runs the conclusion draws on."
           },
           "citedTrainings": {
             "type": "array",
+            "description": "The same runs, named, minus any the reader may not see.",
             "items": {
               "type": "object",
+              "required": [
+                "_id",
+                "name",
+                "status"
+              ],
               "properties": {
                 "_id": {
                   "type": "string"

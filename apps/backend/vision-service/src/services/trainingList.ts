@@ -68,9 +68,10 @@ async function idsOrderedByMetric(
           {
             $lookup: {
               from: Project.collection.name,
-              let: { projectId: '$projectId' },
+              // Converted on this side, so the match is on `_id` itself and uses its index.
+              let: { projectId: { $convert: { input: '$projectId', to: 'objectId', onError: null, onNull: null } } },
               pipeline: [
-                { $match: { $expr: { $eq: [{ $toString: '$_id' }, '$$projectId'] } } },
+                { $match: { $expr: { $eq: ['$_id', '$$projectId'] } } },
                 { $project: { _id: 0, costing: 1 } }
               ],
               as: 'project'
@@ -189,49 +190,21 @@ export async function getTrainings(userId: string | undefined, filters: Training
   const trainings: ITraining[] = fetchedTrainings;
   let trainingsOutput: Array<ITraining | TrainingWithMetrics> = trainings;
 
-  // Get metrics using aggregation for better performance
+  // The page's epoch totals, added up in the database: an epoch's results can be large, and none is needed here.
   if (trainings.length > 0) {
-    const trainingIds = trainings.map((t) => t._id);
-    const metricsAggregation = await Training.aggregate([
-      { $match: { _id: { $in: trainingIds } } },
+    const totals = await Epoch.aggregate<Omit<TrainingMetrics, 'cpuCost' | 'gpuCost' | 'totalCost' | 'currency'> & { _id: string }>([
+      { $match: { trainingId: { $in: trainings.map((t) => String(t._id)) }, deletedAt: null } },
       {
-        $lookup: {
-          from: 'training_epoches',
-          let: { trainingId: '$_id' },
-          pipeline: [
-            {
-              $match: {
-                $expr: { $eq: ['$trainingId', { $toString: '$$trainingId' }] },
-                $or: [{ deletedAt: null }, { deletedAt: { $exists: false } }]
-              }
-            }
-          ],
-          as: 'epochs'
-        }
-      },
-      {
-        $addFields: {
-          metrics: {
-            totalTime: { $ifNull: [{ $sum: '$epochs.epoch_time' }, 0] },
-            epochCount: { $size: '$epochs' },
-            maxEpoch: { $ifNull: [{ $max: '$epochs.epoch' }, 0] },
-            lastEpochTimestamp: { $ifNull: [{ $max: '$epochs.timestamp' }, null] }
-          }
-        }
-      },
-      {
-        $project: {
-          _id: 1,
-          metrics: 1
+        $group: {
+          _id: '$trainingId',
+          totalTime: { $sum: '$epoch_time' },
+          epochCount: { $sum: 1 },
+          maxEpoch: { $max: '$epoch' },
+          lastEpochTimestamp: { $max: '$timestamp' }
         }
       }
     ]);
-
-    // Create a map of metrics by training ID
-    const metricsMap = new Map<string, TrainingMetrics>();
-    metricsAggregation.forEach((item) => {
-      metricsMap.set(item._id.toString(), item.metrics);
-    });
+    const metricsMap = new Map(totals.map((row) => [row._id, row]));
 
     // A page can span projects, and a training need not belong to one at all,
     // so costs are applied per row at that project's rates rather than by one

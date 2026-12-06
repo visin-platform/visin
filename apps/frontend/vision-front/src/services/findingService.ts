@@ -1,3 +1,4 @@
+import { unwrap } from '@visin/frontend-core';
 import { visionApi } from '../config/visionApi';
 import { ApiResponse } from '../types';
 import {
@@ -13,13 +14,11 @@ import {
  */
 export const findingService = {
   async list(params: { project?: string; training?: string; limit?: number; before?: string }): Promise<Finding[]> {
-    const response = await visionApi.get('/findings', { params });
-    return (response.data as ApiResponse<Finding[]>).data;
+    return unwrap(await visionApi.get<ApiResponse<Finding[]>>('/findings', { params }));
   },
 
   async create(request: CreateFindingRequest): Promise<Finding> {
-    const response = await visionApi.post('/findings', request);
-    return (response.data as ApiResponse<Finding>).data;
+    return unwrap(await visionApi.post<ApiResponse<Finding>>('/findings', request));
   },
 
   async remove(id: string): Promise<void> {
@@ -34,7 +33,6 @@ export const findingService = {
    * business reformatting numbers on their way to a paper.
    */
   async exportLatex(id: string, options: ExportFindingOptions = {}): Promise<FindingExport> {
-    const response = await visionApi.get(`/findings/${id}/latex`, { params: { ...options } });
-    return (response.data as ApiResponse<FindingExport>).data;
+    return unwrap(await visionApi.get<ApiResponse<FindingExport>>(`/findings/${id}/latex`, { params: { ...options } }));
   }
 };

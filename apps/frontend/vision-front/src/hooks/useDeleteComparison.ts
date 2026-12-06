@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { comparisonService } from '../services/comparisonService';
 import type { Comparison } from '../types';
 import type { Project } from '../types/Project';
+import { logError } from '@visin/frontend-core';
 
 /** Asking before a comparison is deleted, deleting it, and going back to where it came from. */
 export const useDeleteComparison = (comparison: Comparison | undefined, canEdit: boolean, project: Project | undefined) => {
@@ -30,7 +31,7 @@ export const useDeleteComparison = (comparison: Comparison | undefined, canEdit:
         navigate('/comparisons');
       }
     } catch (err) {
-      console.error('Error deleting comparison:', err);
+      logError('Error deleting comparison:', err);
       setError(err instanceof Error ? err.message : 'Could not delete the comparison');
       setDeleting(false);
     }

@@ -181,6 +181,13 @@ above the cursor appear after refreshing. The analysis panel supports loading
 more and retrying a failed page; MCP `list_findings` supplies continuation cursors.
 See `docs/openapi.yml` for the query and response contract.
 
+## Ids stored as strings
+
+Children keep their parent's id as a string (`Training.projectId`, `Epoch.trainingId` and others), not an ObjectId. A
+join must convert one side: convert the value being looked up (`$toString`, `$toObjectId` or `$convert` in the
+`$lookup`'s `let`), never the stored field it is matched against, or the index on that field cannot be used. Changing
+the stored type would mean migrating data; a value a list sorts or filters by is better kept on the parent.
+
 ## Docker Compose
 
 Copy `apps/backend/vision-service/.env.example` to `apps/backend/vision-service/.env`

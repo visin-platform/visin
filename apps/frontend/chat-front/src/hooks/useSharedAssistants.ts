@@ -1,65 +1,55 @@
 import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { assistantService } from '../services/assistantService';
-import type { SharedAssistantChange, SharedAssistantSettings as View } from '../types/assistant';
+import type { SharedAssistantChange } from '../types/assistant';
+
+/** The person's own assistants and the public ones, which is what they may share into a conversation. */
+async function shareable() {
+  const [owned, catalog] = await Promise.all([assistantService.list(), assistantService.catalog()]);
+  const managed = new Set(owned.map((bot) => bot._id));
+  return [
+    ...owned,
+    ...(Array.isArray(catalog) ? catalog : [])
+      .filter((bot) => !managed.has(bot._id))
+      .map((bot) => ({ ...bot, personality: '' }))
+  ];
+}
 
 export function useSharedAssistants(conversationId: string, target: string, onTarget: (id: string) => void) {
-  const [view, setView] = useState<View>();
+  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [own, setOwn] = useState<{ _id: string; name: string; paused: boolean }[]>([]);
-  const [error, setError] = useState('');
-  const [saving, setSaving] = useState(false);
-  useEffect(() => {
-    const controller = new AbortController();
-    const load = () =>
-      void assistantService
-        .shared(conversationId, controller.signal)
-        .then((value) => {
-          if (!controller.signal.aborted) {
-            setView(value);
-            setError('');
-          }
-        })
-        .catch((cause: Error) => {
-          if (!controller.signal.aborted) setError(cause.message);
-        });
-    load();
-    const timer = setInterval(() => {
-      if (document.visibilityState === 'visible') load();
-    }, 5000);
-    return () => {
-      controller.abort();
-      clearInterval(timer);
-    };
-  }, [conversationId]);
+  const key = ['chat', 'shared-assistants', conversationId];
+  const settings = useQuery({
+    queryKey: key,
+    queryFn: ({ signal }) => assistantService.shared(conversationId, signal),
+    refetchInterval: 5000,
+    retry: false
+  });
+  const choices = useQuery({
+    queryKey: ['chat', 'assistants', 'shareable'],
+    queryFn: shareable,
+    enabled: open,
+    retry: false
+  });
+  const saving = useMutation({
+    mutationFn: (body: SharedAssistantChange) => assistantService.updateShared(conversationId, body),
+    // A poll still on its way would put back what was there before the change.
+    onMutate: () => queryClient.cancelQueries({ queryKey: key }),
+    onSuccess: (view) => queryClient.setQueryData(key, view)
+  });
+  const view = settings.data;
   useEffect(() => {
     if (view && (!view.enabled || !view.bots.some((b) => b.id === target && b.available))) onTarget('');
   }, [view, target, onTarget]);
-  const change = async (body: SharedAssistantChange) => {
-    setSaving(true);
-    try {
-      setView(await assistantService.updateShared(conversationId, body));
-      setError('');
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not update shared assistants');
-    } finally {
-      setSaving(false);
-    }
-  };
-  const toggle = () => {
-    setOpen(!open);
-    if (!open)
-      void Promise.all([assistantService.list(), assistantService.catalog()])
-        .then(([owned, catalog]) => {
-          const managed = new Set(owned.map((bot) => bot._id));
-          setOwn([
-            ...owned,
-            ...(Array.isArray(catalog) ? catalog : [])
-              .filter((bot) => !managed.has(bot._id))
-              .map((bot) => ({ ...bot, personality: '' }))
-          ]);
-        })
-        .catch((cause: Error) => setError(cause.message));
-  };
 
-  return { view, setView, open, setOpen, own, setOwn, error, setError, saving, setSaving, change, toggle };
+  const failure = saving.error ?? settings.error ?? choices.error;
+  return {
+    view,
+    open,
+    own: choices.data ?? [],
+    error: failure?.message ?? '',
+    saving: saving.isPending,
+    change: (body: SharedAssistantChange) => saving.mutate(body),
+    toggle: () => setOpen((wasOpen) => !wasOpen)
+  };
 }

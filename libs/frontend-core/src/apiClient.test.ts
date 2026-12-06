@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { createApiClient, ApiError } from './apiClient';
+import { createApiClient, ApiError, unwrap } from './apiClient';
 
 describe('createApiClient', () => {
   beforeEach(() => {
@@ -129,5 +129,14 @@ describe('API update methods', () => {
     expect(fetchMock).toHaveBeenLastCalledWith('https://api.test/item', expect.objectContaining({
       method: method.toUpperCase(), body: undefined
     }));
+  });
+});
+
+describe('response envelope', () => {
+  it('unwraps the payload, by itself or straight from a get', async () => {
+    expect(unwrap({ success: true, data: { id: 'a' } })).toEqual({ id: 'a' });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: true, data: [1] }))));
+    await expect(createApiClient({ baseUrl: () => '' }).data<number[]>('/x')).resolves.toEqual([1]);
+    vi.unstubAllGlobals();
   });
 });

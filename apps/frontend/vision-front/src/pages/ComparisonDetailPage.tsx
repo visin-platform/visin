@@ -7,7 +7,6 @@ import { TaxonomyProvider } from '../taxonomy/TaxonomyProvider';
 import { trainingService } from '../services/trainingService';
 import { projectService } from '../services/projectService';
 import { useAuth } from '../contexts/AuthContext';
-import { usePageTitle } from '../hooks/usePageTitle';
 import { useComparisonLatex } from '../hooks/useComparisonLatex';
 import { useEditComparison } from '../hooks/useEditComparison';
 import { useDeleteComparison } from '../hooks/useDeleteComparison';
@@ -17,6 +16,7 @@ import PageBreadcrumbs from '../components/common/PageBreadcrumbs';
 import DeleteComparisonDialog from '../components/comparisons/DeleteComparisonDialog';
 import EditComparisonDialog from '../components/comparison/EditComparisonDialog';
 import ExportLatexDialog from '../components/comparison/ExportLatexDialog';
+import { usePageTitle } from '@visin/frontend-core';
 
 const ComparisonDetailPage: React.FC = () => {
   const { uuid } = useParams<{ uuid: string }>();

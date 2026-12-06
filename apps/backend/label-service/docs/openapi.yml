@@ -1,0 +1,1978 @@
+openapi: 3.1.0
+info:
+  title: Label Service API
+  version: 1.0.0
+  description: "Image labeling jobs, their frames and the labels collected on them. A job follows its
+    dataset: who may read, label or manage it is decided by the caller’s access to that dataset."
+  contact:
+    name: Visin Team
+  license:
+    name: AGPL-3.0-only
+    identifier: AGPL-3.0-only
+servers:
+  - url: http://localhost:5008/api
+tags:
+  - name: Jobs
+    description: Labeling jobs, their frames, exports and imports
+  - name: Tasks
+    description: One frame and your labels on it
+  - name: Me
+    description: What the job wizard offers the signed-in person
+security:
+  - BearerCredential: []
+  - SessionCookie: []
+paths:
+  /jobs:
+    post:
+      tags:
+        - Jobs
+      operationId: createJob
+      summary: Create a draft job on a dataset you manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./generated/request-schemas.json#/CreateJobBody
+      responses:
+        "201":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    $ref: "#/components/schemas/Job"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        default:
+          $ref: "#/components/responses/Unexpected"
+    get:
+      tags:
+        - Jobs
+      operationId: listJobs
+      summary: List jobs
+      description: Signed out, the publicly shared active jobs.
+      security:
+        - {}
+        - BearerCredential: []
+        - SessionCookie: []
+      parameters:
+        - name: role
+          in: query
+          required: false
+          schema:
+            $ref: ./generated/request-schemas.json#/ListJobsQuery/properties/role
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/JobWithProgress"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        default:
+          $ref: "#/components/responses/Unexpected"
+  /jobs/formats:
+    get:
+      tags:
+        - Jobs
+      operationId: listFormats
+      summary: List the label formats for export and import
+      security:
+        - {}
+        - BearerCredential: []
+        - SessionCookie: []
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Format"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        default:
+          $ref: "#/components/responses/Unexpected"
+  /jobs/{id}:
+    get:
+      tags:
+        - Jobs
+      operationId: getJob
+      summary: Read a job and its progress
+      security:
+        - {}
+        - BearerCredential: []
+        - SessionCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    $ref: "#/components/schemas/JobDetail"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Unexpected"
+    delete:
+      tags:
+        - Jobs
+      operationId: deleteJob
+      summary: Delete a job with its frames and labels
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    $ref: "#/components/schemas/RemovedJob"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        default:
+          $ref: "#/components/responses/Unexpected"
+  /jobs/{id}/visibility:
+    put:
+      tags:
+        - Jobs
+      operationId: setJobVisibility
+      summary: Share a job publicly, or stop
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./generated/request-schemas.json#/JobVisibilityBody
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    $ref: "#/components/schemas/Job"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Unexpected"
+  /jobs/{id}/model-mapping:
+    put:
+      tags:
+        - Jobs
+      operationId: setModelClassMapping
+      summary: Set the detector names of the job’s classes
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./generated/request-schemas.json#/ModelClassMappingBody
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    $ref: "#/components/schemas/Job"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        default:
+          $ref: "#/components/responses/Unexpected"
+  /jobs/{id}/materialize:
+    post:
+      tags:
+        - Jobs
+      operationId: materializeTasks
+      summary: Build a draft job’s frames from its dataset
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./generated/request-schemas.json#/MaterializeBody
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    $ref: "#/components/schemas/MaterializeResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        default:
+          $ref: "#/components/responses/Unexpected"
+  /jobs/{id}/activate:
+    post:
+      tags:
+        - Jobs
+      operationId: activateJob
+      summary: Open a job for labeling
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    $ref: "#/components/schemas/Job"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        default:
+          $ref: "#/components/responses/Unexpected"
+  /jobs/{id}/pause:
+    post:
+      tags:
+        - Jobs
+      operationId: pauseJob
+      summary: Pause labeling
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    $ref: "#/components/schemas/Job"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        default:
+          $ref: "#/components/responses/Unexpected"
+  /jobs/{id}/resume:
+    post:
+      tags:
+        - Jobs
+      operationId: resumeJob
+      summary: Resume a paused job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    $ref: "#/components/schemas/Job"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        default:
+          $ref: "#/components/responses/Unexpected"
+  /jobs/{id}/archive:
+    post:
+      tags:
+        - Jobs
+      operationId: archiveJob
+      summary: Archive a job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    $ref: "#/components/schemas/Job"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        default:
+          $ref: "#/components/responses/Unexpected"
+  /jobs/{id}/next:
+    post:
+      tags:
+        - Jobs
+      operationId: nextTask
+      summary: Take the next frame to label
+      description: Leases an answer slot on the frame for five minutes. `data` is null when there is
+        nothing left for you.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./generated/request-schemas.json#/NextBody
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    oneOf:
+                      - $ref: "#/components/schemas/TaskItem"
+                      - type: "null"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        default:
+          $ref: "#/components/responses/Unexpected"
+  /jobs/{id}/tasks/at/{index}:
+    get:
+      tags:
+        - Jobs
+      operationId: getTaskAtIndex
+      summary: Read the frame at a position in the job
+      description: "`data` is null past the end."
+      security:
+        - {}
+        - BearerCredential: []
+        - SessionCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: ./generated/request-schemas.json#/TaskAtParams/properties/id
+        - name: index
+          in: path
+          required: true
+          schema:
+            $ref: ./generated/request-schemas.json#/TaskAtParams/properties/index
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    oneOf:
+                      - $ref: "#/components/schemas/TaskItem"
+                      - type: "null"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Unexpected"
+  /jobs/{id}/export:
+    get:
+      tags:
+        - Jobs
+      operationId: exportJob
+      summary: Download the labels
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: format
+          in: query
+          required: false
+          schema:
+            $ref: ./generated/request-schemas.json#/ExportQuery/properties/format
+        - name: include
+          in: query
+          required: false
+          schema:
+            $ref: ./generated/request-schemas.json#/ExportQuery/properties/include
+      responses:
+        "200":
+          description: Done
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+            application/json:
+              schema:
+                type: object
+                description: "With `format=manifest`: how the job was set up."
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Unexpected"
+  /jobs/{id}/import:
+    post:
+      tags:
+        - Jobs
+      operationId: importLabels
+      summary: Import labels from a zip
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: dryRun
+          in: query
+          required: false
+          schema:
+            $ref: ./generated/request-schemas.json#/ImportQuery/properties/dryRun
+        - name: as
+          in: query
+          required: false
+          schema:
+            $ref: ./generated/request-schemas.json#/ImportQuery/properties/as
+        - name: format
+          in: query
+          required: false
+          schema:
+            $ref: ./generated/request-schemas.json#/ImportQuery/properties/format
+        - name: classMap
+          in: query
+          required: false
+          schema:
+            $ref: ./generated/request-schemas.json#/ImportQuery/properties/classMap
+      requestBody:
+        required: true
+        content:
+          application/zip:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    $ref: "#/components/schemas/ImportReport"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        default:
+          $ref: "#/components/responses/Unexpected"
+  /jobs/{id}/stats:
+    get:
+      tags:
+        - Jobs
+      operationId: jobStats
+      summary: Read a job’s totals per class, stratum and annotator
+      security:
+        - {}
+        - BearerCredential: []
+        - SessionCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    $ref: "#/components/schemas/JobStats"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Unexpected"
+  /tasks/{id}:
+    get:
+      tags:
+        - Tasks
+      operationId: getTask
+      summary: Read one frame and its labels
+      security:
+        - {}
+        - BearerCredential: []
+        - SessionCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    $ref: "#/components/schemas/TaskItem"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Unexpected"
+  /tasks/{id}/annotation:
+    put:
+      tags:
+        - Tasks
+      operationId: saveAnnotation
+      summary: Save your boxes on a frame
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./generated/request-schemas.json#/SaveAnnotationBody
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    $ref: "#/components/schemas/SavedAnnotation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        default:
+          $ref: "#/components/responses/Unexpected"
+  /tasks/{id}/annotation/mask:
+    put:
+      tags:
+        - Tasks
+      operationId: saveMask
+      summary: Save your mask on a frame
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+              description: Run-length encoded class indices.
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    $ref: "#/components/schemas/SavedAnnotation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        default:
+          $ref: "#/components/responses/Unexpected"
+    delete:
+      tags:
+        - Tasks
+      operationId: clearMask
+      summary: Remove your mask from a frame
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        default:
+          $ref: "#/components/responses/Unexpected"
+  /tasks/{id}/annotation/done:
+    post:
+      tags:
+        - Tasks
+      operationId: finishDone
+      summary: Finish a frame
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./generated/request-schemas.json#/FinishBody
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    $ref: "#/components/schemas/SavedAnnotation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        default:
+          $ref: "#/components/responses/Unexpected"
+  /tasks/{id}/annotation/skip:
+    post:
+      tags:
+        - Tasks
+      operationId: finishSkip
+      summary: Skip a frame
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./generated/request-schemas.json#/FinishBody
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    $ref: "#/components/schemas/SavedAnnotation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        default:
+          $ref: "#/components/responses/Unexpected"
+  /me/groups:
+    get:
+      tags:
+        - Me
+      operationId: myGroups
+      summary: List the groups you belong to
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/MyGroup"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        default:
+          $ref: "#/components/responses/Unexpected"
+  /me/datasets:
+    get:
+      tags:
+        - Me
+      operationId: myDatasets
+      summary: List the datasets you can build a job on
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Dataset"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        default:
+          $ref: "#/components/responses/Unexpected"
+components:
+  securitySchemes:
+    BearerCredential:
+      type: http
+      scheme: bearer
+    SessionCookie:
+      type: apiKey
+      in: cookie
+      name: access_token
+  schemas:
+    Error:
+      type: object
+      required:
+        - success
+        - message
+      properties:
+        success:
+          type: boolean
+          const: false
+        message:
+          type: string
+      additionalProperties: true
+    JobClass:
+      type: object
+      required:
+        - key
+        - name
+        - color
+        - tools
+        - maskIndex
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        color:
+          type: string
+        hotkey:
+          type: string
+        tools:
+          type: array
+          items:
+            type: string
+            enum:
+              - box
+              - mask
+        maskIndex:
+          type: integer
+          description: The value this class has in a mask. Never renumbered.
+        modelClass:
+          type: string
+    JobSensor:
+      type: object
+      required:
+        - key
+        - group
+        - kind
+      properties:
+        key:
+          type: string
+          enum:
+            - camera
+            - lidar
+            - radar
+        group:
+          type: string
+        kind:
+          type: string
+          enum:
+            - image
+            - points
+        variant:
+          type: string
+    Job:
+      type: object
+      required:
+        - _id
+        - name
+        - taskType
+        - classes
+        - sensors
+        - redundancy
+        - status
+        - isPublic
+        - tasksCount
+        - createdAt
+        - updatedAt
+      properties:
+        _id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        createdBy:
+          type: object
+          required:
+            - userId
+            - email
+          properties:
+            userId:
+              type: string
+            email:
+              type: string
+            name:
+              type: string
+          description: Left out for readers who are not members of the dataset.
+        datasetId:
+          type: string
+        taskType:
+          type: string
+          enum:
+            - annotate
+        classes:
+          type: array
+          items:
+            $ref: "#/components/schemas/JobClass"
+        sensors:
+          type: array
+          items:
+            $ref: "#/components/schemas/JobSensor"
+        redundancy:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: How many annotators label each frame.
+        selection:
+          type: object
+          required:
+            - kind
+          properties:
+            kind:
+              type: string
+              enum:
+                - filter
+                - manifest
+            spec:
+              type: object
+        status:
+          type: string
+          enum:
+            - draft
+            - active
+            - paused
+            - completed
+            - archived
+        isPublic:
+          type: boolean
+        tasksCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    JobProgress:
+      type: object
+      required:
+        - tasks
+        - completed
+        - done
+        - skipped
+        - myDone
+      properties:
+        tasks:
+          type: integer
+        completed:
+          type: integer
+          description: Frames that reached the redundancy.
+        done:
+          type: integer
+        skipped:
+          type: integer
+        myDone:
+          type: integer
+    JobWithProgress:
+      type: object
+      required:
+        - _id
+        - name
+        - taskType
+        - classes
+        - sensors
+        - redundancy
+        - status
+        - isPublic
+        - tasksCount
+        - createdAt
+        - updatedAt
+        - progress
+      properties:
+        _id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        createdBy:
+          type: object
+          required:
+            - userId
+            - email
+          properties:
+            userId:
+              type: string
+            email:
+              type: string
+            name:
+              type: string
+          description: Left out for readers who are not members of the dataset.
+        datasetId:
+          type: string
+        taskType:
+          type: string
+          enum:
+            - annotate
+        classes:
+          type: array
+          items:
+            $ref: "#/components/schemas/JobClass"
+        sensors:
+          type: array
+          items:
+            $ref: "#/components/schemas/JobSensor"
+        redundancy:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: How many annotators label each frame.
+        selection:
+          type: object
+          required:
+            - kind
+          properties:
+            kind:
+              type: string
+              enum:
+                - filter
+                - manifest
+            spec:
+              type: object
+        status:
+          type: string
+          enum:
+            - draft
+            - active
+            - paused
+            - completed
+            - archived
+        isPublic:
+          type: boolean
+        tasksCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        progress:
+          $ref: "#/components/schemas/JobProgress"
+    JobDetail:
+      type: object
+      required:
+        - _id
+        - name
+        - taskType
+        - classes
+        - sensors
+        - redundancy
+        - status
+        - isPublic
+        - tasksCount
+        - createdAt
+        - updatedAt
+        - progress
+        - canLabel
+        - canManage
+      properties:
+        _id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        createdBy:
+          type: object
+          required:
+            - userId
+            - email
+          properties:
+            userId:
+              type: string
+            email:
+              type: string
+            name:
+              type: string
+          description: Left out for readers who are not members of the dataset.
+        datasetId:
+          type: string
+        taskType:
+          type: string
+          enum:
+            - annotate
+        classes:
+          type: array
+          items:
+            $ref: "#/components/schemas/JobClass"
+        sensors:
+          type: array
+          items:
+            $ref: "#/components/schemas/JobSensor"
+        redundancy:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: How many annotators label each frame.
+        selection:
+          type: object
+          required:
+            - kind
+          properties:
+            kind:
+              type: string
+              enum:
+                - filter
+                - manifest
+            spec:
+              type: object
+        status:
+          type: string
+          enum:
+            - draft
+            - active
+            - paused
+            - completed
+            - archived
+        isPublic:
+          type: boolean
+        tasksCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        progress:
+          $ref: "#/components/schemas/JobProgress"
+        dataset:
+          type: object
+          required:
+            - _id
+            - name
+            - owner
+          properties:
+            _id:
+              type: string
+            name:
+              type: string
+            owner:
+              type: object
+              required:
+                - kind
+                - id
+              properties:
+                kind:
+                  type: string
+                  enum:
+                    - user
+                    - group
+                id:
+                  type: string
+        canLabel:
+          type: boolean
+        canManage:
+          type: boolean
+    RemovedJob:
+      type: object
+      required:
+        - tasks
+        - annotations
+        - suggestions
+      properties:
+        tasks:
+          type: integer
+        annotations:
+          type: integer
+        suggestions:
+          type: integer
+    MaterializeResult:
+      type: object
+      required:
+        - tasks
+        - missing
+        - sensors
+      properties:
+        tasks:
+          type: integer
+        missing:
+          type: array
+          items:
+            type: string
+        sensors:
+          type: object
+          additionalProperties:
+            type: integer
+          description: Frames that have a file for each overlay sensor.
+    Format:
+      type: object
+      required:
+        - id
+        - name
+        - description
+        - boxes
+        - masks
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        boxes:
+          type: boolean
+        masks:
+          type: boolean
+    ImportReport:
+      type: object
+      required:
+        - format
+        - formatName
+        - dryRun
+        - as
+        - frames
+        - classes
+        - boxes
+        - maskFrames
+        - createdClasses
+        - warnings
+      properties:
+        format:
+          type: string
+        formatName:
+          type: string
+        dryRun:
+          type: boolean
+        as:
+          type: string
+          enum:
+            - suggestions
+            - done
+        frames:
+          type: object
+          required:
+            - inFile
+            - matched
+            - unmatched
+            - unmatchedSample
+          properties:
+            inFile:
+              type: integer
+            matched:
+              type: integer
+            unmatched:
+              type: integer
+            unmatchedSample:
+              type: array
+              items:
+                type: string
+        classes:
+          type: array
+          items:
+            type: object
+            required:
+              - name
+              - boxes
+              - maskFrames
+              - target
+              - matched
+            properties:
+              name:
+                type: string
+              boxes:
+                type: integer
+              maskFrames:
+                type: integer
+              target:
+                type:
+                  - string
+                  - "null"
+              matched:
+                type: boolean
+        boxes:
+          type: integer
+        maskFrames:
+          type: integer
+        createdClasses:
+          type: array
+          items:
+            type: string
+        warnings:
+          type: array
+          items:
+            type: string
+    JobStats:
+      type: object
+      required:
+        - tasks
+        - completed
+        - done
+        - skipped
+        - objects
+        - perClass
+        - perStratum
+      properties:
+        tasks:
+          type: integer
+        completed:
+          type: integer
+        done:
+          type: integer
+        skipped:
+          type: integer
+        objects:
+          type: integer
+        perClass:
+          type: array
+          items:
+            type: object
+            required:
+              - classKey
+              - name
+              - boxes
+              - pixels
+            properties:
+              classKey:
+                type: string
+              name:
+                type: string
+              boxes:
+                type: integer
+              pixels:
+                type: integer
+        perStratum:
+          type: array
+          items:
+            type: object
+            required:
+              - stratum
+              - tasks
+              - completed
+            properties:
+              stratum:
+                type: string
+              tasks:
+                type: integer
+              completed:
+                type: integer
+        perUser:
+          type: array
+          items:
+            type: object
+            required:
+              - userEmail
+              - done
+              - skipped
+            properties:
+              userEmail:
+                type: string
+              userName:
+                type: string
+              done:
+                type: integer
+              skipped:
+                type: integer
+          description: For the job’s managers only.
+    BoxObject:
+      type: object
+      required:
+        - id
+        - classKey
+        - bbox
+        - source
+      properties:
+        id:
+          type: string
+        classKey:
+          type: string
+        bbox:
+          type: array
+          items:
+            type: number
+          minItems: 4
+          maxItems: 4
+          description: "[x, y, width, height] in frame pixels."
+        source:
+          type: string
+          enum:
+            - human
+            - model
+            - import
+        score:
+          type: number
+    MaskView:
+      type: object
+      required:
+        - url
+        - width
+        - height
+      properties:
+        url:
+          type: string
+        width:
+          type: integer
+        height:
+          type: integer
+    AnnotationView:
+      type: object
+      required:
+        - status
+        - objects
+        - updatedAt
+      properties:
+        status:
+          type: string
+          enum:
+            - draft
+            - done
+            - skipped
+        objects:
+          type: array
+          items:
+            $ref: "#/components/schemas/BoxObject"
+        mask:
+          $ref: "#/components/schemas/MaskView"
+        updatedAt:
+          type: string
+          format: date-time
+    SavedAnnotation:
+      type: object
+      required:
+        - status
+        - objects
+        - updatedAt
+      properties:
+        status:
+          type: string
+          enum:
+            - draft
+            - done
+            - skipped
+        objects:
+          type: array
+          items:
+            $ref: "#/components/schemas/BoxObject"
+        updatedAt:
+          type: string
+          format: date-time
+        mask:
+          type: object
+          required:
+            - width
+            - height
+          properties:
+            width:
+              type: integer
+            height:
+              type: integer
+    TaskItem:
+      type: object
+      required:
+        - task
+        - images
+        - position
+        - annotation
+        - suggestions
+      properties:
+        task:
+          type: object
+          required:
+            - _id
+            - jobId
+            - order
+          properties:
+            _id:
+              type: string
+            jobId:
+              type: string
+            order:
+              type: integer
+            stratum:
+              type: string
+            sensors:
+              type: array
+              items:
+                type: object
+                required:
+                  - key
+                  - kind
+                properties:
+                  key:
+                    type: string
+                  kind:
+                    type: string
+        images:
+          type: object
+          required:
+            - frame
+            - sensors
+          properties:
+            frame:
+              type: object
+              required:
+                - url
+              properties:
+                url:
+                  type: string
+                width:
+                  type: integer
+                height:
+                  type: integer
+                stem:
+                  type: string
+            sensors:
+              type: array
+              items:
+                oneOf:
+                  - type: object
+                    required:
+                      - key
+                      - kind
+                      - url
+                    properties:
+                      key:
+                        type: string
+                      kind:
+                        type: string
+                        const: image
+                      url:
+                        type: string
+                  - type: object
+                    required:
+                      - key
+                      - kind
+                      - points
+                    properties:
+                      key:
+                        type: string
+                      kind:
+                        type: string
+                        const: points
+                      points:
+                        type: array
+                        items:
+                          type: object
+                          required:
+                            - u
+                            - v
+                          properties:
+                            u:
+                              type: number
+                            v:
+                              type: number
+                            value:
+                              type: number
+        position:
+          type: object
+          required:
+            - index
+            - total
+          properties:
+            index:
+              type: integer
+            total:
+              type: integer
+        annotation:
+          type: object
+          required:
+            - count
+            - mine
+            - latest
+          properties:
+            count:
+              type: integer
+            mine:
+              oneOf:
+                - $ref: "#/components/schemas/AnnotationView"
+                - type: "null"
+            latest:
+              oneOf:
+                - $ref: "#/components/schemas/AnnotationView"
+                - type: "null"
+        suggestions:
+          oneOf:
+            - type: object
+              required:
+                - objects
+              properties:
+                objects:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/BoxObject"
+                mask:
+                  $ref: "#/components/schemas/MaskView"
+            - type: "null"
+    MyGroup:
+      type: object
+      required:
+        - groupId
+        - name
+        - role
+      properties:
+        groupId:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+    Dataset:
+      type: object
+      required:
+        - _id
+        - name
+        - owner
+        - visibility
+        - groups
+        - imageCount
+      properties:
+        _id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        owner:
+          type: object
+          required:
+            - kind
+            - id
+          properties:
+            kind:
+              type: string
+              enum:
+                - user
+                - group
+            id:
+              type: string
+        visibility:
+          type: string
+          enum:
+            - private
+            - public
+        groups:
+          type: array
+          items:
+            type: object
+            required:
+              - name
+              - images
+              - jsons
+            properties:
+              name:
+                type: string
+              images:
+                type: integer
+              jsons:
+                type: integer
+        imageCount:
+          type: integer
+        importStatus:
+          type: string
+  responses:
+    BadRequest:
+      description: The request was rejected by validation
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unauthorized:
+      description: No credential, or one that is invalid or expired
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: The caller may not do this
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: No such job or task
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Conflict:
+      description: The job’s state does not allow this
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    TooLarge:
+      description: The upload is larger than allowed
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    RateLimited:
+      description: Too many requests
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unexpected:
+      description: Any other failure
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"

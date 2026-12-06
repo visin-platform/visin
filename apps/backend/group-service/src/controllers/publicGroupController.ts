@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { appLink, escapeHtml, excerpt, NotFoundError, sendSharePage } from '@visin/backend-core';
+import { appLink, escapeHtml, excerpt, NotFoundError, sendSharePage, ok, routeParam } from '@visin/backend-core';
 import {
   getGroupPicture,
   getPublicGroup,
@@ -11,19 +11,19 @@ import {
 
 /** A group's public page, for anyone. */
 export const getPublic = async (req: Request, res: Response): Promise<void> => {
-  res.json({ success: true, data: await getPublicGroup(req.params.handle as string) });
+  ok(res, await getPublicGroup(routeParam(req, 'handle')));
 };
 
 /** Names and handles for the owners of what other services list. Groups without a public page are left out. */
 export const lookupPublic = async (req: Request, res: Response): Promise<void> => {
   const { ids } = req.body as { ids: string[] };
-  res.json({ success: true, data: await lookupPublicGroups(ids) });
+  ok(res, await lookupPublicGroups(ids));
 };
 
 /** Groups with a public page, found by the start of their handle or name. */
 export const searchPublic = async (req: Request, res: Response): Promise<void> => {
   const { q, limit } = req.query as unknown as { q: string; limit: number };
-  res.json({ success: true, data: await searchPublicGroups(q, limit) });
+  ok(res, await searchPublicGroups(q, limit));
 };
 
 /**
@@ -31,7 +31,7 @@ export const searchPublic = async (req: Request, res: Response): Promise<void> =
  * that was deleted or never existed, and a deployment with no app address, all answer the same: nothing to share.
  */
 export const getShare = async (req: Request, res: Response): Promise<void> => {
-  const handle = req.params.handle as string;
+  const handle = routeParam(req, 'handle');
   const url = appLink(`/g/${encodeURIComponent(handle)}`);
   if (!url) throw new NotFoundError('Nothing to share here');
   const group = await getPublicGroup(handle).catch((error: unknown) => {
@@ -86,7 +86,7 @@ export const getSitemap = async (_req: Request, res: Response): Promise<void> =>
  * left standing in a browser or proxy after the page is turned off.
  */
 export const getPicture = async (req: Request, res: Response): Promise<void> => {
-  const { data, contentType, updatedAt } = await getGroupPicture(String(req.params.groupId));
+  const { data, contentType, updatedAt } = await getGroupPicture(routeParam(req, 'groupId'));
   const etag = `"${updatedAt.getTime()}"`;
   res.set({
     'Cache-Control': 'no-cache',

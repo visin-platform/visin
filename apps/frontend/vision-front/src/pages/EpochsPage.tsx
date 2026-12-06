@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { PageHeader } from '@visin/frontend-core';
+import { PageHeader, usePageTitle } from '@visin/frontend-core';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Box,
@@ -35,7 +35,6 @@ import {
 import { useLocation } from 'react-router-dom';
 import { epochService } from '../services/epochService';
 import { trainingService } from '../services/trainingService';
-import { usePageTitle } from '../hooks/usePageTitle';
 import { Epoch, Training } from '../types';
 import type { UploadEpochData } from '../services/epochService';
 

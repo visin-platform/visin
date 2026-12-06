@@ -216,7 +216,7 @@ const TrainingOverviewCard: React.FC<TrainingOverviewCardProps> = ({
                 <InfoItem 
                   icon={<FingerprintIcon fontSize="small" />} 
                   label="Training UUID" 
-                  value={training.training_uuid || training.uuid || 'Not available'} 
+                  value={training.uuid || 'Not available'} 
                   copyable
                 />
                 <InfoItem 

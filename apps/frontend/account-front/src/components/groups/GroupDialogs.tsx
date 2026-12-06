@@ -8,7 +8,6 @@ import {
   DialogTitle,
   TextField
 } from '@mui/material';
-import { ConfirmDialog as SharedConfirmDialog } from '@visin/frontend-core';
 
 interface CreateGroupDialogProps {
   open: boolean;
@@ -63,34 +62,3 @@ export const CreateGroupDialog: React.FC<CreateGroupDialogProps> = ({ open, busy
     </Dialog>
   );
 };
-
-interface ConfirmDialogProps {
-  open: boolean;
-  title: string;
-  message: string;
-  confirmLabel: string;
-  busy: boolean;
-  onCancel: () => void;
-  onConfirm: () => void;
-}
-
-export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
-  open,
-  title,
-  message,
-  confirmLabel,
-  busy,
-  onCancel,
-  onConfirm
-}) => (
-  <SharedConfirmDialog
-    open={open}
-    title={title}
-    confirmLabel={confirmLabel}
-    busy={busy}
-    onCancel={onCancel}
-    onConfirm={onConfirm}
-  >
-    {message}
-  </SharedConfirmDialog>
-);

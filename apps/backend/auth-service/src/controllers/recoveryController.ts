@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { BadRequestError } from '@visin/backend-core';
+import { BadRequestError, ok } from '@visin/backend-core';
 import { revokeAllCredentials } from '../services/adminCredentials';
 import { completeRecovery } from '../services/recoveryService';
 export async function recoverAccount(req: Request, res: Response) {
@@ -16,5 +16,5 @@ export async function recoverAccount(req: Request, res: Response) {
   if (!user) throw new BadRequestError('Recovery link is invalid, expired or already used');
   await revokeAllCredentials(user.id);
   res.setHeader('Cache-Control', 'no-store');
-  res.json({ success: true, data: { reset: true } });
+  ok(res, { reset: true });
 }

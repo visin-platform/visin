@@ -1,6 +1,6 @@
 import { useWriteCapabilities } from '../hooks/useWriteCapabilities';
 import React, { useState } from 'react';
-import { PageHeader, useCompactLayout, livePalette, tint, ConfirmDialog } from '@visin/frontend-core';
+import { PageHeader, useCompactLayout, livePalette, tint, ConfirmDialog, usePageTitle, logError } from '@visin/frontend-core';
 import { MobileListRow } from '../components/common/MobileList';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
@@ -30,7 +30,6 @@ import {
 } from '@mui/icons-material';
 import { Benchmark } from '@/types';
 import { benchmarkService } from '@/services/benchmarkService';
-import { usePageTitle } from '../hooks/usePageTitle';
 
 /** One benchmark's figures, averaged over the devices it ran on. */
 const summarizeBenchmark = (benchmark: Benchmark) => {
@@ -111,7 +110,7 @@ const BenchmarksPage: React.FC = () => {
     },
     onError: (err) => {
       setError('Failed to delete benchmark');
-      console.error('Error deleting benchmark:', err);
+      logError('Error deleting benchmark:', err);
     }
   });
 

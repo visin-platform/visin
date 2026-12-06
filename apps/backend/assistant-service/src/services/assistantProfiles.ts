@@ -1,20 +1,9 @@
 import mongoose from 'mongoose';
-import { BadRequestError, ConflictError, NotFoundError, parsed } from '@visin/backend-core';
-import { z } from 'zod';
+import { BadRequestError, ConflictError, NotFoundError } from '@visin/backend-core';
+import type { PlatformProfileInput, ProfileInput } from '../validation/assistantSchemas';
 import { Assistant } from '../models/Assistant';
 import { managedAssistant } from './assistantAvailability';
 
-const profileInput = z
-  .object({
-    handle: z
-      .string()
-      .trim()
-      .toLowerCase()
-      .regex(/^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){1,28}[a-z0-9]$/),
-    bio: z.string().trim().max(280).default(''),
-    public: z.boolean()
-  })
-  .strict();
 const RESERVED = new Set([
   'about',
   'account',
@@ -80,12 +69,10 @@ export async function getAssistantProfile(userId: string, assistantId: string) {
     : null;
 }
 
-type ProfileInput = z.infer<typeof profileInput>;
 type AssistantDoc = NonNullable<Awaited<ReturnType<typeof Assistant.findOne>>>;
 
 /** A bot uses the same unique handle namespace and public directory as humans, with no login credentials. */
-export async function saveAssistantProfile(userId: string, assistantId: string, body: unknown) {
-  const input = parsed(profileInput, body);
+export async function saveAssistantProfile(userId: string, assistantId: string, input: ProfileInput) {
   if (RESERVED.has(input.handle)) throw new BadRequestError('Choose another handle');
   const assistant = await Assistant.findOne({ _id: assistantId, ...managedAssistant(userId) });
   if (!assistant) throw new NotFoundError('Assistant not found');
@@ -154,7 +141,6 @@ async function writeProfile(assistant: AssistantDoc, input: ProfileInput, stillA
   }
 }
 
-const platformProfileInput = profileInput.extend({ name: z.string().trim().min(1).max(60) });
 
 const identityOf = (assistantId: string) =>
   mongoose.connection
@@ -183,8 +169,7 @@ export async function getPlatformProfile() {
   };
 }
 
-export async function savePlatformProfile(body: unknown) {
-  const { name, ...profile } = parsed(platformProfileInput, body);
+export async function savePlatformProfile({ name, ...profile }: PlatformProfileInput) {
   if (RESERVED.has(profile.handle)) throw new BadRequestError('Choose another handle');
   const assistant = await Assistant.findOneAndUpdate(
     { platformDefault: true, deletedAt: null },

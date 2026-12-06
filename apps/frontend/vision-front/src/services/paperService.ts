@@ -1,4 +1,4 @@
-import { createApiClient } from '@visin/frontend-core';
+import { createApiClient, unwrap } from '@visin/frontend-core';
 import { getGlobalConfig } from '../config/ConfigProvider';
 import { visionApi, visionApiOrigin } from '../config/visionApi';
 import type { ApiResponse } from '../types';
@@ -18,25 +18,21 @@ const authApi = createApiClient({ baseUrl: () => `${getGlobalConfig().AUTH_SERVI
 export const paperService = {
   /** The public catalogue: the same for everyone, drafts never in it. */
   async listPublic(query: PublicPapersQuery = {}): Promise<PaperPage> {
-    const response = await visionApi.get('/public/papers', { params: { ...query } });
-    return (response.data as ApiResponse<PaperPage>).data;
+    return unwrap(await visionApi.get<ApiResponse<PaperPage>>('/public/papers', { params: { ...query } }));
   },
 
   /** The caller's own papers, drafts included, or their trash. */
   async listMine(scope: 'mine' | 'trash' = 'mine'): Promise<PaperCard[]> {
-    const response = await visionApi.get('/papers', { params: { scope } });
-    return (response.data as ApiResponse<PaperCard[]>).data;
+    return unwrap(await visionApi.get<ApiResponse<PaperCard[]>>('/papers', { params: { scope } }));
   },
 
   async get(id: string): Promise<Paper> {
-    const response = await visionApi.get(`/papers/${encodeURIComponent(id)}`);
-    return (response.data as ApiResponse<Paper>).data;
+    return unwrap(await visionApi.get<ApiResponse<Paper>>(`/papers/${encodeURIComponent(id)}`));
   },
 
   /** Whether the PDF behind the paper's address has been read, so it can be shown and searched. */
   async document(id: string): Promise<PaperDocumentState> {
-    const response = await visionApi.get(`/papers/${encodeURIComponent(id)}/document`);
-    return (response.data as ApiResponse<PaperDocumentState>).data;
+    return unwrap(await visionApi.get<ApiResponse<PaperDocumentState>>(`/papers/${encodeURIComponent(id)}/document`));
   },
 
   /** The stored copy of the paper's PDF, fetched with the session so a draft stays the owner's. */
@@ -47,14 +43,12 @@ export const paperService = {
 
   /** Asks for the PDF to be read again, after its address was corrected or the file replaced. */
   async refreshDocument(id: string): Promise<PaperDocumentState> {
-    const response = await visionApi.post(`/papers/${encodeURIComponent(id)}/document/refresh`);
-    return (response.data as ApiResponse<PaperDocumentState>).data;
+    return unwrap(await visionApi.post<ApiResponse<PaperDocumentState>>(`/papers/${encodeURIComponent(id)}/document/refresh`));
   },
 
   /** The owner's own PDF file, kept as the paper's PDF in place of an address. */
   async uploadPdf(id: string, file: File): Promise<PaperDocumentState> {
-    const response = await visionApi.putFile(`/papers/${encodeURIComponent(id)}/pdf`, file, 'application/pdf');
-    return (response.data as ApiResponse<PaperDocumentState>).data;
+    return unwrap(await visionApi.putFile<ApiResponse<PaperDocumentState>>(`/papers/${encodeURIComponent(id)}/pdf`, file, 'application/pdf'));
   },
 
   /** Takes the uploaded file away; the paper goes back to its PDF address, if it has one. */
@@ -63,13 +57,11 @@ export const paperService = {
   },
 
   async create(body: CreatePaperInput): Promise<Paper> {
-    const response = await visionApi.post('/papers', body);
-    return (response.data as ApiResponse<Paper>).data;
+    return unwrap(await visionApi.post<ApiResponse<Paper>>('/papers', body));
   },
 
   async update(id: string, body: Partial<PaperInput>): Promise<Paper> {
-    const response = await visionApi.put(`/papers/${encodeURIComponent(id)}`, body);
-    return (response.data as ApiResponse<Paper>).data;
+    return unwrap(await visionApi.put<ApiResponse<Paper>>(`/papers/${encodeURIComponent(id)}`, body));
   },
 
   /** Into the trash, where its owner can restore it for 30 days. */
@@ -78,14 +70,12 @@ export const paperService = {
   },
 
   async restore(id: string): Promise<Paper> {
-    const response = await visionApi.post(`/papers/${encodeURIComponent(id)}/restore`);
-    return (response.data as ApiResponse<Paper>).data;
+    return unwrap(await visionApi.post<ApiResponse<Paper>>(`/papers/${encodeURIComponent(id)}/restore`));
   },
 
   /** Public papers that name the caller as an author and wait for their answer. */
   async authorshipRequests(): Promise<PaperCard[]> {
-    const response = await visionApi.get('/papers/authorship-requests');
-    return (response.data as ApiResponse<PaperCard[]>).data;
+    return unwrap(await visionApi.get<ApiResponse<PaperCard[]>>('/papers/authorship-requests'));
   },
 
   /** `true` confirms the link between an author name and the caller's account; `false` removes it. */

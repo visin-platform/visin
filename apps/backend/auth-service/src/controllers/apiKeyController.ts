@@ -11,7 +11,9 @@ import {
   listApiKeys,
   revealApiKey,
   revokeApiKey,
-  logger
+  logger,
+  ok,
+  routeParam
 } from '@visin/backend-core';
 import type { ApiKeyScope } from '@visin/backend-core';
 import { displayName } from '../services/sessionService';
@@ -130,7 +132,7 @@ export const createKey = async (req: Request, res: Response): Promise<void> => {
 
 export const listKeys = async (req: Request, res: Response): Promise<void> => {
   const user = requireUser(req);
-  res.json({ success: true, data: await listApiKeys(user.id) });
+  ok(res, await listApiKeys(user.id));
 };
 
 /**
@@ -144,19 +146,19 @@ export const revealKey = async (req: Request, res: Response): Promise<void> => {
   if (!assertConfigured(res)) return;
 
   const user = requireUser(req);
-  const token = await revealApiKey(user.id, req.params.id as string);
+  const token = await revealApiKey(user.id, routeParam(req));
   if (!token) {
     throw new NotFoundError('API key not found');
   }
 
   logger.info('API key revealed', { userId: user.id, keyId: req.params.id });
 
-  res.json({ success: true, data: { token } });
+  ok(res, { token });
 };
 
 export const revokeKey = async (req: Request, res: Response): Promise<void> => {
   const user = requireUser(req);
-  const summary = await revokeApiKey(user.id, req.params.id as string);
+  const summary = await revokeApiKey(user.id, routeParam(req));
   if (!summary) {
     throw new NotFoundError('API key not found');
   }
@@ -175,7 +177,7 @@ export const revokeKey = async (req: Request, res: Response): Promise<void> => {
  */
 export const removeKey = async (req: Request, res: Response): Promise<void> => {
   const user = requireUser(req);
-  const deleted = await deleteApiKey(user.id, req.params.id as string);
+  const deleted = await deleteApiKey(user.id, routeParam(req));
   if (!deleted) {
     throw new NotFoundError('API key not found');
   }

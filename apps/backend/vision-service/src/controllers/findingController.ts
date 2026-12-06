@@ -1,5 +1,5 @@
 import { Response } from 'express';
-import { UnauthorizedError } from '@visin/backend-core';
+import { UnauthorizedError, ok } from '@visin/backend-core';
 import * as findingService from '../services/findingService';
 import { AuthRequest } from '../middleware/authMiddleware';
 import type { ExportFindingQuery, ListFindingsQuery } from '../validation/findingSchemas';
@@ -23,13 +23,13 @@ const authorOf = (req: AuthRequest): findingService.Author => {
 export const getFindings = async (req: AuthRequest, res: Response): Promise<void> => {
   const filters = req.query as unknown as ListFindingsQuery;
 
-  res.json({ success: true, data: await findingService.listFindings(req.user?.id, filters) });
+  ok(res, await findingService.listFindings(req.user?.id, filters));
 };
 
 export const getFindingById = async (req: AuthRequest, res: Response): Promise<void> => {
   const { id } = req.params as { id: string };
 
-  res.json({ success: true, data: await findingService.getFinding(id, req.user?.id) });
+  ok(res, await findingService.getFinding(id, req.user?.id));
 };
 
 /**
@@ -49,7 +49,7 @@ export const exportFinding = async (req: AuthRequest, res: Response): Promise<vo
     metrics
   });
 
-  res.json({ success: true, data: exported });
+  ok(res, exported);
 };
 
 export const createFinding = async (req: AuthRequest, res: Response): Promise<void> => {

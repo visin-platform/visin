@@ -1,3 +1,4 @@
+import { ok } from '@visin/backend-core';
 import { Request, Response } from 'express';
 import * as epochService from '../services/epochService';
 import type { z } from '@visin/backend-core';
@@ -14,10 +15,7 @@ export const getEpochsByTraining = async (req: Request, res: Response): Promise<
     req.user?.id
   );
 
-  res.json({
-    success: true,
-    data
-  });
+  ok(res, data);
 };
 
 // Get epoch by ID
@@ -25,10 +23,7 @@ export const getEpochById = async (req: Request, res: Response): Promise<void> =
   const { id } = req.params as { id: string };
   const epoch = await epochService.getEpochById(id, req.user?.id);
 
-  res.json({
-    success: true,
-    data: epoch
-  });
+  ok(res, epoch);
 };
 
 // Get epoch by UUID
@@ -36,10 +31,7 @@ export const getEpochByUuid = async (req: Request, res: Response): Promise<void>
   const { uuid } = req.params as { uuid: string };
   const epoch = await epochService.getEpochByUuid(uuid, req.user?.id);
 
-  res.json({
-    success: true,
-    data: epoch
-  });
+  ok(res, epoch);
 };
 
 // Create epoch

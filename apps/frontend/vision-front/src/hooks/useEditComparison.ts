@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { comparisonService } from '../services/comparisonService';
 import type { Comparison } from '../types';
+import { logError } from '@visin/frontend-core';
 
 /** The edit dialog's draft of a comparison, and saving it. */
 export const useEditComparison = (comparison: Comparison | undefined, canEdit: boolean, uuid: string | undefined) => {
@@ -47,7 +48,7 @@ export const useEditComparison = (comparison: Comparison | undefined, canEdit: b
 
       reset();
     } catch (err) {
-      console.error('Error updating comparison:', err);
+      logError('Error updating comparison:', err);
       setError(err instanceof Error ? err.message : 'Could not save the comparison');
     } finally {
       setUpdating(false);

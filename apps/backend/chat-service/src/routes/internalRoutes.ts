@@ -1,6 +1,6 @@
-import { requireInternalServiceToken, parsed } from '@visin/backend-core';
+import { requireInternalServiceToken, validateRequest } from '@visin/backend-core';
 import { Router } from 'express';
-import { notifyRunFinished } from '../services/runAlerts';
+import * as controller from '../controllers/internalController';
 import { runFinishedSchema } from '../validation/runAlertSchemas';
 
 /**
@@ -9,9 +9,11 @@ import { runFinishedSchema } from '../validation/runAlertSchemas';
  */
 export function createInternalRoutes() {
   const router = Router();
-  router.post('/internal/run-finished', requireInternalServiceToken, async (req, res) => {
-    const delivered = await notifyRunFinished(parsed(runFinishedSchema, req.body));
-    res.json({ success: true, data: { delivered } });
-  });
+  router.post(
+    '/internal/run-finished',
+    requireInternalServiceToken,
+    validateRequest({ body: runFinishedSchema }),
+    controller.runFinished
+  );
   return router;
 }

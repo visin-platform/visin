@@ -21,6 +21,11 @@ export const listQuerySchema = z
   .object({ hidden: z.enum(['1', 'true']).optional().transform((value) => value !== undefined) })
   .strict();
 
-export const membershipActionSchema = z.enum(['accept', 'decline', 'leave', 'block']);
-export const participantHandleSchema = z.string().trim().min(1).max(80);
-export const participantIdSchema = z.string().min(1).max(80);
+export const membershipSchema = z.object({ action: z.enum(['accept', 'decline', 'leave', 'block']) });
+export const inviteSchema = z.object({ handle: z.string().trim().min(1).max(80) });
+export const removeParticipantSchema = z.object({ userId: z.string().min(1).max(80) });
+export const groupParamsSchema = z.object({ groupId: id });
+
+export type MembershipAction = z.infer<typeof membershipSchema>['action'];
+export type ListConversationsQuery = z.infer<typeof listQuerySchema>;
+export type CreateConversationInput = z.infer<typeof createSchema>;

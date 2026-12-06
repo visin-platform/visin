@@ -11,17 +11,17 @@ export const analystKeys = {
   usage: ['analyst', 'usage'] as const
 };
 
-/** Whether chat is set up here at all: without its address there is nothing to ask. */
-export const useChatConfigured = (): boolean => Boolean(getGlobalConfig().ADMIN_SERVICE_URL);
+/** Whether the admin API is set up here at all: without its address there is nothing to ask. */
+const useAdminApiConfigured = (): boolean => Boolean(getGlobalConfig().ADMIN_SERVICE_URL);
 
 export const useAnalystCapabilities = () => {
   const { user } = useAuth();
-  const configured = useChatConfigured();
+  const configured = useAdminApiConfigured();
   return useQuery({
     queryKey: [...analystKeys.capabilities, user?.id],
     queryFn: analystService.capabilities,
     enabled: configured && !!user?.id,
-    // Whether someone is an administrator rarely changes in a session; a down chat service must not hold up Account.
+    // Whether someone is an administrator rarely changes in a session; a down admin service must not hold up the page.
     staleTime: 5 * 60_000,
     retry: false
   });

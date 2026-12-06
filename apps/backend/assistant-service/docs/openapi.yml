@@ -1,0 +1,1294 @@
+openapi: 3.1.0
+info:
+  title: Visin Assistant API
+  version: 1.0.0
+  description: "Vivi: the assistants, their settings and queue, usage and findings, and the guest bot.
+    Chat is another service, which this one reads and asks to change its data. An assistant never
+    widens what a person may read."
+  license:
+    name: AGPL-3.0-only
+    url: https://www.gnu.org/licenses/agpl-3.0.html
+servers:
+  - url: http://localhost:5018/api/assistant
+security:
+  - sessionCookie: []
+  - sessionBearer: []
+tags:
+  - name: Assistants
+    description: The assistants, their configuration, allowance and screen, and what chat asks of them
+paths:
+  /settings/assistant:
+    get:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: getAssistantSettings
+      summary: Read the analyst settings
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input or service not configured
+        "401":
+          description: Sign-in required
+        "403":
+          description: Only a platform administrator may use this
+        "404":
+          description: Conversation or resource unavailable
+        "429":
+          description: Rate limit reached
+        "502":
+          description: The assistant provider could not be reached
+        "503":
+          description: An authorization dependency is unavailable
+      description: "Whether the analyst is on, its provider (Anthropic or OpenAI), model and daily token
+        limit per person, where those came from (an administrator, or the defaults until one saves:
+        on, with whichever provider has a key, and no model), the tokens one question reserves of
+        that limit (`tokenReservation`), the server settings still missing that only its operator
+        can add, by name only, and the providers the page offers with whether each has a key (and
+        its last characters). Keys themselves are never returned."
+    put:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: updateAssistantSettings
+      summary: Turn the analyst on or off and choose its provider and model
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input or service not configured
+        "401":
+          description: Sign-in required
+        "403":
+          description: Only a platform administrator may use this
+        "404":
+          description: Conversation or resource unavailable
+        "429":
+          description: Rate limit reached
+        "502":
+          description: The assistant provider could not be reached
+        "503":
+          description: An authorization dependency is unavailable
+      description: Applies to the whole deployment, to the next question; turning it off also stops
+        questions already being answered. A model is only accepted from the chosen provider's own
+        list, which needs a key for that provider (saved here, or set in the server environment);
+        switching off is always accepted. `dailyTokenLimit`, when given, must be at least what one
+        question reserves.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./generated/request-schemas.json#/Settings
+  /settings/assistant/models:
+    get:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: listAssistantModels
+      summary: List the models a provider offers
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input or service not configured
+        "401":
+          description: Sign-in required
+        "403":
+          description: Only a platform administrator may use this
+        "404":
+          description: Conversation or resource unavailable
+        "429":
+          description: Rate limit reached
+        "502":
+          description: The assistant provider could not be reached
+        "503":
+          description: An authorization dependency is unavailable
+      description: The chat models available to the server's key for that provider (the one in use when
+        none is named), newest first. The newest model of each plain kind is marked with its `tier`
+        (`best`, `balanced`, `fast`), and `recommended` names the one to start with, so a model can
+        be chosen without knowing model names. `reachable` is false when they could not be listed,
+        for instance because there is no key yet. Callers asking at the same moment share one
+        request to the provider.
+      parameters:
+        - name: provider
+          in: query
+          schema:
+            $ref: ./generated/request-schemas.json#/ModelsQuery/properties/provider
+  /settings/assistant/usage:
+    get:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: getAssistantUsage
+      summary: Read what the analyst has used, and what that costs
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input or service not configured
+        "401":
+          description: Sign-in required
+        "403":
+          description: Only a platform administrator may use this
+        "404":
+          description: Conversation or resource unavailable
+        "429":
+          description: Rate limit reached
+        "502":
+          description: The assistant provider could not be reached
+        "503":
+          description: An authorization dependency is unavailable
+      description: "Administrators only. Answered questions in the last `days` UTC days (1 to 365, default
+        30; today counts as a day): their tokens in total and by day, model and person, and what
+        they cost. Each question is costed at the price that was kept with it when it was answered,
+        so a price changed later affects only later questions; `byModel[].pricesInPeriod` says when
+        the questions of a model were asked at more than one price. A question asked before its
+        model had a price has none and shows tokens only (`unpricedQuestions`, `unpricedTokens`)
+        until an administrator prices it afterwards (POST /settings/assistant/prices/backfill),
+        after which it is counted in `backfilledQuestions`. Where the prices in the period are in
+        more than one currency `currency` is `MIXED` and there is no cost total. Only completed
+        answers count, because only they report their tokens; `failedQuestions` says how many others
+        did not finish. Cost is an estimate from token counts and those prices, not an invoice.
+        `byModel[].price` is the price a question asked now would be costed at, and `prices` is
+        every price entered, so the editor can send them back. Input token totals include ordinary,
+        cache-read and cache-write tokens exactly once. Optional cacheReadPerMillion and
+        cacheWritePerMillion rates are saved with each run; a missing applicable rate leaves that
+        question unpriced. performance reports cacheReadTokens, cacheWriteTokens, providerRequests,
+        toolCalls and total durationMs for completed questions. performance.measuredQuestions counts
+        timed answers, so legacy records are excluded from average latency."
+      parameters:
+        - name: days
+          in: query
+          schema:
+            $ref: ./generated/request-schemas.json#/UsageQuery/properties/days
+  /settings/assistant/prices:
+    put:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: updateAssistantPrices
+      summary: Set what each model costs
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input or service not configured
+        "401":
+          description: Sign-in required
+        "403":
+          description: Only a platform administrator may use this
+        "404":
+          description: Conversation or resource unavailable
+        "429":
+          description: Rate limit reached
+        "503":
+          description: An authorization dependency is unavailable
+      description: "Administrators only. Replaces the whole price table: a price is removed by leaving it
+        out. Prices are per million input and output tokens, in one currency for the deployment, and
+        apply to questions answered from then on: a question keeps the price it was asked at.
+        Providers return no price with an answer and change prices, so none is built in."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./generated/request-schemas.json#/Prices
+  /settings/assistant/prices/refresh:
+    post:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: refreshAssistantPrices
+      summary: Fetch current prices from the price list
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input or service not configured
+        "401":
+          description: Sign-in required
+        "403":
+          description: Only a platform administrator may use this
+        "404":
+          description: Conversation or resource unavailable
+        "429":
+          description: Rate limit reached
+        "503":
+          description: An authorization dependency is unavailable
+      description: "Administrators only. Fetches LiteLLM's public price list and sets a fetched price for
+        every model that has answered a question and every model already in the table as fetched. A
+        price typed by an administrator is never overwritten. The list is in USD, so this is refused
+        when the deployment's currency is another. Nothing changes unless the list was read in full:
+        a failed fetch returns 502 and the prices stay as they were. The response is the price table
+        plus a `refresh` summary: `updated`, `notFound` (no usable price in the list), `keptManual`,
+        and `fetchedAt`."
+  /settings/assistant/prices/backfill:
+    post:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: backfillAssistantPrices
+      summary: Price earlier questions that have no price
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input or service not configured
+        "401":
+          description: Sign-in required
+        "403":
+          description: Only a platform administrator may use this
+        "404":
+          description: Conversation or resource unavailable
+        "429":
+          description: Rate limit reached
+        "503":
+          description: An authorization dependency is unavailable
+      description: Administrators only. Prices answered questions that were asked before their model had a
+        price, at the price in the table now, and marks each as backfilled. It is an estimate (the
+        price then may have been different) and is never done on its own. Questions that already
+        have a price are left exactly as they are, so repeating it changes nothing. Returns how many
+        questions were priced, by model. Also fills missing applicable cache rates for previously
+        priced questions in the same currency, retaining their original input/output prices and any
+        existing cache prices. Such additions are marked as backfilled estimates.
+  /settings/assistant/keys/{provider}:
+    put:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: saveAssistantKey
+      summary: Save the deployment key for a provider
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input or service not configured
+        "401":
+          description: Sign-in required
+        "403":
+          description: Only a platform administrator may use this
+        "404":
+          description: Conversation or resource unavailable
+        "429":
+          description: Rate limit reached
+        "502":
+          description: The assistant provider could not be reached
+        "503":
+          description: An authorization dependency is unavailable
+      description: "Administrators only. The key is checked with the provider before it is kept, then
+        stored encrypted with API_KEY_ENCRYPTION_SECRET (which must be set). It replaces any key
+        saved before and is never returned: the settings only say where a key came from and show a
+        saved key's last four characters. A saved key is used instead of one set in the server
+        environment."
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema:
+            $ref: ./generated/request-schemas.json#/KeyParams/properties/provider
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./generated/request-schemas.json#/Key
+    delete:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: removeAssistantKey
+      summary: Remove the saved key for a provider
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input or service not configured
+        "401":
+          description: Sign-in required
+        "403":
+          description: Only a platform administrator may use this
+        "404":
+          description: Conversation or resource unavailable
+        "429":
+          description: Rate limit reached
+        "502":
+          description: The assistant provider could not be reached
+        "503":
+          description: An authorization dependency is unavailable
+      description: Administrators only. The provider falls back to the key in the server environment, if
+        there is one.
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema:
+            $ref: ./generated/request-schemas.json#/KeyParams/properties/provider
+  /conversations/{id}/cancel:
+    post:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: cancelChatAnalysis
+      summary: Cancel pending and running private analysis
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input or service not configured
+        "401":
+          description: Sign-in required
+        "403":
+          description: Action not permitted
+        "404":
+          description: Conversation or resource unavailable
+        "429":
+          description: Rate limit reached
+        "503":
+          description: An authorization dependency is unavailable
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-fA-F0-9]{24}$
+  /conversations/{id}/findings:
+    post:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: saveChatFinding
+      summary: Save a reviewed assistant conclusion idempotently
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input or service not configured
+        "401":
+          description: Sign-in required
+        "403":
+          description: Action not permitted
+        "404":
+          description: Conversation or resource unavailable
+        "429":
+          description: Rate limit reached
+        "502":
+          description: vision-service could not save the finding
+        "503":
+          description: An authorization dependency is unavailable
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-fA-F0-9]{24}$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./generated/request-schemas.json#/SaveFinding
+  /screen-calls/{id}/result:
+    post:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: answerChatScreenCall
+      summary: Report what the page did for a screen call, once, while it is pending
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./generated/request-schemas.json#/ScreenResult
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input or service not configured
+        "401":
+          description: Sign-in required
+        "403":
+          description: Action not permitted
+        "404":
+          description: Screen call not found, already answered or expired
+        "429":
+          description: Rate limit reached
+        "503":
+          description: An authorization dependency is unavailable
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-fA-F0-9]{24}$
+  /conversations/{id}/screen-calls:
+    get:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: listChatScreenCalls
+      summary: Poll pending page calls for the asking tab when streaming is unavailable
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-fA-F0-9]{24}$
+        - name: tab
+          in: query
+          required: true
+          schema:
+            $ref: ./generated/request-schemas.json#/ScreenCallsQuery/properties/tab
+      responses:
+        "200":
+          description: Pending calls for this conversation, user and tab; no calls for shared conversations
+        "400":
+          description: Invalid tab identifier
+        "401":
+          description: Sign-in required
+        "404":
+          description: Conversation unavailable
+  /usage/me:
+    get:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: chatMyAllowance
+      summary: What is left of today's Vivi allowance
+      description: Questions and reservable tokens used and left today (a UTC day), and when they reset.
+        Tokens held by a question still running are not counted as used. Reads the budget the worker
+        charges and changes nothing.
+      responses:
+        "200":
+          description: requests, tokens, remainingShare (the smaller share left) and resetsAt
+        "401":
+          description: Sign-in required
+        "403":
+          description: Vivi is turned off for this account
+        4XX:
+          description: Request rejected
+  /assistants/default:
+    get:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: chatDefaultAssistant
+      summary: Resolve the current user default assistant or the published platform fallback
+      responses:
+        "200":
+          description: Effective assistant ID and name, or null; no private instructions
+        "401":
+          description: Sign-in required
+  /capabilities:
+    get:
+      tags:
+        - Assistants
+      operationId: getAssistantCapabilities
+      summary: Whether Vivi can answer, with what, and whether this person can set it up
+      responses:
+        "200":
+          description: Success
+        "401":
+          description: Sign-in required
+        4XX:
+          description: Request rejected
+  /internal/questions/prepare:
+    post:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: prepareQuestion
+      summary: Whether a message may be put to an assistant, which one, and the hidden request to save it
+        with (chat only, by internal token)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./generated/request-schemas.json#/PrepareQuestion
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+        "400":
+          description: Invalid input
+        "401":
+          description: Missing or wrong internal token
+        "404":
+          description: Conversation or message unavailable
+        "409":
+          description: The conversation changed meanwhile
+        4XX:
+          description: Request rejected
+  /internal/assistants/resolve:
+    post:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: resolveAssistant
+      summary: "Which assistant a person means: the named one if they may use it, else their default (chat
+        only)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./generated/request-schemas.json#/ResolveAssistant
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type:
+                      - object
+                      - "null"
+        "400":
+          description: Invalid input
+        "401":
+          description: Missing or wrong internal token
+        "404":
+          description: Conversation or message unavailable
+        "409":
+          description: The conversation changed meanwhile
+        4XX:
+          description: Request rejected
+  /internal/runs/cancel:
+    post:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: cancelRuns
+      summary: Cancel a person's open questions in a conversation (chat only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./generated/request-schemas.json#/CancelRuns
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input
+        "401":
+          description: Missing or wrong internal token
+        "404":
+          description: Conversation or message unavailable
+        "409":
+          description: The conversation changed meanwhile
+        4XX:
+          description: Request rejected
+  /internal/runs/cancel-message:
+    post:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: cancelMessageRuns
+      summary: Withdraw whatever was made of a question that was unsent (chat only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./generated/request-schemas.json#/CancelMessageRuns
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input
+        "401":
+          description: Missing or wrong internal token
+        "404":
+          description: Conversation or message unavailable
+        "409":
+          description: The conversation changed meanwhile
+        4XX:
+          description: Request rejected
+  /internal/capabilities:
+    get:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: internalCapabilities
+      summary: What Vivi adds to the capabilities a page reads (chat only)
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            $ref: ./generated/request-schemas.json#/CapabilitiesQuery/properties/userId
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+        "400":
+          description: Invalid input
+        "401":
+          description: Missing or wrong internal token
+        "404":
+          description: Conversation or message unavailable
+        "409":
+          description: The conversation changed meanwhile
+        4XX:
+          description: Request rejected
+  /admin/policies:
+    get:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: getGlobalPolicy
+      summary: Read the Vivi access policy everyone gets
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input or service not configured
+        "401":
+          description: Sign-in required
+        "403":
+          description: Only a platform administrator may use this
+        "404":
+          description: Conversation or resource unavailable
+        "429":
+          description: Rate limit reached
+        "503":
+          description: An authorization dependency is unavailable
+    put:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: saveGlobalPolicy
+      summary: Save a new revision of the global access policy
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input or service not configured
+        "401":
+          description: Sign-in required
+        "403":
+          description: Only a platform administrator may use this
+        "404":
+          description: Conversation or resource unavailable
+        "409":
+          description: Settings changed; reload before saving
+        "429":
+          description: Rate limit reached
+        "503":
+          description: An authorization dependency is unavailable
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./generated/request-schemas.json#/GlobalPolicyBody
+  /admin/policies/{id}:
+    get:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: getAccountPolicy
+      summary: Read one account's override, what it inherits and what results
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input or service not configured
+        "401":
+          description: Sign-in required
+        "403":
+          description: Only a platform administrator may use this
+        "404":
+          description: Conversation or resource unavailable
+        "429":
+          description: Rate limit reached
+        "503":
+          description: An authorization dependency is unavailable
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: ./generated/request-schemas.json#/PolicyParams/properties/id
+    put:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: saveAccountPolicy
+      summary: Save a new revision of one account's override
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input or service not configured
+        "401":
+          description: Sign-in required
+        "403":
+          description: Only a platform administrator may use this
+        "404":
+          description: Conversation or resource unavailable
+        "409":
+          description: Settings changed; reload before saving
+        "429":
+          description: Rate limit reached
+        "503":
+          description: An authorization dependency is unavailable
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: ./generated/request-schemas.json#/PolicyParams/properties/id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./generated/request-schemas.json#/UserPolicyBody
+  /admin/runs:
+    get:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: listAdminRuns
+      summary: Report the latest questions, provider usage and the guest budget
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input or service not configured
+        "401":
+          description: Sign-in required
+        "403":
+          description: Only a platform administrator may use this
+        "404":
+          description: Conversation or resource unavailable
+        "429":
+          description: Rate limit reached
+        "503":
+          description: An authorization dependency is unavailable
+      parameters:
+        - name: userId
+          in: query
+          schema:
+            $ref: ./generated/request-schemas.json#/RunsQuery/properties/userId
+        - name: days
+          in: query
+          schema:
+            $ref: ./generated/request-schemas.json#/RunsQuery/properties/days
+  /admin/runs/{id}/cancel:
+    post:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: cancelAdminRun
+      summary: Stop a queued or running question
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input or service not configured
+        "401":
+          description: Sign-in required
+        "403":
+          description: Only a platform administrator may use this
+        "404":
+          description: Conversation or resource unavailable
+        "429":
+          description: Rate limit reached
+        "503":
+          description: An authorization dependency is unavailable
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: ./generated/request-schemas.json#/RunParams/properties/id
+  /admin/profile:
+    get:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: getPlatformAssistantProfile
+      summary: Read the platform assistant's name and public page
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input or service not configured
+        "401":
+          description: Sign-in required
+        "403":
+          description: Only a platform administrator may use this
+        "404":
+          description: Conversation or resource unavailable
+        "429":
+          description: Rate limit reached
+        "503":
+          description: An authorization dependency is unavailable
+    put:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: savePlatformAssistantProfile
+      summary: Change the platform assistant's name and public page
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input or service not configured
+        "401":
+          description: Sign-in required
+        "403":
+          description: Only a platform administrator may use this
+        "404":
+          description: Conversation or resource unavailable
+        "409":
+          description: That handle is already taken
+        "429":
+          description: Rate limit reached
+        "503":
+          description: An authorization dependency is unavailable
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./generated/request-schemas.json#/PlatformProfileInput
+  /assistants/catalog:
+    get:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: listPublicAssistants
+      summary: List the public assistants anyone signed in can ask
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input or service not configured
+        "401":
+          description: Sign-in required
+        "403":
+          description: Action not permitted
+        "404":
+          description: Conversation or resource unavailable
+        "429":
+          description: Rate limit reached
+        "503":
+          description: An authorization dependency is unavailable
+  /assistants:
+    get:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: listAssistants
+      summary: List the assistants you manage
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input or service not configured
+        "401":
+          description: Sign-in required
+        "403":
+          description: Action not permitted
+        "404":
+          description: Conversation or resource unavailable
+        "429":
+          description: Rate limit reached
+        "503":
+          description: An authorization dependency is unavailable
+    post:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: createAssistant
+      summary: Create an assistant
+      responses:
+        "201":
+          description: Created
+        "400":
+          description: Invalid input or service not configured
+        "401":
+          description: Sign-in required
+        "403":
+          description: Action not permitted
+        "404":
+          description: Conversation or resource unavailable
+        "429":
+          description: Rate limit reached
+        "503":
+          description: An authorization dependency is unavailable
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./generated/request-schemas.json#/AssistantInput
+  /assistants/{id}/profile:
+    get:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: getAssistantProfile
+      summary: Read an assistant's public page settings
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input or service not configured
+        "401":
+          description: Sign-in required
+        "403":
+          description: Action not permitted
+        "404":
+          description: Conversation or resource unavailable
+        "429":
+          description: Rate limit reached
+        "503":
+          description: An authorization dependency is unavailable
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+    post:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: saveAssistantProfile
+      summary: Set an assistant's handle, bio and whether its page is public
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input or service not configured
+        "401":
+          description: Sign-in required
+        "403":
+          description: Action not permitted
+        "404":
+          description: Conversation or resource unavailable
+        "409":
+          description: That handle is already taken
+        "429":
+          description: Rate limit reached
+        "503":
+          description: An authorization dependency is unavailable
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./generated/request-schemas.json#/ProfileInput
+  /assistants/{id}:
+    post:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: updateAssistant
+      summary: Change an assistant you manage
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input or service not configured
+        "401":
+          description: Sign-in required
+        "403":
+          description: Action not permitted
+        "404":
+          description: Conversation or resource unavailable
+        "429":
+          description: Rate limit reached
+        "503":
+          description: An authorization dependency is unavailable
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./generated/request-schemas.json#/AssistantInput
+  /assistants/{id}/delete:
+    post:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: deleteAssistant
+      summary: Delete an assistant you manage
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input or service not configured
+        "401":
+          description: Sign-in required
+        "403":
+          description: Action not permitted
+        "404":
+          description: Conversation or resource unavailable
+        "429":
+          description: Rate limit reached
+        "503":
+          description: An authorization dependency is unavailable
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+  /conversations/{id}/assistants:
+    get:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: getSharedAssistants
+      summary: Read which assistants a shared conversation has and who consented
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input or service not configured
+        "401":
+          description: Sign-in required
+        "403":
+          description: Action not permitted
+        "404":
+          description: Conversation or resource unavailable
+        "429":
+          description: Rate limit reached
+        "503":
+          description: An authorization dependency is unavailable
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+    post:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: changeSharedAssistants
+      summary: Add or remove a shared assistant, consent, or change who may add one
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input or service not configured
+        "401":
+          description: Sign-in required
+        "403":
+          description: Action not permitted
+        "404":
+          description: Conversation or resource unavailable
+        "409":
+          description: The conversation changed; reload and try again
+        "429":
+          description: Rate limit reached
+        "503":
+          description: An authorization dependency is unavailable
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./generated/request-schemas.json#/SharedAssistant
+  /guest/capabilities:
+    get:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: getGuestCapabilities
+      summary: Say whether a visitor without an account can ask Vivi
+      security: []
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input
+        "403":
+          description: Origin, guest session or verification refused
+        "404":
+          description: Not found
+        "429":
+          description: Rate limit or guest allowance reached
+        "503":
+          description: Guest Vivi is not available
+  /guest/projects:
+    get:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: searchGuestProjects
+      summary: Search the public projects a visitor can ask about
+      security: []
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input
+        "403":
+          description: Origin, guest session or verification refused
+        "404":
+          description: Not found
+        "429":
+          description: Rate limit or guest allowance reached
+        "503":
+          description: Guest Vivi is not available
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+  /guest/session:
+    post:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: startGuestSession
+      summary: Set the guest session cookie
+      description: Needs an allowed `Origin` and a JSON body.
+      security: []
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input
+        "403":
+          description: Origin, guest session or verification refused
+        "404":
+          description: Not found
+        "429":
+          description: Rate limit or guest allowance reached
+        "503":
+          description: Guest Vivi is not available
+  /guest/runs/{id}:
+    get:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: getGuestRun
+      summary: Read the answer to a guest question of this session
+      security: []
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid input
+        "403":
+          description: Origin, guest session or verification refused
+        "404":
+          description: Not found
+        "429":
+          description: Rate limit or guest allowance reached
+        "503":
+          description: Guest Vivi is not available
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+  /guest/questions:
+    post:
+      tags:
+        - Assistants
+      x-internal: true
+      operationId: askGuestQuestion
+      summary: Queue a question from a visitor without an account
+      description: Needs the guest session cookie, an allowed `Origin` and a JSON body.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - question
+                - idempotencyKey
+              properties:
+                question:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+                projectId:
+                  type: string
+                  description: The public project on the visitor's page, or the one asked about.
+                trainingId:
+                  type: string
+                  description: The run on the visitor's page.
+                idempotencyKey:
+                  type: string
+                  minLength: 16
+                  maxLength: 100
+                challengeToken:
+                  type: string
+                  maxLength: 2048
+      responses:
+        "202":
+          description: Success
+        "400":
+          description: Invalid input
+        "403":
+          description: Origin, guest session or verification refused
+        "404":
+          description: Not found
+        "429":
+          description: Rate limit or guest allowance reached
+        "503":
+          description: Guest Vivi is not available
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: access_token
+    sessionBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: Session JWT

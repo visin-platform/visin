@@ -24,10 +24,6 @@ vi.mock('../services/trainingService', () => ({
   trainingService: { getTrainingById: vi.fn() }
 }));
 
-vi.mock('../hooks/usePageTitle', () => ({
-  usePageTitle: vi.fn()
-}));
-
 import VisualizationsPage from './VisualizationsPage';
 import { visualizationService } from '../services/visualizationService';
 import { trainingService } from '../services/trainingService';

@@ -16,26 +16,22 @@ export const epochService = {
     sortBy?: string;
     order?: 'asc' | 'desc';
   }): Promise<EpochsPaginatedResponse> {
-    const response = await visionApi.get(`/epochs/training/${trainingId}`, { params });
-    return response.data as EpochsPaginatedResponse;
+    return visionApi.get<EpochsPaginatedResponse>(`/epochs/training/${trainingId}`, { params });
   },
 
   // Get epoch by ID
   async getEpochById(id: string): Promise<ApiResponse<Epoch>> {
-    const response = await visionApi.get(`/epochs/${id}`);
-    return response.data as ApiResponse<Epoch>;
+    return visionApi.get<ApiResponse<Epoch>>(`/epochs/${id}`);
   },
 
   // Get epoch by UUID
   async getEpochByUuid(uuid: string): Promise<ApiResponse<Epoch>> {
-    const response = await visionApi.get(`/epochs/uuid/${uuid}`);
-    return response.data as ApiResponse<Epoch>;
+    return visionApi.get<ApiResponse<Epoch>>(`/epochs/uuid/${uuid}`);
   },
 
   // Create epoch
   async createEpoch(epochData: CreateEpochData): Promise<ApiResponse<Epoch>> {
-    const response = await visionApi.post('/epochs', epochData);
-    return response.data as ApiResponse<Epoch>;
+    return visionApi.post<ApiResponse<Epoch>>('/epochs', epochData);
   },
 
   // Upload epoch from JSON file
@@ -43,20 +39,17 @@ export const epochService = {
     const payload = trainingId 
       ? { ...epochData, trainingId }
       : epochData;
-    const response = await visionApi.post('/epochs/upload', payload);
-    return response.data as ApiResponse<Epoch>;
+    return visionApi.post<ApiResponse<Epoch>>('/epochs/upload', payload);
   },
 
   // Create multiple epochs (batch)
   async createEpochsBatch(epochs: CreateEpochData[]): Promise<ApiResponse<Epoch[]>> {
-    const response = await visionApi.post('/epochs/batch', { epochs });
-    return response.data as ApiResponse<Epoch[]>;
+    return visionApi.post<ApiResponse<Epoch[]>>('/epochs/batch', { epochs });
   },
 
   // Update epoch
   async updateEpoch(id: string, epochData: Partial<CreateEpochData>): Promise<ApiResponse<Epoch>> {
-    const response = await visionApi.put(`/epochs/${id}`, epochData);
-    return response.data as ApiResponse<Epoch>;
+    return visionApi.put<ApiResponse<Epoch>>(`/epochs/${id}`, epochData);
   },
 
   // Upload or update epoch (smart method)
@@ -84,7 +77,6 @@ export const epochService = {
 
   // Delete epoch
   async deleteEpoch(id: string): Promise<ApiResponse<void>> {
-    const response = await visionApi.delete(`/epochs/${id}`);
-    return response.data as ApiResponse<void>;
+    return visionApi.delete<ApiResponse<void>>(`/epochs/${id}`);
   }
 };

@@ -6,7 +6,7 @@ import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { Alert, Box, Button, Container } from '@mui/material';
 import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useTrackVisit } from '@visin/frontend-core';
+import { useTrackVisit, usePageTitle, logError } from '@visin/frontend-core';
 
 import { projectService } from '../services/projectService';
 import { useAuth } from '../contexts/AuthContext';
@@ -24,7 +24,6 @@ import DeleteProjectDialog from '../components/project/DeleteProjectDialog';
 import { useProjectDashboard } from '../hooks/useProjectDashboard';
 import PageBreadcrumbs from '../components/common/PageBreadcrumbs';
 import { PageSkeleton } from '../components/common/PageSkeleton';
-import { usePageTitle } from '../hooks/usePageTitle';
 
 const ProjectDashboardPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -92,7 +91,7 @@ const ProjectDashboardPage: React.FC = () => {
       navigate('/projects');
     },
     onError: (error) => {
-      console.error('Failed to delete project:', error);
+      logError('Failed to delete project:', error);
     }
   });
 

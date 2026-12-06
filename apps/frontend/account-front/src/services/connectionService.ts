@@ -1,7 +1,7 @@
 import { ApiResponse } from '../types';
 import { Connection } from '../types/connection';
 import { authApiClient } from './authApiClient';
-import { unwrap } from './unwrap';
+import { unwrap } from '@visin/frontend-core';
 
 /**
  * Connected assistants live on auth-service, which is the OAuth authorization

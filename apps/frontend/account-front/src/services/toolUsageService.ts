@@ -1,7 +1,7 @@
 import { ApiResponse } from '../types';
 import { ToolCall, ToolUsageSummary } from '../types/toolUsage';
 import { authApiClient } from './authApiClient';
-import { unwrap } from './unwrap';
+import { unwrap } from '@visin/frontend-core';
 
 /**
  * The MCP audit trail lives on auth-service, which owns the session every one

@@ -1,14 +1,13 @@
 import { PageSkeleton } from '../components/common/PageSkeleton';
 import React from 'react';
 import { Alert, Box, Container, Link, Paper, Typography } from '@mui/material';
-import { PageHeader, VerificationMark } from '@visin/frontend-core';
+import { PageHeader, VerificationMark, usePageTitle } from '@visin/frontend-core';
 import { useQuery } from '@tanstack/react-query';
 import { Link as RouterLink, Navigate, useParams } from 'react-router-dom';
 import PageBreadcrumbs from '../components/common/PageBreadcrumbs';
 import ScoresTable from '../components/evaluations/ScoresTable';
 import { checkpointLabel, EVIDENCE_META, publicDataText } from '../components/evaluations/verdict';
 import { checkpointSource } from '../components/evaluations/sources';
-import { usePageTitle } from '../hooks/usePageTitle';
 import { publicLeaderboardService } from '../services/evaluationService';
 import type { PublicEvaluation } from '../types/evaluation';
 import { formatDateTime } from '../utils/dateUtils';

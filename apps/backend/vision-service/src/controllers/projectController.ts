@@ -1,3 +1,4 @@
+import { ok } from '@visin/backend-core';
 import { Response } from 'express';
 import * as projectService from '../services/projectService';
 import { AuthRequest } from '../middleware/authMiddleware';
@@ -9,10 +10,7 @@ export const getProjects = async (req: AuthRequest, res: Response): Promise<void
 
   const projects = await projectService.listProjects(req.user?.id, filters);
 
-  res.json({
-    success: true,
-    data: projects
-  });
+  ok(res, projects);
 };
 
 // Get project by ID or slug
@@ -22,10 +20,7 @@ export const getProjectByIdOrSlug = async (req: AuthRequest, res: Response): Pro
 
   const project = await projectService.getProjectByIdOrSlug(identifier, req.user?.id);
 
-  res.json({
-    success: true,
-    data: project
-  });
+  ok(res, project);
 };
 
 // Create project
@@ -70,12 +65,12 @@ export const deleteProject = async (req: AuthRequest, res: Response): Promise<vo
 };
 
 export const listTrashedProjects = async (req: AuthRequest, res: Response): Promise<void> => {
-  res.json({ success: true, data: await projectService.listTrashedProjects(req.user!.id) });
+  ok(res, await projectService.listTrashedProjects(req.user!.id));
 };
 
 export const restoreProject = async (req: AuthRequest, res: Response): Promise<void> => {
   const { id } = req.params as { id: string };
-  res.json({ success: true, data: await projectService.restoreProject(id, req.user!.id) });
+  ok(res, await projectService.restoreProject(id, req.user!.id));
 };
 
 export const deleteProjectForever = async (req: AuthRequest, res: Response): Promise<void> => {
@@ -86,7 +81,7 @@ export const deleteProjectForever = async (req: AuthRequest, res: Response): Pro
 
 export const transferProject = async (req: AuthRequest, res: Response): Promise<void> => {
   const { id } = req.params as { id: string };
-  res.json({ success: true, data: await projectService.transferProject(id, req.user!.id, req.body.owner) });
+  ok(res, await projectService.transferProject(id, req.user!.id, req.body.owner));
 };
 
 // Get project dashboard stats (aggregated stats for overview)
@@ -95,8 +90,5 @@ export const getProjectDashboardStats = async (req: AuthRequest, res: Response):
 
   const stats = await projectService.getProjectDashboardStats(id, req.user?.id);
 
-  res.json({
-    success: true,
-    data: stats
-  });
+  ok(res, stats);
 };

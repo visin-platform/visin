@@ -1,15 +1,11 @@
-import { BadRequestError, ConflictError, ForbiddenError, parsed } from '@visin/backend-core';
+import { BadRequestError, ConflictError, ForbiddenError } from '@visin/backend-core';
 import { type Request } from 'express';
 import { flushMembershipEvents } from './membershipAudit';
 import { Block } from '../models/Block';
 import { authorize, publicPerson } from './access';
 import { Conversation } from '../models/Conversation';
 import { actorName } from '../utils/request';
-import {
-  membershipActionSchema,
-  participantHandleSchema,
-  participantIdSchema
-} from '../validation/conversationSchemas';
+import type { MembershipAction } from '../validation/conversationSchemas';
 
 async function saveWithAudit(c: InstanceType<typeof Conversation>, body: string) {
   const previousSeq = c.seq;
@@ -30,8 +26,7 @@ async function saveWithAudit(c: InstanceType<typeof Conversation>, body: string)
   return await Conversation.findById(c.id);
 }
 
-export async function updateMembership(req: Request, conversationId: string, actionValue: unknown) {
-  const action = parsed(membershipActionSchema, actionValue);
+export async function updateMembership(req: Request, conversationId: string, action: MembershipAction) {
   const c = await authorize(req, conversationId);
   await flushMembershipEvents(conversationId);
   if (c.kind !== 'direct' && c.kind !== 'room') throw new BadRequestError('Manage membership in the owning group');
@@ -70,13 +65,12 @@ export async function updateMembership(req: Request, conversationId: string, act
   );
 }
 
-export async function inviteParticipant(req: Request, conversationId: string, handleValue: unknown) {
+export async function inviteParticipant(req: Request, conversationId: string, handle: string) {
   const c = await authorize(req, conversationId, true);
   await flushMembershipEvents(conversationId);
   const member = c.participants.find((p) => p.userId === req.user!.id);
   if (c.kind !== 'room' || !member || !['owner', 'admin'].includes(member.role))
     throw new ForbiddenError('Only room administrators invite people');
-  const handle = parsed(participantHandleSchema, handleValue);
   const person = await publicPerson(handle);
   if (person.kind === 'assistant') throw new BadRequestError('Add bots through shared assistant settings');
   const previous = c.participants.find((p) => p.userId === person.id);
@@ -112,13 +106,12 @@ export async function inviteParticipant(req: Request, conversationId: string, ha
   return await saveWithAudit(c, `${actorName(req)} invited ${person.name}.`);
 }
 
-export async function removeParticipant(req: Request, conversationId: string, userIdValue: unknown) {
+export async function removeParticipant(req: Request, conversationId: string, targetId: string) {
   const c = await authorize(req, conversationId, true);
   await flushMembershipEvents(conversationId);
   const member = c.participants.find((p) => p.userId === req.user!.id);
   if (c.kind !== 'room' || member?.role !== 'owner')
     throw new ForbiddenError('Only the room owner removes participants');
-  const targetId = parsed(participantIdSchema, userIdValue);
   const target = c.participants.find((p) => p.userId === targetId);
   if (!target || target.userId === req.user!.id) throw new BadRequestError('Choose another participant');
   if (target.state === 'left') return c;

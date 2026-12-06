@@ -1,3 +1,4 @@
+import { objectIdSchema } from '@visin/backend-core';
 import { z } from 'zod';
 
 /**
@@ -28,3 +29,6 @@ export const pushSubscriptionSchema = z.object({
 });
 
 export const unsubscribeSchema = z.object({ endpoint: z.string().max(2048) });
+
+/** `?conversation=` asks whether that one still has unread messages. */
+export const unreadQuerySchema = z.object({ conversation: objectIdSchema.optional() });

@@ -26,45 +26,38 @@ export const benchmarkService = {
     sortBy?: string;
     order?: 'asc' | 'desc';
   }): Promise<BenchmarksPaginatedResponse> {
-    const response = await visionApi.get('/benchmarks', { params });
-    return response.data as BenchmarksPaginatedResponse;
+    return visionApi.get<BenchmarksPaginatedResponse>('/benchmarks', { params });
   },
 
   // Get benchmark by ID
   async getBenchmarkById(id: string): Promise<ApiResponse<Benchmark>> {
-    const response = await visionApi.get(`/benchmarks/${id}`);
-    return response.data as ApiResponse<Benchmark>;
+    return visionApi.get<ApiResponse<Benchmark>>(`/benchmarks/${id}`);
   },
 
   // Get benchmark statistics
   async getBenchmarkStats(params?: {
     training_uuid?: string;
   }): Promise<ApiResponse<BenchmarkStats>> {
-    const response = await visionApi.get('/benchmarks/stats', { params });
-    return response.data as ApiResponse<BenchmarkStats>;
+    return visionApi.get<ApiResponse<BenchmarkStats>>('/benchmarks/stats', { params });
   },
 
   // Create benchmark
   async createBenchmark(benchmarkData: CreateBenchmarkData): Promise<ApiResponse<Benchmark>> {
-    const response = await visionApi.post('/benchmarks', benchmarkData);
-    return response.data as ApiResponse<Benchmark>;
+    return visionApi.post<ApiResponse<Benchmark>>('/benchmarks', benchmarkData);
   },
 
   // Upload benchmark from JSON file
   async uploadBenchmark(benchmarkData: CreateBenchmarkData): Promise<ApiResponse<Benchmark>> {
-    const response = await visionApi.post('/benchmarks/upload', benchmarkData);
-    return response.data as ApiResponse<Benchmark>;
+    return visionApi.post<ApiResponse<Benchmark>>('/benchmarks/upload', benchmarkData);
   },
 
   // Update benchmark
   async updateBenchmark(id: string, benchmarkData: Partial<CreateBenchmarkData>): Promise<ApiResponse<Benchmark>> {
-    const response = await visionApi.put(`/benchmarks/${id}`, benchmarkData);
-    return response.data as ApiResponse<Benchmark>;
+    return visionApi.put<ApiResponse<Benchmark>>(`/benchmarks/${id}`, benchmarkData);
   },
 
   // Delete benchmark
   async deleteBenchmark(id: string): Promise<ApiResponse<void>> {
-    const response = await visionApi.delete(`/benchmarks/${id}`);
-    return response.data as ApiResponse<void>;
+    return visionApi.delete<ApiResponse<void>>(`/benchmarks/${id}`);
   }
 };

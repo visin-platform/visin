@@ -1,5 +1,5 @@
 import { usableAssistant } from './assistantAvailability';
-import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, parsed } from '@visin/backend-core';
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '@visin/backend-core';
 import { type Request } from 'express';
 import { Assistant } from '../models/Assistant';
 import { ConversationAssistant } from '../models/ConversationAssistant';
@@ -7,7 +7,7 @@ import { saveSharedAssistants } from './chatClient';
 import { authorize } from './access';
 import { assistantAdditionPolicy, audienceKey, requireSharedManager, sharedView } from './sharedAssistants';
 import { actorName } from '../utils/request';
-import { sharedAssistantSchema } from '../validation/assistantSchemas';
+import type { SharedAssistantInput } from '../validation/assistantSchemas';
 
 export async function getSharedAssistants(req: Request, conversationId: string) {
   const c = await authorize(req, conversationId, true);
@@ -15,8 +15,7 @@ export async function getSharedAssistants(req: Request, conversationId: string) 
   return await sharedView(req, c);
 }
 
-export async function updateSharedAssistants(req: Request, conversationId: string, body: unknown) {
-  const input = parsed(sharedAssistantSchema, body);
+export async function updateSharedAssistants(req: Request, conversationId: string, input: SharedAssistantInput) {
   if (input.whoCanAdd !== undefined && input.action !== 'addition-policy')
     throw new BadRequestError('Use the assistant addition policy action');
   const c = await authorize(req, conversationId, true);

@@ -1,16 +1,15 @@
 import mongoose from 'mongoose';
-import { BadRequestError, ConflictError, ForbiddenError, parsed } from '@visin/backend-core';
+import { BadRequestError, ConflictError, ForbiddenError } from '@visin/backend-core';
 import { AdminPolicy } from '../models/AdminPolicy';
 import {
-  globalPolicyBodySchema,
   POLICY_DEFAULTS,
-  policyIdSchema,
   policySchema,
   USER_POLICY_KEYS,
-  userPolicyBodySchema,
   userPolicySchema,
+  type GlobalPolicyBody,
   type Policy,
-  type UserPolicy
+  type UserPolicy,
+  type UserPolicyBody
 } from '../validation/adminControlSchemas';
 import { guestSetup } from './guestAdmission';
 
@@ -69,8 +68,7 @@ export async function assertViviUser(userId: string): Promise<Policy> {
  * The global policy, or one account's override beside what it inherits and what results. `settings` is what an
  * edit replaces: the whole global policy, or only the settings the override sets.
  */
-export async function getPolicy(rawId: unknown) {
-  const id = parsed(policyIdSchema, rawId);
+export async function getPolicy(id?: string) {
   const { global, user } = await load(id);
   const globalPolicy = globalFrom(global?.settings);
   if (!id)
@@ -95,9 +93,7 @@ export async function getPolicy(rawId: unknown) {
 }
 
 /** Saves a whole new revision; a stale revision is refused, so two administrators never overwrite each other. */
-export async function savePolicy(actorId: string, rawId: unknown, body: unknown) {
-  const id = parsed(policyIdSchema, rawId);
-  const input = id ? parsed(userPolicyBodySchema, body) : parsed(globalPolicyBodySchema, body);
+export async function savePolicy(actorId: string, id: string | undefined, input: GlobalPolicyBody | UserPolicyBody) {
   if (!id && (input.settings as Policy).guestEnabled) assertGuestCanBeEnabled(input.settings as Policy);
   const key = id ?? GLOBAL;
   const current = await AdminPolicy.findById(key).lean();

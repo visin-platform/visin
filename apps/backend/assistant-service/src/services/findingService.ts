@@ -6,19 +6,17 @@ import {
   createApiKey,
   deleteApiKey,
   fetchWithTimeout,
-  logger,
-  parsed
+  logger
 } from '@visin/backend-core';
 import { type Request } from 'express';
 import { setMessageFinding } from './chatClient';
 import { authorize, endpoint } from './access';
 import { Message } from '../models/ChatMessage';
 import { actorName } from '../utils/request';
-import { saveFindingSchema } from '../validation/findingSchemas';
+import type { SaveFindingInput } from '../validation/findingSchemas';
 
-export async function saveFinding(req: Request, conversationId: string, body: unknown) {
+export async function saveFinding(req: Request, conversationId: string, input: SaveFindingInput) {
   const c = await authorize(req, conversationId, true);
-  const input = parsed(saveFindingSchema, body);
   if (c.kind !== 'assistant') throw new BadRequestError('Save findings from a project analysis');
   const message = await Message.findOne({ _id: input.messageId, conversationId: c.id, kind: 'assistant' });
   if (!message) throw new NotFoundError('Assistant answer not found');

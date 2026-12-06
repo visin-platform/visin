@@ -1,3 +1,4 @@
+import { ok, routeParam } from '@visin/backend-core';
 import { Request, Response } from 'express';
 import * as visualizationService from '../services/visualizationService';
 import type {
@@ -18,10 +19,7 @@ export const getVisualizationUploadUrl = async (req: Request, res: Response): Pr
     req.projectId
   );
 
-  res.status(200).json({
-    success: true,
-    data
-  });
+  ok(res, data, 200);
 };
 
 /**
@@ -41,21 +39,18 @@ export const createVisualization = async (req: Request, res: Response): Promise<
  * Get visualization by UUID
  */
 export const getVisualizationByUuid = async (req: Request, res: Response): Promise<void> => {
-  const visualization_uuid = req.params.visualization_uuid as string;
+  const visualization_uuid = routeParam(req, 'visualization_uuid');
 
   const data = await visualizationService.getVisualizationByUuid(visualization_uuid, req.user?.id);
 
-  res.status(200).json({
-    success: true,
-    data
-  });
+  ok(res, data, 200);
 };
 
 /**
  * Delete visualization
  */
 export const deleteVisualization = async (req: Request, res: Response): Promise<void> => {
-  const visualization_uuid = req.params.visualization_uuid as string;
+  const visualization_uuid = routeParam(req, 'visualization_uuid');
 
   await visualizationService.deleteVisualization(visualization_uuid, req.user?.id, req.projectId);
 
@@ -69,40 +64,31 @@ export const deleteVisualization = async (req: Request, res: Response): Promise<
  * Get visualizations by epoch UUID
  */
 export const getVisualizationsByEpoch = async (req: Request, res: Response): Promise<void> => {
-  const epoch_uuid = req.params.epoch_uuid as string;
+  const epoch_uuid = routeParam(req, 'epoch_uuid');
   const { type } = req.query as unknown as GetVisualizationsByEpochQuery;
 
   const data = await visualizationService.getVisualizationsByEpoch(epoch_uuid, type, req.user?.id);
 
-  res.status(200).json({
-    success: true,
-    data
-  });
+  ok(res, data, 200);
 };
 
 /**
  * Get visualizations by training UUID
  */
 export const getVisualizationsByTraining = async (req: Request, res: Response): Promise<void> => {
-  const training_uuid = req.params.training_uuid as string;
+  const training_uuid = routeParam(req, 'training_uuid');
   const filters = req.query as unknown as GetVisualizationsByTrainingQuery;
 
   const data = await visualizationService.getVisualizationsByTraining(training_uuid, filters, req.user?.id);
 
-  res.status(200).json({
-    success: true,
-    data
-  });
+  ok(res, data, 200);
 };
 
 /** Per visible training: visualization counts and epochs by type, without images. */
 export const getVisualizationSummary = async (req: Request, res: Response): Promise<void> => {
   const trainings = await visualizationService.getVisualizationSummary(req.user?.id);
 
-  res.status(200).json({
-    success: true,
-    data: { trainings }
-  });
+  ok(res, { trainings }, 200);
 };
 
 /**
@@ -113,10 +99,7 @@ export const getVisualizationTypes = async (req: Request, res: Response): Promis
 
   const types = await visualizationService.getVisualizationTypes(training_uuid, epoch_uuid, req.user?.id);
 
-  res.status(200).json({
-    success: true,
-    data: {
-      types
-    }
-  });
+  ok(res, {
+    types
+  }, 200);
 };

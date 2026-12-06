@@ -62,20 +62,17 @@ export const trainingService = {
     sortBy?: string;
     order?: 'asc' | 'desc';
   }): Promise<TrainingsPaginatedResponse> {
-    const response = await visionApi.get('/trainings', { params });
-    return response.data as TrainingsPaginatedResponse;
+    return visionApi.get<TrainingsPaginatedResponse>('/trainings', { params });
   },
 
   // Get training by ID
   async getTrainingById(id: string): Promise<ApiResponse<Training>> {
-    const response = await visionApi.get(`/trainings/${id}`);
-    return response.data as ApiResponse<Training>;
+    return visionApi.get<ApiResponse<Training>>(`/trainings/${id}`);
   },
 
   // Get training by UUID
   async getTrainingByUuid(uuid: string): Promise<ApiResponse<Training>> {
-    const response = await visionApi.get(`/trainings/uuid/${uuid}`);
-    return response.data as ApiResponse<Training>;
+    return visionApi.get<ApiResponse<Training>>(`/trainings/uuid/${uuid}`);
   },
 
   // Get training with all epochs
@@ -83,8 +80,7 @@ export const trainingService = {
     sortBy?: string;
     order?: 'asc' | 'desc';
   }): Promise<ApiResponse<TrainingWithEpochs>> {
-    const response = await visionApi.get(`/trainings/${id}/epochs`, { params });
-    return response.data as ApiResponse<TrainingWithEpochs>;
+    return visionApi.get<ApiResponse<TrainingWithEpochs>>(`/trainings/${id}/epochs`, { params });
   },
 
   // Get training statistics
@@ -94,51 +90,43 @@ export const trainingService = {
     projectId?: string;
     tags?: string[];
   }): Promise<ApiResponse<TrainingStats>> {
-    const response = await visionApi.get('/trainings/stats', { params });
-    return response.data as ApiResponse<TrainingStats>;
+    return visionApi.get<ApiResponse<TrainingStats>>('/trainings/stats', { params });
   },
 
   // Every tag in use on the runs the caller can see, for the tag pickers.
   // A `distinct` on the server: the pickers used to list 1000 trainings —
   // epoch aggregation and costing included — and collect the tags client-side.
   async getTrainingTags(): Promise<ApiResponse<string[]>> {
-    const response = await visionApi.get('/trainings/tags');
-    return response.data as ApiResponse<string[]>;
+    return visionApi.get<ApiResponse<string[]>>('/trainings/tags');
   },
 
   // Compare multiple trainings
   async compareTrainings(trainingIds: string[]): Promise<ApiResponse<TrainingComparisonResponse>> {
-    const response = await visionApi.post('/trainings/compare', { trainingIds });
-    return response.data as ApiResponse<TrainingComparisonResponse>;
+    return visionApi.post<ApiResponse<TrainingComparisonResponse>>('/trainings/compare', { trainingIds });
   },
 
   // Create training
   async createTraining(trainingData: CreateTrainingData): Promise<ApiResponse<Training>> {
-    const response = await visionApi.post('/trainings', trainingData);
-    return response.data as ApiResponse<Training>;
+    return visionApi.post<ApiResponse<Training>>('/trainings', trainingData);
   },
 
   // Update training
   async updateTraining(id: string, trainingData: Partial<CreateTrainingData>): Promise<ApiResponse<Training>> {
-    const response = await visionApi.put(`/trainings/${id}`, trainingData);
-    return response.data as ApiResponse<Training>;
+    return visionApi.put<ApiResponse<Training>>(`/trainings/${id}`, trainingData);
   },
 
   // Delete training
   async deleteTraining(id: string): Promise<ApiResponse<void>> {
-    const response = await visionApi.delete(`/trainings/${id}`);
-    return response.data as ApiResponse<void>;
+    return visionApi.delete<ApiResponse<void>>(`/trainings/${id}`);
   },
 
   // Deleted trainings the caller could restore, most recently deleted first
   async getDeletedTrainings(params?: { page?: number; limit?: number }): Promise<DeletedTrainingsResponse> {
-    const response = await visionApi.get('/trainings/deleted', { params });
-    return response.data as DeletedTrainingsResponse;
+    return visionApi.get<DeletedTrainingsResponse>('/trainings/deleted', { params });
   },
 
   // Restore a deleted training with the epochs and test results its delete removed
   async restoreTraining(id: string): Promise<ApiResponse<Training>> {
-    const response = await visionApi.post(`/trainings/${id}/restore`);
-    return response.data as ApiResponse<Training>;
+    return visionApi.post<ApiResponse<Training>>(`/trainings/${id}/restore`);
   }
 };

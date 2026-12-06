@@ -1,0 +1,894 @@
+{
+  "AppendAssistantMessage": {
+    "type": "object",
+    "properties": {
+      "expectedMembershipVersion": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "conversationId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "senderId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "senderName": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "assistant",
+          "system"
+        ]
+      },
+      "body": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "clientId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "replyTo": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "evidence": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "input": {},
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "tool",
+            "input",
+            "at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "thoughts": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "maxLength": 20000
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "text",
+            "at"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "conversationId",
+      "senderId",
+      "senderName",
+      "kind",
+      "body",
+      "clientId"
+    ],
+    "additionalProperties": false
+  },
+  "AttachmentTicket": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "mime": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "size": {
+        "type": "integer",
+        "exclusiveMinimum": 0,
+        "maximum": 26214400
+      }
+    },
+    "required": [
+      "name",
+      "mime",
+      "size"
+    ],
+    "additionalProperties": false
+  },
+  "AttachmentUrls": {
+    "type": "object",
+    "properties": {
+      "fileIds": {
+        "minItems": 1,
+        "maxItems": 50,
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        }
+      }
+    },
+    "required": [
+      "fileIds"
+    ],
+    "additionalProperties": false
+  },
+  "CallDevice": {
+    "type": "object",
+    "properties": {
+      "deviceId": {
+        "type": "string",
+        "minLength": 8,
+        "maxLength": 64
+      }
+    },
+    "required": [
+      "deviceId"
+    ]
+  },
+  "CallSignal": {
+    "type": "object",
+    "properties": {
+      "deviceId": {
+        "type": "string",
+        "minLength": 8,
+        "maxLength": 64
+      },
+      "data": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "offer",
+                  "answer"
+                ]
+              },
+              "sdp": {
+                "type": "string",
+                "maxLength": 50000
+              }
+            },
+            "required": [
+              "type",
+              "sdp"
+            ]
+          },
+          "candidate": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "candidate": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "sdpMid": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 64
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "sdpMLineIndex": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 64
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "usernameFragment": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 256
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "candidate"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "screen": {
+            "type": "boolean"
+          },
+          "camera": {
+            "type": "boolean"
+          },
+          "showing": {
+            "type": "string",
+            "enum": [
+              "full",
+              "small",
+              "none"
+            ]
+          }
+        }
+      }
+    },
+    "required": [
+      "deviceId",
+      "data"
+    ]
+  },
+  "CancelRequests": {
+    "anyOf": [
+      {
+        "type": "object",
+        "properties": {
+          "messageId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "messageId"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "conversationId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "senderId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "messageIds": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          }
+        },
+        "required": [
+          "conversationId",
+          "senderId",
+          "messageIds"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "assistantId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "assistantId"
+        ],
+        "additionalProperties": false
+      }
+    ]
+  },
+  "ConversationContext": {
+    "type": "object",
+    "properties": {
+      "userId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "trainingIds": {
+        "maxItems": 20,
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      },
+      "trainingLabels": {
+        "maxItems": 20,
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "userId",
+      "trainingIds",
+      "trainingLabels"
+    ],
+    "additionalProperties": false
+  },
+  "Create": {
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "assistant",
+          "direct",
+          "room",
+          "group",
+          "project"
+        ]
+      },
+      "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "handles": {
+        "default": [],
+        "maxItems": 20,
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        }
+      },
+      "userIds": {
+        "default": [],
+        "maxItems": 20,
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^[a-f\\d]{24}$"
+        }
+      },
+      "assistantId": {
+        "type": "string",
+        "pattern": "^[a-f\\d]{24}$"
+      },
+      "groupId": {
+        "type": "string",
+        "pattern": "^[a-f\\d]{24}$"
+      },
+      "projectId": {
+        "type": "string",
+        "pattern": "^[a-f\\d]{24}$"
+      },
+      "paperId": {
+        "type": "string",
+        "pattern": "^[a-f\\d]{24}$"
+      },
+      "trainingIds": {
+        "default": [],
+        "maxItems": 20,
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^[a-f\\d]{24}$"
+        }
+      }
+    },
+    "required": [
+      "kind",
+      "title"
+    ],
+    "additionalProperties": false
+  },
+  "FindingBody": {
+    "type": "object",
+    "properties": {
+      "findingId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      }
+    },
+    "required": [
+      "findingId"
+    ],
+    "additionalProperties": false
+  },
+  "GroupParams": {
+    "type": "object",
+    "properties": {
+      "groupId": {
+        "type": "string",
+        "pattern": "^[a-f\\d]{24}$"
+      }
+    },
+    "required": [
+      "groupId"
+    ]
+  },
+  "HistoryQuery": {
+    "type": "object",
+    "properties": {
+      "before": {
+        "type": "integer",
+        "exclusiveMinimum": 0
+      }
+    }
+  },
+  "Invite": {
+    "type": "object",
+    "properties": {
+      "handle": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+      }
+    },
+    "required": [
+      "handle"
+    ]
+  },
+  "ListQuery": {
+    "type": "object",
+    "properties": {
+      "hidden": {
+        "type": "string",
+        "enum": [
+          "1",
+          "true"
+        ]
+      }
+    },
+    "additionalProperties": false
+  },
+  "Membership": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "accept",
+          "decline",
+          "leave",
+          "block"
+        ]
+      }
+    },
+    "required": [
+      "action"
+    ]
+  },
+  "MessageParams": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "messageId": {
+        "type": "string",
+        "pattern": "^[a-f\\d]{24}$"
+      }
+    },
+    "required": [
+      "id",
+      "messageId"
+    ]
+  },
+  "PushPreferences": {
+    "type": "object",
+    "properties": {
+      "runs": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "runs"
+    ],
+    "additionalProperties": false
+  },
+  "PushSubscription": {
+    "type": "object",
+    "properties": {
+      "endpoint": {
+        "type": "string",
+        "maxLength": 2048
+      },
+      "keys": {
+        "type": "object",
+        "properties": {
+          "p256dh": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "auth": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "p256dh",
+          "auth"
+        ]
+      },
+      "platform": {
+        "type": "string",
+        "maxLength": 40
+      }
+    },
+    "required": [
+      "endpoint",
+      "keys"
+    ]
+  },
+  "Reaction": {
+    "type": "object",
+    "properties": {
+      "emoji": {
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "❤️",
+              "😂",
+              "👍",
+              "😮",
+              "😢",
+              "🔥"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "emoji"
+    ],
+    "additionalProperties": false
+  },
+  "Read": {
+    "type": "object",
+    "properties": {
+      "seq": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "required": [
+      "seq"
+    ]
+  },
+  "RemoveParticipant": {
+    "type": "object",
+    "properties": {
+      "userId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+      }
+    },
+    "required": [
+      "userId"
+    ]
+  },
+  "RunFinished": {
+    "type": "object",
+    "properties": {
+      "userId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "trainingId": {
+        "type": "string",
+        "pattern": "^[a-f\\d]{24}$"
+      },
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "completed",
+          "failed"
+        ]
+      },
+      "projectName": {
+        "type": "string",
+        "maxLength": 120
+      }
+    },
+    "required": [
+      "userId",
+      "trainingId",
+      "name",
+      "status"
+    ],
+    "additionalProperties": false
+  },
+  "SearchQuery": {
+    "type": "object",
+    "properties": {
+      "q": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 100
+      },
+      "before": {
+        "type": "integer",
+        "exclusiveMinimum": 0
+      }
+    },
+    "required": [
+      "q"
+    ]
+  },
+  "Send": {
+    "type": "object",
+    "properties": {
+      "body": {
+        "default": "",
+        "type": "string",
+        "maxLength": 8000
+      },
+      "attachments": {
+        "maxItems": 5,
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "fileId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "mime": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          "required": [
+            "fileId",
+            "name",
+            "mime"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "clientId": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{8,100}$"
+      },
+      "replyTo": {
+        "type": "string",
+        "pattern": "^[a-f\\d]{24}$"
+      },
+      "assistantId": {
+        "type": "string",
+        "pattern": "^[a-f\\d]{24}$"
+      },
+      "screen": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string"
+        },
+        "additionalProperties": {}
+      },
+      "context": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "pattern": "^[a-f\\d]{24}$"
+          },
+          "trainingIds": {
+            "default": [],
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-f\\d]{24}$"
+            }
+          },
+          "paperId": {
+            "type": "string",
+            "pattern": "^[a-f\\d]{24}$"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "clientId"
+    ],
+    "additionalProperties": false
+  },
+  "SharedAssistantsSave": {
+    "type": "object",
+    "properties": {
+      "expectedVersion": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "botIds": {
+        "maxItems": 5,
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      },
+      "policy": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "lockedOff": {
+            "type": "boolean"
+          },
+          "whoCanAdd": {
+            "type": "string",
+            "enum": [
+              "everyone",
+              "admins"
+            ]
+          },
+          "consents": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "userId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "audience": {
+                  "type": "string",
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "userId",
+                "audience"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "enabled",
+          "lockedOff",
+          "consents"
+        ],
+        "additionalProperties": false
+      },
+      "announce": {
+        "type": "object",
+        "properties": {
+          "senderId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "senderName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "senderId",
+          "senderName",
+          "body"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "expectedVersion",
+      "botIds",
+      "policy"
+    ],
+    "additionalProperties": false
+  },
+  "UnreadQuery": {
+    "type": "object",
+    "properties": {
+      "conversation": {
+        "type": "string",
+        "pattern": "^[a-f\\d]{24}$"
+      }
+    }
+  },
+  "Unsubscribe": {
+    "type": "object",
+    "properties": {
+      "endpoint": {
+        "type": "string",
+        "maxLength": 2048
+      }
+    },
+    "required": [
+      "endpoint"
+    ]
+  }
+}

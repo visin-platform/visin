@@ -22,6 +22,16 @@ export class ApiError extends Error {
   }
 }
 
+/** The envelope every Visin service answers with. */
+export interface ApiResponse<T> {
+  success: boolean;
+  message?: string;
+  data: T;
+}
+
+/** The payload of that envelope. */
+export const unwrap = <T>(response: ApiResponse<T>): T => response.data;
+
 /**
  * Generic authenticated JSON fetch wrapper — base URL handling, structured
  * errors, and an opt-in 401 → redirect-to-auth hook.
@@ -80,6 +90,9 @@ export function createApiClient(options: ApiClientOptions) {
 
   return {
     request,
+    /** `get`, then the payload out of its envelope. */
+    data: async <T = unknown>(path: string, init?: ApiRequestOptions) =>
+      unwrap(await request<ApiResponse<T>>(path, { ...init, method: 'GET' })),
     get: <T = unknown>(path: string, init?: ApiRequestOptions) => request<T>(path, { ...init, method: 'GET' }),
     post: <T = unknown>(path: string, body?: unknown, init?: ApiRequestOptions) =>
       request<T>(path, { ...init, method: 'POST', body: body !== undefined ? JSON.stringify(body) : undefined }),

@@ -1,8 +1,7 @@
 import { Avatar, useTheme } from '@mui/material';
 import { Article, Groups } from '@mui/icons-material';
-import { livePalette } from '@visin/frontend-core';
+import { livePalette, ListRow, RowIcon } from '@visin/frontend-core';
 import type { ExplorePaper, GroupResult, PersonResult } from '../../services/exploreApi';
-import { ListRow, RowIcon } from '../home/HomeSection';
 
 /** A person with a public page, as the search and the People directory list them: a row that opens the page. */
 export function PersonRow({ person }: { person: PersonResult }) {

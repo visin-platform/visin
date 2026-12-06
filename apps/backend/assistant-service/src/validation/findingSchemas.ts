@@ -9,3 +9,5 @@ export const saveFindingSchema = z
     recommendations: z.string().max(5000).optional()
   })
   .strict();
+
+export type SaveFindingInput = z.infer<typeof saveFindingSchema>;

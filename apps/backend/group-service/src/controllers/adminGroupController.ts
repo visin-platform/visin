@@ -1,9 +1,10 @@
+import { ok } from '@visin/backend-core';
 import type { Request, Response } from 'express';
 import * as admin from '../services/adminGroupService';
 import { groupIdOf, parseMembershipChange } from '../validation/adminGroupInput';
 
 export const getGroup = async (req: Request, res: Response): Promise<void> => {
-  res.json({ success: true, data: await admin.getGroup(groupIdOf(req.params.id)) });
+  ok(res, await admin.getGroup(groupIdOf(req.params.id)));
 };
 
 export const changeMembership = async (req: Request, res: Response): Promise<void> => {
@@ -12,5 +13,5 @@ export const changeMembership = async (req: Request, res: Response): Promise<voi
     return;
   }
   const change = parseMembershipChange(req.params, req.body, req.method === 'DELETE');
-  res.json({ success: true, data: await admin.changeMembership(req.user!.id, change) });
+  ok(res, await admin.changeMembership(req.user!.id, change));
 };

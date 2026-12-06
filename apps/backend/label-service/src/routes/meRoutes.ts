@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { asyncHandler } from '@visin/backend-core';
+import { asyncHandler, ok } from '@visin/backend-core';
 import { requireUser } from '../services/groupAccessService';
 import * as groups from '../clients/groupServiceClient';
 import * as datasets from '../clients/datasetServiceClient';
@@ -13,7 +13,7 @@ router.get(
   asyncHandler(async (req: Request, res: Response): Promise<void> => {
     const user = requireUser(req);
     const myGroups = await groups.getMyGroups(user.id);
-    res.json({ success: true, data: myGroups });
+    ok(res, myGroups);
   })
 );
 
@@ -23,7 +23,7 @@ router.get(
   '/datasets',
   asyncHandler(async (req: Request, res: Response): Promise<void> => {
     const user = requireUser(req);
-    res.json({ success: true, data: await datasets.listDatasetsFor(user.id, 'manage') });
+    ok(res, await datasets.listDatasetsFor(user.id, 'manage'));
   })
 );
 

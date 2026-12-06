@@ -65,3 +65,9 @@ export const pricesSchema = z
 export const keyParamsSchema = z.object({ provider: z.enum(PROVIDER_IDS) });
 
 export const modelsQuerySchema = z.object({ provider: z.enum(PROVIDER_IDS).optional() });
+
+export type SettingsInput = z.infer<typeof settingsSchema>;
+export type PricesInput = z.infer<typeof pricesSchema>;
+export type ProviderId = z.infer<typeof keyParamsSchema>['provider'];
+export type ModelsQuery = z.infer<typeof modelsQuerySchema>;
+export type UsageQuery = z.infer<typeof usageQuerySchema>;

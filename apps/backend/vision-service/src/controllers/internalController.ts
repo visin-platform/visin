@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { NotFoundError } from '@visin/backend-core';
+import { NotFoundError, routeParam, ok } from '@visin/backend-core';
 import { canEditProject, resolveProject } from '../services/projectAccessService';
 import { projectsOwnedByGroup } from '../services/projectService';
 import { papersOwnedByGroup } from '../services/paperService';
@@ -16,13 +16,10 @@ import { papersOwnedByGroup } from '../services/paperService';
  */
 export const getKeyAccess = async (req: Request, res: Response): Promise<void> => {
   const { userId } = req.query as { userId: string };
-  const project = await resolveProject(req.params.id as string);
+  const project = await resolveProject(routeParam(req));
   if (!project) throw new NotFoundError('Project not found');
   req.user = { id: userId };
-  res.json({
-    success: true,
-    data: { id: project._id.toString(), name: project.name, canWrite: await canEditProject(project, userId), owner: project.owner }
-  });
+  ok(res, { id: project._id.toString(), name: project.name, canWrite: await canEditProject(project, userId), owner: project.owner });
 };
 
 /**
@@ -30,10 +27,10 @@ export const getKeyAccess = async (req: Request, res: Response): Promise<void> =
  * still owns, trashed ones included, since nobody could restore those after.
  */
 export const getOwnedByGroup = async (req: Request, res: Response): Promise<void> => {
-  res.json({ success: true, data: await projectsOwnedByGroup(req.params.groupId as string) });
+  ok(res, await projectsOwnedByGroup(routeParam(req, 'groupId')));
 };
 
 /** The same for the papers it owns, which would be left just as unreachable. */
 export const getPapersOwnedByGroup = async (req: Request, res: Response): Promise<void> => {
-  res.json({ success: true, data: await papersOwnedByGroup(req.params.groupId as string) });
+  ok(res, await papersOwnedByGroup(routeParam(req, 'groupId')));
 };

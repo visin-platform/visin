@@ -6,15 +6,14 @@ import { touchProjectActivity } from './projectActivity';
 /** Server receipt time, never a replay's historical timestamp. Terminal runs stay terminal. */
 export async function touchTraining(trainingId: string) {
   const now = new Date();
+  // One write per report. A run that reports is running, whether it never said so or had gone silent.
   const touched = await Training.findOneAndUpdate(
     { _id: trainingId, deletedAt: null },
-    { $set: { lastSeenAt: now } },
-    { projection: { projectId: 1 } }
+    [{ $set: { lastSeenAt: now, updatedAt: now, status: { $cond: [{ $in: ['$status', ['pending', 'stalled']] }, 'running', '$status'] } } }],
+    { projection: { projectId: 1 }, updatePipeline: true }
   );
   // A run that is posting epochs is a project that is active.
   await touchProjectActivity(touched?.projectId, now);
-  // A run that reports is running, whether it never said so or had gone silent.
-  await Training.updateOne({ _id: trainingId, deletedAt: null, status: { $in: ['pending', 'stalled'] } }, { $set: { status: 'running' } });
   return now;
 }
 

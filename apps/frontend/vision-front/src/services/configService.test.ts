@@ -15,43 +15,43 @@ describe('configService', () => {
   });
 
   it('getAllConfigs passes params through', async () => {
-    mockedApi.get.mockResolvedValue({ data: { success: true, data: [] } });
+    mockedApi.get.mockResolvedValue({ success: true, data: [] });
     await configService.getAllConfigs({ page: 1, limit: 10 });
     expect(mockedApi.get).toHaveBeenCalledWith('/configs', { params: { page: 1, limit: 10 } });
   });
 
   it('getConfigsByTraining scopes to training id', async () => {
-    mockedApi.get.mockResolvedValue({ data: { success: true, data: [] } });
+    mockedApi.get.mockResolvedValue({ success: true, data: [] });
     await configService.getConfigsByTraining('t1', { page: 1 });
     expect(mockedApi.get).toHaveBeenCalledWith('/trainings/t1/configs', { params: { page: 1 } });
   });
 
   it('getConfigById fetches by id', async () => {
-    mockedApi.get.mockResolvedValue({ data: { success: true, data: { _id: 'c1' } } });
+    mockedApi.get.mockResolvedValue({ success: true, data: { _id: 'c1' } });
     await configService.getConfigById('c1');
     expect(mockedApi.get).toHaveBeenCalledWith('/configs/c1');
   });
 
   it('getConfigByUuid fetches by uuid', async () => {
-    mockedApi.get.mockResolvedValue({ data: { success: true, data: { _id: 'c1' } } });
+    mockedApi.get.mockResolvedValue({ success: true, data: { _id: 'c1' } });
     await configService.getConfigByUuid('uuid-1');
     expect(mockedApi.get).toHaveBeenCalledWith('/configs/uuid/uuid-1');
   });
 
   it('createConfig posts config data', async () => {
-    mockedApi.post.mockResolvedValue({ data: { success: true, data: {} } });
+    mockedApi.post.mockResolvedValue({ success: true, data: {} });
     await configService.createConfig({ summary: 'cfg', config_data: {} });
     expect(mockedApi.post).toHaveBeenCalledWith('/configs', { summary: 'cfg', config_data: {} });
   });
 
   it('uploadConfig posts to /configs/upload', async () => {
-    mockedApi.post.mockResolvedValue({ data: { success: true, data: {} } });
+    mockedApi.post.mockResolvedValue({ success: true, data: {} });
     await configService.uploadConfig({ summary: 'uploaded', config_data: { raw: true } });
     expect(mockedApi.post).toHaveBeenCalledWith('/configs/upload', { summary: 'uploaded', config_data: { raw: true } });
   });
 
   it('createConfigsBatch posts array wrapped as configs', async () => {
-    mockedApi.post.mockResolvedValue({ data: { success: true, data: [] } });
+    mockedApi.post.mockResolvedValue({ success: true, data: [] });
     await configService.createConfigsBatch([
       { summary: 'a', config_data: {} },
       { summary: 'b', config_data: {} }

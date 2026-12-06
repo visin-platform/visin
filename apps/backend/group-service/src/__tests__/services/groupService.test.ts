@@ -299,6 +299,20 @@ describe('permanentlyDeleteGroup', () => {
     expect(mockedGroup.findOneAndDelete).not.toHaveBeenCalled();
   });
 
+  it('names a single kind of thing on its own', async () => {
+    mockedGroup.findOne.mockResolvedValue(makeGroup({ deletedAt: new Date() }));
+    ownedByGroup.mockResolvedValue({
+      projects: { count: 0, names: [] },
+      papers: { count: 1, names: ['Fog'] },
+      datasets: { count: 0, names: [] }
+    });
+
+    await expect(permanentlyDeleteGroup('g1', 'owner@x.com')).rejects.toMatchObject({
+      statusCode: 409,
+      message: 'The group still owns 1 paper in Vision ("Fog"). Transfer or delete them first, including any in the trash.'
+    });
+  });
+
   it('removes the document', async () => {
     mockedGroup.findOne.mockResolvedValue(makeGroup({ deletedAt: new Date() }));
     mockedGroup.findOneAndDelete.mockResolvedValue({});

@@ -29,8 +29,7 @@ import SampleTour from '../components/guide/SampleTour';
 import UseThisDialog from '../components/common/UseThisDialog';
 import { runSnippets } from '../utils/useSnippets';
 
-import { useTrackVisit } from '@visin/frontend-core';
-import { usePageTitle } from '../hooks/usePageTitle';
+import { useTrackVisit, usePageTitle } from '@visin/frontend-core';
 import { useTrainingDetail } from '../hooks/useTrainingDetail';
 import { useTrainingEdit } from '../hooks/useTrainingEdit';
 import { useTrainingActions } from '../hooks/useTrainingActions';

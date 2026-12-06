@@ -1,24 +1,8 @@
-/**
- * A key as the API hands it back. Never carries the secret — the token is
- * returned exactly twice: once on creation, and once per explicit reveal.
- */
-export interface ApiKey {
-  id: string;
-  name: string;
-  /** the public half, enough to tell two keys apart and not enough to use one */
-  prefix: string;
-  scopes: ApiKeyScope[];
-  /**
-   * The one project the key is limited to (a training pipeline's key, made from
-   * the project's settings), or null for a key that reaches whatever you can.
-   * Absent on keys listed by an auth-service from before project limits.
-   */
-  project?: { id: string; name: string } | null;
-  createdAt: string;
-  lastUsedAt: string | null;
-  expiresAt: string | null;
-  revokedAt: string | null;
-}
+import type {
+  ApiKey as SharedApiKey,
+  CreateApiKeyRequest as SharedCreateApiKeyRequest,
+  CreatedApiKey as SharedCreatedApiKey
+} from '@visin/frontend-core';
 
 /**
  * Mirrors `API_KEY_SCOPES` in @visin/backend-core.
@@ -88,14 +72,6 @@ export const statusOf = (key: ApiKey): ApiKeyStatus => {
   return 'active';
 };
 
-export interface CreateApiKeyRequest {
-  name: string;
-  scopes: ApiKeyScope[];
-  expiresInDays?: number;
-}
-
-export interface CreatedApiKey {
-  key: ApiKey;
-  /** shown once, then unrecoverable except through an explicit reveal */
-  token: string;
-}
+export type ApiKey = SharedApiKey<ApiKeyScope>;
+export type CreateApiKeyRequest = SharedCreateApiKeyRequest<ApiKeyScope>;
+export type CreatedApiKey = SharedCreatedApiKey<ApiKeyScope>;

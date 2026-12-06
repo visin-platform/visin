@@ -25,10 +25,6 @@ vi.mock('../services/trainingService', () => ({
   }
 }));
 
-vi.mock('../hooks/usePageTitle', () => ({
-  usePageTitle: vi.fn()
-}));
-
 import EpochsPage from './EpochsPage';
 import { epochService } from '../services/epochService';
 import { trainingService } from '../services/trainingService';

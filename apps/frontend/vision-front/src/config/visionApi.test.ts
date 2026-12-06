@@ -11,13 +11,13 @@ describe('visionApi', () => {
     vi.restoreAllMocks();
   });
 
-  it('GET wraps the response in { data } and appends the /api prefix + query params', async () => {
+  it('GET answers with the response body and appends the /api prefix + query params', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ items: [1, 2] }), { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
 
     const result = await visionApi.get('/datasets', { params: { page: 1, search: 'x' } });
 
-    expect(result).toEqual({ data: { items: [1, 2] } });
+    expect(result).toEqual({ items: [1, 2] });
     const [url] = fetchMock.mock.calls[0];
     expect(url).toBe('http://vision-api.test/api/datasets?page=1&search=x');
   });
@@ -32,25 +32,25 @@ describe('visionApi', () => {
     expect(init.credentials).toBe('include');
   });
 
-  it('POST/PUT send a JSON body and return { data }', async () => {
+  it('POST/PUT send a JSON body and answer with the response body', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ id: '1' }), { status: 201 }));
     vi.stubGlobal('fetch', fetchMock);
 
     const result = await visionApi.post('/projects', { name: 'x' });
 
-    expect(result).toEqual({ data: { id: '1' } });
+    expect(result).toEqual({ id: '1' });
     const [, init] = fetchMock.mock.calls[0];
     expect(init.method).toBe('POST');
     expect(init.body).toBe(JSON.stringify({ name: 'x' }));
   });
 
-  it('DELETE returns { data }', async () => {
+  it('DELETE answers with the response body', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: true }), { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
 
     const result = await visionApi.delete('/projects/1');
 
-    expect(result).toEqual({ data: { success: true } });
+    expect(result).toEqual({ success: true });
   });
 
   it('throws a plain Error with the server message on a non-ok response', async () => {
@@ -71,13 +71,13 @@ describe('visionApi', () => {
     await expect(visionApi.post('/projects', { name: 'x' })).rejects.toThrow('Cannot create');
   });
 
-  it('PUT sends a JSON body and returns { data }, and surfaces a server error message', async () => {
+  it('PUT sends a JSON body and answers with the response body, and surfaces a server error message', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ id: '1' }), { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
 
     const result = await visionApi.put('/projects/1', { name: 'y' });
 
-    expect(result).toEqual({ data: { id: '1' } });
+    expect(result).toEqual({ id: '1' });
     const [, init] = fetchMock.mock.calls[0];
     expect(init.method).toBe('PUT');
 
@@ -85,11 +85,11 @@ describe('visionApi', () => {
     await expect(visionApi.put('/projects/1', {})).rejects.toThrow('Invalid update');
   });
 
-  it('PATCH sends a JSON body and returns { data }, and surfaces a server error message', async () => {
+  it('PATCH sends a JSON body and answers with the response body, and surfaces a server error message', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify([{ _id: 'm1' }]), { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
 
-    expect(await visionApi.patch('/trainings/t1/models/m1', { space: 'acme/demo' })).toEqual({ data: [{ _id: 'm1' }] });
+    expect(await visionApi.patch('/trainings/t1/models/m1', { space: 'acme/demo' })).toEqual([{ _id: 'm1' }]);
     const [, init] = fetchMock.mock.calls[0];
     expect(init.method).toBe('PATCH');
     expect(JSON.parse(init.body)).toEqual({ space: 'acme/demo' });
@@ -133,10 +133,13 @@ describe('visionApi', () => {
     await expect(visionApi.delete('/projects/1')).rejects.toThrow('Cannot delete');
   });
 
-  it('wraps a thrown non-Error value in a generic Error', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue('a plain string rejection'));
+  it('lets a refusal through as an ApiError with its status', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response(JSON.stringify({ message: 'Already stored' }), { status: 409 }))
+    );
 
-    await expect(visionApi.get('/projects')).rejects.toThrow('API Error');
+    await expect(visionApi.post('/projects', {})).rejects.toMatchObject({ name: 'ApiError', status: 409, message: 'Already stored' });
   });
 
   it('falls back to import.meta.env when getGlobalConfig throws (init/HMR)', async () => {

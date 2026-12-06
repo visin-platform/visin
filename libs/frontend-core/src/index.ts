@@ -1,9 +1,13 @@
 // @visin/frontend-core - Shared frontend auth/API-client logic for Visin frontends
 
-export { createApiClient, ApiError } from './apiClient';
+export { createApiClient, ApiError, unwrap } from './apiClient';
+export { createApiKeyService } from './apiKeys';
+export type { ApiKey, CreateApiKeyRequest, CreatedApiKey } from './apiKeys';
+export { usePageTitle } from './hooks/usePageTitle';
+export { ObservabilityGate, ObservabilityPageViews } from './components/Observability';
 export { clearVisits, readVisits, recordVisit, useRecentVisits, useTrackVisit } from './recentVisits';
 export type { Visit, VisitKind } from './recentVisits';
-export type { ApiClientOptions, ApiRequestOptions, ApiClient } from './apiClient';
+export type { ApiClientOptions, ApiRequestOptions, ApiClient, ApiResponse } from './apiClient';
 
 export { Loader } from './components/Loader';
 export type { LoaderProps } from './components/Loader';
@@ -118,3 +122,4 @@ export { ShareButton } from './components/ShareButton';
 export { VerificationMark } from './components/VerificationMark';
 
 export { AVATAR_SIZE, MAX_SOURCE_BYTES, AvatarError, resizeToAvatar } from './profile/resizeImage';
+export { logError } from './logError';

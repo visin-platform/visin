@@ -1,3 +1,4 @@
+import { unwrap, type ApiResponse } from '@visin/frontend-core';
 import { visionApi } from '../config/visionApi';
 
 /** Marks a run as the onboarding sample, so "has this person sent a real run yet?" can leave it out. */
@@ -51,19 +52,19 @@ export async function sendSampleRun(
 
   if (!current.trainingId) {
     try {
-      const created = await visionApi.post('/trainings', {
+      const created = await visionApi.post<ApiResponse<{ _id: string }>>('/trainings', {
         uuid: current.runUuid,
         name: 'Sample run',
         status: 'running',
         tags: [SAMPLE_TAG],
         projectId
       });
-      current = { ...current, trainingId: (created.data as { data: { _id: string } }).data._id };
+      current = { ...current, trainingId: unwrap(created)._id };
     } catch (error) {
       if (!isConflict(error)) throw error;
       // Created by the attempt that failed on its way back.
-      const found = await visionApi.get(`/trainings/uuid/${current.runUuid}`);
-      current = { ...current, trainingId: (found.data as { data: { _id: string } }).data._id };
+      const found = await visionApi.get<ApiResponse<{ _id: string }>>(`/trainings/uuid/${current.runUuid}`);
+      current = { ...current, trainingId: unwrap(found)._id };
     }
     onProgress(current);
   }

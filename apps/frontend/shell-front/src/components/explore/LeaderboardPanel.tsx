@@ -1,9 +1,9 @@
 import { useTheme } from '@mui/material';
 import { EmojiEvents } from '@mui/icons-material';
-import { livePalette } from '@visin/frontend-core';
+import { livePalette, ListRow, RowIcon } from '@visin/frontend-core';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { entryName, type Leaderboard } from '../../services/exploreApi';
-import { HomeSection, ListRow, RowIcon, SectionBody } from '../home/HomeSection';
+import { HomeSection, SectionBody } from '../home/HomeSection';
 
 /** The score as four decimals, so a column of them lines up and a zero reads as the zero it is. */
 const formatScore = (value: number): string => value.toFixed(4);

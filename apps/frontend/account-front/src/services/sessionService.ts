@@ -1,7 +1,7 @@
 import { ApiResponse } from '../types';
 import { Session } from '../types/session';
 import { authApiClient } from './authApiClient';
-import { unwrap } from './unwrap';
+import { unwrap } from '@visin/frontend-core';
 
 /**
  * Signed-in devices live on auth-service, which issues the sessions. Shares

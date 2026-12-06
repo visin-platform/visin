@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { PageHeader } from '@visin/frontend-core';
+import { PageHeader, usePageTitle } from '@visin/frontend-core';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -28,7 +28,6 @@ import {
 } from '@mui/icons-material';
 import { visualizationService } from '../services/visualizationService';
 import { Visualization } from '../types';
-import { usePageTitle } from '../hooks/usePageTitle';
 import ImageViewDialog from '../components/visualizations/ImageViewDialog';
 import OutputImage from '../components/visualizations/OutputImage';
 import OutputsGallery from '../components/visualizations/OutputsGallery';

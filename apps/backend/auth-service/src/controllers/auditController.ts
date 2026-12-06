@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { UnauthorizedError, listToolCalls, summariseToolUsage } from '@visin/backend-core';
+import { UnauthorizedError, listToolCalls, summariseToolUsage, ok } from '@visin/backend-core';
 
 /**
  * What a connected assistant has been doing, and what it cost.
@@ -31,10 +31,7 @@ export const getToolUsage = async (req: Request, res: Response): Promise<void> =
   const windowDays = Number(days) > 0 ? Math.min(Number(days), 365) : DEFAULT_WINDOW_DAYS;
   const since = new Date(Date.now() - windowDays * 24 * 60 * 60 * 1000);
 
-  res.json({
-    success: true,
-    data: { windowDays, usage: await summariseToolUsage(userId, since) }
-  });
+  ok(res, { windowDays, usage: await summariseToolUsage(userId, since) });
 };
 
 /** The individual calls, newest first — "what did it just do". */
@@ -44,5 +41,5 @@ export const getToolCalls = async (req: Request, res: Response): Promise<void> =
 
   const rows = Number(limit) > 0 ? Math.min(Number(limit), 500) : 100;
 
-  res.json({ success: true, data: await listToolCalls(userId, rows) });
+  ok(res, await listToolCalls(userId, rows));
 };

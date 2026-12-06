@@ -8,7 +8,7 @@ import { visionApi } from '../config/visionApi';
 import { evaluationService, publicLeaderboardService, suiteService } from './evaluationService';
 
 const api = vi.mocked(visionApi);
-const reply = (data: unknown) => ({ data: { success: true, data } });
+const reply = (data: unknown) => ({ success: true, data });
 
 describe('evaluationService', () => {
   beforeEach(() => vi.clearAllMocks());

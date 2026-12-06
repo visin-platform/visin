@@ -1,3 +1,4 @@
+import { unwrap } from '@visin/frontend-core';
 import { visionApi } from '../config/visionApi';
 import type { ApiResponse } from '../types';
 
@@ -34,8 +35,7 @@ const asFilter = (values: Record<string, string> | undefined) =>
 export async function listRunSamples(trainingId: string, query: RunSampleQuery): Promise<RunSamplePage> {
   const attrs = asFilter(query.attrs);
   const fields = asFilter(query.fields);
-  const response = await visionApi.get(`/trainings/${encodeURIComponent(trainingId)}/samples`, {
+  return unwrap(await visionApi.get<ApiResponse<RunSamplePage>>(`/trainings/${encodeURIComponent(trainingId)}/samples`, {
     params: { page: query.page, limit: query.limit, ...(attrs ? { attrs } : {}), ...(fields ? { fields } : {}) }
-  });
-  return (response.data as ApiResponse<RunSamplePage>).data;
+  }));
 }

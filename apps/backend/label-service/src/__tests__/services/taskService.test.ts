@@ -146,12 +146,10 @@ describe('nextTask', () => {
       answeredBy: { $ne: 'u1' },
       skippedBy: { $ne: 'u1' }
     });
-    // Free, expired, or already leased to this caller.
-    expect(filter.$or).toHaveLength(3);
-    expect(filter.$or[2]).toEqual({ leasedBy: 'u1' });
-    expect(update.$set.leasedBy).toBe('u1');
-    expect(update.$set.leaseExpiresAt).toBeInstanceOf(Date);
-    expect(options).toMatchObject({ sort: { order: 1 }, returnDocument: 'after' });
+    // A free answer slot, taken in the same write; what that does is covered against MongoDB.
+    expect(filter.$expr.$lt).toHaveLength(2);
+    expect(update[0].$set.leases.$concatArrays[1][0].$literal).toEqual({ userId: 'u1', expiresAt: expect.any(Date) });
+    expect(options).toMatchObject({ sort: { order: 1 }, returnDocument: 'after', updatePipeline: true });
 
     expect(mockedFiles.getDownloadUrls).toHaveBeenCalledWith(['f-frame', 'f-lidar']);
     expect(item!.images.frame).toEqual({ url: 'signed:f-frame', width: 4, height: 2, stem: 'frame_000012' });
@@ -177,7 +175,7 @@ describe('nextTask', () => {
   });
 
   it('exposes only what the editor acts on, never storage ids or leases', async () => {
-    mockedTask.findOneAndUpdate.mockResolvedValue(frameTask({ leasedBy: 'u1', answeredBy: ['x'] }));
+    mockedTask.findOneAndUpdate.mockResolvedValue(frameTask({ leases: [{ userId: 'u1', expiresAt: new Date() }], answeredBy: ['x'] }));
 
     const { task } = (await svc.nextTask(activeJob(), user))!;
 
@@ -574,8 +572,7 @@ describe('finishTask', () => {
       {
         $inc: { answersCount: 1 },
         $addToSet: { answeredBy: 'u1' },
-        $pull: { skippedBy: 'u1' },
-        $unset: { leasedBy: '', leaseExpiresAt: '' }
+        $pull: { skippedBy: 'u1', leases: { userId: 'u1' } }
       }
     );
     expect(mockedJob.updateOne).not.toHaveBeenCalled();
@@ -602,7 +599,7 @@ describe('finishTask', () => {
     expect(mockedTask.updateOne.mock.calls[0][0]).toEqual({ _id: 't1', answeredBy: { $ne: 'u1' } });
     const update = mockedTask.updateOne.mock.calls[1][1];
     expect(update).not.toHaveProperty('$inc');
-    expect(update.$pull).toEqual({ skippedBy: 'u1' });
+    expect(update.$pull).toEqual({ skippedBy: 'u1', leases: { userId: 'u1' } });
     expect(mockedTask.countDocuments).not.toHaveBeenCalled();
   });
 
@@ -622,7 +619,7 @@ describe('finishTask', () => {
     expect(mockedAnnotation.findOneAndUpdate.mock.calls[0][1].$set).not.toHaveProperty('doneAt');
     expect(mockedTask.updateOne).toHaveBeenCalledWith(
       { _id: 't1' },
-      { $addToSet: { skippedBy: 'u1' }, $unset: { leasedBy: '', leaseExpiresAt: '' } }
+      { $addToSet: { skippedBy: 'u1' }, $pull: { leases: { userId: 'u1' } } }
     );
     expect(mockedTask.countDocuments).not.toHaveBeenCalled();
   });

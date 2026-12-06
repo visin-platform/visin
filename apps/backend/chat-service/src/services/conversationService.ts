@@ -1,7 +1,7 @@
 import { repairBotDirect } from './botConversations';
 import { Assistant } from '../models/Assistant';
 import * as assistants from './assistantClient';
-import { BadRequestError, ForbiddenError, NotFoundError, createOwnerIdentityLookup, logger, objectIdSchema as id, parsed } from '@visin/backend-core';
+import { BadRequestError, ForbiddenError, NotFoundError, createOwnerIdentityLookup, logger } from '@visin/backend-core';
 import { type Request } from 'express';
 import { Message } from '../models/Message';
 import { Block } from '../models/Block';
@@ -24,8 +24,7 @@ import {
 } from './access';
 import { attachmentSummary } from './attachments';
 import { actorName } from '../utils/request';
-import { createSchema } from '../validation/conversationSchemas';
-import { listQuerySchema } from '../validation/conversationSchemas';
+import type { CreateConversationInput, ListConversationsQuery } from '../validation/conversationSchemas';
 
 /**
  * Hidden chats of this person, less those someone else has written in since: they come back. A bot answering the
@@ -46,8 +45,7 @@ async function hiddenIds(actor: string): Promise<Set<string>> {
   return new Set(hidden.map((row) => row.conversationId).filter((conversationId) => !returned.has(conversationId)));
 }
 
-export async function listConversations(req: Request, query: unknown = {}) {
-  const { hidden: onlyHidden } = parsed(listQuerySchema, query);
+export async function listConversations(req: Request, { hidden: onlyHidden }: ListConversationsQuery) {
   const actor = req.user!.id;
   const memberships = await groups.getMyGroups(actor);
   const hiding = await hiddenIds(actor);
@@ -131,8 +129,9 @@ export async function listConversations(req: Request, query: unknown = {}) {
   });
 }
 
-export async function createConversation(req: Request, body: unknown) {
-  const input = parsed(createSchema, body),
+export async function createConversation(req: Request, body: CreateConversationInput) {
+  // Copied: naming a bot by its handle rewrites what was asked.
+  const input = { ...body },
     actor = req.user!.id;
   let directPerson: Awaited<ReturnType<typeof publicPerson>> | undefined;
   if (input.kind === 'direct' && input.handles.length === 1 && !input.userIds.length) {
@@ -294,9 +293,8 @@ export async function createConversation(req: Request, body: unknown) {
   return conversation;
 }
 
-export async function openGroupChannel(req: Request, groupIdValue: unknown) {
-  const groupId = parsed(id, groupIdValue),
-    actor = req.user!.id;
+export async function openGroupChannel(req: Request, groupId: string) {
+  const actor = req.user!.id;
   const group = (await groups.getMyGroups(actor)).find((g) => g.groupId === groupId);
   if (!group) throw new NotFoundError('Only members of this group can message it');
   const bindingKey = `group:${groupId}:general`;

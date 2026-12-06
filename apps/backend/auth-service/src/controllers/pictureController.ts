@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import mongoose from 'mongoose';
-import { avatarUrl, checkAvatar, NotFoundError, UnauthorizedError } from '@visin/backend-core';
+import { avatarUrl, checkAvatar, NotFoundError, UnauthorizedError, ok, routeParam } from '@visin/backend-core';
 import { findPublicPicture, removePicture as deletePicture, savePicture } from '../services/pictureService';
 import { renewSession } from '../services/sessionService';
 
@@ -28,7 +28,7 @@ export const uploadPicture = async (req: Request, res: Response): Promise<void> 
 
   req.user.picture = picture;
   await renewSession(req, res);
-  res.json({ success: true, data: { picture } });
+  ok(res, { picture });
 };
 
 /** Removes the uploaded picture; the account then has none until Google shows one at the next sign-in. */
@@ -38,7 +38,7 @@ export const removePicture = async (req: Request, res: Response): Promise<void> 
 
   req.user.picture = undefined;
   await renewSession(req, res);
-  res.json({ success: true, data: {} });
+  ok(res, {});
 };
 
 /**
@@ -47,7 +47,7 @@ export const removePicture = async (req: Request, res: Response): Promise<void> 
  * ETag, so an unchanged picture is a 304), and so never left standing in a browser or proxy after it is hidden.
  */
 export const getPicture = async (req: Request, res: Response): Promise<void> => {
-  const id = String(req.params.userId);
+  const id = routeParam(req, 'userId');
   if (!mongoose.isValidObjectId(id)) throw new NotFoundError('No such picture');
   const avatar = await findPublicPicture(id);
   if (!avatar) throw new NotFoundError('No such picture');

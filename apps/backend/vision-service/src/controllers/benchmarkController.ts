@@ -1,3 +1,4 @@
+import { ok } from '@visin/backend-core';
 import { Request, Response } from 'express';
 import * as benchmarkService from '../services/benchmarkService';
 import type { GetBenchmarksQuery, GetBenchmarkStatsQuery, CreateBenchmarkBody, UpdateBenchmarkBody } from '../validation/benchmarkSchemas';
@@ -8,10 +9,7 @@ export const getBenchmarks = async (req: Request, res: Response): Promise<void> 
 
   const data = await benchmarkService.getBenchmarks(filters, req.user?.id);
 
-  res.json({
-    success: true,
-    data
-  });
+  ok(res, data);
 };
 
 // Get benchmark by ID
@@ -20,10 +18,7 @@ export const getBenchmarkById = async (req: Request, res: Response): Promise<voi
 
   const benchmark = await benchmarkService.getBenchmarkById(id, req.user?.id);
 
-  res.json({
-    success: true,
-    data: benchmark
-  });
+  ok(res, benchmark);
 };
 
 // Create benchmark from JSON data
@@ -58,10 +53,7 @@ export const getBenchmarkStats = async (req: Request, res: Response): Promise<vo
 
   const stats = await benchmarkService.getBenchmarkStats(training_uuid, req.user?.id);
 
-  res.json({
-    success: true,
-    data: stats
-  });
+  ok(res, stats);
 };
 
 // Update benchmark

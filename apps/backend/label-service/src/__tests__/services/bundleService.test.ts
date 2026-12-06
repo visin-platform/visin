@@ -20,9 +20,8 @@ import { streamExport } from '../../services/bundleService';
 import { LabelTask } from '../../models/LabelTask';
 import { LabelAnnotation } from '../../models/LabelAnnotation';
 import * as files from '../../clients/fileServiceClient';
-import { openZip } from '../../utils/zip';
 import type { ILabelJob } from '../../models/LabelJob';
-import { encodeGrayscalePng } from '@visin/backend-core';
+import { encodeGrayscalePng, openZip } from '@visin/backend-core';
 
 const mockedTask = LabelTask as unknown as Record<string, Mock>;
 const mockedAnnotation = LabelAnnotation as unknown as Record<string, Mock>;

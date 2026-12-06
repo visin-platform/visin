@@ -1,9 +1,9 @@
 import { useTheme } from '@mui/material';
-import { livePalette } from '@visin/frontend-core';
+import { livePalette, ListRow, RowIcon } from '@visin/frontend-core';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { HomeTraining } from '../../services/homeApi';
 import { formatRelative } from './formatting';
-import { HomeSection, ListRow, RowIcon, SectionBody } from './HomeSection';
+import { HomeSection, SectionBody } from './HomeSection';
 import { LiveDot } from './LiveDot';
 import { statusLook } from './trainingStatus';
 

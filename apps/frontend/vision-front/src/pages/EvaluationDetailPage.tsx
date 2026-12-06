@@ -19,7 +19,7 @@ import {
 } from '@mui/material';
 import { ExpandMore as ExpandIcon } from '@mui/icons-material';
 import { Chip } from '@mui/material';
-import { PageHeader, ResponsiveActions, type ResponsiveAction, VerificationMark } from '@visin/frontend-core';
+import { PageHeader, ResponsiveActions, type ResponsiveAction, VerificationMark, usePageTitle } from '@visin/frontend-core';
 import AskAboutThisPage from '../components/analysis/AskAboutThisPage';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
@@ -32,7 +32,6 @@ import ResultBreakdown from '../components/training/ResultBreakdown';
 import { checkpointLabel } from '../components/evaluations/verdict';
 import { checkpointSource } from '../components/evaluations/sources';
 import { useAuth } from '../contexts/AuthContext';
-import { usePageTitle } from '../hooks/usePageTitle';
 import { evaluationService } from '../services/evaluationService';
 import type { Evaluation } from '../types/evaluation';
 import type { EvaluationResults } from '../types';

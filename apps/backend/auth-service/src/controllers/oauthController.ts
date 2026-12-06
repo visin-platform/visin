@@ -16,7 +16,9 @@ import {
   redeemRefreshToken,
   registerClient,
   requireEnv,
-  revokeRefreshTokensForUser
+  revokeRefreshTokensForUser,
+  ok,
+  routeParam
 } from '@visin/backend-core';
 import type { ApiKeyScope } from '@visin/backend-core';
 
@@ -524,7 +526,7 @@ export const token = async (req: Request, res: Response): Promise<void> => {
  * evidence that an assistant can refresh.
  */
 export const getConnections = async (req: Request, res: Response): Promise<void> => {
-  res.json({ success: true, data: await listConnections(req.user!.id) });
+  ok(res, await listConnections(req.user!.id));
 };
 
 /**
@@ -536,11 +538,11 @@ export const getConnections = async (req: Request, res: Response): Promise<void>
  * in the UI rather than implying the cut is instant.
  */
 export const revokeConnection = async (req: Request, res: Response): Promise<void> => {
-  const clientId = String(req.params.clientId);
+  const clientId = routeParam(req, 'clientId');
   const revoked = await revokeRefreshTokensForUser(req.user!.id, clientId);
 
   if (revoked === 0) throw new NotFoundError('No active connection for that application');
 
   logger.info('OAuth connection revoked', { userId: req.user!.id, clientId, revoked });
-  res.json({ success: true, data: { clientId, revoked } });
+  ok(res, { clientId, revoked });
 };

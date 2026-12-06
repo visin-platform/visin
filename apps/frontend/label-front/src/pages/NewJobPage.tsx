@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { useCompactLayout } from '@visin/frontend-core';
+import { useCompactLayout, usePageTitle } from '@visin/frontend-core';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -26,7 +26,6 @@ import { listDatasets } from '../services/datasetService';
 import { ClassInput, createJob, getMyGroups, listJobs, materializeJob, transitionJob } from '../services/jobService';
 import { getGlobalConfig } from '../config/ConfigProvider';
 import { JobSensor, LabelDataset, MaterializeBody, MaterializeResult } from '../types';
-import { usePageTitle } from '../hooks/usePageTitle';
 import { guessSensors } from './guessSensors';
 
 const STEPS = ['Dataset', 'Sensors', 'Classes', 'Frames', 'Activate'];

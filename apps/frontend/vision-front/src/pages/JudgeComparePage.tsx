@@ -1,12 +1,11 @@
 import React from 'react';
 import { Alert, Box, Button, CircularProgress, Container, MenuItem, Pagination, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { BarChart } from '@mui/x-charts';
-import { PageHeader, useChartColors } from '@visin/frontend-core';
+import { PageHeader, useChartColors, usePageTitle } from '@visin/frontend-core';
 import { useQuery } from '@tanstack/react-query';
 import { useParams, useSearchParams } from 'react-router-dom';
 import PageBreadcrumbs from '../components/common/PageBreadcrumbs';
 import { checkpointLabel } from '../components/evaluations/sources';
-import { usePageTitle } from '../hooks/usePageTitle';
 import { evaluationService, suiteService } from '../services/evaluationService';
 import JudgeDisagreements, { type JudgeTransition } from '../components/evaluations/JudgeDisagreements';
 import type { Evaluation, JudgePair, JudgePairGroup, Suite } from '../types/evaluation';

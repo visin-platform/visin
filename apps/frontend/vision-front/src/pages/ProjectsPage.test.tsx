@@ -21,10 +21,6 @@ vi.mock('../services/projectService', () => ({
   }
 }));
 
-vi.mock('../hooks/usePageTitle', () => ({
-  usePageTitle: vi.fn()
-}));
-
 const useAuthMock = vi.fn();
 vi.mock('../contexts/AuthContext', () => ({
   useAuth: () => useAuthMock()

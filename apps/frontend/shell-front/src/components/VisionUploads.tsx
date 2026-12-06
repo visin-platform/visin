@@ -1,5 +1,6 @@
 import { Component, Suspense, type ReactNode } from 'react';
 import { remoteUploads, useRemoteLoaded } from '../remotes';
+import { logError } from '@visin/frontend-core';
 
 /** A missing upload corner costs nothing but the corner: never the page. */
 class Quiet extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -10,7 +11,7 @@ class Quiet extends Component<{ children: ReactNode }, { failed: boolean }> {
   }
 
   override componentDidCatch(error: Error): void {
-    console.error('Vision upload panel failed to load', error);
+    logError('Vision upload panel failed to load', error);
   }
 
   override render() {

@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import { reserveFileUpload } from '../services/uploadService';
 import { resolvePath } from '../utils/paths';
 import { signToken } from '../utils/hmac';
-import { requireEnv, type z } from '@visin/backend-core';
+import { requireEnv, type z, ok } from '@visin/backend-core';
 import type { generateUploadUrlBodySchema, generateDownloadUrlBodySchema, generateDownloadUrlsBodySchema } from '../validation/fileSchemas';
 
 // The address browsers are handed, so there is no production default: any
@@ -26,14 +26,11 @@ export const generateUploadUrl = async (req: Request, res: Response): Promise<vo
   const token = signToken('upload', fileId, expiresMs, reservation);
   const uploadUrl = `${FILE_SERVICE_URL()}/files/upload/${fileId}?token=${token}&expires=${expiresMs}&reservation=${reservation}`;
 
-  res.json({
-    success: true,
-    data: {
-      uploadUrl,
-      fileId,
-      expiresMs,
-      expiresInMinutes
-    }
+  ok(res, {
+    uploadUrl,
+    fileId,
+    expiresMs,
+    expiresInMinutes
   });
 };
 
@@ -54,14 +51,11 @@ export const generateDownloadUrl = (req: Request, res: Response): void => {
   const expiresMs = Date.now() + expiresInMinutes * 60 * 1000;
   const downloadUrl = signedDownloadUrl(fileId, expiresMs);
 
-  res.json({
-    success: true,
-    data: {
-      downloadUrl,
-      fileId,
-      expiresMs,
-      expiresInMinutes
-    }
+  ok(res, {
+    downloadUrl,
+    fileId,
+    expiresMs,
+    expiresInMinutes
   });
 };
 
@@ -77,5 +71,5 @@ export const generateDownloadUrls = (req: Request, res: Response): void => {
   const expiresMs = Date.now() + expiresInMinutes * 60 * 1000;
   const urls = Object.fromEntries(fileIds.map((fileId) => [fileId, signedDownloadUrl(fileId, expiresMs)]));
 
-  res.json({ success: true, data: { urls, expiresMs, expiresInMinutes } });
+  ok(res, { urls, expiresMs, expiresInMinutes });
 };

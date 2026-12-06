@@ -1,9 +1,40 @@
-import { BadRequestError } from '@visin/backend-core';
+import { BadRequestError, z } from '@visin/backend-core';
 
 /**
- * What the administrator pages send, checked by hand. Each check throws the `BadRequestError` the pages already show;
- * moving these to Zod schemas means keeping those messages.
+ * What the administrator pages send. Each check refuses with the message the pages already show, which a move to a Zod
+ * schema keeps.
  */
+
+/** Statuses that end every way in. */
+export const INACTIVE_STATUSES = ['suspended', 'deleted'] as const;
+
+const reason = z.string('Invalid text value').max(300, 'Invalid text value').trim().min(1, 'Invalid text value');
+const personName = z.string('Invalid name').max(100, 'Invalid name').trim();
+const revision = z.number('Revision required').int('Revision required').min(0, 'Revision required');
+
+/** An edit of one account. `revision` is the one the administrator was looking at; `reason` goes into its history. */
+export const userUpdateSchema = z.strictObject(
+  {
+    revision,
+    reason,
+    firstName: personName.optional(),
+    lastName: personName.optional(),
+    status: z.enum(['active', ...INACTIVE_STATUSES], 'Invalid status').optional(),
+    admin: z.boolean('Invalid admin role').optional()
+  },
+  { error: (issue) => (issue.code === 'unrecognized_keys' ? 'Unknown user setting' : undefined) }
+);
+export type UserUpdate = z.infer<typeof userUpdateSchema>;
+
+/**
+ * An edit, checked where `updateUser` reaches it: after the lease, the administrator's authority and the account, so
+ * those refusals come first. The first problem is the whole message, as the pages have always shown it.
+ */
+export function parseUserUpdate(body: unknown): UserUpdate {
+  const result = userUpdateSchema.safeParse(body);
+  if (!result.success) throw new BadRequestError(result.error.issues[0]?.message ?? 'Invalid user setting');
+  return result.data;
+}
 
 export function objectId(value: unknown): string {
   if (typeof value !== 'string' || !/^[a-f\d]{24}$/i.test(value)) throw new BadRequestError('Invalid identifier');

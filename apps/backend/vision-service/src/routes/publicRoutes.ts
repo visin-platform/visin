@@ -1,5 +1,5 @@
 import express from 'express';
-import { createRateLimiter, validateRequest } from '@visin/backend-core';
+import { createRateLimiter, validateRequest, ok, routeParam } from '@visin/backend-core';
 import {
   getPublicBadge,
   getPublicEvaluation,
@@ -68,24 +68,24 @@ router.get('/sitemap.xml', getSitemap);
 // The public project catalogue behind Explore: paged, with owners and run counts, the same for everyone.
 router.get('/projects', validateRequest({ query: publicProjectsQuerySchema }), getPublicProjects);
 router.get('/projects/:id', async (req, res) => {
-  res.json({ success: true, data: await projectService.getProjectByIdOrSlug(String(req.params.id), undefined) });
+  ok(res, await projectService.getProjectByIdOrSlug(routeParam(req), undefined));
 });
 router.get('/trainings', validateRequest({ query: getTrainingsQuerySchema }), async (req, res) => {
   const { page, limit, search, status, datasetId, dataset, projectId, access, tags, excludeTags, ids, sortBy, order } = req.query as unknown as GetTrainingsQuery;
   const data = await trainingService.getTrainings(undefined, { search, status, datasetId: datasetId ?? dataset, projectId, access, tags, excludeTags, ids }, { page, limit, sortBy, order });
-  res.json({ success: true, data });
+  ok(res, data);
 });
 router.get('/trainings/:id/summary', async (req, res) => {
-  res.json({ success: true, data: await getTrainingSummary(String(req.params.id), undefined) });
+  ok(res, await getTrainingSummary(routeParam(req), undefined));
 });
 router.get('/visualizations/training/:training_uuid', validateRequest({ query: getVisualizationsByTrainingQuerySchema }), async (req, res) => {
-  const data = await visualizationService.getVisualizationsByTraining(String(req.params.training_uuid), req.query as unknown as GetVisualizationsByTrainingQuery, undefined);
-  res.json({ success: true, data });
+  const data = await visualizationService.getVisualizationsByTraining(routeParam(req, 'training_uuid'), req.query as unknown as GetVisualizationsByTrainingQuery, undefined);
+  ok(res, data);
 });
 // The public papers: a search, a person's or a project's, a page. The same for everyone who asks.
 router.get('/papers', validateRequest({ query: publicPapersQuerySchema }), getPublicPapers);
 router.get('/papers/:id', async (req, res) => {
-  res.json({ success: true, data: await paperService.getPaper(String(req.params.id), undefined) });
+  ok(res, await paperService.getPaper(routeParam(req), undefined));
 });
 // The latest findings in public projects, for the same page's side panel.
 router.get('/findings', validateRequest({ query: publicFindingsQuerySchema }), getPublicFindings);

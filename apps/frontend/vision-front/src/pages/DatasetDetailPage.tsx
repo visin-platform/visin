@@ -9,7 +9,8 @@ import {
   useTrackVisit,
   type OwnerGroup,
   type OwnerRef,
-  type OwnerRole
+  type OwnerRole,
+  usePageTitle
 } from '@visin/frontend-core';
 import PageBreadcrumbs from '../components/common/PageBreadcrumbs';
 import DatasetContentsCard from '../components/dataset/DatasetContentsCard';
@@ -31,7 +32,6 @@ import TrashDatasetDialog from '../components/dataset/TrashDatasetDialog';
 import type { DatasetDialogName } from '../components/dataset/datasetDialogs';
 import { useAuth } from '../contexts/AuthContext';
 import { useDatasetDownload } from '../hooks/useDatasetDownload';
-import { usePageTitle } from '../hooks/usePageTitle';
 import {
   cancelImport,
   Dataset,

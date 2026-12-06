@@ -1,5 +1,6 @@
-import { requireInternalServiceToken, parsed } from '@visin/backend-core';
+import { requireInternalServiceToken, validateRequest } from '@visin/backend-core';
 import { Router } from 'express';
+import * as controller from '../controllers/internalController';
 import {
   cancelMessageRunsSchema,
   cancelRunsSchema,
@@ -7,9 +8,6 @@ import {
   prepareQuestionSchema,
   resolveAssistantSchema
 } from '../validation/internalSchemas';
-import { assistantCapabilities } from '../services/capabilities';
-import { prepareQuestion, resolveAssistant } from '../services/questions';
-import { cancelMessageRuns, cancelRunsFor } from '../services/runService';
 
 /**
  * What chat asks of Vivi, by the shared internal token and never by a person's session: whether a message may be put
@@ -18,23 +16,35 @@ import { cancelMessageRuns, cancelRunsFor } from '../services/runService';
  */
 export function createInternalRoutes() {
   const router = Router();
-  router.post('/internal/questions/prepare', requireInternalServiceToken, async (req, res) => {
-    res.json({ success: true, data: await prepareQuestion(parsed(prepareQuestionSchema, req.body)) });
-  });
-  router.post('/internal/assistants/resolve', requireInternalServiceToken, async (req, res) => {
-    res.json({ success: true, data: await resolveAssistant(parsed(resolveAssistantSchema, req.body)) });
-  });
-  router.post('/internal/runs/cancel', requireInternalServiceToken, async (req, res) => {
-    await cancelRunsFor(parsed(cancelRunsSchema, req.body));
-    res.json({ success: true, data: {} });
-  });
-  router.post('/internal/runs/cancel-message', requireInternalServiceToken, async (req, res) => {
-    await cancelMessageRuns(parsed(cancelMessageRunsSchema, req.body));
-    res.json({ success: true, data: {} });
-  });
-  router.get('/internal/capabilities', requireInternalServiceToken, async (req, res) => {
-    const { userId } = parsed(capabilitiesQuerySchema, req.query);
-    res.json({ success: true, data: await assistantCapabilities(userId) });
-  });
+  router.post(
+    '/internal/questions/prepare',
+    requireInternalServiceToken,
+    validateRequest({ body: prepareQuestionSchema }),
+    controller.prepare
+  );
+  router.post(
+    '/internal/assistants/resolve',
+    requireInternalServiceToken,
+    validateRequest({ body: resolveAssistantSchema }),
+    controller.resolve
+  );
+  router.post(
+    '/internal/runs/cancel',
+    requireInternalServiceToken,
+    validateRequest({ body: cancelRunsSchema }),
+    controller.cancelRuns
+  );
+  router.post(
+    '/internal/runs/cancel-message',
+    requireInternalServiceToken,
+    validateRequest({ body: cancelMessageRunsSchema }),
+    controller.cancelMessage
+  );
+  router.get(
+    '/internal/capabilities',
+    requireInternalServiceToken,
+    validateRequest({ query: capabilitiesQuerySchema }),
+    controller.capabilities
+  );
   return router;
 }

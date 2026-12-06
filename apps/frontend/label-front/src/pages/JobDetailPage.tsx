@@ -16,7 +16,7 @@ import {
   TableRow,
   Typography
 } from '@mui/material';
-import { ConfirmDialog, Loader, OwnerChip, ResponsiveActions, useChartColors, type OwnerRole, type ResponsiveAction } from '@visin/frontend-core';
+import { ConfirmDialog, Loader, OwnerChip, ResponsiveActions, useChartColors, type OwnerRole, type ResponsiveAction, usePageTitle } from '@visin/frontend-core';
 import { useAuth } from '../contexts/AuthContext';
 import ExportDialog from '../components/ExportDialog';
 import ImportDialog from '../components/ImportDialog';
@@ -31,7 +31,6 @@ import {
   transitionJob,
   setJobVisibility
 } from '../services/jobService';
-import { usePageTitle } from '../hooks/usePageTitle';
 
 const STATUS_COLORS: Record<string, 'default' | 'success' | 'warning' | 'info'> = {
   draft: 'default',

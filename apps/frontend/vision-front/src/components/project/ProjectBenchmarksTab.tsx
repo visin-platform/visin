@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { useCompactLayout, ConfirmDialog, ListSkeleton } from '@visin/frontend-core';
+import { useCompactLayout, ConfirmDialog, ListSkeleton, logError } from '@visin/frontend-core';
 import { MobileListRow } from '../common/MobileList';
 import {
   Box,
@@ -111,7 +111,7 @@ const ProjectBenchmarksTab: React.FC<ProjectBenchmarksTabProps> = ({ benchmarksR
       setBenchmarkToDelete(null);
     } catch (err) {
       setDeleteError('Failed to delete benchmark');
-      console.error('Error deleting benchmark:', err);
+      logError('Error deleting benchmark:', err);
     } finally {
       setIsDeleting(false);
     }

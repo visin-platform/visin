@@ -47,10 +47,9 @@ import { LabelTask } from '../../models/LabelTask';
 import { LabelAnnotation } from '../../models/LabelAnnotation';
 import { LabelSuggestion } from '../../models/LabelSuggestion';
 import * as files from '../../clients/fileServiceClient';
-import { ZipWriter } from '../../utils/zip';
 import type { ILabelJob } from '../../models/LabelJob';
 import type { ImportQuery } from '../../validation/jobSchemas';
-import { decodePng, encodeGrayscalePng } from '@visin/backend-core';
+import { decodePng, encodeGrayscalePng, ZipWriter } from '@visin/backend-core';
 
 const mockedJob = LabelJob as unknown as Record<string, Mock>;
 const mockedTask = LabelTask as unknown as Record<string, Mock>;
@@ -357,8 +356,7 @@ describe('importing as finished labels', () => {
       {
         $inc: { answersCount: 1 },
         $addToSet: { answeredBy: 'u1' },
-        $pull: { skippedBy: 'u1' },
-        $unset: { leasedBy: '', leaseExpiresAt: '' }
+        $pull: { skippedBy: 'u1', leases: { userId: 'u1' } }
       }
     );
     // A draft job is not completed by importing into it.

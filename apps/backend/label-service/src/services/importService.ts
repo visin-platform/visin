@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { BadRequestError, UserPayload, logger, encodeGrayscalePng } from '@visin/backend-core';
+import { BadRequestError, UserPayload, logger, encodeGrayscalePng, openZip } from '@visin/backend-core';
 import { ILabelJob, IJobClass } from '../models/LabelJob';
 import { LabelTask, ILabelTask } from '../models/LabelTask';
 import { LabelAnnotation, IAnnotationMask, IBoxObject } from '../models/LabelAnnotation';
@@ -9,7 +9,6 @@ import * as files from '../clients/fileServiceClient';
 import { detectFormat, getFormat } from '../formats';
 import type { ImportedFrame, ImportedLabels, ImportSource } from '../formats';
 import { countPixels } from '../utils/mask';
-import { openZip } from '../utils/zip';
 import type { FormatId, ImportQuery } from '../validation/jobSchemas';
 import { buildClasses } from './jobService';
 import { clampBox, maybeCompleteJob, recordTaskCompletion } from './taskService';

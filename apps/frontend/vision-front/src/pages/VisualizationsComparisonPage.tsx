@@ -1,5 +1,5 @@
 import React from 'react';
-import { PageHeader } from '@visin/frontend-core';
+import { PageHeader, usePageTitle } from '@visin/frontend-core';
 import {
   Container,
   Typography,
@@ -11,7 +11,6 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { visualizationService } from '../services/visualizationService';
-import { usePageTitle } from '../hooks/usePageTitle';
 import { formatDateTime } from '../utils';
 import { Visualization } from '../types';
 import PageBreadcrumbs from '../components/common/PageBreadcrumbs';

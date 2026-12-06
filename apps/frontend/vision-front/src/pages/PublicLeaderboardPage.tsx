@@ -16,7 +16,7 @@ import {
   TableRow,
   Typography
 } from '@mui/material';
-import { PageHeader, ShareButton, useCompactLayout, VerificationMark } from '@visin/frontend-core';
+import { PageHeader, ShareButton, useCompactLayout, VerificationMark, usePageTitle } from '@visin/frontend-core';
 import AskAboutThisPage from '../components/analysis/AskAboutThisPage';
 import { useQuery } from '@tanstack/react-query';
 import { Link as RouterLink, useParams } from 'react-router-dom';
@@ -29,7 +29,6 @@ import LeaderboardExport from '../components/evaluations/LeaderboardExport';
 import ObservedSwitch from '../components/evaluations/ObservedSwitch';
 import { tableFromPublic } from '../utils/leaderboardExport';
 import { useLeaderboardPagination } from '../hooks/useLeaderboardPagination';
-import { usePageTitle } from '../hooks/usePageTitle';
 import { publicLeaderboardService } from '../services/evaluationService';
 import type { PublicSuite } from '../types/evaluation';
 import { formatDate, formatDateTime } from '../utils/dateUtils';

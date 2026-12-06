@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { PageHeader, ShareButton, onImage } from '@visin/frontend-core';
+import { PageHeader, ShareButton, onImage, usePageTitle } from '@visin/frontend-core';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams, Link } from 'react-router-dom';
 import {
@@ -20,7 +20,6 @@ import {
 } from '@mui/icons-material';
 import { visualizationService } from '../services/visualizationService';
 import { Visualization, VisualizationSummary, VisualizationsPaginatedResponse } from '../types';
-import { usePageTitle } from '../hooks/usePageTitle';
 import { formatDateTime } from '../utils';
 
 /** Most images of one type loaded per training. */

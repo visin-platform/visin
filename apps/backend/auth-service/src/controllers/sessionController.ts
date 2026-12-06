@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { NotFoundError, UnauthorizedError, logger } from '@visin/backend-core';
+import { NotFoundError, UnauthorizedError, logger, ok } from '@visin/backend-core';
 import {
   clearSessionCookie,
   listSessions as findSessions,
@@ -15,18 +15,15 @@ import { describeUserAgent } from '../services/userAgent';
 export const listSessions = async (req: Request, res: Response): Promise<void> => {
   if (!req.user) throw new UnauthorizedError('Not authenticated');
   const sessions = await findSessions(req.user.id);
-  res.json({
-    success: true,
-    data: sessions.map(session => ({
-      id: session._id.toString(),
-      device: describeUserAgent(session.userAgent),
-      method: session.method,
-      createdAt: session.createdAt,
-      lastSeenAt: session.lastSeenAt,
-      expiresAt: session.expiresAt,
-      current: session._id.toString() === req.user!.sid
-    }))
-  });
+  ok(res, sessions.map(session => ({
+    id: session._id.toString(),
+    device: describeUserAgent(session.userAgent),
+    method: session.method,
+    createdAt: session.createdAt,
+    lastSeenAt: session.lastSeenAt,
+    expiresAt: session.expiresAt,
+    current: session._id.toString() === req.user!.sid
+  })));
 };
 
 /** Signs one device out. Revoking the current one signs this browser out too. */

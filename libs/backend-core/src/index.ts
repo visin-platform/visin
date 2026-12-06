@@ -33,6 +33,8 @@ export { splitCsvLine } from './text/csv';
 // PNG masks and maps
 export { MAX_PNG_PIXELS, readPngSize, decodePng, encodeGrayscalePng, encodePalettePng, encodeRgbPng } from './formats/png';
 export type { DecodedPng, DecodePngOptions } from './formats/png';
+export { ZIP_LIMITS, openZip, zipBuffer, ZipWriter } from './formats/zip';
+export type { ZipArchive, ZipEntry } from './formats/zip';
 
 // Shared-secret comparison, constant-time and safe on any header value
 export { sharedSecretMatches } from './auth/sharedSecret';
@@ -213,3 +215,4 @@ export type { UploadPolicy, UploadFormat, UploadKind } from './uploads/policy';
 // Licences the data behind a dataset or a suite is declared to carry
 export { LICENSES, KNOWN_LICENSE_IDS, OTHER_LICENSE, licenseSchema, licenseView, licenseChoices } from './licenses/licenses';
 export type { DeclaredLicense, KnownLicenseId, LicenseInfo, LicenseView } from './licenses/licenses';
+export { ok, routeParam } from './http/respond';

@@ -14,13 +14,12 @@ import {
   Typography
 } from '@mui/material';
 import { Scoreboard as LeaderboardIcon } from '@mui/icons-material';
-import { EmptyState, PageHeader } from '@visin/frontend-core';
+import { EmptyState, PageHeader, usePageTitle } from '@visin/frontend-core';
 import { useQuery } from '@tanstack/react-query';
 import { Link as RouterLink } from 'react-router-dom';
 import LeaderboardPagination from '../components/evaluations/LeaderboardPagination';
 import RecordedLeaderboard from '../components/evaluations/RecordedLeaderboard';
 import { useLeaderboardPagination } from '../hooks/useLeaderboardPagination';
-import { usePageTitle } from '../hooks/usePageTitle';
 import { publicLeaderboardService } from '../services/evaluationService';
 import { formatDate } from '../utils';
 

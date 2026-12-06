@@ -15,12 +15,11 @@ import {
   useTheme
 } from '@mui/material';
 import { Add, AssignmentOutlined } from '@mui/icons-material';
-import { EmptyState, livePalette, Loader, PageHeader, Panel, RowIcon } from '@visin/frontend-core';
+import { EmptyState, livePalette, Loader, PageHeader, Panel, RowIcon, usePageTitle } from '@visin/frontend-core';
 import { useAuth } from '../contexts/AuthContext';
 import { listJobs } from '../services/jobService';
 import { listDatasets } from '../services/datasetService';
 import { LabelJob } from '../types';
-import { usePageTitle } from '../hooks/usePageTitle';
 
 /**
  * How far a job has got, and how much of it is this labeler's own doing.

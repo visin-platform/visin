@@ -1,41 +1,54 @@
-import { PassThrough } from 'stream';
-import unzipper from 'unzipper';
+import { buffer } from 'stream/consumers';
+import { fromRandomAccessReaderPromise, getFileNameLowLevel, RandomAccessReader } from 'yauzl';
 import * as files from '../clients/fileServiceClient';
 import type { ZipIndexEntry } from './contents';
 
-interface CentralDirectoryEntry {
-  path: string;
-  type: 'File' | 'Directory';
-  uncompressedSize: number;
+/** What one range request asks for at least: the directory is read in pieces of tens of bytes. */
+const BLOCK_BYTES = 1024 * 1024;
+
+/** A stored file as yauzl reads it, through byte ranges, keeping the last block it fetched. */
+class StoredFileReader extends RandomAccessReader {
+  private start = 0;
+  private block: Buffer = Buffer.alloc(0);
+
+  constructor(
+    private readonly fileId: string,
+    private readonly size: number
+  ) {
+    super();
+  }
+
+  override read(target: Buffer, offset: number, length: number, position: number, callback: (err: Error | null) => void): void {
+    this.slice(position, length).then((bytes) => {
+      if (bytes.length < length) return callback(new Error('unexpected EOF'));
+      bytes.copy(target, offset);
+      callback(null);
+    }, callback);
+  }
+
+  private async slice(position: number, length: number): Promise<Buffer> {
+    if (position < this.start || position + length > this.start + this.block.length) {
+      const end = Math.min(this.size, position + Math.max(length, BLOCK_BYTES)) - 1;
+      this.block = await buffer(await files.getFileRange(this.fileId, position, end));
+      this.start = position;
+    }
+    return this.block.subarray(position - this.start, position - this.start + length);
+  }
 }
 
 /**
  * Entry names and sizes of a stored zip, read from its central directory — the
  * index at the tail of the archive — through byte-range requests. Nothing is
  * decompressed and the archive is never downloaded whole, so a multi-GB zip
- * answers in the time it takes to fetch its index.
+ * answers in the time it takes to fetch its index. Names are decoded as the
+ * import decodes them (`readZipEntries`), so a listed path is the path imported.
  */
 export const readZipIndex = async (fileId: string, size: number): Promise<ZipIndexEntry[]> => {
-  const archive = await unzipper.Open.custom({
-    size: async () => size,
-    stream: (offset: number, length?: number) => {
-      const start = offset < 0 ? Math.max(size + offset, 0) : offset;
-      const end = length ? start + length - 1 : size - 1;
-      const passThrough = new PassThrough();
-      files
-        .getFileRange(fileId, start, end)
-        .then((stream) => {
-          // An unforwarded source error would be an unhandled 'error' event —
-          // a crashed process rather than a failed request.
-          stream.on('error', (err) => passThrough.destroy(err));
-          stream.pipe(passThrough);
-        })
-        .catch((err: Error) => passThrough.destroy(err));
-      return passThrough;
-    }
-  });
-
-  return (archive.files as unknown as CentralDirectoryEntry[])
-    .filter((entry) => entry.type === 'File')
-    .map((entry) => ({ path: entry.path, size: entry.uncompressedSize }));
+  const archive = await fromRandomAccessReaderPromise(new StoredFileReader(fileId, size), size, { decodeStrings: false });
+  const entries: ZipIndexEntry[] = [];
+  for await (const entry of archive.eachEntry()) {
+    const path = getFileNameLowLevel(entry.generalPurposeBitFlag, entry.fileNameRaw, entry.extraFields, true);
+    if (!path.endsWith('/')) entries.push({ path, size: entry.uncompressedSize });
+  }
+  return entries;
 };

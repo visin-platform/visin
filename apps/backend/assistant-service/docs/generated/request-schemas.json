@@ -1,0 +1,675 @@
+{
+  "AssistantInput": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 60
+      },
+      "personality": {
+        "default": "",
+        "type": "string",
+        "maxLength": 1500
+      },
+      "paused": {
+        "default": false,
+        "type": "boolean"
+      },
+      "default": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "name"
+    ],
+    "additionalProperties": false
+  },
+  "CancelMessageRuns": {
+    "type": "object",
+    "properties": {
+      "conversationId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "messageId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      }
+    },
+    "required": [
+      "conversationId",
+      "messageId"
+    ],
+    "additionalProperties": false
+  },
+  "CancelRuns": {
+    "type": "object",
+    "properties": {
+      "conversationId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "userId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      }
+    },
+    "required": [
+      "conversationId",
+      "userId"
+    ],
+    "additionalProperties": false
+  },
+  "CapabilitiesQuery": {
+    "type": "object",
+    "properties": {
+      "userId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      }
+    },
+    "required": [
+      "userId"
+    ],
+    "additionalProperties": false
+  },
+  "GlobalPolicyBody": {
+    "type": "object",
+    "properties": {
+      "revision": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "reason": {
+        "default": "",
+        "type": "string",
+        "maxLength": 300
+      },
+      "settings": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "dailyRequestLimit": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "dailyTokenLimit": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "guestEnabled": {
+            "type": "boolean"
+          },
+          "guestSessionRequests": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "guestNetworkRequests": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "guestGlobalRequests": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "guestDailyBudgetMicros": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          "guestMonthlyBudgetMicros": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "guestGreeting": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "guestExamples": {
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          },
+          "guestAnswerWords": {
+            "type": "integer",
+            "minimum": 30,
+            "maximum": 300
+          },
+          "guestToolRounds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+          },
+          "guestToolResultBytes": {
+            "type": "integer",
+            "minimum": 500,
+            "maximum": 6000
+          }
+        },
+        "required": [
+          "enabled",
+          "dailyRequestLimit",
+          "dailyTokenLimit",
+          "guestEnabled",
+          "guestSessionRequests",
+          "guestNetworkRequests",
+          "guestGlobalRequests",
+          "guestDailyBudgetMicros",
+          "guestMonthlyBudgetMicros",
+          "guestGreeting",
+          "guestExamples",
+          "guestAnswerWords",
+          "guestToolRounds",
+          "guestToolResultBytes"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "revision",
+      "settings"
+    ],
+    "additionalProperties": false
+  },
+  "Key": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string",
+        "minLength": 8,
+        "maxLength": 500,
+        "pattern": "^\\S+$"
+      }
+    },
+    "required": [
+      "key"
+    ],
+    "additionalProperties": false
+  },
+  "KeyParams": {
+    "type": "object",
+    "properties": {
+      "provider": {
+        "type": "string",
+        "enum": [
+          "anthropic",
+          "openai"
+        ]
+      }
+    },
+    "required": [
+      "provider"
+    ]
+  },
+  "ModelsQuery": {
+    "type": "object",
+    "properties": {
+      "provider": {
+        "type": "string",
+        "enum": [
+          "anthropic",
+          "openai"
+        ]
+      }
+    }
+  },
+  "PlatformProfileInput": {
+    "type": "object",
+    "properties": {
+      "handle": {
+        "type": "string",
+        "pattern": "^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){1,28}[a-z0-9]$"
+      },
+      "bio": {
+        "default": "",
+        "type": "string",
+        "maxLength": 280
+      },
+      "public": {
+        "type": "boolean"
+      },
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 60
+      }
+    },
+    "required": [
+      "handle",
+      "public",
+      "name"
+    ],
+    "additionalProperties": false
+  },
+  "PolicyParams": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^[a-f\\d]{24}$"
+      }
+    },
+    "required": [
+      "id"
+    ]
+  },
+  "PrepareQuestion": {
+    "type": "object",
+    "properties": {
+      "person": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 320
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "conversationId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "assistantId": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "invocation": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "membershipVersion": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "screen": {}
+    },
+    "required": [
+      "person",
+      "conversationId",
+      "membershipVersion"
+    ],
+    "additionalProperties": false
+  },
+  "Prices": {
+    "type": "object",
+    "properties": {
+      "currency": {
+        "type": "string",
+        "pattern": "^[A-Z]{3}$"
+      },
+      "entries": {
+        "maxItems": 200,
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "provider": {
+              "type": "string",
+              "enum": [
+                "anthropic",
+                "openai"
+              ]
+            },
+            "model": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "inputPerMillion": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "outputPerMillion": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "cacheReadPerMillion": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "cacheWritePerMillion": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "source": {
+              "default": "manual",
+              "type": "string",
+              "enum": [
+                "manual",
+                "fetched"
+              ]
+            },
+            "fetchedAt": {
+              "default": null,
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "provider",
+            "model",
+            "inputPerMillion",
+            "outputPerMillion"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "currency",
+      "entries"
+    ],
+    "additionalProperties": false
+  },
+  "ProfileInput": {
+    "type": "object",
+    "properties": {
+      "handle": {
+        "type": "string",
+        "pattern": "^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){1,28}[a-z0-9]$"
+      },
+      "bio": {
+        "default": "",
+        "type": "string",
+        "maxLength": 280
+      },
+      "public": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "handle",
+      "public"
+    ],
+    "additionalProperties": false
+  },
+  "ResolveAssistant": {
+    "type": "object",
+    "properties": {
+      "userId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "assistantId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      }
+    },
+    "required": [
+      "userId"
+    ],
+    "additionalProperties": false
+  },
+  "RunParams": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^[a-f\\d]{24}$"
+      }
+    },
+    "required": [
+      "id"
+    ]
+  },
+  "RunsQuery": {
+    "type": "object",
+    "properties": {
+      "userId": {
+        "type": "string",
+        "pattern": "^[a-f\\d]{24}$"
+      },
+      "days": {
+        "default": 30,
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 365
+      }
+    }
+  },
+  "SaveFinding": {
+    "type": "object",
+    "properties": {
+      "messageId": {
+        "type": "string",
+        "pattern": "^[a-f\\d]{24}$"
+      },
+      "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "body": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 20000
+      },
+      "recommendations": {
+        "type": "string",
+        "maxLength": 5000
+      }
+    },
+    "required": [
+      "messageId",
+      "title",
+      "body"
+    ],
+    "additionalProperties": false
+  },
+  "ScreenCallsQuery": {
+    "type": "object",
+    "properties": {
+      "tab": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{8,64}$"
+      }
+    },
+    "required": [
+      "tab"
+    ]
+  },
+  "ScreenResult": {
+    "type": "object",
+    "properties": {
+      "ok": {
+        "type": "boolean"
+      },
+      "summary": {
+        "default": "",
+        "type": "string",
+        "maxLength": 200
+      }
+    },
+    "required": [
+      "ok"
+    ],
+    "additionalProperties": false
+  },
+  "Settings": {
+    "type": "object",
+    "properties": {
+      "enabled": {
+        "type": "boolean"
+      },
+      "revision": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "toolRounds": {
+        "type": "integer",
+        "minimum": 2,
+        "maximum": 16
+      },
+      "provider": {
+        "type": "string",
+        "enum": [
+          "anthropic",
+          "openai"
+        ]
+      },
+      "model": {
+        "type": "string",
+        "maxLength": 120
+      },
+      "guestModel": {
+        "type": "string",
+        "maxLength": 120
+      },
+      "sharedModel": {
+        "type": "string",
+        "maxLength": 120
+      },
+      "dailyTokenLimit": {
+        "type": "integer",
+        "maximum": 1000000000
+      }
+    },
+    "required": [
+      "enabled",
+      "provider",
+      "model"
+    ],
+    "additionalProperties": false
+  },
+  "SharedAssistant": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "add",
+          "remove",
+          "consent",
+          "switch",
+          "lock",
+          "addition-policy"
+        ]
+      },
+      "assistantId": {
+        "type": "string",
+        "pattern": "^[a-f\\d]{24}$"
+      },
+      "whoCanAdd": {
+        "type": "string",
+        "enum": [
+          "everyone",
+          "admins"
+        ]
+      },
+      "enabled": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "action"
+    ],
+    "additionalProperties": false
+  },
+  "UsageQuery": {
+    "type": "object",
+    "properties": {
+      "days": {
+        "default": 30,
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 365
+      }
+    }
+  },
+  "UserPolicyBody": {
+    "type": "object",
+    "properties": {
+      "revision": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "reason": {
+        "default": "",
+        "type": "string",
+        "maxLength": 300
+      },
+      "settings": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "dailyRequestLimit": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "dailyTokenLimit": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "revision",
+      "settings"
+    ],
+    "additionalProperties": false
+  }
+}

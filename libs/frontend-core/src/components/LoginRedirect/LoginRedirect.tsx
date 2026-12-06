@@ -4,6 +4,7 @@ import { Box, Typography, Button, Paper } from '@mui/material';
 import { ErrorOutlined } from '@mui/icons-material';
 import { Loader } from '../Loader';
 import type { AuthContextValue } from '../../auth/AuthProvider';
+import { logError } from '../../logError';
 
 /** The slice of `useAuth()` a LoginRedirect needs. */
 export type LoginRedirectAuth = Pick<AuthContextValue, 'refresh' | 'login'>;
@@ -41,7 +42,7 @@ export function createLoginRedirect(useAuth: () => LoginRedirectAuth, { redirect
             setError('Authentication failed. Please try logging in again.');
           }
         } catch (error) {
-          console.error('Auth check failed:', error);
+          logError('Auth check failed:', error);
           setError('Authentication check failed. Please try logging in again.');
         }
       };

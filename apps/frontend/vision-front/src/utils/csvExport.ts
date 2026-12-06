@@ -47,9 +47,10 @@ export const exportTrainingsToCSV = (trainings: Training[]) => {
     training.description || '',
     training.status,
     training.metrics ? formatDuration(training.metrics.totalTime) : '',
-    training.metrics ? training.metrics.cpuCost.toFixed(3) : '',
-    training.metrics ? training.metrics.gpuCost.toFixed(3) : '',
-    training.metrics ? training.metrics.totalCost.toFixed(3) : '',
+    // Left empty, not zero, for a project that has not priced its hardware: the API sends no cost for it.
+    training.metrics?.cpuCost?.toFixed(3) ?? '',
+    training.metrics?.gpuCost?.toFixed(3) ?? '',
+    training.metrics?.totalCost?.toFixed(3) ?? '',
     // The project's own currency: the costs above are numbers in it, never assumed to be euros.
     training.metrics?.currency ?? '',
     formatDate(training.createdAt),

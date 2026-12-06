@@ -1,3 +1,4 @@
+import { ok, routeParam } from '@visin/backend-core';
 import { Request, Response } from 'express';
 import type { LeaderboardPageQuery, LeaderboardQuery } from '../validation/evaluationSchemas';
 import * as publicService from '../services/publicLeaderboardService';
@@ -5,22 +6,16 @@ import * as publicService from '../services/publicLeaderboardService';
 // Nothing here reads `req.user`: the public view is the same for everyone.
 
 export const getPublicLeaderboards = async (req: Request, res: Response): Promise<void> => {
-  res.json({
-    success: true,
-    data: await publicService.listPublicLeaderboards(req.query as unknown as LeaderboardPageQuery)
-  });
+  ok(res, await publicService.listPublicLeaderboards(req.query as unknown as LeaderboardPageQuery));
 };
 
 export const getPublicLeaderboard = async (req: Request, res: Response): Promise<void> => {
   const { slug, version } = req.params as unknown as { slug: string; version: number };
-  res.json({
-    success: true,
-    data: await publicService.getPublicLeaderboard(slug, version, req.query as unknown as LeaderboardQuery)
-  });
+  ok(res, await publicService.getPublicLeaderboard(slug, version, req.query as unknown as LeaderboardQuery));
 };
 
 export const getPublicEvaluation = async (req: Request, res: Response): Promise<void> => {
-  res.json({ success: true, data: await publicService.getPublicEvaluation(req.params.id as string) });
+  ok(res, await publicService.getPublicEvaluation(routeParam(req)));
 };
 
 /** A badge is an image anyone may embed: it carries nothing the public leaderboard page does not. */

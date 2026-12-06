@@ -18,13 +18,12 @@ import {
   TextField,
   Typography
 } from '@mui/material';
-import { PageHeader } from '@visin/frontend-core';
+import { PageHeader, usePageTitle } from '@visin/frontend-core';
 import { useQuery } from '@tanstack/react-query';
 import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom';
 import PageBreadcrumbs from '../components/common/PageBreadcrumbs';
 import { checkpointLabel } from '../components/evaluations/sources';
 import { evidenceLabel, formatFixed } from '../components/evaluations/verdict';
-import { usePageTitle } from '../hooks/usePageTitle';
 import { evaluationService, suiteService } from '../services/evaluationService';
 import type { Evaluation } from '../types/evaluation';
 import { compareEvaluations, NotComparable, OVERALL, suiteMetrics, type EvaluationComparison, type ScoreVerdict } from '../utils/evaluationComparison';

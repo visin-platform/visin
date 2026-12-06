@@ -19,3 +19,23 @@ export const sharedAssistantSchema = z
     enabled: z.boolean().optional()
   })
   .strict();
+
+/** A bot's public page. */
+export const profileInput = z
+  .object({
+    handle: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(/^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){1,28}[a-z0-9]$/),
+    bio: z.string().trim().max(280).default(''),
+    public: z.boolean()
+  })
+  .strict();
+
+export const platformProfileInput = profileInput.extend({ name: z.string().trim().min(1).max(60) });
+
+export type AssistantInput = z.infer<typeof assistantInput>;
+export type SharedAssistantInput = z.infer<typeof sharedAssistantSchema>;
+export type ProfileInput = z.infer<typeof profileInput>;
+export type PlatformProfileInput = z.infer<typeof platformProfileInput>;

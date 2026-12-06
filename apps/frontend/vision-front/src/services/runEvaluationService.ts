@@ -48,7 +48,7 @@ export const runEvaluationService = {
     projectId?: string;
   }): Promise<RunEvaluationsResponse> {
     const { training_uuid, epoch_uuids, sortBy, ...rest } = params ?? {};
-    const response = await visionApi.get('/evaluations', {
+    const response = await visionApi.get<ApiResponse<{ evaluations: ListedEvaluation[]; pagination: { page: number; limit: number; total: number; pages: number } }>>('/evaluations', {
       params: {
         ...rest,
         ...(training_uuid ? { trainingUuid: training_uuid } : {}),
@@ -58,24 +58,22 @@ export const runEvaluationService = {
         include: 'results'
       }
     });
-    const { data } = response.data as ApiResponse<{ evaluations: ListedEvaluation[]; pagination: { page: number; limit: number; total: number; pages: number } }>;
+    const { data } = response;
     return { success: true, data: { evaluations: data.evaluations.map(asRunEvaluation), pagination: data.pagination } } as RunEvaluationsResponse;
   },
 
   /** A result file a run wrote (`epoch`, `epoch_uuid`, `test_uuid`, `timestamp`, `test_results`), recorded as an evaluation of that epoch. */
   async upload(evaluationData: CreateRunEvaluationData): Promise<ApiResponse<Evaluation>> {
-    const response = await visionApi.post('/evaluations', {
+    return visionApi.post<ApiResponse<Evaluation>>('/evaluations', {
       ...(evaluationData.test_uuid ? { uuid: evaluationData.test_uuid } : {}),
       results: evaluationData.test_results,
       source: { epochUuid: evaluationData.epoch_uuid, epoch: evaluationData.epoch },
       ...(evaluationData.timestamp ? { executedAt: evaluationData.timestamp } : {})
     });
-    return response.data as ApiResponse<Evaluation>;
   },
 
   /** Into the trash, with the rest of what the run recorded when the run goes. */
   async trash(id: string): Promise<ApiResponse<Evaluation>> {
-    const response = await visionApi.delete(`/evaluations/${id}`);
-    return response.data as ApiResponse<Evaluation>;
+    return visionApi.delete<ApiResponse<Evaluation>>(`/evaluations/${id}`);
   }
 };

@@ -1,4 +1,4 @@
-import { crc32, deflateRawSync } from 'node:zlib';
+import { zipBuffer } from '@visin/backend-core';
 
 /** One cell of an exported table: text, a number, or nothing. */
 export type Cell = string | number | null | undefined;
@@ -73,55 +73,6 @@ const worksheet = ({ columns, rows }: Table): string => {
   );
 };
 
-interface ZipEntry {
-  name: string;
-  data: Buffer;
-}
-
-/** A zip of deflated files, written whole: all an .xlsx needs, so no archive library is. */
-function zip(entries: ZipEntry[]): Buffer {
-  const parts: Buffer[] = [];
-  const central: Buffer[] = [];
-  let offset = 0;
-  for (const { name, data } of entries) {
-    const fileName = Buffer.from(name);
-    const packed = deflateRawSync(data);
-    const checksum = crc32(data);
-    const local = Buffer.alloc(30);
-    local.writeUInt32LE(0x04034b50, 0);
-    local.writeUInt16LE(20, 4); // version needed
-    local.writeUInt16LE(0x0800, 6); // UTF-8 names
-    local.writeUInt16LE(8, 8); // deflate
-    local.writeUInt32LE(checksum, 14);
-    local.writeUInt32LE(packed.length, 18);
-    local.writeUInt32LE(data.length, 22);
-    local.writeUInt16LE(fileName.length, 26);
-    parts.push(local, fileName, packed);
-
-    const entry = Buffer.alloc(46);
-    entry.writeUInt32LE(0x02014b50, 0);
-    entry.writeUInt16LE(20, 4);
-    entry.writeUInt16LE(20, 6);
-    entry.writeUInt16LE(0x0800, 8);
-    entry.writeUInt16LE(8, 10);
-    entry.writeUInt32LE(checksum, 16);
-    entry.writeUInt32LE(packed.length, 20);
-    entry.writeUInt32LE(data.length, 24);
-    entry.writeUInt16LE(fileName.length, 28);
-    entry.writeUInt32LE(offset, 42);
-    central.push(entry, fileName);
-    offset += local.length + fileName.length + packed.length;
-  }
-  const directory = Buffer.concat(central);
-  const end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50, 0);
-  end.writeUInt16LE(entries.length, 8);
-  end.writeUInt16LE(entries.length, 10);
-  end.writeUInt32LE(directory.length, 12);
-  end.writeUInt32LE(offset, 16);
-  return Buffer.concat([...parts, directory, end]);
-}
-
 /** A one-sheet workbook with a frozen header row; text stays text and numbers stay numbers. */
 export function toXlsx(table: Table, sheetName = 'Comparison'): Buffer {
   const name =
@@ -132,9 +83,9 @@ export function toXlsx(table: Table, sheetName = 'Comparison'): Buffer {
       .slice(0, 31)
       .replace(/^'+|'+$/g, '')
       .trim() || 'Comparison';
-  const file = (name: string, text: string): ZipEntry => ({ name, data: Buffer.from(text) });
+  const file = (name: string, data: string) => ({ name, data });
   const header = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
-  return zip([
+  return zipBuffer([
     file(
       '[Content_Types].xml',
       `${header}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +

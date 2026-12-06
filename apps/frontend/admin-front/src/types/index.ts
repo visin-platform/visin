@@ -1,4 +1,1 @@
-export interface ApiResponse<T> {
-  success: boolean;
-  data: T;
-}
+export type { ApiResponse } from '@visin/frontend-core';

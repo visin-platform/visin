@@ -32,16 +32,21 @@ export const sendSchema = z
   });
 
 export const MAX_SEARCH_TERM = 100;
-export const searchQuerySchema = z
-  .object({
-    q: z.string().trim().min(2, 'Type at least two characters').max(MAX_SEARCH_TERM),
-    before: z.coerce.number().int().positive().optional()
-  })
-  .strict();
+export const searchQuerySchema = z.object({
+  q: z.string().trim().min(2, 'Type at least two characters').max(MAX_SEARCH_TERM),
+  before: z.coerce.number().int().positive().optional()
+});
 
-export const messageCursorSchema = z.coerce.number().int().positive();
+export const historyQuerySchema = z.object({ before: z.coerce.number().int().positive().optional() });
+/** A message under its conversation. The conversation's own id is checked where every conversation route checks it. */
+export const messageParamsSchema = z.object({ id: z.string(), messageId: id });
+/** How far the person has read; the conversation's own end is checked against it. */
+export const readSchema = z.object({ seq: z.number().int().min(0) });
 export const streamCursorSchema = z.coerce.number().int().min(0);
-export const readSequenceSchema = (maxSeq: number) => z.number().int().min(0).max(maxSeq);
 
 export const REACTION_EMOJIS = ['❤️', '😂', '👍', '😮', '😢', '🔥'] as const;
 export const reactionSchema = z.object({ emoji: z.enum(REACTION_EMOJIS).nullable() }).strict();
+
+export type SendInput = z.infer<typeof sendSchema>;
+export type SearchQuery = z.infer<typeof searchQuerySchema>;
+export type ReactionInput = z.infer<typeof reactionSchema>;

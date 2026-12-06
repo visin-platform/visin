@@ -31,47 +31,20 @@ function buildQueryString(params?: Record<string, unknown>): string {
 }
 
 /**
- * Preserves the pre-existing `{ data }`-wrapping, plain-Error-throwing
- * interface every caller in this app already expects (11 call sites across
- * services/*.ts), while delegating the actual fetch/auth/error-parsing logic
- * to the shared @visin/frontend-core client.
+ * The shared client, plus what only this app needs: query parameters and file bodies. Each call answers with the
+ * response body, so a service names its shape (`get<ApiResponse<T>>`) and takes the payload out with `unwrap`.
  */
-function toLegacyError(error: unknown): Error {
-  if (error instanceof ApiError) {
-    console.error('API Error:', error.status, error.message);
-    // Still a plain Error for every existing caller; the status rides along for
-    // the few that must tell one refusal from another (a 409 "already stored").
-    return Object.assign(new Error(error.message), { status: error.status });
-  }
-  return error instanceof Error ? error : new Error('API Error');
-}
-
 export const visionApi = {
-  async get(endpoint: string, options?: { params?: Record<string, unknown> }): Promise<{ data: unknown }> {
-    try {
-      const data = await client.get(endpoint + buildQueryString(options?.params));
-      return { data };
-    } catch (error) {
-      throw toLegacyError(error);
-    }
+  get<T = unknown>(endpoint: string, options?: { params?: Record<string, unknown> }): Promise<T> {
+    return client.get<T>(endpoint + buildQueryString(options?.params));
   },
 
-  async post(endpoint: string, body?: unknown): Promise<{ data: unknown }> {
-    try {
-      const data = await client.post(endpoint, body);
-      return { data };
-    } catch (error) {
-      throw toLegacyError(error);
-    }
+  post<T = unknown>(endpoint: string, body?: unknown): Promise<T> {
+    return client.post<T>(endpoint, body);
   },
 
-  async put(endpoint: string, body?: unknown): Promise<{ data: unknown }> {
-    try {
-      const data = await client.put(endpoint, body);
-      return { data };
-    } catch (error) {
-      throw toLegacyError(error);
-    }
+  put<T = unknown>(endpoint: string, body?: unknown): Promise<T> {
+    return client.put<T>(endpoint, body);
   },
 
   /**
@@ -82,38 +55,23 @@ export const visionApi = {
     const response = await fetch(`${getVisionApiUrl()}/api${endpoint}`, { credentials: 'include' });
     if (!response.ok) {
       const body = (await response.json().catch(() => null)) as { message?: string } | null;
-      throw new Error(body?.message || `Download failed (${response.status})`);
+      throw new ApiError(response.status, body?.message || `Download failed (${response.status})`, body);
     }
     const disposition = response.headers.get('content-disposition') ?? '';
     return { blob: await response.blob(), filename: /filename="([^"]+)"/.exec(disposition)?.[1] ?? null };
   },
 
   /** A file as the request body, for an endpoint that takes the bytes themselves rather than JSON. */
-  async putFile(endpoint: string, file: Blob, contentType: string): Promise<{ data: unknown }> {
-    try {
-      const data = await client.request(endpoint, { method: 'PUT', body: file, headers: { 'Content-Type': contentType } });
-      return { data };
-    } catch (error) {
-      throw toLegacyError(error);
-    }
+  putFile<T = unknown>(endpoint: string, file: Blob, contentType: string): Promise<T> {
+    return client.request<T>(endpoint, { method: 'PUT', body: file, headers: { 'Content-Type': contentType } });
   },
 
-  async patch(endpoint: string, body?: unknown): Promise<{ data: unknown }> {
-    try {
-      const data = await client.patch(endpoint, body);
-      return { data };
-    } catch (error) {
-      throw toLegacyError(error);
-    }
+  patch<T = unknown>(endpoint: string, body?: unknown): Promise<T> {
+    return client.patch<T>(endpoint, body);
   },
 
-  async delete(endpoint: string): Promise<{ data: unknown }> {
-    try {
-      const data = await client.delete(endpoint);
-      return { data };
-    } catch (error) {
-      throw toLegacyError(error);
-    }
+  delete<T = unknown>(endpoint: string): Promise<T> {
+    return client.delete<T>(endpoint);
   }
 };
 

@@ -14,10 +14,9 @@ import {
   TableRow
 } from '@mui/material';
 import { Rule as SuiteIcon } from '@mui/icons-material';
-import { EmptyState, PageHeader } from '@visin/frontend-core';
+import { EmptyState, PageHeader, usePageTitle } from '@visin/frontend-core';
 import { useQuery } from '@tanstack/react-query';
 import { Link as RouterLink } from 'react-router-dom';
-import { usePageTitle } from '../hooks/usePageTitle';
 import { suiteService } from '../services/evaluationService';
 import { formatDate } from '../utils';
 

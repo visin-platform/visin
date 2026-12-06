@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { BadRequestError, ForbiddenError, parsed } from '@visin/backend-core';
+import { BadRequestError, ForbiddenError, parsed, ok } from '@visin/backend-core';
 import { searchPublicProjects } from '../services/guestCatalogue';
 import {
   assertGuestAvailable,
@@ -32,7 +32,7 @@ function requireAllowedOrigin(req: Request): string {
 export const capabilities = async (_req: Request, res: Response): Promise<void> => {
   const data = await guestCapabilities();
   res.setHeader('Cache-Control', 'no-store');
-  res.json({ success: true, data });
+  ok(res, data);
 };
 
 // Which public projects a visitor can ask about, by name: the public catalogue of vision-service, asked with no
@@ -41,14 +41,14 @@ export const projects = async (req: Request, res: Response): Promise<void> => {
   await assertGuestAvailable();
   const { q } = parsed(projectSearchQuerySchema, req.query);
   res.setHeader('Cache-Control', 'no-store');
-  res.json({ success: true, data: { projects: await searchPublicProjects(q) } });
+  ok(res, { projects: await searchPublicProjects(q) });
 };
 
 export const startSession = async (req: Request, res: Response): Promise<void> => {
   requireAllowedOrigin(req);
   await assertGuestAvailable();
   if (!sessionOf(req)) res.cookie(GUEST_COOKIE, newGuestCookie(), guestCookieOptions());
-  res.json({ success: true, data: { ready: true } });
+  ok(res, { ready: true });
 };
 
 export const getRun = async (req: Request, res: Response): Promise<void> => {
@@ -61,7 +61,7 @@ export const getRun = async (req: Request, res: Response): Promise<void> => {
     return;
   }
   res.setHeader('Cache-Control', 'no-store');
-  res.json({ success: true, data: run });
+  ok(res, run);
 };
 
 export const askQuestion = async (req: Request, res: Response): Promise<void> => {
@@ -81,5 +81,5 @@ export const askQuestion = async (req: Request, res: Response): Promise<void> =>
     });
     return;
   }
-  res.status(202).json({ success: true, data: submission.data });
+  ok(res, submission.data, 202);
 };

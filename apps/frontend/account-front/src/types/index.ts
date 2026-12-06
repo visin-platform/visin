@@ -5,11 +5,7 @@ export interface PaginationInfo {
   pages: number;
 }
 
-export interface ApiResponse<T> {
-  success: boolean;
-  message?: string;
-  data: T;
-}
+export type { ApiResponse } from '@visin/frontend-core';
 
 export interface PaginatedResponse<T> {
   success: boolean;

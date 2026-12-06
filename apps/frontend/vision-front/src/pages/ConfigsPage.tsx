@@ -1,12 +1,11 @@
 import React from 'react';
-import { PageHeader } from '@visin/frontend-core';
+import { PageHeader, usePageTitle } from '@visin/frontend-core';
 import {
   Container,
   IconButton,
   Alert
 } from '@mui/material';
 import { Refresh as RefreshIcon } from '@mui/icons-material';
-import { usePageTitle } from '../hooks/usePageTitle';
 import { useConfigsPage } from '../hooks/useConfigsPage';
 import ConfigsTable from '../components/configs/ConfigsTable';
 import ConfigDetailsDialog from '../components/configs/ConfigDetailsDialog';

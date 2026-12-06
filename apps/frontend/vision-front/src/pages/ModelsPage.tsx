@@ -1,8 +1,7 @@
 import React from 'react';
 import { Container } from '@mui/material';
-import { PageHeader } from '@visin/frontend-core';
+import { PageHeader, usePageTitle } from '@visin/frontend-core';
 import ModelRegistry from '../components/models/ModelRegistry';
-import { usePageTitle } from '../hooks/usePageTitle';
 
 const ModelsPage: React.FC = () => {
   usePageTitle('Models');

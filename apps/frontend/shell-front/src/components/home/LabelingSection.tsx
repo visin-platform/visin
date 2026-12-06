@@ -1,10 +1,10 @@
 import { Box, useTheme } from '@mui/material';
-import { livePalette, useChartColors } from '@visin/frontend-core';
+import { livePalette, useChartColors, ListRow, RowIcon } from '@visin/frontend-core';
 import { Assignment } from '@mui/icons-material';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { remainingTasks, type HomeJob } from '../../services/homeApi';
 import { formatCount } from './formatting';
-import { HomeSection, ListRow, RowIcon, SectionBody } from './HomeSection';
+import { HomeSection, SectionBody } from './HomeSection';
 import { LABELING_SLOT } from './accents';
 
 const SHOWN = 4;

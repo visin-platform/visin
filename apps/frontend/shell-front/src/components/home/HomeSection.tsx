@@ -1,8 +1,6 @@
 import { ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
-import { Box, Button, ButtonBase, Link, Skeleton, Typography } from '@mui/material';
-import { tint } from '@visin/frontend-core';
-import { ChevronRight } from '@mui/icons-material';
+import { Box, Button, Link, Skeleton, Typography } from '@mui/material';
 import { panelSx } from './panel';
 
 interface HomeSectionProps {
@@ -50,97 +48,6 @@ export function HomeSection({ id, title, seeAll, action, children }: HomeSection
         )}
       </Box>
       <Box sx={panelSx}>{children}</Box>
-    </Box>
-  );
-}
-
-// Up to two lines, then an ellipsis. One line cut a phone row's detail off
-// before its most useful part — how long ago — and a finding's title mid-clause.
-const twoLines = {
-  display: '-webkit-box',
-  WebkitBoxOrient: 'vertical',
-  WebkitLineClamp: 2,
-  overflow: 'hidden',
-  overflowWrap: 'anywhere'
-} as const;
-
-interface ListRowProps {
-  to: string;
-  leading: ReactNode;
-  title: string;
-  secondary: string;
-  /** Drawn under the secondary line, e.g. a progress meter. */
-  children?: ReactNode;
-}
-
-/** A whole-row tap target: icon, two lines, chevron. */
-export function ListRow({ to, leading, title, secondary, children }: ListRowProps) {
-  return (
-    <ButtonBase
-      component={RouterLink}
-      to={to}
-      className="home-row"
-      sx={{
-        position: 'relative',
-        width: '100%',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'flex-start',
-        gap: 1.5,
-        px: 2,
-        py: 1.5,
-        minHeight: 64,
-        textAlign: 'left',
-        color: 'text.primary',
-        WebkitTapHighlightColor: 'transparent',
-        transition: 'background-color .15s ease',
-        '&:hover': { bgcolor: 'action.hover' },
-        '&:active': { bgcolor: 'action.selected' },
-        // A hairline between rows, inset past the icon the way a phone list draws it.
-        '.home-row + &::before': {
-          content: '""',
-          position: 'absolute',
-          top: 0,
-          left: 68,
-          right: 0,
-          borderTop: '1px solid',
-          borderColor: 'divider'
-        }
-      }}
-    >
-      {leading}
-      <Box component="span" sx={{ flex: 1, minWidth: 0 }}>
-        <Typography component="span" sx={{ ...twoLines, fontSize: '0.975rem', fontWeight: 600, lineHeight: 1.4 }}>
-          {title}
-        </Typography>
-        <Typography component="span" variant="body2" sx={{ ...twoLines, color: 'text.secondary' }}>
-          {secondary}
-        </Typography>
-        {children}
-      </Box>
-      <ChevronRight sx={{ color: 'text.disabled', flexShrink: 0 }} />
-    </ButtonBase>
-  );
-}
-
-export function RowIcon({ color, children }: { color: string; children: ReactNode }) {
-  return (
-    <Box
-      component="span"
-      aria-hidden
-      sx={{
-        width: 40,
-        height: 40,
-        borderRadius: '12px',
-        display: 'grid',
-        placeItems: 'center',
-        flexShrink: 0,
-        color,
-        // `tint`: the colour may be a theme variable, which MUI's `alpha` cannot read.
-        bgcolor: tint(color, 0.12)
-      }}
-    >
-      {children}
     </Box>
   );
 }

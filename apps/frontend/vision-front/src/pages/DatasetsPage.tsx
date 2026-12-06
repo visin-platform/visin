@@ -34,12 +34,12 @@ import {
   PageHeader,
   Panel,
   type OwnerGroup,
-  type OwnerRole
+  type OwnerRole,
+  usePageTitle
 } from '@visin/frontend-core';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { usePageTitle } from '../hooks/usePageTitle';
 import { useDatasetDownload } from '../hooks/useDatasetDownload';
 import DatasetFormDialog, { DatasetFormValues } from '../components/dataset/DatasetFormDialog';
 import DatasetTrash from '../components/dataset/DatasetTrash';

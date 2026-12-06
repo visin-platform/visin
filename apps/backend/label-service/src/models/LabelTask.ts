@@ -25,6 +25,12 @@ export interface ITaskPoint {
   value?: number;
 }
 
+/** One annotator's claim on a frame, which lapses by itself. */
+export interface ITaskLease {
+  userId: string;
+  expiresAt: Date;
+}
+
 /** What one of the job's non-camera sensors shows on this frame. */
 export interface ITaskSensor {
   key: SensorKey;
@@ -48,8 +54,8 @@ export interface ILabelTask extends Document {
   answeredBy: string[]; // userIds — lets `next` exclude in one query
   /** annotators who skipped it: not counted as done, but not offered to them again */
   skippedBy: string[];
-  leasedBy?: string; // userId
-  leaseExpiresAt?: Date;
+  /** who the frame is handed out to just now: at most as many live ones as it still needs answers */
+  leases: ITaskLease[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -87,15 +93,17 @@ const LabelTaskSchema = new Schema<ILabelTask>(
     answersCount: { type: Number, default: 0 },
     answeredBy: { type: [String], default: [] },
     skippedBy: { type: [String], default: [] },
-    leasedBy: { type: String },
-    leaseExpiresAt: { type: Date }
+    leases: {
+      type: [{ _id: false, userId: { type: String, required: true }, expiresAt: { type: Date, required: true } }],
+      default: []
+    }
   },
   { timestamps: true }
 );
 
 LabelTaskSchema.index({ jobId: 1, order: 1 });
 LabelTaskSchema.index({ jobId: 1, generation: 1, order: 1 }, { unique: true, partialFilterExpression: { generation: { $type: 'string' } } });
-// `next` picks: unfinished by user, answersCount < K, no live lease.
-LabelTaskSchema.index({ jobId: 1, answersCount: 1, leaseExpiresAt: 1 });
+// `next` picks among the frames of a job with answersCount < K.
+LabelTaskSchema.index({ jobId: 1, answersCount: 1 });
 
 export const LabelTask = model<ILabelTask>('LabelTask', LabelTaskSchema, 'label_tasks');

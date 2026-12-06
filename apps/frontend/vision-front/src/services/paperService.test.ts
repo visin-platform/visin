@@ -7,7 +7,7 @@ vi.mock('../config/ConfigProvider', () => ({ getGlobalConfig: () => ({ AUTH_SERV
 import { paperService } from './paperService';
 
 const paper = { id: 'pa1', title: 'T' };
-const wrap = (data: unknown) => ({ data: { success: true, data } });
+const wrap = (data: unknown) => ({ success: true, data });
 
 beforeEach(() => vi.clearAllMocks());
 afterEach(() => vi.unstubAllGlobals());
@@ -40,7 +40,7 @@ describe('paperService', () => {
   it('creates, changes, trashes and restores', async () => {
     mockedApi.post.mockResolvedValue(wrap(paper));
     mockedApi.put.mockResolvedValue(wrap(paper));
-    mockedApi.delete.mockResolvedValue({ data: { success: true } });
+    mockedApi.delete.mockResolvedValue({ success: true });
     const body = { title: 'T', authors: [{ name: 'A' }], tags: [], results: [] };
 
     await expect(paperService.create(body)).resolves.toEqual(paper);

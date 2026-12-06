@@ -8,7 +8,6 @@ import { Training, Epoch } from '../types';
 const baseTraining: Training = {
   _id: 't1',
   uuid: 'uuid-1',
-  training_uuid: 'training-uuid-1',
   name: 'My Training',
   description: 'A test training run',
   datasetId: 'dataset-1',
@@ -74,7 +73,7 @@ describe('TrainingOverviewCard', () => {
   });
 
   it('shows fallback for missing training uuid and dataset id', () => {
-    const training = { ...baseTraining, training_uuid: undefined, uuid: undefined, datasetId: undefined };
+    const training = { ...baseTraining, uuid: undefined, datasetId: undefined };
     render(<TrainingOverviewCard training={training as unknown as Training} epochs={[]} />);
     expect(screen.getByText('Not available')).toBeInTheDocument();
     expect(screen.getByText('Not specified')).toBeInTheDocument();

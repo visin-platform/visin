@@ -22,18 +22,18 @@ describe('resource write capabilities', () => {
     api.get.mockReturnValue(new Promise(done => { resolve = done; }));
     const { result } = setup();
     expect(result.current('mine')).toBe(false);
-    await act(async () => resolve({ data: { data: { mine: true, other: false } } }));
+    await act(async () => resolve({ data: { mine: true, other: false } }));
     await waitFor(() => expect(result.current('mine')).toBe(true));
     expect(result.current('other')).toBe(false);
     expect(result.current('missing')).toBe(false);
     expect(result.current()).toBe(false);
   });
   it('does not reuse one user’s permissions for another user or an anonymous session', async () => {
-    api.get.mockResolvedValue({ data: { data: { mine: true } } });
+    api.get.mockResolvedValue({ data: { mine: true } });
     const { result, rerender } = setup();
     await waitFor(() => expect(result.current('mine')).toBe(true));
     auth = { user: { id: 'stranger' }, isAuthenticated: true };
-    api.get.mockResolvedValue({ data: { data: { mine: false } } });
+    api.get.mockResolvedValue({ data: { mine: false } });
     rerender();
     expect(result.current('mine')).toBe(false);
     auth = { user: { id: 'owner' }, isAuthenticated: false };
@@ -41,7 +41,7 @@ describe('resource write capabilities', () => {
     expect(result.current('mine')).toBe(false);
   });
   it('disables stale write controls when rechecking permissions fails', async () => {
-    api.get.mockResolvedValue({ data: { data: { mine: true } } });
+    api.get.mockResolvedValue({ data: { mine: true } });
     const { result, client } = setup();
     await waitFor(() => expect(result.current('mine')).toBe(true));
     api.get.mockRejectedValue(new Error('offline'));
@@ -49,7 +49,7 @@ describe('resource write capabilities', () => {
     await waitFor(() => expect(result.current('mine')).toBe(false));
   });
   it('deduplicates IDs and splits requests into bounded batches', async () => {
-    api.get.mockResolvedValue({ data: { data: {} } });
+    api.get.mockResolvedValue({ data: {} });
     setup([...Array.from({ length: 101 }, (_, i) => `id-${i}`), '', 'id-1']);
     await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
     const batches = api.get.mock.calls.map(call => String(call[1]?.params?.ids).split(','));

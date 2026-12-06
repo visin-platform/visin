@@ -1,3 +1,4 @@
+import { unwrap, type ApiResponse } from '@visin/frontend-core';
 import React, { useState } from 'react';
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -71,8 +72,8 @@ const FirstRunPanel: React.FC<FirstRunPanelProps> = ({ project }) => {
   const firstRun = useQuery({
     queryKey,
     queryFn: async (): Promise<FirstRun> => {
-      const response = await visionApi.get('/trainings', { params: { projectId, excludeTags: SAMPLE_TAG, limit: 1 } });
-      const run = (response.data as { data: { trainings: { _id: string; name: string }[] } }).data.trainings[0];
+      const response = await visionApi.get<ApiResponse<{ trainings: { _id: string; name: string }[] }>>('/trainings', { params: { projectId, excludeTags: SAMPLE_TAG, limit: 1 } });
+      const run = unwrap(response).trainings[0];
       const previous = queryClient.getQueryData<FirstRun>(queryKey);
       return { run, sawEmpty: Boolean(previous?.sawEmpty) || !run };
     },

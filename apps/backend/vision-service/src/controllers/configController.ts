@@ -1,3 +1,4 @@
+import { ok } from '@visin/backend-core';
 import { Request, Response } from 'express';
 import * as configService from '../services/configService';
 import type { GetAllConfigsQuery } from '../validation/configSchemas';
@@ -6,10 +7,7 @@ import type { GetAllConfigsQuery } from '../validation/configSchemas';
 export const getAllConfigs = async (req: Request, res: Response): Promise<void> => {
   const data = await configService.getAllConfigs(req.query as unknown as GetAllConfigsQuery, req.user?.id);
 
-  res.json({
-    success: true,
-    data
-  });
+  ok(res, data);
 };
 
 // Get configs for a training (configs associated with training through selection)
@@ -17,10 +15,7 @@ export const getConfigsByTraining = async (req: Request, res: Response): Promise
   const { id, trainingId } = req.params as { id?: string; trainingId?: string };
   const data = await configService.getConfigsByTraining(trainingId || id || '', req.user?.id);
 
-  res.json({
-    success: true,
-    data
-  });
+  ok(res, data);
 };
 
 // Get config by ID
@@ -28,10 +23,7 @@ export const getConfigById = async (req: Request, res: Response): Promise<void> 
   const { id } = req.params as { id: string };
   const config = await configService.getConfigById(id, req.user?.id);
 
-  res.json({
-    success: true,
-    data: config
-  });
+  ok(res, config);
 };
 
 // Get config by UUID
@@ -39,10 +31,7 @@ export const getConfigByUuid = async (req: Request, res: Response): Promise<void
   const { uuid } = req.params as { uuid: string };
   const config = await configService.getConfigByUuid(uuid, req.user?.id);
 
-  res.json({
-    success: true,
-    data: config
-  });
+  ok(res, config);
 };
 
 // Create config
