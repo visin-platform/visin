@@ -19,7 +19,7 @@
     "typecheck": "tsc --noEmit && tsc --project src/__tests__/tsconfig.json"
   },
   "dependencies": {
-    "@visin/backend-core": "1.23.1",
+    "@visin/backend-core": "2.0.0",
     "express": "^5.3.0",
     "mongoose": "~9.10.4"
   },
