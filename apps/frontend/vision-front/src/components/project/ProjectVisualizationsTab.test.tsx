@@ -11,10 +11,10 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => navigateMock };
 });
 vi.mock('../../services/comparisonService', () => ({
-  comparisonService: { createComparison: vi.fn() },
+  comparisonService: { createComparison: vi.fn() }
 }));
 vi.mock('../../services/visualizationService', () => ({
-  visualizationService: { getVisualizationsByTraining: vi.fn() },
+  visualizationService: { getVisualizationsByTraining: vi.fn() }
 }));
 
 import { comparisonService } from '../../services/comparisonService';
@@ -35,7 +35,7 @@ const frame = (id: string, type: string, epoch = 3) => ({
   _id: id,
   type,
   epoch,
-  signedUrl: `https://files.example.test/${id}.png`,
+  signedUrl: `https://files.example.test/${id}.png`
 });
 const run = (overrides: Record<string, unknown> = {}) => ({
   training_id: 'id1',
@@ -44,12 +44,12 @@ const run = (overrides: Record<string, unknown> = {}) => ({
   visualizations: [frame('v1', 'overlay'), frame('v2', 'mask', 5)],
   visualization_count: 2,
   type_counts: { overlay: 1, mask: 1 },
-  ...overrides,
+  ...overrides
 });
 const respond = (...trainings: unknown[]) =>
   mockedViz.getVisualizationsByTraining.mockResolvedValue({
     success: true,
-    data: { trainings, total: trainings.length },
+    data: { trainings, total: trainings.length }
   } as never);
 
 beforeEach(() => {
@@ -79,17 +79,23 @@ describe('ProjectVisualizationsTab', () => {
       includeUrls: true,
       perTraining: 4,
       limit: 12,
-      page: 1,
+      page: 1
     });
   });
 
-  it('shows each run\'s frames under its name, as a link to the run\'s visualizations', async () => {
+  it("shows each run's frames under its name, as a link to the run's visualizations", async () => {
     respond(run());
     renderTab();
 
-    expect(await screen.findByRole('link', { name: 'Run 1' })).toHaveAttribute('href', '/trainings/id1?tab=visualizations');
+    expect(await screen.findByRole('link', { name: 'Run 1' })).toHaveAttribute(
+      'href',
+      '/trainings/id1?tab=visualizations'
+    );
     expect(screen.getByText('2 visualizations')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'overlay · epoch 3' })).toHaveAttribute('src', 'https://files.example.test/v1.png');
+    expect(screen.getByRole('img', { name: 'overlay · epoch 3' })).toHaveAttribute(
+      'src',
+      'https://files.example.test/v1.png'
+    );
     expect(screen.getByRole('img', { name: 'mask · epoch 5' })).toBeInTheDocument();
   });
 
@@ -108,7 +114,10 @@ describe('ProjectVisualizationsTab', () => {
   });
 
   it('offers the types there are, and asks for one when it is picked', async () => {
-    respond(run(), run({ training_uuid: 't2', training_id: 'id2', training_name: 'Run 2', type_counts: { overlay: 4 } }));
+    respond(
+      run(),
+      run({ training_uuid: 't2', training_id: 'id2', training_name: 'Run 2', type_counts: { overlay: 4 } })
+    );
     renderTab();
 
     expect(await screen.findByRole('button', { name: 'All (6)' })).toBeInTheDocument();
@@ -124,14 +133,24 @@ describe('ProjectVisualizationsTab', () => {
         perTraining: 4,
         limit: 12,
         page: 1,
-        type: 'mask',
+        type: 'mask'
       })
     );
     expect(screen.getByRole('button', { name: 'mask (1)' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('leaves out a run with nothing of the type showing', async () => {
-    respond(run(), run({ training_uuid: 't2', training_id: 'id2', training_name: 'Empty run', visualizations: [], visualization_count: 0, type_counts: {} }));
+    respond(
+      run(),
+      run({
+        training_uuid: 't2',
+        training_id: 'id2',
+        training_name: 'Empty run',
+        visualizations: [],
+        visualization_count: 0,
+        type_counts: {}
+      })
+    );
     renderTab();
 
     expect(await screen.findByRole('link', { name: 'Run 1' })).toBeInTheDocument();
@@ -176,15 +195,15 @@ describe('ProjectVisualizationsTab', () => {
     mockedViz.getVisualizationsByTraining
       .mockResolvedValueOnce({
         success: true,
-        data: { trainings: [run()], total: 2, pagination: { page: 1, limit: 12, total: 13, pages: 2 } },
+        data: { trainings: [run()], total: 2, pagination: { page: 1, limit: 12, total: 13, pages: 2 } }
       } as never)
       .mockResolvedValueOnce({
         success: true,
         data: {
           trainings: [run({ training_uuid: 't2', training_id: 'id2', training_name: 'Old run' })],
           total: 2,
-          pagination: { page: 2, limit: 12, total: 13, pages: 2 },
-        },
+          pagination: { page: 2, limit: 12, total: 13, pages: 2 }
+        }
       } as never);
     renderTab();
 
@@ -200,7 +219,7 @@ describe('ProjectVisualizationsTab', () => {
   it('says the newest runs rendered nothing, rather than that there is nothing, while older runs remain', async () => {
     mockedViz.getVisualizationsByTraining.mockResolvedValue({
       success: true,
-      data: { trainings: [], total: 0, pagination: { page: 1, limit: 12, total: 30, pages: 3 } },
+      data: { trainings: [], total: 0, pagination: { page: 1, limit: 12, total: 30, pages: 3 } }
     } as never);
     renderTab();
 

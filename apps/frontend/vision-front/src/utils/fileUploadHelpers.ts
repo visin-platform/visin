@@ -1,5 +1,6 @@
 import { epochService, type UploadEpochData } from '../services/epochService';
 import { runEvaluationService } from '../services/runEvaluationService';
+import { errorMessage } from '@visin/frontend-core';
 
 export interface UploadResult {
   successful: Array<{ name: string; operation: string }>;
@@ -10,10 +11,7 @@ export interface UploadResult {
  * Reads each file as JSON and hands it to `handle`, which uploads it and returns what it did.
  * One bad file is reported in `failed` and does not stop the rest.
  */
-const processJsonFiles = async <T>(
-  files: FileList,
-  handle: (data: T) => Promise<string>
-): Promise<UploadResult> => {
+const processJsonFiles = async <T>(files: FileList, handle: (data: T) => Promise<string>): Promise<UploadResult> => {
   const successfulFiles: UploadResult['successful'] = [];
   const failedFiles: UploadResult['failed'] = [];
 
@@ -29,7 +27,7 @@ const processJsonFiles = async <T>(
       const operation = await handle(JSON.parse(await file.text()));
       successfulFiles.push({ name: file.name, operation });
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unknown error';
+      const message = errorMessage(err, 'Unknown error');
       failedFiles.push({ name: file.name, error: message });
     }
   }

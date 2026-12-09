@@ -15,13 +15,16 @@ describe('describeLink', () => {
     ['https://twitter.com/annlee', 'X', 'annlee'],
     ['https://bsky.app/profile/ann.bsky.social', 'Bluesky', 'ann.bsky.social'],
     ['https://www.youtube.com/@annlee', 'YouTube', '@annlee'],
-    ['https://www.researchgate.net/profile/Ann-Lee', 'ResearchGate', 'Ann-Lee'],
+    ['https://www.researchgate.net/profile/Ann-Lee', 'ResearchGate', 'Ann-Lee']
   ])('knows %s as %s, by %s', (url, label, detail) => {
     expect(describeLink(url)).toMatchObject({ label, detail });
   });
 
   it('knows Google Scholar on any of its country domains, with no name to show', () => {
-    for (const url of ['https://scholar.google.com/citations?user=AbC123xYz', 'https://scholar.google.co.uk/citations?user=AbC123xYz']) {
+    for (const url of [
+      'https://scholar.google.com/citations?user=AbC123xYz',
+      'https://scholar.google.co.uk/citations?user=AbC123xYz'
+    ]) {
       const info = describeLink(url);
       expect(info.label).toBe('Google Scholar');
       expect(info.detail).toBeUndefined();
@@ -29,7 +32,7 @@ describe('describeLink', () => {
     expect(describeLink('https://www.semanticscholar.org/author/Ann-Lee/123').label).toBe('Semantic Scholar');
   });
 
-  it('shows a site of the person\'s own by its address', () => {
+  it("shows a site of the person's own by its address", () => {
     expect(describeLink('https://ann.example.test/')).toMatchObject({ label: 'ann.example.test' });
     expect(describeLink('https://example.test/people/ann/')).toMatchObject({ label: 'example.test/people/ann' });
     expect(describeLink('https://ann.example.test/')).not.toHaveProperty('detail');
@@ -50,7 +53,12 @@ describe('describeLink', () => {
   });
 
   it('draws an icon for each, platform or not', () => {
-    for (const url of ['https://github.com/a', 'https://orcid.org/0000-0002-1825-0097', 'https://scholar.google.com/x', 'https://a.example.test']) {
+    for (const url of [
+      'https://github.com/a',
+      'https://orcid.org/0000-0002-1825-0097',
+      'https://scholar.google.com/x',
+      'https://a.example.test'
+    ]) {
       const { container } = render(<>{describeLink(url).icon}</>);
       expect(container.firstChild).not.toBeNull();
     }

@@ -121,7 +121,7 @@ describe("an assistant's read-only key, through HTTP and in-memory MongoDB", () 
       suite(ids.team, 'team-suite', 'private'),
       suite(ids.hidden, 'secret-suite', 'private'),
       suite(ids.hidden, 'open-suite', 'public')
-    ]);
+    ] as never);
     token = (
       await createApiKey({
         userId: asker,
@@ -176,7 +176,9 @@ describe("an assistant's read-only key, through HTTP and in-memory MongoDB", () 
     });
     expect(response.status).toBe(404);
     const text = await response.text();
-    const missing = await fetch(`${url}/api/projects/${'f'.repeat(24)}`, { headers: { Authorization: `Bearer ${token}` } });
+    const missing = await fetch(`${url}/api/projects/${'f'.repeat(24)}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
     expect(missing.status).toBe(404);
     expect(await missing.text()).toBe(text);
     expect(text).not.toContain('Driving secret');
@@ -204,7 +206,12 @@ describe("an assistant's read-only key, through HTTP and in-memory MongoDB", () 
     const rows = (await call('public/trainings?search=driving')).data as { trainings: { name: string }[] };
     expect(rows.trainings.map((row) => row.name)).toEqual(['driving run open']);
     expect([403, 404]).toContain((await call(`public/papers/${ids.own}`)).status);
-    const paper = await Paper.create({ title: 'Open paper', owner: { kind: 'user', id: other }, createdBy: other, visibility: 'public' });
+    const paper = await Paper.create({
+      title: 'Open paper',
+      owner: { kind: 'user', id: other },
+      createdBy: other,
+      visibility: 'public'
+    });
     expect((await call(`public/papers/${paper._id}`)).status).toBe(200);
     expect([403, 404]).toContain((await call('public/visualizations/training/run-own')).status);
     expect((await call('public/visualizations/training/run-open')).status).toBe(200);

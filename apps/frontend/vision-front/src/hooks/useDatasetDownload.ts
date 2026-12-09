@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { getDownloadUrl } from '../services/datasetService';
+import { errorMessage } from '@visin/frontend-core';
 
 const triggerDownload = (url: string, filename: string) => {
   const link = document.createElement('a');
@@ -20,7 +21,7 @@ export function useDatasetDownload(onError: (message: string) => void) {
       const { downloadUrl, filename } = await getDownloadUrl(datasetId);
       triggerDownload(downloadUrl, filename);
     } catch (err) {
-      onError(err instanceof Error ? err.message : 'Failed to download dataset');
+      onError(errorMessage(err, 'Failed to download dataset'));
     } finally {
       setDownloadingId(null);
     }

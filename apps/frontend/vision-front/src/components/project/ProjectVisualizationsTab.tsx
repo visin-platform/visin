@@ -3,10 +3,9 @@ import { ListSkeleton } from '@visin/frontend-core';
 import { Box, Typography, Button, Card, CardContent, Checkbox, Chip, Alert } from '@mui/material';
 import { Compare as CompareIcon } from '@mui/icons-material';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
-import { keepPreviousData, useInfiniteQuery, useQueryClient, useMutation } from '@tanstack/react-query';
-import { comparisonService } from '../../services/comparisonService';
-import { visualizationService } from '../../services/visualizationService';
-import type { ApiResponse, TrainingVisualizations, VisualizationsGroupedResponse } from '../../types';
+import type { TrainingVisualizations } from '../../types';
+import { useCompareTrainings } from '../../queries/useComparisons';
+import { useProjectFrames } from '../../queries/useVisualizations';
 
 interface ProjectVisualizationsTabProps {
   /** The project's id. */
@@ -25,28 +24,15 @@ const RUNS_PER_PAGE = 12;
  */
 const ProjectVisualizationsTab: React.FC<ProjectVisualizationsTabProps> = ({ projectId }) => {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const [type, setType] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
-  const { data, isLoading, isError, hasNextPage, fetchNextPage, isFetchingNextPage } = useInfiniteQuery({
-    queryKey: ['project-visualizations', projectId, type],
-    queryFn: async ({ pageParam }) =>
-      (await visualizationService.getVisualizationsByTraining('', {
-        projectId,
-        includeUrls: true,
-        perTraining: FRAMES_PER_RUN,
-        limit: RUNS_PER_PAGE,
-        page: pageParam,
-        ...(type ? { type } : {})
-      })) as ApiResponse<VisualizationsGroupedResponse>,
-    initialPageParam: 1,
-    getNextPageParam: (last) => {
-      const pages = last.data?.pagination;
-      return pages && pages.page < pages.pages ? pages.page + 1 : undefined;
-    },
-    placeholderData: keepPreviousData
-  });
+  const { data, isLoading, isError, hasNextPage, fetchNextPage, isFetchingNextPage } = useProjectFrames(
+    projectId,
+    type,
+    FRAMES_PER_RUN,
+    RUNS_PER_PAGE
+  );
 
   const trainings: TrainingVisualizations[] = useMemo(
     () => (data?.pages ?? []).flatMap((page) => page.data?.trainings ?? []),
@@ -69,19 +55,7 @@ const ProjectVisualizationsTab: React.FC<ProjectVisualizationsTabProps> = ({ pro
   const runs = trainings.filter((training) => training.visualizations.length > 0);
 
   // Create comparison mutation
-  const createComparisonMutation = useMutation({
-    mutationFn: (itemIds: string[]) =>
-      comparisonService.createComparison({
-        name: `Comparison of ${itemIds.length} trainings (from visualizations)`,
-        type: 'trainings',
-        itemIds,
-        projectId
-      }),
-    onSuccess: (response) => {
-      queryClient.invalidateQueries({ queryKey: ['project-comparisons', projectId] });
-      navigate(`/comparisons/${response.data.uuid}`);
-    }
-  });
+  const createComparisonMutation = useCompareTrainings(projectId, (uuid) => navigate(`/comparisons/${uuid}`));
 
   const toggle = (uuid: string) =>
     setSelected((current) => {
@@ -98,7 +72,12 @@ const ProjectVisualizationsTab: React.FC<ProjectVisualizationsTabProps> = ({ pro
           <Button
             variant="contained"
             startIcon={<CompareIcon />}
-            onClick={() => createComparisonMutation.mutate(Array.from(selected))}
+            onClick={() =>
+              createComparisonMutation.mutate({
+                name: `Comparison of ${selected.size} trainings (from visualizations)`,
+                itemIds: Array.from(selected)
+              })
+            }
           >
             Compare Selected ({selected.size})
           </Button>
@@ -153,8 +132,8 @@ const ProjectVisualizationsTab: React.FC<ProjectVisualizationsTabProps> = ({ pro
                       <Checkbox
                         sx={{ position: 'relative', zIndex: 1 }}
                         slotProps={{ input: { 'aria-label': `Select ${training.training_name}` } }}
-                      checked={selected.has(training.training_id)}
-                      onChange={() => toggle(training.training_id)}
+                        checked={selected.has(training.training_id)}
+                        onChange={() => toggle(training.training_id)}
                       />
                       <Typography
                         variant="h6"
@@ -169,11 +148,7 @@ const ProjectVisualizationsTab: React.FC<ProjectVisualizationsTabProps> = ({ pro
                       >
                         {training.training_name}
                       </Typography>
-                      <Chip
-                        label={`${count} visualization${count !== 1 ? 's' : ''}`}
-                        size="small"
-                        sx={{ ml: 2 }}
-                      />
+                      <Chip label={`${count} visualization${count !== 1 ? 's' : ''}`} size="small" sx={{ ml: 2 }} />
                     </Box>
                     <Box
                       sx={{

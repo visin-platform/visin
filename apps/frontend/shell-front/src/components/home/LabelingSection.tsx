@@ -21,7 +21,13 @@ function Meter({ value, max, label }: { value: number; max: number; label: strin
       aria-valuemin={0}
       aria-valuemax={max}
       aria-valuenow={value}
-      sx={{ mt: 1, height: 6, borderRadius: '3px', overflow: 'hidden', bgcolor: theme.alpha(livePalette(theme).primary.main, 0.15) }}
+      sx={{
+        mt: 1,
+        height: 6,
+        borderRadius: '3px',
+        overflow: 'hidden',
+        bgcolor: theme.alpha(livePalette(theme).primary.main, 0.15)
+      }}
     >
       <Box
         sx={{

@@ -13,8 +13,8 @@ import {
   Typography
 } from '@mui/material';
 import { Close as CloseIcon, Image as CoverIcon } from '@mui/icons-material';
-import { useQuery } from '@tanstack/react-query';
-import { DatasetItem, listItems } from '../../services/datasetService';
+import { DatasetItem } from '../../services/datasetService';
+import { useDatasetStem } from '../../queries/useDatasets';
 
 interface DatasetItemDialogProps {
   datasetId: string;
@@ -39,11 +39,7 @@ const DatasetItemDialog: React.FC<DatasetItemDialogProps> = ({ datasetId, item, 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   useEffect(() => setSelectedId(item?._id ?? null), [item]);
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['dataset-stem', datasetId, item?.stem],
-    queryFn: () => listItems(datasetId, { stem: item!.stem, limit: 200 }),
-    enabled: Boolean(item)
-  });
+  const { data, isLoading, error } = useDatasetStem(datasetId, item?.stem);
   const related = data?.items ?? [];
   const images = related.filter((entry) => entry.kind === 'image');
   const sidecars = related.filter((entry) => entry.kind === 'json');

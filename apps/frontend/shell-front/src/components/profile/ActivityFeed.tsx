@@ -3,10 +3,10 @@ import { Link as RouterLink } from 'react-router-dom';
 import { Box, Button, Link, Skeleton, Typography, useTheme } from '@mui/material';
 import { AutoAwesome, Folder, Insights, ModelTraining, PhotoLibrary, Science } from '@mui/icons-material';
 import { livePalette, RowIcon } from '@visin/frontend-core';
-import { useQuery } from '@tanstack/react-query';
-import { exploreApi, type ActivityItem, type ActivityProject, type OwnerFilter } from '../../services/exploreApi';
+import type { ActivityItem, ActivityProject, OwnerFilter } from '../../services/exploreApi';
 import { formatRelative } from '../home/formatting';
 import { panelSx } from '../home/panel';
+import { useOwnerActivity } from '../../queries/useProfile';
 
 const projectPath = (project: ActivityProject): string => `/projects/${project.slug || project.id}`;
 
@@ -50,7 +50,8 @@ function describe(item: ActivityItem): { icon: ReactNode; sentence: ReactNode } 
         icon: <ModelTraining fontSize="small" />,
         sentence: (
           <>
-            {item.count === 1 ? 'Ran a training' : `Ran ${item.count} trainings`} in <ProjectLink project={item.project} />
+            {item.count === 1 ? 'Ran a training' : `Ran ${item.count} trainings`} in{' '}
+            <ProjectLink project={item.project} />
           </>
         )
       };
@@ -87,7 +88,12 @@ function dayLabel(iso: string, now: Date): string {
   const days = Math.round((startOf(now) - startOf(date)) / 86_400_000);
   if (days === 0) return 'Today';
   if (days === 1) return 'Yesterday';
-  return date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', ...(days > 300 ? { year: 'numeric' } : {}) });
+  return date.toLocaleDateString(undefined, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    ...(days > 300 ? { year: 'numeric' } : {})
+  });
 }
 
 interface ActivityFeedProps {
@@ -103,7 +109,7 @@ interface ActivityFeedProps {
 export function ActivityFeed({ owner, cacheKey, now }: ActivityFeedProps) {
   const theme = useTheme();
   const today = useMemo(() => now ?? new Date(), [now]);
-  const activity = useQuery({ queryKey: ['profile', cacheKey, 'activity'], queryFn: () => exploreApi.activity(owner) });
+  const activity = useOwnerActivity(owner, cacheKey);
 
   if (activity.isPending) {
     return (
@@ -153,7 +159,18 @@ export function ActivityFeed({ owner, cacheKey, now }: ActivityFeedProps) {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {days.map(({ label, items }) => (
         <Box component="section" key={label} aria-label={label}>
-          <Typography component="h2" sx={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'text.secondary', px: 0.5, mb: 1 }}>
+          <Typography
+            component="h2"
+            sx={{
+              fontSize: 13,
+              fontWeight: 700,
+              letterSpacing: '0.06em',
+              textTransform: 'uppercase',
+              color: 'text.secondary',
+              px: 0.5,
+              mb: 1
+            }}
+          >
             {label}
           </Typography>
           <Box component="ul" sx={{ ...panelSx, listStyle: 'none', m: 0, p: 0 }}>
@@ -163,7 +180,15 @@ export function ActivityFeed({ owner, cacheKey, now }: ActivityFeedProps) {
                 <Box
                   component="li"
                   key={`${item.kind}:${item.at}:${index}`}
-                  sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 1.5, borderTop: index === 0 ? 0 : 1, borderColor: 'divider' }}
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 1.5,
+                    px: 2,
+                    py: 1.5,
+                    borderTop: index === 0 ? 0 : 1,
+                    borderColor: 'divider'
+                  }}
                 >
                   <RowIcon color={color}>{icon}</RowIcon>
                   <Box sx={{ minWidth: 0 }}>

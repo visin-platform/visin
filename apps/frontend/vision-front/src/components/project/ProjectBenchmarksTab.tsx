@@ -15,11 +15,11 @@ import {
   Tooltip
 } from '@mui/material';
 import { Link } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
 import { Delete as DeleteIcon } from '@mui/icons-material';
 import { formatDateTime } from '../../utils';
 import { benchmarkService } from '../../services/benchmarkService';
 import { Benchmark, BenchmarksPaginatedResponse, BenchmarkResult } from '../../types';
+import { useRefreshProjectBenchmarks } from '../../queries/useProjects';
 
 const formatParameters = (res: BenchmarkResult | null) => {
   if (!res) return '-';
@@ -86,7 +86,7 @@ const groupByDevice = (benchmarks: Benchmark[]): DeviceGroup[] => {
 
 const ProjectBenchmarksTab: React.FC<ProjectBenchmarksTabProps> = ({ benchmarksResponse, isLoading, isOwner }) => {
   const compact = useCompactLayout();
-  const queryClient = useQueryClient();
+  const refreshBenchmarks = useRefreshProjectBenchmarks();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [benchmarkToDelete, setBenchmarkToDelete] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -105,8 +105,7 @@ const ProjectBenchmarksTab: React.FC<ProjectBenchmarksTabProps> = ({ benchmarksR
       setIsDeleting(true);
       await benchmarkService.deleteBenchmark(benchmarkToDelete);
       // The list and the count on the tab and the overview, without reloading the page under whoever is reading.
-      queryClient.invalidateQueries({ queryKey: ['project-benchmarks'] });
-      queryClient.invalidateQueries({ queryKey: ['project-dashboard-stats'] });
+      refreshBenchmarks();
       setDeleteDialogOpen(false);
       setBenchmarkToDelete(null);
     } catch (err) {

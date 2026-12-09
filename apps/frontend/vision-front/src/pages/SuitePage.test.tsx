@@ -129,19 +129,29 @@ describe('SuitePage', () => {
     sampleSuite.protocol.samples = { attrs: [], fields: [{ key: 'outcome', values: ['keep', 'delete'] }] };
     service.get.mockResolvedValue(sampleSuite);
     renderSuite();
-    expect(await screen.findByRole('link', { name: 'Compare judges' })).toHaveAttribute('href', '/suites/road-test/1/judges');
+    expect(await screen.findByRole('link', { name: 'Compare judges' })).toHaveAttribute(
+      'href',
+      '/suites/road-test/1/judges'
+    );
   });
 
   it('says the data’s licence is not stated when the publisher has not said, rather than leaving it out', async () => {
     renderSuite();
-    expect(await screen.findByLabelText('Terms of the evaluated data')).toHaveTextContent('Data licenceLicence not stated');
+    expect(await screen.findByLabelText('Terms of the evaluated data')).toHaveTextContent(
+      'Data licenceLicence not stated'
+    );
   });
 
   it('shows what the publisher says about the data: its licence, where to get it, and the credit', async () => {
     service.get.mockResolvedValue(
       suite({
         dataTerms: {
-          license: { id: 'cc-by-4.0', name: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/', commercial: true },
+          license: {
+            id: 'cc-by-4.0',
+            name: 'CC BY 4.0',
+            url: 'https://creativecommons.org/licenses/by/4.0/',
+            commercial: true
+          },
           sourceUrl: 'https://data.example.test/roads',
           credit: 'Road Lab, 2025'
         }
@@ -149,8 +159,14 @@ describe('SuitePage', () => {
     );
     renderSuite();
     const terms = await screen.findByLabelText('Terms of the evaluated data');
-    expect(within(terms).getByRole('link', { name: 'CC BY 4.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/');
-    expect(within(terms).getByRole('link', { name: 'Where to get the data' })).toHaveAttribute('href', 'https://data.example.test/roads');
+    expect(within(terms).getByRole('link', { name: 'CC BY 4.0' })).toHaveAttribute(
+      'href',
+      'https://creativecommons.org/licenses/by/4.0/'
+    );
+    expect(within(terms).getByRole('link', { name: 'Where to get the data' })).toHaveAttribute(
+      'href',
+      'https://data.example.test/roads'
+    );
     expect(terms).toHaveTextContent('Credit: Road Lab, 2025');
   });
 
@@ -179,31 +195,55 @@ describe('SuitePage', () => {
   });
 
   it('ranks only results with observed evidence when the switch is on, from the first page, and keeps it in the URL', async () => {
-    renderWithClient(<SuitePage />, { path: '/suites/road-test/1?page=3&unrankedPage=2', route: '/suites/:slug/:version' });
+    renderWithClient(<SuitePage />, {
+      path: '/suites/road-test/1?page=3&unrankedPage=2',
+      route: '/suites/:slug/:version'
+    });
     await screen.findByRole('table', { name: 'Ranking' });
     const toggle = screen.getByRole('switch', { name: 'Observed evidence only' });
     expect(toggle).not.toBeChecked();
     await userEvent.click(toggle);
-    await waitFor(() => expect(service.leaderboard).toHaveBeenLastCalledWith('road-test', '1', { page: 1, unrankedPage: 1, evidence: 'observed' }));
+    await waitFor(() =>
+      expect(service.leaderboard).toHaveBeenLastCalledWith('road-test', '1', {
+        page: 1,
+        unrankedPage: 1,
+        evidence: 'observed'
+      })
+    );
     expect(screen.getByRole('switch', { name: 'Observed evidence only' })).toBeChecked();
     await userEvent.click(screen.getByRole('switch', { name: 'Observed evidence only' }));
-    await waitFor(() => expect(service.leaderboard).toHaveBeenLastCalledWith('road-test', '1', { page: 1, unrankedPage: 1 }));
+    await waitFor(() =>
+      expect(service.leaderboard).toHaveBeenLastCalledWith('road-test', '1', { page: 1, unrankedPage: 1 })
+    );
   });
 
   it('starts with the switch on from a shared link, and says so when no result qualifies', async () => {
-    service.leaderboard.mockResolvedValue(board({ entries: [], pagination: { page: 1, limit: 100, total: 0, pages: 0 } }));
+    service.leaderboard.mockResolvedValue(
+      board({ entries: [], pagination: { page: 1, limit: 100, total: 0, pages: 0 } })
+    );
     renderWithClient(<SuitePage />, { path: '/suites/road-test/1?evidence=observed', route: '/suites/:slug/:version' });
     expect(await screen.findByText(/No result here has complete observed evidence/)).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: 'Observed evidence only' })).toBeChecked();
-    expect(service.leaderboard).toHaveBeenCalledWith('road-test', '1', { page: 1, unrankedPage: 1, evidence: 'observed' });
+    expect(service.leaderboard).toHaveBeenCalledWith('road-test', '1', {
+      page: 1,
+      unrankedPage: 1,
+      evidence: 'observed'
+    });
   });
 
   it('marks reported and attested rows in words, and leaves observed ones unmarked', async () => {
     service.leaderboard.mockResolvedValue(
-      board({ entries: board().entries.map((entry, index) => ({ ...entry, evidenceLevel: index === 0 ? 'observed' : 'reported' })) })
+      board({
+        entries: board().entries.map((entry, index) => ({
+          ...entry,
+          evidenceLevel: index === 0 ? 'observed' : 'reported'
+        }))
+      })
     );
     renderSuite();
-    const rows = within(await screen.findByRole('table', { name: 'Ranking' })).getAllByRole('row').slice(1);
+    const rows = within(await screen.findByRole('table', { name: 'Ranking' }))
+      .getAllByRole('row')
+      .slice(1);
     expect(within(rows[1]).getByText('02.10.2026 · reported')).toBeInTheDocument();
     expect(within(rows[0]).queryByText(/reported|attested/)).not.toBeInTheDocument();
   });
@@ -219,7 +259,18 @@ describe('SuitePage', () => {
 
   it('picks two checkpoints to compare: a third cannot be added, the button needs two, and it leaves for the comparison', async () => {
     service.leaderboard.mockResolvedValue(
-      board({ entries: [...board().entries, { ...board().entries[1], evaluationId: 'e3', uuid: 'u3', rank: 3, checkpoint: { kind: 'local', sha256: 'c'.repeat(64), label: 'Model C' } }] })
+      board({
+        entries: [
+          ...board().entries,
+          {
+            ...board().entries[1],
+            evaluationId: 'e3',
+            uuid: 'u3',
+            rank: 3,
+            checkpoint: { kind: 'local', sha256: 'c'.repeat(64), label: 'Model C' }
+          }
+        ]
+      })
     );
     renderSuite();
     await screen.findByRole('table', { name: 'Ranking' });

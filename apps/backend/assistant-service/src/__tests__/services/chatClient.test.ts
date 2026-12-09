@@ -18,13 +18,17 @@ beforeAll(async () => {
     let raw = '';
     req.on('data', (chunk) => (raw += chunk));
     req.on('end', () => {
-      seen.push({ path: req.url ?? '', token: req.headers['x-internal-token'] as string | undefined, body: raw ? JSON.parse(raw) : undefined });
+      seen.push({
+        path: req.url ?? '',
+        token: req.headers['x-internal-token'] as string | undefined,
+        body: raw ? JSON.parse(raw) : undefined
+      });
       res.writeHead(answer.status, { 'content-type': 'application/json' });
       res.end(typeof answer.body === 'string' ? answer.body : JSON.stringify(answer.body));
     });
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  process.env.CHAT_INTERNAL_URL = `http://127.0.0.1:${(server.address() as { port: number }).port}/`;
+  process.env.CHAT_SERVICE_URL = `http://127.0.0.1:${(server.address() as { port: number }).port}/`;
   process.env.INTERNAL_SERVICE_TOKEN = 'shared-token';
 });
 afterAll(async () => {
@@ -46,7 +50,9 @@ const message = {
 
 it('calls chat’s internal API with the shared token, at the address chat is given', async () => {
   answer.body = { success: true, data: { id: 'm9' } };
-  expect(await appendMessage({ ...message, evidence: [{ tool: 'x', input: {}, at: new Date(0) }] })).toEqual({ id: 'm9' });
+  expect(await appendMessage({ ...message, evidence: [{ tool: 'x', input: {}, at: new Date(0) }] })).toEqual({
+    id: 'm9'
+  });
   expect(seen[0]).toMatchObject({ path: '/api/chat/internal/assistant/messages', token: 'shared-token' });
   expect(seen[0].body).toMatchObject({ clientId: 'assistant:m1', evidence: [{ at: '1970-01-01T00:00:00.000Z' }] });
 });
@@ -66,10 +72,20 @@ it('names the message in the path and sends only what chat takes', async () => {
 
 it('reads whether a conversation’s selection was kept, and whether a change to its assistants was saved', async () => {
   answer.body = { success: true, data: { updated: true } };
-  expect(await setConversationContext({ conversationId: 'c1', userId: 'alice', trainingIds: ['r1'], trainingLabels: [] })).toBe(true);
-  expect(seen[0]).toMatchObject({ path: '/api/chat/internal/assistant/conversations/c1/context', body: { userId: 'alice', trainingIds: ['r1'] } });
+  expect(
+    await setConversationContext({ conversationId: 'c1', userId: 'alice', trainingIds: ['r1'], trainingLabels: [] })
+  ).toBe(true);
+  expect(seen[0]).toMatchObject({
+    path: '/api/chat/internal/assistant/conversations/c1/context',
+    body: { userId: 'alice', trainingIds: ['r1'] }
+  });
   answer.body = { success: true, data: { saved: { membershipVersion: 4 } } };
-  const change = { conversationId: 'c1', expectedVersion: 3, botIds: ['b'], policy: { enabled: false, lockedOff: false, consents: [] } };
+  const change = {
+    conversationId: 'c1',
+    expectedVersion: 3,
+    botIds: ['b'],
+    policy: { enabled: false, lockedOff: false, consents: [] }
+  };
   expect(await saveSharedAssistants(change)).toEqual({ membershipVersion: 4 });
   answer.body = { success: true, data: { saved: null } };
   expect(await saveSharedAssistants(change)).toBeNull();

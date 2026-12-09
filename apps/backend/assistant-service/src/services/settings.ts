@@ -1,5 +1,5 @@
 import { DEFAULT_TOOL_ROUNDS } from './analysisLimits';
-import { ConflictError, logger } from '@visin/backend-core';
+import { ConflictError, logger, usersCollection, errorMessage } from '@visin/backend-core';
 import mongoose from 'mongoose';
 import { Settings } from '../models/Settings';
 import { keyStatus, resetProviderKeyCache, resolveProviderKey } from './keys';
@@ -117,15 +117,17 @@ export async function assistantSettings(): Promise<AssistantSettings> {
 }
 
 /** The model that answers a kind of question: the one set for it, else the main one. */
-export const modelFor = (settings: Pick<AssistantSettings, 'model' | 'guestModel' | 'sharedModel'>, kind: 'analyst' | 'guest' | 'shared'): string =>
-  (kind === 'guest' ? settings.guestModel : kind === 'shared' ? settings.sharedModel : '') || settings.model;
+export const modelFor = (
+  settings: Pick<AssistantSettings, 'model' | 'guestModel' | 'sharedModel'>,
+  kind: 'analyst' | 'guest' | 'shared'
+): string => (kind === 'guest' ? settings.guestModel : kind === 'shared' ? settings.sharedModel : '') || settings.model;
 
 /**
  * What only the server's operator can provide: neither is something to type into a page. (The provider key is
  * not here: an administrator saves it in the page.)
  */
 export function missingServerSettings(): string[] {
-  return ['API_KEY_ENCRYPTION_SECRET', 'MCP_INTERNAL_URL'].filter((name) => !process.env[name]);
+  return ['API_KEY_ENCRYPTION_SECRET', 'MCP_SERVICE_URL'].filter((name) => !process.env[name]);
 }
 
 export async function assistantStatus() {
@@ -214,12 +216,10 @@ export async function saveAssistantSettings(input: Saved, userId: string, expect
 /** The platform administrator role, read from the account itself on the primary, as the session check does. */
 export async function isPlatformAdmin(userId: string): Promise<boolean> {
   if (!/^[a-f\d]{24}$/i.test(userId)) return false;
-  const account = await mongoose.connection
-    .collection('users')
-    .findOne(
-      { _id: new mongoose.Types.ObjectId(userId), roles: 'admin', status: { $nin: ['suspended', 'deleted'] } },
-      { projection: { _id: 1 }, readPreference: 'primary', maxTimeMS: 3000 }
-    );
+  const account = await usersCollection().findOne(
+    { _id: new mongoose.Types.ObjectId(userId), roles: 'admin', status: { $nin: ['suspended', 'deleted'] } },
+    { projection: { _id: 1 }, readPreference: 'primary', maxTimeMS: 3000 }
+  );
   return account !== null;
 }
 
@@ -256,7 +256,7 @@ export async function providerModelChoices(provider: ProviderId): Promise<ModelC
         // The key is never in the message, and a provider outage is not the admin's mistake.
         logger.warn('Could not list assistant models', {
           provider,
-          error: error instanceof Error ? error.message : 'Unknown'
+          error: errorMessage(error, 'Unknown')
         });
         return null;
       } finally {

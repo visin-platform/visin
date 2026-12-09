@@ -1,24 +1,17 @@
 import { useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
 import { Alert, Box, Button, MenuItem, TextField, Typography } from '@mui/material';
-import { groupService } from '../../services/groupService';
+import { useCreateInvitation, useRevokeInvitations } from '../../queries/useGroups';
 import type { GroupRole } from '../../types/group';
 
 export default function GroupInvitations({ groupId, canInviteOwner }: { groupId: string; canInviteOwner: boolean }) {
   const [role, setRole] = useState<GroupRole>('member');
   const [link, setLink] = useState('');
   const [copyError, setCopyError] = useState(false);
-  const create = useMutation({
-    mutationFn: () => groupService.createInvitation(groupId, role === 'owner' && !canInviteOwner ? 'member' : role),
-    onSuccess: (invitation) => {
-      setLink(`${window.location.origin}/invite#${invitation.token}`);
-      setCopyError(false);
-    }
+  const create = useCreateInvitation(groupId, (token) => {
+    setLink(`${window.location.origin}/invite#${token}`);
+    setCopyError(false);
   });
-  const revoke = useMutation({
-    mutationFn: () => groupService.revokeInvitations(groupId),
-    onSuccess: () => setLink('')
-  });
+  const revoke = useRevokeInvitations(groupId, () => setLink(''));
   const error = create.error || revoke.error;
   const busy = create.isPending || revoke.isPending;
   return (
@@ -42,7 +35,7 @@ export default function GroupInvitations({ groupId, canInviteOwner }: { groupId:
             </MenuItem>
           ))}
         </TextField>
-        <Button disabled={busy} onClick={() => create.mutate()}>
+        <Button disabled={busy} onClick={() => create.mutate(role === 'owner' && !canInviteOwner ? 'member' : role)}>
           Create invite link
         </Button>
         <Button color="error" disabled={busy} onClick={() => revoke.mutate()}>

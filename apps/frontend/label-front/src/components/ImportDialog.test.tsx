@@ -75,7 +75,13 @@ describe('ImportDialog', () => {
     fireEvent.mouseDown(screen.getAllByRole('combobox')[1]);
     fireEvent.click(await screen.findByRole('option', { name: 'Add as a new class' }));
     send.mockResolvedValueOnce(
-      report({ dryRun: false, boxes: 25, maskFrames: 3, createdClasses: ['pedestrian'], frames: { inFile: 12, matched: 10, unmatched: 2, unmatchedSample: [] } })
+      report({
+        dryRun: false,
+        boxes: 25,
+        maskFrames: 3,
+        createdClasses: ['pedestrian'],
+        frames: { inFile: 12, matched: 10, unmatched: 2, unmatchedSample: [] }
+      })
     );
     fireEvent.click(screen.getByRole('button', { name: 'Import' }));
 

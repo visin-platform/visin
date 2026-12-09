@@ -21,7 +21,10 @@ describe('PageBreadcrumbs', () => {
   });
 
   it('renders plain text (no link) for the current item even if href is provided', () => {
-    const items: BreadcrumbItem[] = [{ label: 'Projects', href: '/projects' }, { label: 'Current Page', href: '/current', current: true }];
+    const items: BreadcrumbItem[] = [
+      { label: 'Projects', href: '/projects' },
+      { label: 'Current Page', href: '/current', current: true }
+    ];
     render(
       <MemoryRouter>
         <PageBreadcrumbs items={items} />
@@ -126,7 +129,12 @@ describe('PageBreadcrumbs', () => {
       window.__visinBarBack = { path: '/trainings', label: 'Projects' };
       render(
         <MemoryRouter>
-          <PageBreadcrumbs items={[{ label: 'Projects', href: '/projects/p1?tab=trainings' }, { label: 'Run', current: true }]} />
+          <PageBreadcrumbs
+            items={[
+              { label: 'Projects', href: '/projects/p1?tab=trainings' },
+              { label: 'Run', current: true }
+            ]}
+          />
         </MemoryRouter>
       );
 

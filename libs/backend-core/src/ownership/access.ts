@@ -29,7 +29,11 @@ export function resolveAccess(
  * image group): anything with `manage`, and what they added themselves with
  * `contribute`.
  */
-export function canChangeItem(permission: Permission, itemCreatedBy: string | undefined, actorId: string | undefined): boolean {
+export function canChangeItem(
+  permission: Permission,
+  itemCreatedBy: string | undefined,
+  actorId: string | undefined
+): boolean {
   if (atLeast(permission, 'manage')) return true;
   return atLeast(permission, 'contribute') && Boolean(actorId) && itemCreatedBy === actorId;
 }

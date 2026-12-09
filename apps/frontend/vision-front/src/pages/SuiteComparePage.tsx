@@ -18,15 +18,22 @@ import {
   TextField,
   Typography
 } from '@mui/material';
-import { PageHeader, usePageTitle } from '@visin/frontend-core';
-import { useQuery } from '@tanstack/react-query';
+import { PageHeader, usePageTitle, errorMessage } from '@visin/frontend-core';
 import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom';
 import PageBreadcrumbs from '../components/common/PageBreadcrumbs';
 import { checkpointLabel } from '../components/evaluations/sources';
 import { evidenceLabel, formatFixed } from '../components/evaluations/verdict';
-import { evaluationService, suiteService } from '../services/evaluationService';
 import type { Evaluation } from '../types/evaluation';
-import { compareEvaluations, NotComparable, OVERALL, suiteMetrics, type EvaluationComparison, type ScoreVerdict } from '../utils/evaluationComparison';
+import {
+  compareEvaluations,
+  NotComparable,
+  OVERALL,
+  suiteMetrics,
+  type EvaluationComparison,
+  type ScoreVerdict
+} from '../utils/evaluationComparison';
+import { useEvaluation } from '../queries/useEvaluations';
+import { useSuite } from '../queries/useSuites';
 
 const VERDICT: Record<ScoreVerdict, { label: string; color: 'success' | 'error' | 'default' | 'warning' }> = {
   better: { label: 'Better', color: 'success' },
@@ -40,8 +47,12 @@ const cell = (value: number | undefined) => (value === undefined ? '—' : forma
 
 const Side: React.FC<{ evaluation: Evaluation; label: string }> = ({ evaluation, label }) => (
   <Box>
-    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>{label}</Typography>
-    <Link component={RouterLink} to={`/evaluations/${evaluation._id}`}>{checkpointLabel(evaluation.checkpoint)}</Link>
+    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+      {label}
+    </Typography>
+    <Link component={RouterLink} to={`/evaluations/${evaluation._id}`}>
+      {checkpointLabel(evaluation.checkpoint)}
+    </Link>
     <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>
       Evidence: {evidenceLabel(evaluation.validation.evidence).toLowerCase()}
     </Typography>
@@ -61,13 +72,22 @@ const ComparisonTable: React.FC<{ comparison: EvaluationComparison }> = ({ compa
         </TableRow>
       </TableHead>
       <TableBody>
-        {comparison.rows.map(row => (
+        {comparison.rows.map((row) => (
           <TableRow key={row.scope}>
-            <TableCell component="th" scope="row">{row.scope === OVERALL ? 'Overall' : row.scope}</TableCell>
+            <TableCell component="th" scope="row">
+              {row.scope === OVERALL ? 'Overall' : row.scope}
+            </TableCell>
             <TableCell align="right">{cell(row.baseline)}</TableCell>
             <TableCell align="right">{cell(row.candidate)}</TableCell>
             <TableCell align="right">{row.delta === undefined ? '—' : signed(row.delta)}</TableCell>
-            <TableCell><Chip size="small" variant="outlined" color={VERDICT[row.verdict].color} label={VERDICT[row.verdict].label} /></TableCell>
+            <TableCell>
+              <Chip
+                size="small"
+                variant="outlined"
+                color={VERDICT[row.verdict].color}
+                label={VERDICT[row.verdict].label}
+              />
+            </TableCell>
           </TableRow>
         ))}
       </TableBody>
@@ -89,10 +109,14 @@ const SuiteComparePage: React.FC = () => {
   usePageTitle(`Compare on ${slug}@${version}`);
 
   const ready = Boolean(first && second && first !== second);
-  const suite = useQuery({ queryKey: ['suite', slug, version], queryFn: () => suiteService.get(slug, version), enabled: ready });
-  const a = useQuery({ queryKey: ['evaluation', first], queryFn: () => evaluationService.get(first), enabled: ready });
-  const b = useQuery({ queryKey: ['evaluation', second], queryFn: () => evaluationService.get(second), enabled: ready });
-  const crumbs = [{ label: 'Suites', href: '/suites' }, { label: `${slug}@${version}`, href: `/suites/${slug}/${version}` }, { label: 'Compare', current: true }];
+  const suite = useSuite(slug, version, ready);
+  const a = useEvaluation(first, ready);
+  const b = useEvaluation(second, ready);
+  const crumbs = [
+    { label: 'Suites', href: '/suites' },
+    { label: `${slug}@${version}`, href: `/suites/${slug}/${version}` },
+    { label: 'Compare', current: true }
+  ];
 
   const body = (() => {
     if (!ready) {
@@ -100,7 +124,7 @@ const SuiteComparePage: React.FC = () => {
     }
     const failure = suite.error ?? a.error ?? b.error;
     if (suite.isError || a.isError || b.isError) {
-      return <Alert severity="error">{failure instanceof Error ? failure.message : 'Failed to load the comparison'}</Alert>;
+      return <Alert severity="error">{errorMessage(failure, 'Failed to load the comparison')}</Alert>;
     }
     if (!suite.data || !a.data || !b.data) return <CircularProgress />;
     let comparison: EvaluationComparison;
@@ -114,10 +138,15 @@ const SuiteComparePage: React.FC = () => {
     return (
       <Box sx={{ display: 'grid', gap: 2 }}>
         <Alert severity="info">
-          Compared on {metric.key}{metric.unit ? ` (${metric.unit})` : ''}, {metric.direction === 'max' ? 'higher' : 'lower'} is better, from the scores the ranking
-          uses. Only results on this suite version can be compared.
+          Compared on {metric.key}
+          {metric.unit ? ` (${metric.unit})` : ''}, {metric.direction === 'max' ? 'higher' : 'lower'} is better, from
+          the scores the ranking uses. Only results on this suite version can be compared.
         </Alert>
-        {comparison.problems.map(problem => <Alert key={problem} severity="warning">{problem}</Alert>)}
+        {comparison.problems.map((problem) => (
+          <Alert key={problem} severity="warning">
+            {problem}
+          </Alert>
+        ))}
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
           <Side evaluation={a.data} label="First (the baseline)" />
           <Side evaluation={b.data} label="Second" />
@@ -128,18 +157,40 @@ const SuiteComparePage: React.FC = () => {
             size="small"
             label="Metric"
             value={metric.key}
-            onChange={event => setParams(previous => { const next = new URLSearchParams(previous); next.set('metric', event.target.value); return next; })}
+            onChange={(event) =>
+              setParams((previous) => {
+                const next = new URLSearchParams(previous);
+                next.set('metric', event.target.value);
+                return next;
+              })
+            }
             sx={{ minWidth: 200 }}
           >
-            {suiteMetrics(suite.data).map(item => <MenuItem key={item.key} value={item.key}>{item.key}{item.headline ? ' (headline)' : ''}</MenuItem>)}
+            {suiteMetrics(suite.data).map((item) => (
+              <MenuItem key={item.key} value={item.key}>
+                {item.key}
+                {item.headline ? ' (headline)' : ''}
+              </MenuItem>
+            ))}
           </TextField>
-          <Button size="small" onClick={() => setParams(previous => { const next = new URLSearchParams(previous); next.set('a', second); next.set('b', first); return next; })}>
+          <Button
+            size="small"
+            onClick={() =>
+              setParams((previous) => {
+                const next = new URLSearchParams(previous);
+                next.set('a', second);
+                next.set('b', first);
+                return next;
+              })
+            }
+          >
             Swap
           </Button>
         </Box>
         <ComparisonTable comparison={comparison} />
         <Typography variant="body2" color="text.secondary">
-          The suite declares {coverage.declared.length} condition{coverage.declared.length === 1 ? '' : 's'}. The first has a score in {coverage.baseline.length}, the second in {coverage.candidate.length}.
+          The suite declares {coverage.declared.length} condition{coverage.declared.length === 1 ? '' : 's'}. The first
+          has a score in {coverage.baseline.length}, the second in {coverage.candidate.length}.
         </Typography>
       </Box>
     );

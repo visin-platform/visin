@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 import {
   Accordion,
   AccordionDetails,
@@ -25,30 +24,47 @@ import { ContentCopy as CopyIcon, ExpandMore as ExpandMoreIcon } from '@mui/icon
 import OutputLegend from '../visualizations/OutputLegend';
 import { visionApiOrigin } from '../../config/visionApi';
 import { FORMAT_LABELS, preprocessingText } from '../../providers/visin';
-import { modelOutputsService } from '../../services/modelOutputsService';
 import type { ModelOutputs } from '../../types/modelOutputs';
 import { formatDateTime } from '../../utils';
 import { formatBytes } from '../../utils/datasetMapping';
 import { OUTPUT_KINDS, OUTPUT_KIND_DESCRIPTIONS, OUTPUT_KIND_LABELS } from '../../utils/outputPixels';
+import { useModelOutputs } from '../../queries/useModels';
+import { errorMessage } from '@visin/frontend-core';
 
 type Fact = [string, React.ReactNode] | false | undefined;
 
 /** Label and value, one row each; the same fact list the evaluation page uses. */
 const Facts: React.FC<{ rows: Fact[] }> = ({ rows }) => (
   <Box component="dl" sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '200px 1fr' }, gap: 1, m: 0 }}>
-    {rows.filter((row): row is [string, React.ReactNode] => Boolean(row)).map(([label, value], index) => (
-      <React.Fragment key={`${index}-${label}`}>
-        <Typography component="dt" variant="body2" color="text.secondary">{label}</Typography>
-        <Typography component="dd" variant="body2" sx={{ m: 0, overflowWrap: 'anywhere' }}>{value}</Typography>
-      </React.Fragment>
-    ))}
+    {rows
+      .filter((row): row is [string, React.ReactNode] => Boolean(row))
+      .map(([label, value], index) => (
+        <React.Fragment key={`${index}-${label}`}>
+          <Typography component="dt" variant="body2" color="text.secondary">
+            {label}
+          </Typography>
+          <Typography component="dd" variant="body2" sx={{ m: 0, overflowWrap: 'anywhere' }}>
+            {value}
+          </Typography>
+        </React.Fragment>
+      ))}
   </Box>
 );
 
-const Section: React.FC<{ title: string; intro?: string; children: React.ReactNode }> = ({ title, intro, children }) => (
+const Section: React.FC<{ title: string; intro?: string; children: React.ReactNode }> = ({
+  title,
+  intro,
+  children
+}) => (
   <Paper variant="outlined" component="section" aria-label={title} sx={{ p: { xs: 2, sm: 3 }, mb: 3 }}>
-    <Typography variant="h6" component="h3" sx={{ mb: intro ? 0.5 : 2 }}>{title}</Typography>
-    {intro && <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{intro}</Typography>}
+    <Typography variant="h6" component="h3" sx={{ mb: intro ? 0.5 : 2 }}>
+      {title}
+    </Typography>
+    {intro && (
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        {intro}
+      </Typography>
+    )}
     {children}
   </Paper>
 );
@@ -63,7 +79,10 @@ const useCopy = () => {
   }, [state]);
   const copy = (text: string) => {
     if (!navigator.clipboard) return setState('failed');
-    navigator.clipboard.writeText(text).then(() => setState('copied'), () => setState('failed'));
+    navigator.clipboard.writeText(text).then(
+      () => setState('copied'),
+      () => setState('failed')
+    );
   };
   return { state, copy };
 };
@@ -86,12 +105,20 @@ const Digest: React.FC<{ value?: string; label: string }> = ({ value, label }) =
   );
 };
 
-const datasetLabel = (dataset: { id?: string; name?: string; revision?: string; archiveRevision?: string } | null | undefined) => {
+const datasetLabel = (
+  dataset: { id?: string; name?: string; revision?: string; archiveRevision?: string } | null | undefined
+) => {
   if (!dataset) return 'Not stated when the outputs were uploaded';
   const name = dataset.name ?? dataset.id ?? 'Unnamed dataset';
   const revision = dataset.archiveRevision ?? dataset.revision;
   const label = revision ? `${name} · ${revision}` : name;
-  return dataset.id ? <Link component={RouterLink} to={`/datasets/${dataset.id}`}>{label}</Link> : label;
+  return dataset.id ? (
+    <Link component={RouterLink} to={`/datasets/${dataset.id}`}>
+      {label}
+    </Link>
+  ) : (
+    label
+  );
 };
 
 const absolute = (path: string) => `${visionApiOrigin()}${path}`;
@@ -115,7 +142,9 @@ const JsonView: React.FC<{ data: ModelOutputs }> = ({ data }) => {
       <AccordionSummary expandIcon={<ExpandMoreIcon />}>
         <Box>
           <Typography variant="subtitle2">All of this as JSON</Typography>
-          <Typography variant="caption" color="text.secondary">For scripts and tools; the same answer the API gives.</Typography>
+          <Typography variant="caption" color="text.secondary">
+            For scripts and tools; the same answer the API gives.
+          </Typography>
         </Box>
       </AccordionSummary>
       <AccordionDetails>
@@ -123,14 +152,26 @@ const JsonView: React.FC<{ data: ModelOutputs }> = ({ data }) => {
           <Button size="small" variant="outlined" onClick={() => copy(text)}>
             {state === 'copied' ? 'Copied' : 'Copy'}
           </Button>
-          <Button size="small" variant="outlined" onClick={download}>Download .json</Button>
+          <Button size="small" variant="outlined" onClick={download}>
+            Download .json
+          </Button>
           {state === 'failed' && (
-            <Typography variant="caption" color="error" role="status">The browser would not allow copying</Typography>
+            <Typography variant="caption" color="error" role="status">
+              The browser would not allow copying
+            </Typography>
           )}
         </Box>
         <Box
           component="pre"
-          sx={{ m: 0, p: 2, maxHeight: 480, overflow: 'auto', fontSize: '0.75rem', bgcolor: 'background.default', borderRadius: 1 }}
+          sx={{
+            m: 0,
+            p: 2,
+            maxHeight: 480,
+            overflow: 'auto',
+            fontSize: '0.75rem',
+            bgcolor: 'background.default',
+            borderRadius: 1
+          }}
         >
           {text}
         </Box>
@@ -152,10 +193,7 @@ interface ModelOutputsPanelProps {
  * and the frames on the Visualizations page; the JSON is here too, whole.
  */
 const ModelOutputsPanel: React.FC<ModelOutputsPanelProps> = ({ trainingId, modelId, onShowTab }) => {
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['model-outputs', trainingId, modelId],
-    queryFn: () => modelOutputsService.get(trainingId, modelId)
-  });
+  const { data, isLoading, error } = useModelOutputs(trainingId, modelId);
 
   const classes = useMemo(
     () =>
@@ -173,7 +211,7 @@ const ModelOutputsPanel: React.FC<ModelOutputsPanelProps> = ({ trainingId, model
     );
   }
   if (error || !data) {
-    return <Alert severity="error">{error instanceof Error ? error.message : 'Could not load this model’s outputs'}</Alert>;
+    return <Alert severity="error">{errorMessage(error, 'Could not load this model’s outputs')}</Alert>;
   }
 
   const { run, model, metrics } = data;
@@ -186,9 +224,20 @@ const ModelOutputsPanel: React.FC<ModelOutputsPanelProps> = ({ trainingId, model
 
   return (
     <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 2, flexWrap: 'wrap', mb: 3 }}>
+      <Box
+        sx={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'flex-start',
+          gap: 2,
+          flexWrap: 'wrap',
+          mb: 3
+        }}
+      >
         <Box sx={{ minWidth: 0 }}>
-          <Typography variant="h6" component="h2" sx={{ fontWeight: 'bold', overflowWrap: 'anywhere' }}>{title}</Typography>
+          <Typography variant="h6" component="h2" sx={{ fontWeight: 'bold', overflowWrap: 'anywhere' }}>
+            {title}
+          </Typography>
           <Typography variant="body2" color="text.secondary">
             The checkpoint from epoch {run.epoch}
             {frameCount > 0 ? `, and what it predicted on ${plural(frameCount, 'frame')}.` : '.'}
@@ -210,7 +259,20 @@ const ModelOutputsPanel: React.FC<ModelOutputsPanelProps> = ({ trainingId, model
             ['Format', FORMAT_LABELS[model.format] ?? model.format],
             ['Size', formatBytes(model.size)],
             ['Epoch', run.epoch],
-            ['Licence', licence ? (model.license?.url ? <Link href={model.license.url} target="_blank" rel="noopener noreferrer">{licence}</Link> : licence) : 'Not stated'],
+            [
+              'Licence',
+              licence ? (
+                model.license?.url ? (
+                  <Link href={model.license.url} target="_blank" rel="noopener noreferrer">
+                    {licence}
+                  </Link>
+                ) : (
+                  licence
+                )
+              ) : (
+                'Not stated'
+              )
+            ],
             model.credit !== undefined && ['Credit', model.credit],
             data.sameCheckpoint.length > 0 && [
               'Also available as',
@@ -228,7 +290,10 @@ const ModelOutputsPanel: React.FC<ModelOutputsPanelProps> = ({ trainingId, model
               `${(model.parity.argmaxMismatchFraction * 100).toFixed(2)}% of pixels get a different class; the largest difference in output is ${model.parity.maxAbsDiff.toPrecision(2)} (checked on ${plural(model.parity.frames, 'frame')})`
             ],
             ['File SHA-256', <Digest value={model.sha256} label="file SHA-256" />],
-            model.sourceSha256 !== undefined && ['Exported from weights', <Digest value={model.sourceSha256} label="weights SHA-256" />]
+            model.sourceSha256 !== undefined && [
+              'Exported from weights',
+              <Digest value={model.sourceSha256} label="weights SHA-256" />
+            ]
           ]}
         />
       </Section>
@@ -240,7 +305,10 @@ const ModelOutputsPanel: React.FC<ModelOutputsPanelProps> = ({ trainingId, model
             info?.mode !== undefined && ['Input mode', String(info.mode)],
             info?.dataset !== undefined && ['Training set (from the weights)', String(info.dataset)],
             ['Preprocessing', preprocessingText(info) ?? 'Not recorded'],
-            ['Classes', classes.length ? <OutputLegend kind="mask" classes={classes} color="text.primary" /> : 'Not recorded']
+            [
+              'Classes',
+              classes.length ? <OutputLegend kind="mask" classes={classes} color="text.primary" /> : 'Not recorded'
+            ]
           ]}
         />
       </Section>
@@ -249,12 +317,12 @@ const ModelOutputsPanel: React.FC<ModelOutputsPanelProps> = ({ trainingId, model
         <Facts
           rows={[
             ['Trained on', datasetLabel(data.trainedOn)],
-            ...data.predictedOn.map(
-              ({ dataset, frames }, index): [string, React.ReactNode] => [
-                index === 0 ? 'Predicted on' : '',
-                <>{datasetLabel(dataset)} · {plural(frames.length, 'frame')}</>
-              ]
-            ),
+            ...data.predictedOn.map(({ dataset, frames }, index): [string, React.ReactNode] => [
+              index === 0 ? 'Predicted on' : '',
+              <>
+                {datasetLabel(dataset)} · {plural(frames.length, 'frame')}
+              </>
+            ]),
             data.predictedOn.length === 0 && ['Predicted on', 'No outputs uploaded yet']
           ]}
         />
@@ -299,7 +367,11 @@ const ModelOutputsPanel: React.FC<ModelOutputsPanelProps> = ({ trainingId, model
                 [
                   data.confidence && [
                     'Confidence values',
-                    `${data.confidence.quantity}, in ${data.confidence.range}. Stored as ${Object.entries(data.confidence.encodings).map(([name, rule]) => `${name}: ${rule}`).join('; ')}.`
+                    `${data.confidence.quantity}, in ${data.confidence.range}. Stored as ${Object.entries(
+                      data.confidence.encodings
+                    )
+                      .map(([name, rule]) => `${name}: ${rule}`)
+                      .join('; ')}.`
                   ],
                   data.outputGeometry && [
                     'Geometry',
@@ -315,7 +387,13 @@ const ModelOutputsPanel: React.FC<ModelOutputsPanelProps> = ({ trainingId, model
       <Section title="Scores">
         <Typography variant="body2" sx={{ mb: metrics.evaluations.length ? 1 : 0 }}>
           What epoch {metrics.epoch} reported while training is on the{' '}
-          <Link component="button" type="button" variant="body2" onClick={() => onShowTab('epochs')} sx={{ verticalAlign: 'baseline' }}>
+          <Link
+            component="button"
+            type="button"
+            variant="body2"
+            onClick={() => onShowTab('epochs')}
+            sx={{ verticalAlign: 'baseline' }}
+          >
             Epochs tab
           </Link>
           .{' '}

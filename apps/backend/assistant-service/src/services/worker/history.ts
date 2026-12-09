@@ -9,7 +9,15 @@ type Question = Awaited<ReturnType<typeof Message.find>>[number];
  * What an earlier question was about, told to the model beside it: in one long chat the person asks about different
  * projects, and an answer must not be read as being about the project of the next question. Data, like the rest.
  */
-function aboutOf(question: { context?: { projectName?: string | null; trainingLabels?: { name?: string | null }[]; paperTitle?: string | null; projectId?: string | null; paperId?: string | null } | null }) {
+function aboutOf(question: {
+  context?: {
+    projectName?: string | null;
+    trainingLabels?: { name?: string | null }[];
+    paperTitle?: string | null;
+    projectId?: string | null;
+    paperId?: string | null;
+  } | null;
+}) {
   const about = question.context;
   if (!about || (!about.projectId && !about.paperId)) return {};
   return {
@@ -107,6 +115,6 @@ export async function turnHistory({
     });
   while (transcript.length && sharedText().length > 11000) transcript.shift();
   return conversation.kind === 'assistant'
-      ? privateHistory
-      : [{ role: 'user' as const, content: sharedText(), imageRefs: imageRefs.get(trigger.id) }];
+    ? privateHistory
+    : [{ role: 'user' as const, content: sharedText(), imageRefs: imageRefs.get(trigger.id) }];
 }

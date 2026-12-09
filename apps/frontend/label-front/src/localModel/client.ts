@@ -110,7 +110,8 @@ const readError = async (response: Response): Promise<ModelError> => {
     // keep the status message
   }
   if (response.status === 401) return new ModelError('unauthorized', 'The model server wants a token');
-  if (response.status === 403) return new ModelError('refused', 'The model server does not allow this site — start it with --allow-origin');
+  if (response.status === 403)
+    return new ModelError('refused', 'The model server does not allow this site — start it with --allow-origin');
   return new ModelError('server', message);
 };
 

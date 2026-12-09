@@ -234,9 +234,7 @@ describe('createAuthContext', () => {
     const { useAuth } = createAuthContext(makeAuthService());
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    expect(() => render(<Consumer useAuth={useAuth} />)).toThrow(
-      'useAuth must be used within an AuthProvider'
-    );
+    expect(() => render(<Consumer useAuth={useAuth} />)).toThrow('useAuth must be used within an AuthProvider');
 
     consoleError.mockRestore();
   });

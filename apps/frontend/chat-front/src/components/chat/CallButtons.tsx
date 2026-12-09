@@ -13,11 +13,12 @@ import {
   Tooltip
 } from '@mui/material';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { callsReady, canUseCamera, requestCall, watchCallsReady } from '../../services/callBus';
+import { callsReady, canUseCamera, requestCall, watchCallsReady } from '../../calls/callBus';
 import { chatService } from '../../services/chatService';
 import type { ChatContact, Conversation } from '../../types/chat';
 import { callability } from '../../utils/callee';
 import { displayTitle } from '../../utils/chatContext';
+import { errorMessage } from '@visin/frontend-core';
 
 /** Human channels offer calls in their header. A channel call selects one person and uses their private thread. */
 export function CallButtons({
@@ -115,7 +116,7 @@ export function CallButtons({
         setCamera(null);
       }
     } catch (error) {
-      if (alive.current) setProblem((error as Error).message);
+      if (alive.current) setProblem(errorMessage(error));
     } finally {
       starting.current = false;
       if (alive.current) setBusy(false);

@@ -11,7 +11,7 @@ const gpuResult = {
   total_parameters_m: 25.3,
   flops_giga: 4.1,
   image_size: 512,
-  num_runs: 10,
+  num_runs: 10
 };
 
 describe('generateBenchmarkDeviceLatex', () => {

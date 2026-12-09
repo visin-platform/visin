@@ -1,4 +1,5 @@
-type ReadMethods = 'find' | 'findOne' | 'findById' | 'exists' | 'countDocuments' | 'aggregate' | 'distinct' | 'schema' | 'modelName';
+type ReadMethods =
+  'find' | 'findOne' | 'findById' | 'exists' | 'countDocuments' | 'aggregate' | 'distinct' | 'schema' | 'modelName';
 
 /**
  * A model that can only read. Vivi reads chat's collections through its own definitions of them, and what it changes there it asks chat to

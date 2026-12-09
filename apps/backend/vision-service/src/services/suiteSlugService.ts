@@ -7,7 +7,9 @@ export async function reserveSuiteSlug(slug: string, projectId: string): Promise
   // Bootstrap suites published before reservations existed without letting a new project take their name.
   const owners = await Suite.distinct('projectId', { slug });
   if (owners.length > 1) {
-    throw new ConflictError(`The suite name "${slug}" has conflicting historical ownership; resolve it before publishing or purging`);
+    throw new ConflictError(
+      `The suite name "${slug}" has conflicting historical ownership; resolve it before publishing or purging`
+    );
   }
   const taken = () => new ConflictError(`The suite name "${slug}" belongs to another project; choose another`);
   if (owners.length === 1 && owners[0] !== projectId) throw taken();

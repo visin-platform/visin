@@ -1,4 +1,4 @@
-import { fetchWithTimeout, logger } from '@visin/backend-core';
+import { fetchWithTimeout, logger, errorMessage } from '@visin/backend-core';
 
 export interface RunFinished {
   userId: string;
@@ -28,6 +28,6 @@ export async function notifyRunFinished(run: RunFinished): Promise<void> {
     });
     if (!response.ok) logger.warn('Run notification refused', { status: response.status });
   } catch (error) {
-    logger.warn('Run notification failed', { error: error instanceof Error ? error.message : String(error) });
+    logger.warn('Run notification failed', { error: errorMessage(error, String(error)) });
   }
 }

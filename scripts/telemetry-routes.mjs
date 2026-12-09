@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Writes the route words browser telemetry may report verbatim (shell-front's
-// src/telemetryRoutes.ts). Any other path segment — an id, a slug, a private
+// src/config/telemetryRoutes.ts). Any other path segment — an id, a slug, a private
 // name — is reported as `:id`, so this list is what keeps operations such as
 // `/api/projects/:id/archive` and `/api/projects/:id/restore` apart on the
 // dashboards. A word missing here only coarsens a dashboard row; it never leaks.
@@ -14,7 +14,9 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 // Every front that initializes telemetry itself: the shell (and its remotes) and sign-in.
-const OUTS = ['shell-front', 'auth-front'].map((app) => join(ROOT, `apps/frontend/${app}/src/telemetryRoutes.ts`));
+const OUTS = ['shell-front', 'auth-front'].map((app) =>
+  join(ROOT, `apps/frontend/${app}/src/config/telemetryRoutes.ts`)
+);
 const SOURCES = [
   // A template literal with `${` never matches: its words are not knowable here.
   {

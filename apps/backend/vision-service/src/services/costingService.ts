@@ -1,4 +1,4 @@
-import { logger } from '@visin/backend-core';
+import { logger, errorMessage } from '@visin/backend-core';
 import Project from '../models/Project';
 import { ResolvedCosting, TrainingCost, costOf, resolveCosting } from '../models/costing';
 
@@ -27,7 +27,7 @@ export const costingByProject = async (
   // "unpriced" rather than failing the caller's list request.
   try {
     const projects = await Project.find({ _id: { $in: ids } }, 'costing');
-    projects.forEach(project => {
+    projects.forEach((project) => {
       const costing = resolveCosting(project.costing);
       if (costing) {
         byProject.set(project._id.toString(), costing);
@@ -35,14 +35,12 @@ export const costingByProject = async (
     });
   } catch (error) {
     logger.warn('Could not load project cost rates; costs will be omitted', {
-      error: (error as Error).message
+      error: errorMessage(error)
     });
   }
   return byProject;
 };
 
 /** The rate card for one project id, or null when it has none. */
-export const costingFor = (
-  byProject: Map<string, ResolvedCosting>,
-  projectId?: string
-): ResolvedCosting | null => (projectId && byProject.get(projectId)) || null;
+export const costingFor = (byProject: Map<string, ResolvedCosting>, projectId?: string): ResolvedCosting | null =>
+  (projectId && byProject.get(projectId)) || null;

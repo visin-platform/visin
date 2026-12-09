@@ -12,7 +12,9 @@ export type TokenOperation = 'upload' | 'download';
  * Bind upload reservations without changing existing download capabilities.
  */
 const buildMessage = (operation: TokenOperation, fileId: string, expiresMs: number, reservation = ''): string =>
-  operation === 'upload' ? JSON.stringify([operation, fileId, expiresMs, reservation]) : `${operation}:${fileId}:${expiresMs}`;
+  operation === 'upload'
+    ? JSON.stringify([operation, fileId, expiresMs, reservation])
+    : `${operation}:${fileId}:${expiresMs}`;
 
 /**
  * Sign a token for a given operation + fileId + expiry.

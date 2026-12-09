@@ -34,7 +34,8 @@ export async function ensureHandle(user: Pick<IUser, '_id' | 'handle' | 'firstNa
   if (user.handle) return user.handle;
   const base = suggestHandle(user);
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
-    const candidate = attempt === 0 && base !== PLACEHOLDER && isValidHandle(base) ? base : `${base}-${randomBytes(3).toString('hex')}`;
+    const candidate =
+      attempt === 0 && base !== PLACEHOLDER && isValidHandle(base) ? base : `${base}-${randomBytes(3).toString('hex')}`;
     try {
       const updated = await User.findOneAndUpdate(
         { _id: user._id, handle: { $exists: false } },

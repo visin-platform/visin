@@ -43,7 +43,11 @@ export function QuickActions({ apps }: QuickActionsProps) {
     <Box
       component="nav"
       aria-label="Shortcuts"
-      sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(4, minmax(0, 1fr))' }, gap: { xs: 1, md: 2 } }}
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(4, minmax(0, 1fr))' },
+        gap: { xs: 1, md: 2 }
+      }}
     >
       {shortcuts.map(({ label, to, Icon, slot }) => {
         const color = colors.slot(slot);

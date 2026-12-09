@@ -19,7 +19,7 @@ import {
 import { Article, AutoAwesome, Check, ContentCopy, Delete, Person, PostAdd, Science } from '@mui/icons-material';
 import { Link as RouterLink } from 'react-router-dom';
 import { Markdown, MAX_MARKDOWN_LENGTH } from '@visin/frontend-core';
-import { useCreateFinding, useDeleteFinding, useExportFinding, useFindings } from '../../hooks/useFindings';
+import { useCreateFinding, useDeleteFinding, useExportFinding, useFindings } from '../../queries/useFindings';
 import { Finding, FindingExport } from '../../types/finding';
 
 interface FindingsPanelProps {
@@ -63,105 +63,105 @@ const FindingCard: React.FC<{
   const hiddenCitations = cited.length > 0 ? finding.trainingIds.length - cited.length : 0;
 
   return (
-  <Paper variant="outlined" sx={{ p: { xs: 2.5, md: 3 }, borderRadius: 2 }}>
-    <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
-      <Box sx={{ minWidth: 0 }}>
-        <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 0.5 }}>
-          {finding.title}
-        </Typography>
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.5 }}>
-          <Chip
-            size="small"
-            icon={finding.authorKind === 'assistant' ? <AutoAwesome /> : <Person />}
-            label={finding.authorLabel}
-            variant="outlined"
-          />
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            {formatDate(finding.createdAt)}
+    <Paper variant="outlined" sx={{ p: { xs: 2.5, md: 3 }, borderRadius: 2 }}>
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 0.5 }}>
+            {finding.title}
           </Typography>
-        </Stack>
-      </Box>
-
-      <Stack direction="row" spacing={0.5} sx={{ flexShrink: 0 }}>
-        <Tooltip title="Show as a LaTeX section, with a results table built from the cited runs">
-          <span>
-            <IconButton
-              size="small"
-              onClick={onExport}
-              disabled={exporting}
-              aria-label={`Export ${finding.title} as LaTeX`}
-            >
-              <Article fontSize="small" />
-            </IconButton>
-          </span>
-        </Tooltip>
-        {canDelete && (
-          <Tooltip title="Delete">
-            <IconButton size="small" onClick={onDelete} aria-label={`Delete ${finding.title}`}>
-              <Delete fontSize="small" />
-            </IconButton>
-          </Tooltip>
-        )}
-      </Stack>
-    </Box>
-
-    {/* Written by whoever recorded it, often an assistant: Markdown, never raw HTML or remote images. */}
-    <Markdown>{finding.body}</Markdown>
-
-    {finding.recommendations && (
-      <Box
-        sx={{
-          mt: 2.5,
-          p: 2,
-          borderRadius: 1.5,
-          bgcolor: 'action.hover',
-          borderLeft: 3,
-          borderColor: 'primary.main'
-        }}
-      >
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.75 }}>
-          <Science fontSize="small" sx={{ color: 'primary.main' }} />
-          <Typography variant="caption" sx={{ fontWeight: 600, letterSpacing: 0.3 }}>
-            SUGGESTED NEXT RUN
-          </Typography>
-        </Stack>
-        <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.7 }}>
-          {finding.recommendations}
-        </Typography>
-      </Box>
-    )}
-
-    {finding.trainingIds.length > 0 && (
-      <Box sx={{ mt: 2.5 }}>
-        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1 }}>
-          Draws on {finding.trainingIds.length} run{finding.trainingIds.length === 1 ? '' : 's'}
-        </Typography>
-        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1 }}>
-          {cited.map(run => (
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.5 }}>
             <Chip
-              key={run._id}
               size="small"
-              label={run.name}
-              component={RouterLink}
-              to={`/trainings/${run._id}`}
-              clickable
+              icon={finding.authorKind === 'assistant' ? <AutoAwesome /> : <Person />}
+              label={finding.authorLabel}
               variant="outlined"
             />
-          ))}
-          {hiddenCitations > 0 && (
-            <Tooltip title="These runs are in a project you cannot see">
-              <Chip
+            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+              {formatDate(finding.createdAt)}
+            </Typography>
+          </Stack>
+        </Box>
+
+        <Stack direction="row" spacing={0.5} sx={{ flexShrink: 0 }}>
+          <Tooltip title="Show as a LaTeX section, with a results table built from the cited runs">
+            <span>
+              <IconButton
                 size="small"
-                label={`${hiddenCitations} not visible to you`}
-                variant="outlined"
-                sx={{ color: 'text.secondary' }}
-              />
+                onClick={onExport}
+                disabled={exporting}
+                aria-label={`Export ${finding.title} as LaTeX`}
+              >
+                <Article fontSize="small" />
+              </IconButton>
+            </span>
+          </Tooltip>
+          {canDelete && (
+            <Tooltip title="Delete">
+              <IconButton size="small" onClick={onDelete} aria-label={`Delete ${finding.title}`}>
+                <Delete fontSize="small" />
+              </IconButton>
             </Tooltip>
           )}
         </Stack>
       </Box>
-    )}
-  </Paper>
+
+      {/* Written by whoever recorded it, often an assistant: Markdown, never raw HTML or remote images. */}
+      <Markdown>{finding.body}</Markdown>
+
+      {finding.recommendations && (
+        <Box
+          sx={{
+            mt: 2.5,
+            p: 2,
+            borderRadius: 1.5,
+            bgcolor: 'action.hover',
+            borderLeft: 3,
+            borderColor: 'primary.main'
+          }}
+        >
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.75 }}>
+            <Science fontSize="small" sx={{ color: 'primary.main' }} />
+            <Typography variant="caption" sx={{ fontWeight: 600, letterSpacing: 0.3 }}>
+              SUGGESTED NEXT RUN
+            </Typography>
+          </Stack>
+          <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.7 }}>
+            {finding.recommendations}
+          </Typography>
+        </Box>
+      )}
+
+      {finding.trainingIds.length > 0 && (
+        <Box sx={{ mt: 2.5 }}>
+          <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1 }}>
+            Draws on {finding.trainingIds.length} run{finding.trainingIds.length === 1 ? '' : 's'}
+          </Typography>
+          <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1 }}>
+            {cited.map((run) => (
+              <Chip
+                key={run._id}
+                size="small"
+                label={run.name}
+                component={RouterLink}
+                to={`/trainings/${run._id}`}
+                clickable
+                variant="outlined"
+              />
+            ))}
+            {hiddenCitations > 0 && (
+              <Tooltip title="These runs are in a project you cannot see">
+                <Chip
+                  size="small"
+                  label={`${hiddenCitations} not visible to you`}
+                  variant="outlined"
+                  sx={{ color: 'text.secondary' }}
+                />
+              </Tooltip>
+            )}
+          </Stack>
+        </Box>
+      )}
+    </Paper>
   );
 };
 
@@ -173,10 +173,7 @@ const FindingCard: React.FC<{
  * way there. It stays selectable text so copying by hand still works when the
  * clipboard API is unavailable — over plain HTTP, or with permission refused.
  */
-const LatexDialog: React.FC<{ exported: FindingExport | null; onClose: () => void }> = ({
-  exported,
-  onClose
-}) => {
+const LatexDialog: React.FC<{ exported: FindingExport | null; onClose: () => void }> = ({ exported, onClose }) => {
   const [copied, setCopied] = useState(false);
 
   const copy = async () => {
@@ -196,9 +193,8 @@ const LatexDialog: React.FC<{ exported: FindingExport | null; onClose: () => voi
       <DialogTitle sx={{ pb: 1 }}>
         Paper section
         <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
-          A <code>\subsection</code> with the analysis and a results table. Every number in the
-          table is read from the cited runs&apos; recorded epochs. Needs{' '}
-          <code>\usepackage&#123;booktabs&#125;</code>.
+          A <code>\subsection</code> with the analysis and a results table. Every number in the table is read from the
+          cited runs&apos; recorded epochs. Needs <code>\usepackage&#123;booktabs&#125;</code>.
         </Typography>
       </DialogTitle>
       <DialogContent>
@@ -222,11 +218,7 @@ const LatexDialog: React.FC<{ exported: FindingExport | null; onClose: () => voi
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Close</Button>
-        <Button
-          variant="contained"
-          startIcon={copied ? <Check /> : <ContentCopy />}
-          onClick={copy}
-        >
+        <Button variant="contained" startIcon={copied ? <Check /> : <ContentCopy />} onClick={copy}>
           {copied ? 'Copied' : 'Copy'}
         </Button>
       </DialogActions>
@@ -286,12 +278,7 @@ const FindingsPanel: React.FC<FindingsPanelProps> = ({ projectId, trainingId, is
           </Typography>
         </Box>
         {isOwner && (
-          <Button
-            variant="contained"
-            startIcon={<PostAdd />}
-            onClick={() => setComposing(true)}
-            sx={{ flexShrink: 0 }}
-          >
+          <Button variant="contained" startIcon={<PostAdd />} onClick={() => setComposing(true)} sx={{ flexShrink: 0 }}>
             Add note
           </Button>
         )}
@@ -319,7 +306,7 @@ const FindingsPanel: React.FC<FindingsPanelProps> = ({ projectId, trainingId, is
         </Box>
       ) : (
         <Stack spacing={2}>
-          {findings.data?.map(finding => (
+          {findings.data?.map((finding) => (
             <FindingCard
               key={finding._id}
               finding={finding}
@@ -332,7 +319,11 @@ const FindingsPanel: React.FC<FindingsPanelProps> = ({ projectId, trainingId, is
           {findings.error && <Alert severity="error">{findings.error.message}</Alert>}
           {findings.hasNextPage && (
             <Button onClick={() => findings.fetchNextPage()} disabled={findings.isFetching}>
-              {findings.isFetchingNextPage ? 'Loading more…' : findings.isFetchNextPageError ? 'Retry loading more' : 'Load more'}
+              {findings.isFetchingNextPage
+                ? 'Loading more…'
+                : findings.isFetchNextPageError
+                  ? 'Retry loading more'
+                  : 'Load more'}
             </Button>
           )}
         </Stack>
@@ -352,7 +343,7 @@ const FindingsPanel: React.FC<FindingsPanelProps> = ({ projectId, trainingId, is
               placeholder="Window ablation plateaus past 16"
               value={title}
               disabled={createFinding.isPending}
-              onChange={event => setTitle(event.target.value)}
+              onChange={(event) => setTitle(event.target.value)}
               sx={{ mt: 1, mb: 2 }}
             />
             <TextField
@@ -365,7 +356,7 @@ const FindingsPanel: React.FC<FindingsPanelProps> = ({ projectId, trainingId, is
               helperText={`Markdown: lists, tables, links and code. ${body.length.toLocaleString()} / ${MAX_MARKDOWN_LENGTH.toLocaleString()}. Images are not shown, and raw HTML is shown as text.`}
               value={body}
               disabled={createFinding.isPending}
-              onChange={event => setBody(event.target.value)}
+              onChange={(event) => setBody(event.target.value)}
             />
             <TextField
               fullWidth
@@ -377,7 +368,7 @@ const FindingsPanel: React.FC<FindingsPanelProps> = ({ projectId, trainingId, is
               helperText="Kept out of the paper export — it is written there as a comment."
               value={recommendations}
               disabled={createFinding.isPending}
-              onChange={event => setRecommendations(event.target.value)}
+              onChange={(event) => setRecommendations(event.target.value)}
               sx={{ mt: 2 }}
             />
           </DialogContent>

@@ -1,7 +1,28 @@
 import React, { useMemo } from 'react';
-import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TablePagination, Paper, Typography, Box, Chip, IconButton, Tooltip, Checkbox, useTheme } from '@mui/material';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TablePagination,
+  Paper,
+  Typography,
+  Box,
+  Chip,
+  IconButton,
+  Tooltip,
+  Checkbox,
+  useTheme
+} from '@mui/material';
 import { useCompactLayout, livePalette, tint, ListSkeleton } from '@visin/frontend-core';
-import { Edit as EditIcon, Delete as DeleteIcon, ArrowUpward as ArrowUpwardIcon, ArrowDownward as ArrowDownwardIcon } from '@mui/icons-material';
+import {
+  Edit as EditIcon,
+  Delete as DeleteIcon,
+  ArrowUpward as ArrowUpwardIcon,
+  ArrowDownward as ArrowDownwardIcon
+} from '@mui/icons-material';
 import { Link, useNavigate } from 'react-router-dom';
 import { Training } from '../types';
 import { formatDateTime, formatDuration } from '../utils';
@@ -111,9 +132,7 @@ export const TrainingsTable: React.FC<TrainingsTableProps> = ({
   );
 
   if (isLoading) {
-    return (
-      <ListSkeleton rows={6} label="Loading trainings" />
-    );
+    return <ListSkeleton rows={6} label="Loading trainings" />;
   }
 
   if (trainings.length === 0) {

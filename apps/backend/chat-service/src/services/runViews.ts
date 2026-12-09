@@ -1,9 +1,9 @@
+import { type Caller } from '@visin/backend-core';
 import { Message } from '../models/Message';
 import { AssistantRun } from '../models/AssistantRun';
 import { ScreenCall } from '../models/ScreenCall';
 import { type ChatConversation } from '../models/Conversation';
 import { authorize, historyFilter } from './access';
-import type { Request } from 'express';
 
 /** Screen calls one tab is sent at a time. */
 const MAX_SCREEN_CALLS = 3;
@@ -13,9 +13,9 @@ const MAX_SCREEN_CALLS = 3;
  * (read-only here): its streams ask on every tick, so it is a read of the database and not a call to another service.
  */
 
-export async function listRuns(req: Request, conversationId: string) {
-  const c = await authorize(req, conversationId);
-  return visibleRuns(c, req.user!.id);
+export async function listRuns(caller: Caller, conversationId: string) {
+  const c = await authorize(caller, conversationId);
+  return visibleRuns(c, caller.id);
 }
 
 /** A single audience projection for HTTP polling and SSE; shared readers never receive provider/job internals. */
@@ -68,7 +68,6 @@ export async function visibleRuns(c: ChatConversation, userId: string) {
     }));
 }
 
-
 /** The pending calls one tab should act on, oldest first. */
 export async function pendingScreenCalls(userId: string, tabId: string, conversationId: string) {
   const calls = await ScreenCall.find({ userId, tabId, conversationId, state: 'pending' })
@@ -77,4 +76,3 @@ export async function pendingScreenCalls(userId: string, tabId: string, conversa
     .lean();
   return calls.map((c) => ({ id: c._id.toString(), place: c.place, params: c.params ?? {} }));
 }
-

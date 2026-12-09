@@ -95,7 +95,15 @@ it('writes what is heard as it comes, and settles it, keeping what was already w
   expect(input.value).toBe('Compare these runs and tell me which');
   act(() => current().hear([['and tell me which one is best', true]]));
   expect(input.value).toBe('Compare these runs and tell me which one is best');
-  act(() => current().hear([['and tell me which one is best', true], [' at night', false]], 1));
+  act(() =>
+    current().hear(
+      [
+        ['and tell me which one is best', true],
+        [' at night', false]
+      ],
+      1
+    )
+  );
   expect(input.value).toBe('Compare these runs and tell me which one is best at night');
 });
 
@@ -224,6 +232,14 @@ it('rebuilds revised final results without duplicating words', () => {
   const { input } = setup();
   fireEvent.click(mic());
   act(() => current().hear([['hello', true]]));
-  act(() => current().hear([['hello', true], [' world', true]], 0));
+  act(() =>
+    current().hear(
+      [
+        ['hello', true],
+        [' world', true]
+      ],
+      0
+    )
+  );
   expect(input.value).toBe('hello world');
 });

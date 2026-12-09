@@ -3,6 +3,8 @@
   "compilerOptions": {
     "module": "ESNext",
     "moduleResolution": "bundler",
+    // Tests read fetch bodies loosely: DOM types `Response.json()` as `any`, Node's as `unknown`.
+    "lib": ["ES2025", "DOM"],
     "types": ["vitest/globals", "node"]
   },
   "include": ["src/**/*"],

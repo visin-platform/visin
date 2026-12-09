@@ -1,12 +1,29 @@
 import { Readable } from 'stream';
-import { DEFAULT_ZIP_LIMITS, importZipLimits, NonRetryableImportError, readZipEntries, ZipLimits } from '../../utils/boundedZip';
+import {
+  DEFAULT_ZIP_LIMITS,
+  importZipLimits,
+  NonRetryableImportError,
+  readZipEntries,
+  ZipLimits
+} from '../../utils/boundedZip';
 import { zip } from '../fixtures/zip';
 
-const limits: ZipLimits = { entryBytes: 1024, expandedBytes: 2048, inputBytes: 8192, entries: 100, directoryBytes: 8192 };
+const limits: ZipLimits = {
+  entryBytes: 1024,
+  expandedBytes: 2048,
+  inputBytes: 8192,
+  entries: 100,
+  directoryBytes: 8192
+};
 const entry = (path = 'file', size = 1024) => ({ path, data: Buffer.alloc(size, 65) });
-const collect = async (data: Buffer, overrides: Partial<ZipLimits> = {}, shouldRead: (path: string) => boolean = () => true) => {
+const collect = async (
+  data: Buffer,
+  overrides: Partial<ZipLimits> = {},
+  shouldRead: (path: string) => boolean = () => true
+) => {
   const results = [];
-  for await (const item of readZipEntries(Readable.from([data]), { ...limits, ...overrides }, shouldRead)) results.push(item);
+  for await (const item of readZipEntries(Readable.from([data]), { ...limits, ...overrides }, shouldRead))
+    results.push(item);
   return results;
 };
 
@@ -16,7 +33,9 @@ it('reads files and skips directories', async () => {
 });
 
 it('never decompresses an entry the caller declines, so it cannot hit a limit', async () => {
-  const results = await collect(zip([entry('lidar/huge', 64000), entry('frames/a', 10)]), {}, (path) => path.startsWith('frames/'));
+  const results = await collect(zip([entry('lidar/huge', 64000), entry('frames/a', 10)]), {}, (path) =>
+    path.startsWith('frames/')
+  );
   expect(results.map((item) => item.path)).toEqual(['frames/a']);
 });
 
@@ -34,16 +53,24 @@ it('rejects dishonest sizes', async () => {
 });
 
 it('propagates a download failure', async () => {
-  const source = new Readable({ read() { this.destroy(new Error('connection reset')); } });
+  const source = new Readable({
+    read() {
+      this.destroy(new Error('connection reset'));
+    }
+  });
   const iterate = async () => {
-    for await (const _ of readZipEntries(source, limits, () => true)) { /* drain */ }
+    for await (const _ of readZipEntries(source, limits, () => true)) {
+      /* drain */
+    }
   };
   await expect(iterate()).rejects.toThrow('connection reset');
 });
 
 describe('importZipLimits', () => {
   const saved = { ...process.env };
-  afterEach(() => { process.env = { ...saved }; });
+  afterEach(() => {
+    process.env = { ...saved };
+  });
 
   it('uses defaults and env overrides', () => {
     delete process.env.DATASET_IMPORT_MAX_ENTRIES;

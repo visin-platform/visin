@@ -163,7 +163,7 @@ describe('epochController.getEpochsByTraining', () => {
     const res = makeRes();
 
     await epochCtrl.getEpochsByTraining(
-      makeReq({ params: { trainingId: 't1' }, query: { sortBy: 'epoch', order: 1 } }),
+      makeReq({ params: { trainingId: 't1' }, query: { sortBy: 'epoch', order: 'asc' } }),
       res
     );
 
@@ -177,7 +177,7 @@ describe('epochController.getEpochsByTraining', () => {
     const res = makeRes();
 
     await epochCtrl.getEpochsByTraining(
-      makeReq({ params: { trainingId: 't1' }, query: { page: 2, limit: 5, sortBy: 'epoch', order: 1 } }),
+      makeReq({ params: { trainingId: 't1' }, query: { page: 2, limit: 5, sortBy: 'epoch', order: 'asc' } }),
       res
     );
 
@@ -197,7 +197,7 @@ describe('epochController.createEpoch (token scope + success)', () => {
 
     await expect(
       epochCtrl.createEpoch(
-        makeReq({ projectId: 'p-token', body: { trainingId: 't1', epoch: 1, results: {} } }),
+        makeReq({ projectId: 'p-token', body: { trainingId: 't1', training_uuid: 'tu', epoch: 1, results: {} } }),
         makeRes()
       )
     ).rejects.toThrow("Training does not belong to the token's project");
@@ -308,35 +308,43 @@ describe('epochController.createEpochFromJson', () => {
 
   it('404s for unknown ids, 400s when neither identifier is given', async () => {
     mockedTraining.findById.mockResolvedValue(null);
-    await expect(epochCtrl.createEpochFromJson(makeReq({ body: { trainingId: 'ghost' } }), makeRes())).rejects.toThrow(
-      'Training not found with id: ghost'
-    );
+    await expect(
+      epochCtrl.createEpochFromJson(makeReq({ body: { trainingId: 'ghost', epoch: 1, results: {} } }), makeRes())
+    ).rejects.toThrow('Training not found with id: ghost');
 
     mockedTraining.findOne.mockResolvedValue(null);
     await expect(
-      epochCtrl.createEpochFromJson(makeReq({ body: { training_uuid: 'ghost' } }), makeRes())
+      epochCtrl.createEpochFromJson(makeReq({ body: { training_uuid: 'ghost', epoch: 1, results: {} } }), makeRes())
     ).rejects.toThrow('Training not found with uuid: ghost');
 
-    await expect(epochCtrl.createEpochFromJson(makeReq(), makeRes())).rejects.toThrow(
-      'Either trainingId or training_uuid is required'
-    );
+    await expect(
+      epochCtrl.createEpochFromJson(makeReq({ body: { epoch: 1, results: {} } }), makeRes())
+    ).rejects.toThrow('Either trainingId or training_uuid is required');
   });
 
   it('403s on access or token-scope failure and 409s on duplicate epoch_uuid', async () => {
     mockedTraining.findById.mockResolvedValue({ _id: 't1', uuid: 'tu', projectId: 'p1' });
     mockedCheckAccess.mockResolvedValueOnce(false);
-    await expect(epochCtrl.createEpochFromJson(makeReq({ body: { trainingId: 't1' } }), makeRes())).rejects.toThrow();
+    await expect(
+      epochCtrl.createEpochFromJson(makeReq({ body: { trainingId: 't1', epoch: 1, results: {} } }), makeRes())
+    ).rejects.toThrow();
 
     mockedCheckAccess.mockResolvedValue(true);
     mockedTokenScope.mockReturnValueOnce(false);
     await expect(
-      epochCtrl.createEpochFromJson(makeReq({ body: { trainingId: 't1' }, projectId: 'p-token' }), makeRes())
+      epochCtrl.createEpochFromJson(
+        makeReq({ body: { trainingId: 't1', epoch: 1, results: {} }, projectId: 'p-token' }),
+        makeRes()
+      )
     ).rejects.toThrow("Training does not belong to the token's project");
 
     mockedTokenScope.mockReturnValue(true);
     mockedEpoch.findOne.mockResolvedValue({ epoch_uuid: 'dup' });
     await expect(
-      epochCtrl.createEpochFromJson(makeReq({ body: { trainingId: 't1', epoch_uuid: 'dup' } }), makeRes())
+      epochCtrl.createEpochFromJson(
+        makeReq({ body: { trainingId: 't1', epoch_uuid: 'dup', epoch: 1, results: {} } }),
+        makeRes()
+      )
     ).rejects.toThrow('Epoch with uuid dup already exists');
   });
 });
@@ -399,7 +407,7 @@ describe('comparisonController list/stats/update/delete', () => {
     const res = makeRes();
 
     await comparisonCtrl.getComparisons(
-      makeReq({ query: { sortBy: 'updatedAt', order: -1, search: 'x', type: 'trainings' } }),
+      makeReq({ query: { sortBy: 'updatedAt', order: 'desc', search: 'x', type: 'trainings' } }),
       res
     );
 
@@ -423,14 +431,17 @@ describe('comparisonController list/stats/update/delete', () => {
     mockedComparison.countDocuments.mockResolvedValue(0);
 
     await comparisonCtrl.getComparisons(
-      makeReq({ query: { projectId: 'p1', sortBy: 'updatedAt', order: -1 } }),
+      makeReq({ query: { projectId: 'p1', sortBy: 'updatedAt', order: 'desc' } }),
       makeRes()
     );
     expect(mockedComparison.find).toHaveBeenCalledWith(expect.objectContaining({ projectId: 'p1' }));
 
     mockedCheckAccess.mockResolvedValue(false);
     await expect(
-      comparisonCtrl.getComparisons(makeReq({ query: { projectId: 'p1', sortBy: 'updatedAt', order: -1 } }), makeRes())
+      comparisonCtrl.getComparisons(
+        makeReq({ query: { projectId: 'p1', sortBy: 'updatedAt', order: 'desc' } }),
+        makeRes()
+      )
     ).rejects.toThrow();
   });
 

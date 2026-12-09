@@ -1,12 +1,11 @@
 import React from 'react';
 import { Box, Link, Paper, Typography } from '@mui/material';
 import { EmojiEvents as BestIcon } from '@mui/icons-material';
-import { useQuery } from '@tanstack/react-query';
 import { Link as RouterLink } from 'react-router-dom';
-import { getBestRun } from '../../services/bestRunService';
 import { humanize } from '../../taxonomy/humanize';
 import { useTaxonomy } from '../../taxonomy/useTaxonomy';
 import MetricName from './MetricName';
+import { useBestRun } from '../../queries/useBestRun';
 
 interface BestRunCardProps {
   /** a project's id or slug */
@@ -24,11 +23,7 @@ interface BestRunCardProps {
  */
 const BestRunCard: React.FC<BestRunCardProps> = ({ projectId, datasetId, showProject = false }) => {
   const taxonomy = useTaxonomy();
-  const { data } = useQuery({
-    queryKey: ['best-run', projectId ?? null, datasetId ?? null],
-    queryFn: () => getBestRun({ projectId, datasetId }),
-    retry: false
-  });
+  const { data } = useBestRun(projectId, datasetId);
 
   // Nothing yet is not worth a card; a failed lookup must not break the page it sits on.
   if (!data || data.runs === 0) return null;
@@ -40,7 +35,8 @@ const BestRunCard: React.FC<BestRunCardProps> = ({ projectId, datasetId, showPro
           No best run yet
         </Typography>
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          None of the {data.runs} {data.runs === 1 ? 'run has' : 'runs have'} reported a score Visin can rank on, such as a validation mIoU or accuracy.
+          None of the {data.runs} {data.runs === 1 ? 'run has' : 'runs have'} reported a score Visin can rank on, such
+          as a validation mIoU or accuracy.
           {projectId && ' You can name the result to rank on under Settings, in the project’s taxonomy.'}
         </Typography>
       </Paper>
@@ -55,7 +51,10 @@ const BestRunCard: React.FC<BestRunCardProps> = ({ projectId, datasetId, showPro
   const decimals = resolved.decimals;
 
   return (
-    <Paper variant="outlined" sx={{ px: 2, py: 1.5, mb: 3, borderRadius: 2, display: 'flex', gap: 2, alignItems: 'flex-start' }}>
+    <Paper
+      variant="outlined"
+      sx={{ px: 2, py: 1.5, mb: 3, borderRadius: 2, display: 'flex', gap: 2, alignItems: 'flex-start' }}
+    >
       <Box sx={{ color: 'warning.main', display: 'flex', pt: 0.25 }}>
         <BestIcon />
       </Box>
@@ -76,11 +75,14 @@ const BestRunCard: React.FC<BestRunCardProps> = ({ projectId, datasetId, showPro
           </Typography>
         </Box>
         <Typography variant="body2">
-          <MetricName label={label} description={resolved.description} /> reached <strong>{value.toFixed(decimals)}</strong> at epoch {epoch}
-          {' '}({metric.direction === 'higher' ? 'higher' : 'lower'} is better).
+          <MetricName label={label} description={resolved.description} /> reached{' '}
+          <strong>{value.toFixed(decimals)}</strong> at epoch {epoch} (
+          {metric.direction === 'higher' ? 'higher' : 'lower'} is better).
         </Typography>
         <Box component="details" sx={{ mt: 0.5, color: 'text.secondary', fontSize: '0.75rem' }}>
-          <Box component="summary" sx={{ cursor: 'pointer' }}>Ranking details</Box>
+          <Box component="summary" sx={{ cursor: 'pointer' }}>
+            Ranking details
+          </Box>
           <Typography variant="caption" sx={{ display: 'block', mt: 0.5 }}>
             {metric.source === 'project'
               ? `Ranked on ${metric.path}, the result this project chose.`

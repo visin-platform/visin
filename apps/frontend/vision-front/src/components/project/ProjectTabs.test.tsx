@@ -1,21 +1,31 @@
-vi.mock('../../hooks/useWriteCapabilities', () => ({ useWriteCapabilities: () => () => true }));
+vi.mock('../../queries/useWriteCapabilities', () => ({ useWriteCapabilities: () => () => true }));
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import ProjectTabs from './ProjectTabs';
 
 vi.mock('./ProjectOverviewTab', () => ({ default: () => <div>overview-tab</div> }));
-vi.mock('./RunsOverview', () => ({ default: ({ projectId, onSeeAll }: { projectId: string; onSeeAll: () => void }) => <button onClick={onSeeAll}>runs-overview:{projectId}</button> }));
-vi.mock('./ProjectReadme', () => ({ default: ({ project }: { project: { _id: string } }) => <div>readme:{project._id}</div> }));
+vi.mock('./RunsOverview', () => ({
+  default: ({ projectId, onSeeAll }: { projectId: string; onSeeAll: () => void }) => (
+    <button onClick={onSeeAll}>runs-overview:{projectId}</button>
+  )
+}));
+vi.mock('./ProjectReadme', () => ({
+  default: ({ project }: { project: { _id: string } }) => <div>readme:{project._id}</div>
+}));
 vi.mock('./ProjectTrainingsTab', () => ({ default: () => <div>trainings-tab</div> }));
 vi.mock('./ProjectEvaluationsTab', () => ({ default: () => <div>evaluations-tab</div> }));
 vi.mock('./ProjectVisualizationsTab', () => ({ default: () => <div>visualizations-tab</div> }));
 vi.mock('./ProjectBenchmarksTab', () => ({ default: () => <div>benchmarks-tab</div> }));
 vi.mock('./ProjectComparisonsTab', () => ({ default: () => <div>comparisons-tab</div> }));
 vi.mock('../analysis/FindingsPanel', () => ({ default: () => <div>analysis-tab</div> }));
-vi.mock('../models/ModelRegistry', () => ({ default: ({ projectId }: { projectId: string }) => <div>models-tab:{projectId}</div> }));
+vi.mock('../models/ModelRegistry', () => ({
+  default: ({ projectId }: { projectId: string }) => <div>models-tab:{projectId}</div>
+}));
 vi.mock('../ProjectSettings', () => ({ default: () => <div>settings-tab</div> }));
 vi.mock('./ProjectAnalystNotes', () => ({ default: () => <div>analyst-notes</div> }));
-vi.mock('../common/BestRunCard', () => ({ default: ({ projectId }: { projectId: string }) => <div>best-run:{projectId}</div> }));
+vi.mock('../common/BestRunCard', () => ({
+  default: ({ projectId }: { projectId: string }) => <div>best-run:{projectId}</div>
+}));
 vi.mock('./FirstRunPanel', () => ({ default: () => <div>first-run-panel</div> }));
 
 const baseProps = {
@@ -67,11 +77,13 @@ describe('ProjectTabs', () => {
     expect(screen.getByText(/^best-run:/)).toBeInTheDocument();
   });
 
-  it('puts the project\'s readme on its overview, ahead of the numbers, and not on the other tabs', () => {
+  it("puts the project's readme on its overview, ahead of the numbers, and not on the other tabs", () => {
     const { rerender } = render(<ProjectTabs {...baseProps} tab="overview" />);
 
     const readme = screen.getByText(/^readme:/);
-    expect(readme.compareDocumentPosition(screen.getByText('overview-tab')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      readme.compareDocumentPosition(screen.getByText('overview-tab')) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
 
     rerender(<ProjectTabs {...baseProps} tab="trainings" />);
     expect(screen.queryByText(/^readme:/)).not.toBeInTheDocument();
@@ -114,7 +126,9 @@ describe('ProjectTabs', () => {
     const guide = screen.getByText('first-run-panel');
     // The first-run guide hides itself once there is a run, so what is left leads with the project's own words.
     expect(guide.compareDocumentPosition(readme) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(readme.compareDocumentPosition(screen.getByText(/^best-run:/)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      readme.compareDocumentPosition(screen.getByText(/^best-run:/)) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
   });
 
   it('hides the Settings tab when the caller is not the owner', () => {
@@ -137,7 +151,7 @@ describe('ProjectTabs', () => {
     expect(screen.getByText('models-tab:p1')).toBeInTheDocument();
   });
 
-  it('has one Evaluations tab: a run\'s tests and a checkpoint scored on a suite are the same records', () => {
+  it("has one Evaluations tab: a run's tests and a checkpoint scored on a suite are the same records", () => {
     render(<ProjectTabs {...baseProps} tab="evaluations" />);
 
     expect(screen.getAllByRole('tab', { name: /^Evaluations/ })).toHaveLength(1);

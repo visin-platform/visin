@@ -13,9 +13,26 @@ import { renderWithClient } from '../../test/renderWithClient';
 
 const me = { id: 'me1', name: 'Mia Roe', email: 'm@example.test', username: 'mia' } as AuthUser;
 
-const Harness = ({ initial, user = me, onChange }: { initial: AuthorDraft[]; user?: AuthUser | null; onChange?: (next: AuthorDraft[]) => void }) => {
+const Harness = ({
+  initial,
+  user = me,
+  onChange
+}: {
+  initial: AuthorDraft[];
+  user?: AuthUser | null;
+  onChange?: (next: AuthorDraft[]) => void;
+}) => {
   const [value, setValue] = useState(initial);
-  return <AuthorsEditor value={value} user={user} onChange={(next) => { setValue(next); onChange?.(next); }} />;
+  return (
+    <AuthorsEditor
+      value={value}
+      user={user}
+      onChange={(next) => {
+        setValue(next);
+        onChange?.(next);
+      }}
+    />
+  );
 };
 
 beforeEach(() => {
@@ -31,7 +48,11 @@ describe('AuthorsEditor', () => {
     await userEvent.type(screen.getByLabelText('Account for author 1'), 'be');
     await userEvent.click(await screen.findByRole('option', { name: /Ben Builder/ }));
 
-    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith([expect.objectContaining({ name: 'Ben B.', person: expect.objectContaining({ id: 'u2', handle: 'ben' }) })]));
+    await waitFor(() =>
+      expect(onChange).toHaveBeenLastCalledWith([
+        expect.objectContaining({ name: 'Ben B.', person: expect.objectContaining({ id: 'u2', handle: 'ben' }) })
+      ])
+    );
     expect(service.searchPeople).toHaveBeenCalledWith('be');
     expect(await screen.findByText(/They will be asked to confirm/)).toBeInTheDocument();
   });
@@ -41,7 +62,11 @@ describe('AuthorsEditor', () => {
       <Harness
         initial={[
           newAuthorDraft({ name: 'Mia', person: { id: 'me1', handle: 'mia', name: 'Mia Roe' } }),
-          newAuthorDraft({ name: 'Ben', status: 'confirmed', person: { id: 'u2', handle: 'ben', name: 'Ben Builder' } }),
+          newAuthorDraft({
+            name: 'Ben',
+            status: 'confirmed',
+            person: { id: 'u2', handle: 'ben', name: 'Ben Builder' }
+          }),
           newAuthorDraft({ name: 'Hidden', person: { id: 'u3', handle: '', name: '' } })
         ]}
       />
@@ -72,7 +97,9 @@ describe('AuthorsEditor', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Add me' }));
 
-    expect(onChange.mock.lastCall![0]).toEqual([expect.objectContaining({ name: 'Mia Roe', status: 'confirmed', person: expect.objectContaining({ id: 'me1' }) })]);
+    expect(onChange.mock.lastCall![0]).toEqual([
+      expect.objectContaining({ name: 'Mia Roe', status: 'confirmed', person: expect.objectContaining({ id: 'me1' }) })
+    ]);
     expect(screen.queryByRole('button', { name: 'Add me' })).not.toBeInTheDocument();
   });
 

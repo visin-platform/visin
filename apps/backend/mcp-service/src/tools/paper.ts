@@ -40,7 +40,7 @@ function registerPaperTools(server: McpServer, caller: Caller): void {
     {
       title: 'Find papers',
       description:
-        'The papers on Visin the caller can read: public ones, their own and their groups\'. Use it to find a paper the ' +
+        "The papers on Visin the caller can read: public ones, their own and their groups'. Use it to find a paper the " +
         'user names or describes ("the paper about LiDAR fusion", "papers on this project") instead of asking them to ' +
         'paste it; then read it with get_paper, search_paper and read_paper_pages. With no search it lists the ' +
         'most recently updated. A paper that is not listed may be private to someone else, so say "not among the ' +
@@ -70,7 +70,7 @@ function registerPaperTools(server: McpServer, caller: Caller): void {
             .filter(Boolean)
             .join(' · ');
           return [
-            `- ${paper.title}${paper.visibility === 'private' ? ' (private: yours or your group\'s)' : ''}`,
+            `- ${paper.title}${paper.visibility === 'private' ? " (private: yours or your group's)" : ''}`,
             [who, where, ids].filter(Boolean).join(' · '),
             paper.abstract ? `  ${paper.abstract.replace(/\s+/g, ' ')}` : '',
             `  [${paper.id}]  /papers/${paper.id}`

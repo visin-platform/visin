@@ -7,5 +7,5 @@ import { getGlobalConfig } from '../config/ConfigProvider';
  * automatically by createApiClient's default credentials: 'include').
  */
 export const authApiClient = createApiClient({
-  baseUrl: () => getGlobalConfig().AUTH_SERVICE_URL || ''
+  baseUrl: () => getGlobalConfig().AUTH_PUBLIC_URL || ''
 });

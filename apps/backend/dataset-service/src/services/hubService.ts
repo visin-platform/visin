@@ -36,12 +36,17 @@ const cache = new Map<string, { at: number; summary: HubDatasetSummary }>();
 export const clearHubCache = (): void => cache.clear();
 
 const strings = (value: unknown): string[] =>
-  (Array.isArray(value) ? value : typeof value === 'string' ? [value] : []).filter((item): item is string => typeof item === 'string');
+  (Array.isArray(value) ? value : typeof value === 'string' ? [value] : []).filter(
+    (item): item is string => typeof item === 'string'
+  );
 
 const first = (value: unknown): string | undefined => strings(value)[0];
 
-export function summarize(source: DatasetSource, info: Awaited<ReturnType<typeof fetchDatasetInfo>>): HubDatasetSummary {
-  const siblings: HubSibling[] = (info.siblings ?? []).filter(file => typeof file.rfilename === 'string');
+export function summarize(
+  source: DatasetSource,
+  info: Awaited<ReturnType<typeof fetchDatasetInfo>>
+): HubDatasetSummary {
+  const siblings: HubSibling[] = (info.siblings ?? []).filter((file) => typeof file.rfilename === 'string');
   const folders = new Map<string, HubFolder>();
   for (const file of siblings) {
     const top = file.rfilename.includes('/') ? file.rfilename.split('/')[0] : '';
@@ -57,7 +62,9 @@ export function summarize(source: DatasetSource, info: Awaited<ReturnType<typeof
     revision: source.revision,
     license: first(card.license),
     prettyName: first(card.pretty_name),
-    tags: strings(info.tags).filter(tag => !tag.includes(':')).slice(0, 20),
+    tags: strings(info.tags)
+      .filter((tag) => !tag.includes(':'))
+      .slice(0, 20),
     taskCategories: strings(card.task_categories),
     languages: strings(card.language),
     sizeCategories: strings(card.size_categories),
@@ -65,7 +72,7 @@ export function summarize(source: DatasetSource, info: Awaited<ReturnType<typeof
     fileCount: siblings.length,
     totalBytes: siblings.reduce((sum, file) => sum + (file.size ?? 0), 0),
     folders: [...folders.values()].sort((a, b) => b.bytes - a.bytes),
-    files: siblings.slice(0, MAX_FILES_SHOWN).map(file => ({ path: file.rfilename, size: file.size })),
+    files: siblings.slice(0, MAX_FILES_SHOWN).map((file) => ({ path: file.rfilename, size: file.size })),
     truncated: siblings.length > MAX_FILES_SHOWN
   };
 }

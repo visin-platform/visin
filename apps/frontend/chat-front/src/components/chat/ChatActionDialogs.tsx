@@ -7,8 +7,7 @@ import { displayTitle } from '../../utils/chatContext';
  * app; putting one away does not ask, and offers it back for a moment instead.
  */
 export function ChatActionDialogs({ panel = false }: { panel?: boolean }) {
-  const { deleting, askDelete, deleteChat, justHidden, forgetJustHidden, unhideChat, user } =
-    useChatWorkspaceContext();
+  const { deleting, askDelete, deleteChat, justHidden, forgetJustHidden, unhideChat, user } = useChatWorkspaceContext();
   return (
     <>
       <Dialog open={Boolean(deleting)} onClose={() => askDelete(undefined)} aria-labelledby="delete-chat-title">

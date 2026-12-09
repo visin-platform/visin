@@ -1,6 +1,9 @@
 import RunSample, { type IRunSample } from '../models/RunSample';
 
-export type JoinedRow = Pick<IRunSample, 'sampleId' | 'attrs' | 'fields' | 'abstained' | 'parseFailed' | 'raw' | 'latencyMs'>;
+export type JoinedRow = Pick<
+  IRunSample,
+  'sampleId' | 'attrs' | 'fields' | 'abstained' | 'parseFailed' | 'raw' | 'latencyMs'
+>;
 
 /** MongoDB orders strings by their UTF-8 bytes; JavaScript's `<` by UTF-16 units. Both cursors must agree with this. */
 export function compareSampleIds(a: string, b: string): number {
@@ -51,7 +54,10 @@ class OrderedRun {
  * run has none, or where no run is given). A merge over cursors sorted on the `{ trainingId, sampleId }` index: one
  * pass over each run, memory for one row of each, and no per-sample lookup, so a run of any size joins in linear time.
  */
-export async function* joinRuns(primary: string, others: (string | undefined)[]): AsyncGenerator<{ row: JoinedRow; others: (JoinedRow | undefined)[] }> {
+export async function* joinRuns(
+  primary: string,
+  others: (string | undefined)[]
+): AsyncGenerator<{ row: JoinedRow; others: (JoinedRow | undefined)[] }> {
   const runs = others.map((id) => (id ? new OrderedRun(id) : undefined));
   try {
     for await (const row of runCursor(primary)) {
@@ -81,20 +87,31 @@ export async function lookupSamples(trainingId: string, ids: string[]): Promise<
  * either run (a reference that is one of the two), and is then not read again. Order is the driver's; callers that
  * only count or store do not depend on it.
  */
-export async function* joinPair(a: string, b: string, extra?: string): AsyncGenerator<{ a: JoinedRow; b: JoinedRow; extra?: JoinedRow }> {
-  const [sizeA, sizeB] = await Promise.all([RunSample.countDocuments({ trainingId: a }), RunSample.countDocuments({ trainingId: b })]);
+export async function* joinPair(
+  a: string,
+  b: string,
+  extra?: string
+): AsyncGenerator<{ a: JoinedRow; b: JoinedRow; extra?: JoinedRow }> {
+  const [sizeA, sizeB] = await Promise.all([
+    RunSample.countDocuments({ trainingId: a }),
+    RunSample.countDocuments({ trainingId: b })
+  ]);
   const driverIsA = sizeA <= sizeB;
   const [driver, other] = driverIsA ? [a, b] : [b, a];
   const separateExtra = extra !== undefined && extra !== a && extra !== b ? extra : undefined;
   let batch: JoinedRow[] = [];
   const emit = async function* (rows: JoinedRow[]) {
     const ids = rows.map((row) => row.sampleId);
-    const [matches, extras] = await Promise.all([lookupSamples(other, ids), separateExtra ? lookupSamples(separateExtra, ids) : undefined]);
+    const [matches, extras] = await Promise.all([
+      lookupSamples(other, ids),
+      separateExtra ? lookupSamples(separateExtra, ids) : undefined
+    ]);
     for (const row of rows) {
       const match = matches.get(row.sampleId);
       if (!match) continue;
       const pair = driverIsA ? { a: row, b: match } : { a: match, b: row };
-      const third = extra === undefined ? undefined : extra === a ? pair.a : extra === b ? pair.b : extras!.get(row.sampleId);
+      const third =
+        extra === undefined ? undefined : extra === a ? pair.a : extra === b ? pair.b : extras!.get(row.sampleId);
       yield { ...pair, ...(third ? { extra: third } : {}) };
     }
   };

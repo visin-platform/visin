@@ -14,20 +14,19 @@ import {
   TableRow
 } from '@mui/material';
 import { Rule as SuiteIcon } from '@mui/icons-material';
-import { EmptyState, PageHeader, usePageTitle } from '@visin/frontend-core';
-import { useQuery } from '@tanstack/react-query';
+import { EmptyState, PageHeader, usePageTitle, errorMessage } from '@visin/frontend-core';
 import { Link as RouterLink } from 'react-router-dom';
-import { suiteService } from '../services/evaluationService';
 import { formatDate } from '../utils';
+import { useSuiteList } from '../queries/useSuites';
 
 const SuitesPage: React.FC = () => {
   usePageTitle('Suites');
-  const { data, isLoading, isError, error } = useQuery({ queryKey: ['suites'], queryFn: () => suiteService.list({ limit: 100 }) });
+  const { data, isLoading, isError, error } = useSuiteList();
   const suites = data?.suites ?? [];
 
   let content: React.ReactNode;
   if (isLoading) content = <CircularProgress />;
-  else if (isError) content = <Alert severity="error">{error instanceof Error ? error.message : 'Failed to load suites'}</Alert>;
+  else if (isError) content = <Alert severity="error">{errorMessage(error, 'Failed to load suites')}</Alert>;
   else if (suites.length === 0) {
     content = (
       <EmptyState
@@ -50,10 +49,12 @@ const SuitesPage: React.FC = () => {
             </TableRow>
           </TableHead>
           <TableBody>
-            {suites.map(suite => (
+            {suites.map((suite) => (
               <TableRow key={suite._id} hover>
                 <TableCell>
-                  <Link component={RouterLink} to={`/suites/${suite.slug}/${suite.version}`}>{suite.slug}@{suite.version}</Link>
+                  <Link component={RouterLink} to={`/suites/${suite.slug}/${suite.version}`}>
+                    {suite.slug}@{suite.version}
+                  </Link>
                   {suite.archivedAt && <Chip size="small" label="Archived" sx={{ ml: 1 }} />}
                 </TableCell>
                 <TableCell>{suite.name}</TableCell>
@@ -70,7 +71,10 @@ const SuitesPage: React.FC = () => {
 
   return (
     <Container maxWidth="xl" sx={{ pb: 4 }}>
-      <PageHeader title="Suites" subtitle="How models are scored. Results on one suite version can be compared; a published version never changes." />
+      <PageHeader
+        title="Suites"
+        subtitle="How models are scored. Results on one suite version can be compared; a published version never changes."
+      />
       {content}
     </Container>
   );

@@ -14,8 +14,8 @@ import { AutoAwesome, ForumOutlined, Close, OpenInFull } from '@mui/icons-materi
 import { Loader, chrome, livePalette, tint, useCompactLayout } from '@visin/frontend-core';
 import { useConfig } from '../../config/ConfigProvider';
 import { useAuth } from '../../contexts/AuthContext';
-import { useGuestVivi } from '../../hooks/useGuestVivi';
-import { forgetChatPanel, remoteChatPanel } from '../../remotes';
+import { useGuestVivi } from '../../queries/useGuestVivi';
+import { forgetChatPanel, remoteChatPanel } from '../../federation/remotes';
 import { RemoteBoundary } from '../RemoteBoundary';
 import { useScreenCalls, type ScreenCue } from './useScreenCalls';
 import { useNotificationNavigation } from './notifications';

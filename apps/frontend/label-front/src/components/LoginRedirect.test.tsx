@@ -13,7 +13,7 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('../contexts/AuthContext', () => ({
-  useAuth: () => ({ refresh: mockRefresh, login: mockLogin }),
+  useAuth: () => ({ refresh: mockRefresh, login: mockLogin })
 }));
 
 beforeEach(() => {

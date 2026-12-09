@@ -22,6 +22,7 @@ export {
   GatewayTimeoutError,
   ServiceUnavailableError
 } from './errors/HttpError';
+export { errorMessage } from './errors/errorMessage';
 
 // The token of an `Authorization: Bearer` header, however its scheme is written
 export { bearerToken } from './auth/bearer';
@@ -31,10 +32,21 @@ export { escapeRegex } from './text/escapeRegex';
 export { splitCsvLine } from './text/csv';
 
 // PNG masks and maps
-export { MAX_PNG_PIXELS, readPngSize, decodePng, encodeGrayscalePng, encodePalettePng, encodeRgbPng } from './formats/png';
+export {
+  MAX_PNG_PIXELS,
+  readPngSize,
+  decodePng,
+  encodeGrayscalePng,
+  encodePalettePng,
+  encodeRgbPng
+} from './formats/png';
 export type { DecodedPng, DecodePngOptions } from './formats/png';
 export { ZIP_LIMITS, openZip, zipBuffer, ZipWriter } from './formats/zip';
 export type { ZipArchive, ZipEntry } from './formats/zip';
+
+// Who is asking, for services that never see the request
+export { callerOf, actorName } from './auth/caller';
+export type { Caller } from './auth/caller';
 
 // Shared-secret comparison, constant-time and safe on any header value
 export { sharedSecretMatches } from './auth/sharedSecret';
@@ -46,6 +58,10 @@ export { sendStoredFile, storedFileTag } from './http/sendStoredFile';
 export type { StoredFile } from './http/sendStoredFile';
 export { appLink, escapeHtml, excerpt, shellFrontUrl, renderSharePage, sendSharePage } from './http/sharePage';
 export type { SharePage } from './http/sharePage';
+
+// Collections more than one service reads
+export { usersCollection, groupsCollection, assistantsCollection } from './db/sharedCollections';
+export type { SharedUserDoc, SharedGroupDoc, SharedAssistantDoc } from './db/sharedCollections';
 
 // Clients for other Visin services
 export { createGroupServiceClient, groupServiceUrl } from './clients/groupService';
@@ -61,7 +77,13 @@ export { expandLink, profileLinksSchema, MAX_PROFILE_LINKS, SHORTHAND_NAMES } fr
 export type { ExpandedLink } from './profile/socialLinks';
 export { sniffAvatarType, checkAvatar, avatarUrl, MAX_AVATAR_BYTES } from './profile/avatar';
 export type { AvatarType } from './profile/avatar';
-export { HANDLE_PATTERN, RESERVED_HANDLES, isValidHandle, directoryQuerySchema, handleParamsSchema } from './profile/handle';
+export {
+  HANDLE_PATTERN,
+  RESERVED_HANDLES,
+  isValidHandle,
+  directoryQuerySchema,
+  handleParamsSchema
+} from './profile/handle';
 
 // Logging
 export { logger } from './logging/logger';
@@ -120,26 +142,20 @@ export {
   resetEncryptionKeyCache
 } from './apiKeys/crypto';
 export type { GeneratedKey, ParsedKey, SealedSecret } from './apiKeys/crypto';
-export {
-  createApiKey,
-  listApiKeys,
-  revealApiKey,
-  revokeApiKey,
-  deleteApiKey,
-  verifyApiKey
-} from './apiKeys/service';
+export { createApiKey, listApiKeys, revealApiKey, revokeApiKey, deleteApiKey, verifyApiKey } from './apiKeys/service';
 export type { CreateApiKeyInput, CreatedApiKey } from './apiKeys/service';
 export { apiKeyAuth } from './apiKeys/middleware';
 export { ACTIVITY_STALE_MS, activityIsStale, recordActivity } from './activity/lastActive';
 export type { ApiKeyContext, ApiKeyAuthOptions } from './apiKeys/middleware';
-export { API_KEY_SCOPES, PROJECT_KEY_SCOPES, isApiKeyScope, isProjectKeyScope, readScope, writeScope } from './apiKeys/types';
-export type {
-  ApiKeyScope,
-  ApiKeyDomain,
-  ApiKeySummary,
-  ApiKeyRejection,
-  ApiKeyVerification
+export {
+  API_KEY_SCOPES,
+  PROJECT_KEY_SCOPES,
+  isApiKeyScope,
+  isProjectKeyScope,
+  readScope,
+  writeScope
 } from './apiKeys/types';
+export type { ApiKeyScope, ApiKeyDomain, ApiKeySummary, ApiKeyRejection, ApiKeyVerification } from './apiKeys/types';
 
 // OAuth 2.1 — the flow that lets an assistant connect over MCP without a
 // long-lived key. Access tokens are short JWTs; revocation acts on the refresh
@@ -213,6 +229,15 @@ export { getUploadPolicy } from './uploads/policy';
 export type { UploadPolicy, UploadFormat, UploadKind } from './uploads/policy';
 
 // Licences the data behind a dataset or a suite is declared to carry
-export { LICENSES, KNOWN_LICENSE_IDS, OTHER_LICENSE, licenseSchema, licenseView, licenseChoices } from './licenses/licenses';
+export {
+  LICENSES,
+  KNOWN_LICENSE_IDS,
+  OTHER_LICENSE,
+  licenseSchema,
+  licenseView,
+  licenseChoices
+} from './licenses/licenses';
 export type { DeclaredLicense, KnownLicenseId, LicenseInfo, LicenseView } from './licenses/licenses';
-export { ok, routeParam } from './http/respond';
+export { ok, reply, routeParam } from './http/respond';
+export { handler, respond, created, noContent, paginationOf } from './http/handler';
+export type { Handler, HandlerInput, HandlerResponse, HandlerSchemas, Pagination } from './http/handler';

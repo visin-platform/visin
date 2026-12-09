@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 
 vi.mock('../config/ConfigProvider', () => ({
-  getGlobalConfig: () => ({ AUTH_SERVICE_URL: 'http://auth-service.test', AUTH_FRONT_URL: 'http://auth-front.test' })
+  getGlobalConfig: () => ({ AUTH_PUBLIC_URL: 'http://auth-service.test', AUTH_FRONT_URL: 'http://auth-front.test' })
 }));
 
 import { AuthProvider, useAuth } from './AuthContext';
@@ -26,7 +26,9 @@ describe('AuthContext (real createAuthContext wiring)', () => {
 
   it('exposes an authenticated user once /auth/verify resolves', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ success: true, authenticated: true, user: { id: 'u1', email: 'a@b.com' } }), { status: 200 })
+      new Response(JSON.stringify({ success: true, authenticated: true, user: { id: 'u1', email: 'a@b.com' } }), {
+        status: 200
+      })
     );
     vi.stubGlobal('fetch', fetchMock);
 
@@ -37,11 +39,16 @@ describe('AuthContext (real createAuthContext wiring)', () => {
     );
 
     await waitFor(() => expect(screen.getByText('authed:a@b.com')).toBeInTheDocument());
-    expect(fetchMock).toHaveBeenCalledWith('http://auth-service.test/auth/verify', expect.objectContaining({ credentials: 'include' }));
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://auth-service.test/auth/verify',
+      expect.objectContaining({ credentials: 'include' })
+    );
   });
 
   it('exposes an anonymous state on a 401 (not logged in)', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ message: 'unauthorized' }), { status: 401 }));
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response(JSON.stringify({ message: 'unauthorized' }), { status: 401 }));
     vi.stubGlobal('fetch', fetchMock);
 
     render(
@@ -54,10 +61,13 @@ describe('AuthContext (real createAuthContext wiring)', () => {
   });
 
   it('redirects to AUTH_FRONT_URL on login()', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ message: 'unauthorized' }), { status: 401 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response(JSON.stringify({ message: 'unauthorized' }), { status: 401 }))
+    );
     Object.defineProperty(window, 'location', {
       value: { ...window.location, href: 'http://app.test/page' },
-      writable: true,
+      writable: true
     });
 
     render(

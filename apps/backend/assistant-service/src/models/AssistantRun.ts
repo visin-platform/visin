@@ -45,7 +45,9 @@ const runSchema = new Schema(
     // What the analyst did, in order, as it did it: each read (the tool, when it started and ended) and each note it
     // wrote before reading (`thought`). Shown while it works. `detail` is what a search was for, in the model's words.
     steps: {
-      type: [new Schema({ tool: String, detail: String, thought: String, startedAt: Date, endedAt: Date }, { _id: false })],
+      type: [
+        new Schema({ tool: String, detail: String, thought: String, startedAt: Date, endedAt: Date }, { _id: false })
+      ],
       default: []
     },
     published: { type: Boolean, default: false },

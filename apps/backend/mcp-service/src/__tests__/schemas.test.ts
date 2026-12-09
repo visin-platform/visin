@@ -24,9 +24,7 @@ describe('parseResponse', () => {
   it('names the offending field when the contract has changed', () => {
     // The whole point: a drift surfaces as a message someone can act on, on the
     // first call, rather than as an answer built out of undefined.
-    expect(() => parseResponse(trainingsResponseSchema, '/trainings', { trainings: 'nope' })).toThrow(
-      ShapeError
-    );
+    expect(() => parseResponse(trainingsResponseSchema, '/trainings', { trainings: 'nope' })).toThrow(ShapeError);
 
     try {
       parseResponse(trainingsResponseSchema, '/trainings', { trainings: 'nope' });
@@ -91,7 +89,7 @@ describe('tolerating what the API actually sends', () => {
       pagination: { page: 1, limit: 5, total: 0, pages: 0 }
     });
     const unpaged = parseResponse(runEvaluationsResponseSchema, '/evaluations', {
-      evaluations: [],
+      evaluations: []
     });
 
     expect(paged.evaluations).toEqual([]);
@@ -113,7 +111,14 @@ describe('tolerating what the API actually sends', () => {
           results: {
             day_fair: {
               vehicle: { iou: 0.65, precision: 0.66, recall: 0.98, f1_score: 0.79, ap: 0.88 },
-              overall: { mIoU_foreground: 0.57, fw_iou: 0.64, confusion_matrix: [[1, 2], [3, 4]] }
+              overall: {
+                mIoU_foreground: 0.57,
+                fw_iou: 0.64,
+                confusion_matrix: [
+                  [1, 2],
+                  [3, 4]
+                ]
+              }
             },
             overall: { mIoU_foreground: 0.55, mean_accuracy: 0.93 }
           }
@@ -161,20 +166,32 @@ describe('tolerating what the API actually sends', () => {
     expect(testResultOf(parsed.evaluations[0]).test_results.night.car).toMatchObject({ iou: 0.81 });
   });
 
-  it.each(['executedAt', 'receivedAt'] as const)('maps evaluation metadata and keeps only condition breakdowns (%s)', timestamp => {
-    const parsed = parseResponse(runEvaluationsResponseSchema, '/evaluations', {
-      evaluations: [{
-        _id: 'tr1', uuid: 'test-uuid', source: { epochUuid: 'epoch-uuid', epoch: 0 },
-        [timestamp]: '2026-10-04T12:00:00Z', run: { _id: 't1', name: 'Run', uuid: 'run-uuid' },
-        results: { night: { car: { iou: 0.81 } }, elapsed: 12, note: 'complete', samples: [1, 2] }
-      }]
-    });
-    expect(testResultOf(parsed.evaluations[0])).toEqual({
-      _id: 'tr1', test_uuid: 'test-uuid', epoch_uuid: 'epoch-uuid', epoch: 0,
-      timestamp: '2026-10-04T12:00:00Z', training: { _id: 't1', name: 'Run', uuid: 'run-uuid' },
-      test_results: { night: { car: { iou: 0.81 } } }
-    });
-  });
+  it.each(['executedAt', 'receivedAt'] as const)(
+    'maps evaluation metadata and keeps only condition breakdowns (%s)',
+    (timestamp) => {
+      const parsed = parseResponse(runEvaluationsResponseSchema, '/evaluations', {
+        evaluations: [
+          {
+            _id: 'tr1',
+            uuid: 'test-uuid',
+            source: { epochUuid: 'epoch-uuid', epoch: 0 },
+            [timestamp]: '2026-10-04T12:00:00Z',
+            run: { _id: 't1', name: 'Run', uuid: 'run-uuid' },
+            results: { night: { car: { iou: 0.81 } }, elapsed: 12, note: 'complete', samples: [1, 2] }
+          }
+        ]
+      });
+      expect(testResultOf(parsed.evaluations[0])).toEqual({
+        _id: 'tr1',
+        test_uuid: 'test-uuid',
+        epoch_uuid: 'epoch-uuid',
+        epoch: 0,
+        timestamp: '2026-10-04T12:00:00Z',
+        training: { _id: 't1', name: 'Run', uuid: 'run-uuid' },
+        test_results: { night: { car: { iou: 0.81 } } }
+      });
+    }
+  );
 
   it('parses dashboard stats, defaulting a total the aggregation left out', () => {
     const parsed = parseResponse(dashboardStatsSchema, '/dashboard-stats', {
@@ -253,7 +270,15 @@ describe('trainingSummarySchema models', () => {
       ...run,
       models: [
         { provider: 'hf', repo: 'acme/clft', revision: 'a'.repeat(40) },
-        { provider: 'visin', fileId: 'models/t1/a.pth', format: 'pth', filename: 'run.pth', size: 1_073_741_824, status: 'ready', license: { id: 'cc-by-4.0', name: 'CC BY 4.0' } }
+        {
+          provider: 'visin',
+          fileId: 'models/t1/a.pth',
+          format: 'pth',
+          filename: 'run.pth',
+          size: 1_073_741_824,
+          status: 'ready',
+          license: { id: 'cc-by-4.0', name: 'CC BY 4.0' }
+        }
       ]
     });
 

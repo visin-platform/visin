@@ -38,7 +38,7 @@ const handlerFor = (path: string) =>
 const call = async (path: string, req: Partial<Request>) => {
   const res = { json: vi.fn() } as unknown as Response & { json: Mock };
   const next = vi.fn();
-  handlerFor(path)({ user: { id: 'u1' }, params: {}, query: {}, ...req } as unknown as Request, res, next);
+  handlerFor(path)({ user: { id: 'u1' }, headers: {}, params: {}, query: {}, ...req } as unknown as Request, res, next);
   // `asyncHandler` catches the handler's promise rather than returning it, so
   // the assertions have to wait for the pending work themselves.
   await new Promise((resolve) => setImmediate(resolve));
@@ -61,7 +61,7 @@ describe('meRoutes', () => {
       res: Response,
       next: (err?: unknown) => void
     ) => void;
-    const req = { user: { id: 'u1', email: 'User@X.com' } } as unknown as Request;
+    const req = { user: { id: 'u1', email: 'User@X.com' }, headers: {} } as unknown as Request;
     const res = { json: vi.fn() } as unknown as Response & { json: Mock };
     const next = vi.fn();
 

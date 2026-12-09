@@ -32,7 +32,7 @@ interface ClassIoUData {
   trainingIoUs: { [trainingId: string]: { mean: number; std: number } | null };
 }
 
-const TrainingClassIoUTable: React.FC<TrainingClassIoUTableProps> = ({ 
+const TrainingClassIoUTable: React.FC<TrainingClassIoUTableProps> = ({
   comparisonData,
   decimals = 2,
   multiplier = 100
@@ -44,7 +44,6 @@ const TrainingClassIoUTable: React.FC<TrainingClassIoUTableProps> = ({
   const sort = useColumnSort('training', 'asc');
   const { sortColumn, sortDirection } = sort;
 
-
   // Helper function to extract mean value from metric object
   const extractMeanValue = (metric: { mean: number; std: number } | null): number => {
     return metric ? metric.mean : -Infinity;
@@ -54,7 +53,7 @@ const TrainingClassIoUTable: React.FC<TrainingClassIoUTableProps> = ({
   const classIoUData: ClassIoUData[] = React.useMemo(() => {
     const classMap: { [className: string]: { [trainingId: string]: number[] } } = {};
 
-    comparisonData.forEach(comp => {
+    comparisonData.forEach((comp) => {
       const trainingId = comp.training._id;
       const epochs = comp.epochs;
 
@@ -62,16 +61,16 @@ const TrainingClassIoUTable: React.FC<TrainingClassIoUTableProps> = ({
 
       // Sort epochs by validation IoU (descending) and take top 10
       const sortedEpochs = epochs
-        .filter(epoch => epoch.results?.val?.mean_iou !== undefined)
+        .filter((epoch) => epoch.results?.val?.mean_iou !== undefined)
         .sort((a, b) => (b.results?.val?.mean_iou ?? 0) - (a.results?.val?.mean_iou ?? 0))
         .slice(0, 10);
 
       if (sortedEpochs.length === 0) return;
 
-      sortedEpochs.forEach(epoch => {
+      sortedEpochs.forEach((epoch) => {
         const valResults = epoch.results?.val;
         if (valResults) {
-          Object.keys(valResults).forEach(key => {
+          Object.keys(valResults).forEach((key) => {
             if (key !== 'loss' && key !== 'mean_iou' && key !== 'val_loss') {
               const classData = valResults[key];
               if (classData && typeof classData === 'object' && typeof classData.iou === 'number') {
@@ -90,28 +89,30 @@ const TrainingClassIoUTable: React.FC<TrainingClassIoUTableProps> = ({
     });
 
     // Convert to ClassIoUData format with mean and std
-    return Object.keys(classMap).map(className => {
-      const trainingIoUs: { [trainingId: string]: { mean: number; std: number } | null } = {};
+    return Object.keys(classMap)
+      .map((className) => {
+        const trainingIoUs: { [trainingId: string]: { mean: number; std: number } | null } = {};
 
-      comparisonData.forEach(comp => {
-        const trainingId = comp.training._id;
-        const iouValues = classMap[className][trainingId];
+        comparisonData.forEach((comp) => {
+          const trainingId = comp.training._id;
+          const iouValues = classMap[className][trainingId];
 
-        if (iouValues && iouValues.length > 0) {
-          const mean = iouValues.reduce((sum, val) => sum + val, 0) / iouValues.length;
-          const variance = iouValues.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) / iouValues.length;
-          const std = Math.sqrt(variance);
-          trainingIoUs[trainingId] = { mean, std };
-        } else {
-          trainingIoUs[trainingId] = null;
-        }
-      });
+          if (iouValues && iouValues.length > 0) {
+            const mean = iouValues.reduce((sum, val) => sum + val, 0) / iouValues.length;
+            const variance = iouValues.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) / iouValues.length;
+            const std = Math.sqrt(variance);
+            trainingIoUs[trainingId] = { mean, std };
+          } else {
+            trainingIoUs[trainingId] = null;
+          }
+        });
 
-      return {
-        className,
-        trainingIoUs
-      };
-    }).sort((a, b) => a.className.localeCompare(b.className));
+        return {
+          className,
+          trainingIoUs
+        };
+      })
+      .sort((a, b) => a.className.localeCompare(b.className));
   }, [comparisonData]);
 
   // Sort comparison data based on selected column and direction
@@ -127,7 +128,7 @@ const TrainingClassIoUTable: React.FC<TrainingClassIoUTableProps> = ({
         bString = b.training.name.toLowerCase();
       } else {
         // For class columns, find the IoU value for that class
-        const classData = classIoUData.find(c => c.className === sortColumn);
+        const classData = classIoUData.find((c) => c.className === sortColumn);
         if (classData) {
           aValue = extractMeanValue(classData.trainingIoUs[a.training._id]);
           bValue = extractMeanValue(classData.trainingIoUs[b.training._id]);
@@ -150,9 +151,9 @@ const TrainingClassIoUTable: React.FC<TrainingClassIoUTableProps> = ({
   const bestValues: { [className: string]: number } = React.useMemo(() => {
     const best: { [className: string]: number } = {};
 
-    classIoUData.forEach(classData => {
+    classIoUData.forEach((classData) => {
       let maxIoU = -Infinity;
-      Object.values(classData.trainingIoUs).forEach(iouData => {
+      Object.values(classData.trainingIoUs).forEach((iouData) => {
         if (iouData && iouData.mean > maxIoU) {
           maxIoU = iouData.mean;
         }
@@ -166,16 +167,17 @@ const TrainingClassIoUTable: React.FC<TrainingClassIoUTableProps> = ({
   }, [classIoUData]);
 
   // Helper function to format mean ± std
-  const formatMeanStd = (metric: { mean: number; std: number } | null, decimals: number = 2, multiplier: number = 100): string => {
+  const formatMeanStd = (
+    metric: { mean: number; std: number } | null,
+    decimals: number = 2,
+    multiplier: number = 100
+  ): string => {
     if (!metric) return 'N/A';
     return `${formatNumber(metric.mean, decimals, multiplier)} ± ${formatNumber(metric.std, decimals, multiplier)}`;
   };
 
   // Helper function to render cell with conditional bold styling
-  const renderIoUCell = (
-    iouData: { mean: number; std: number } | null,
-    bestValue: number
-  ) => {
+  const renderIoUCell = (iouData: { mean: number; std: number } | null, bestValue: number) => {
     const isBest = iouData && iouData.mean === bestValue;
     return (
       <Typography
@@ -198,18 +200,18 @@ const TrainingClassIoUTable: React.FC<TrainingClassIoUTableProps> = ({
 
     // Header row
     latex += 'Training ';
-    classIoUData.forEach(classData => {
+    classIoUData.forEach((classData) => {
       const className = classData.className.replace(/[&%$#_{}~^\\]/g, '\\$&');
       latex += `& ${className} `;
     });
     latex += '\\\\ \\hline\n';
 
     // Data rows - one per training
-    comparisonData.forEach(comp => {
+    comparisonData.forEach((comp) => {
       const trainingName = comp.training.name.replace(/[&%$#_{}~^\\]/g, '\\$&');
       latex += `${trainingName} `;
 
-      classIoUData.forEach(classData => {
+      classIoUData.forEach((classData) => {
         const iouData = classData.trainingIoUs[comp.training._id];
         const bestValue = bestValues[classData.className];
 
@@ -249,15 +251,23 @@ const TrainingClassIoUTable: React.FC<TrainingClassIoUTableProps> = ({
         }}
       >
         <Box sx={{ p: 3, textAlign: 'center' }}>
-          <Typography variant="h6" gutterBottom sx={{
-            color: "text.secondary"
-          }}>
+          <Typography
+            variant="h6"
+            gutterBottom
+            sx={{
+              color: 'text.secondary'
+            }}
+          >
             No Class IoU Data Available
           </Typography>
-          <Typography variant="body2" sx={{
-            color: "text.secondary"
-          }}>
-            Per-class IoU metrics from training epochs will appear here once trainings have validation data with class-level metrics
+          <Typography
+            variant="body2"
+            sx={{
+              color: 'text.secondary'
+            }}
+          >
+            Per-class IoU metrics from training epochs will appear here once trainings have validation data with
+            class-level metrics
           </Typography>
         </Box>
       </Paper>
@@ -281,10 +291,12 @@ const TrainingClassIoUTable: React.FC<TrainingClassIoUTableProps> = ({
           <Typography
             variant="body2"
             sx={{
-              color: "text.secondary",
+              color: 'text.secondary',
               mt: 1
-            }}>
-            Mean ± standard deviation from the top 10 epochs sorted by validation mean IoU. Best results are shown in bold.
+            }}
+          >
+            Mean ± standard deviation from the top 10 epochs sorted by validation mean IoU. Best results are shown in
+            bold.
           </Typography>
         </Box>
         <Button
@@ -301,8 +313,10 @@ const TrainingClassIoUTable: React.FC<TrainingClassIoUTableProps> = ({
         <Table>
           <TableHead>
             <TableRow sx={{ bgcolor: 'background.default' }}>
-              <SortableTableCell {...sort} column="training" align="left">Training</SortableTableCell>
-              {classIoUData.map(classData => (
+              <SortableTableCell {...sort} column="training" align="left">
+                Training
+              </SortableTableCell>
+              {classIoUData.map((classData) => (
                 <SortableTableCell {...sort} key={classData.className} column={classData.className} align="center">
                   {classData.className}
                 </SortableTableCell>
@@ -313,16 +327,13 @@ const TrainingClassIoUTable: React.FC<TrainingClassIoUTableProps> = ({
             {sortedComparisonData.map((comp) => (
               <TableRow key={comp.training._id}>
                 <TableCell>
-                  <Link
-                    to={`/trainings/${comp.training._id}`}
-                    style={{ textDecoration: 'none' }}
-                  >
+                  <Link to={`/trainings/${comp.training._id}`} style={{ textDecoration: 'none' }}>
                     <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
                       {comp.training.name}
                     </Typography>
                   </Link>
                 </TableCell>
-                {classIoUData.map(classData => {
+                {classIoUData.map((classData) => {
                   const iouData = classData.trainingIoUs[comp.training._id];
                   const bestValue = bestValues[classData.className];
 
@@ -337,12 +348,7 @@ const TrainingClassIoUTable: React.FC<TrainingClassIoUTableProps> = ({
           </TableBody>
         </Table>
       </TableContainer>
-      <LatexModal
-        open={latexModalOpen}
-        onClose={() => setLatexModalOpen(false)}
-        title={latexTitle}
-        code={latexCode}
-      />
+      <LatexModal open={latexModalOpen} onClose={() => setLatexModalOpen(false)} title={latexTitle} code={latexCode} />
     </Paper>
   );
 };

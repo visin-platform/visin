@@ -5,7 +5,9 @@ import { clearDraft, loadDraft, saveDraft, LocalDraft } from './draftStore';
  * Just enough of IndexedDB for the three calls the store makes: one object
  * store, keyed by `taskId`, with requests that answer on a later tick.
  */
-const installFakeIndexedDb = (options: { failOpen?: boolean; throwOnTransaction?: boolean; failRequests?: boolean } = {}) => {
+const installFakeIndexedDb = (
+  options: { failOpen?: boolean; throwOnTransaction?: boolean; failRequests?: boolean } = {}
+) => {
   const rows = new Map<string, unknown>();
   const tick = (run: () => void) => setTimeout(run, 0);
   const request = (work: () => unknown) => {
@@ -36,7 +38,13 @@ const installFakeIndexedDb = (options: { failOpen?: boolean; throwOnTransaction?
   };
   const factory = {
     open: () => {
-      const result: { result: unknown; onupgradeneeded?: () => void; onsuccess?: () => void; onerror?: () => void; onblocked?: () => void } = {
+      const result: {
+        result: unknown;
+        onupgradeneeded?: () => void;
+        onsuccess?: () => void;
+        onerror?: () => void;
+        onblocked?: () => void;
+      } = {
         result: database
       };
       tick(() => {

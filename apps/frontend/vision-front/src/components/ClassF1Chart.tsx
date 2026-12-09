@@ -6,8 +6,6 @@ interface ClassF1ChartProps {
   epochs: Epoch[];
 }
 
-const ClassF1Chart: React.FC<ClassF1ChartProps> = ({ epochs }) => (
-  <ClassMetricChart epochs={epochs} metric="f1" />
-);
+const ClassF1Chart: React.FC<ClassF1ChartProps> = ({ epochs }) => <ClassMetricChart epochs={epochs} metric="f1" />;
 
 export default ClassF1Chart;

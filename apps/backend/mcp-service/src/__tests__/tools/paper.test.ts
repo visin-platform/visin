@@ -1,6 +1,8 @@
 import { vi, type Mock } from 'vitest';
 vi.mock('../../vision', async () => {
-  const module = await (() => ({ vision: { getPaper: vi.fn(), searchPaper: vi.fn(), readPaperPages: vi.fn(), listPapers: vi.fn() } }))();
+  const module = await (() => ({
+    vision: { getPaper: vi.fn(), searchPaper: vi.fn(), readPaperPages: vi.fn(), listPapers: vi.fn() }
+  }))();
   return Object.assign({ default: module }, module);
 });
 
@@ -53,7 +55,15 @@ describe('list_papers', () => {
   it('lists what the person can read, with the id to read each paper and where it lives in the app', async () => {
     mocked.listPapers.mockResolvedValue({
       papers: [
-        { id: 'p1', title: 'LiDAR fusion', authors: [{ name: 'Ann Author' }], year: 2026, arxivId: '2601.00001', tags: [], visibility: 'public' },
+        {
+          id: 'p1',
+          title: 'LiDAR fusion',
+          authors: [{ name: 'Ann Author' }],
+          year: 2026,
+          arxivId: '2601.00001',
+          tags: [],
+          visibility: 'public'
+        },
         { id: 'p2', title: 'My draft', authors: [], tags: [], visibility: 'private', abstract: 'Work\nin   progress' }
       ]
     });
@@ -74,7 +84,7 @@ describe('list_papers', () => {
   });
 
   it('reports a failed look-up as an error the model can read', async () => {
-    mocked.listPapers.mockRejectedValue(new VisinError(503, 'vision-service is unavailable'));
+    mocked.listPapers.mockRejectedValue(new VisinError('vision-service is unavailable', 503));
     expect((await call('list_papers', { search: 'x' })).isError).toBe(true);
   });
 });

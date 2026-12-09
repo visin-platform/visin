@@ -5,8 +5,8 @@ declare const __APP_VERSION__: string;
 
 interface ImportMetaEnv {
   readonly VITE_GOOGLE_CLIENT_ID: string;
-  readonly VITE_AUTH_SERVICE_URL: string;
-  readonly VITE_VISION_API_URL?: string;
+  readonly VITE_AUTH_PUBLIC_URL: string;
+  readonly VITE_VISION_PUBLIC_URL?: string;
   readonly VITE_FARO_COLLECTOR_URL?: string;
 }
 

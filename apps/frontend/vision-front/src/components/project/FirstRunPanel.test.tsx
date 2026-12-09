@@ -7,16 +7,23 @@ vi.mock('../../config/visionApi', () => ({ visionApi: api, visionApiOrigin: () =
 const keys = vi.hoisted(() => ({ createPipelineKey: vi.fn() }));
 vi.mock('../../services/apiKeyService', () => ({ apiKeyService: keys }));
 const navigateMock = vi.hoisted(() => vi.fn());
-vi.mock('react-router-dom', async (original) => ({ ...(await original<typeof import('react-router-dom')>()), useNavigate: () => navigateMock }));
+vi.mock('react-router-dom', async (original) => ({
+  ...(await original<typeof import('react-router-dom')>()),
+  useNavigate: () => navigateMock
+}));
 const send = vi.hoisted(() => vi.fn());
-vi.mock('../../utils/sampleRun', async (original) => ({ ...(await original<typeof import('../../utils/sampleRun')>()), sendSampleRun: send }));
+vi.mock('../../utils/sampleRun', async (original) => ({
+  ...(await original<typeof import('../../utils/sampleRun')>()),
+  sendSampleRun: send
+}));
 
 import FirstRunPanel from './FirstRunPanel';
 import { renderWithClient } from '../../test/renderWithClient';
 
 const project = { _id: 'p1', slug: 'road-seg', name: 'Road scenes' };
 const runs = (trainings: { _id: string; name: string }[]) => ({ data: { trainings } });
-const render = (path = '/projects/p1') => renderWithClient(<FirstRunPanel project={project} />, { path, route: '/projects/:id' });
+const render = (path = '/projects/p1') =>
+  renderWithClient(<FirstRunPanel project={project} />, { path, route: '/projects/:id' });
 
 describe('FirstRunPanel', () => {
   beforeEach(() => {
@@ -28,7 +35,9 @@ describe('FirstRunPanel', () => {
     render();
 
     expect(await screen.findByRole('heading', { name: 'Send your first run' })).toBeInTheDocument();
-    expect(api.get).toHaveBeenCalledWith('/trainings', { params: { projectId: 'p1', excludeTags: 'visin-sample', limit: 1 } });
+    expect(api.get).toHaveBeenCalledWith('/trainings', {
+      params: { projectId: 'p1', excludeTags: 'visin-sample', limit: 1 }
+    });
     expect(screen.getByText(/export VISIN_TOKEN=vsn_live_…/)).toBeInTheDocument();
     expect(screen.getByText(/project="road-seg"/)).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Waiting for your first run…');
@@ -94,7 +103,9 @@ describe('FirstRunPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create key' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Done' }));
 
-    await waitFor(() => expect(screen.getByText(/export VISIN_TOKEN=vsn_live_0123456789ab_secret/)).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText(/export VISIN_TOKEN=vsn_live_0123456789ab_secret/)).toBeInTheDocument()
+    );
     expect(await screen.findByRole('button', { name: 'Create another pipeline key' })).toBeInTheDocument();
   });
 

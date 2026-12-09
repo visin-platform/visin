@@ -64,7 +64,14 @@ const rows = [
 
 const outputs = {
   run: { id: 't1', uuid: 'run1', name: 'Iseauto CLFT', epoch: 99, epochUuid: 'e99' },
-  model: { ...base, id: 'pth', format: 'pth', filename: 'clft.pth', sha256: digest, file: '/api/trainings/t1/models/pth/file' },
+  model: {
+    ...base,
+    id: 'pth',
+    format: 'pth',
+    filename: 'clft.pth',
+    sha256: digest,
+    file: '/api/trainings/t1/models/pth/file'
+  },
   sameCheckpoint: [],
   checkpoint: { epoch: 99, sha256: digest },
   predictedOn: [{ dataset: null, frames: ['f1'] }],
@@ -99,7 +106,10 @@ async function mockApi(page: Page) {
         : pathname === '/api/trainings/t1/models/pth/outputs'
           ? outputs
           : pathname === '/api/trainings/t1/epochs'
-            ? { training: { ...training, models: rows.map((row) => ({ ...row.model, provider: 'visin' })) }, epochs: [] }
+            ? {
+                training: { ...training, models: rows.map((row) => ({ ...row.model, provider: 'visin' })) },
+                epochs: []
+              }
             : [];
     return route.fulfill({ headers, contentType: 'application/json', body: JSON.stringify({ success: true, data }) });
   });

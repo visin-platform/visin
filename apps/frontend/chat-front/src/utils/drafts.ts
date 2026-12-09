@@ -6,6 +6,8 @@ import type { Draft, Message } from '../types/chat';
  * text never appears twice.
  */
 export function visibleDrafts(drafts: Draft[], messages: Message[]): Draft[] {
-  const answered = new Set(messages.filter((message) => message.kind === 'assistant').map((message) => message.replyTo));
+  const answered = new Set(
+    messages.filter((message) => message.kind === 'assistant').map((message) => message.replyTo)
+  );
   return drafts.filter((draft) => draft.text && !answered.has(draft.messageId));
 }

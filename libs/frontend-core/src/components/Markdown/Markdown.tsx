@@ -17,7 +17,17 @@ function renderInline(nodes: Inline[]): ReactNode {
         return <Fragment key={index}>{node.text}</Fragment>;
       case 'code':
         return (
-          <Box key={index} component="code" sx={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: '0.9em', px: 0.5, borderRadius: 0.5, bgcolor: 'action.hover' }}>
+          <Box
+            key={index}
+            component="code"
+            sx={{
+              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+              fontSize: '0.9em',
+              px: 0.5,
+              borderRadius: 0.5,
+              bgcolor: 'action.hover'
+            }}
+          >
             {node.text}
           </Box>
         );
@@ -66,7 +76,13 @@ function renderBlock(block: Block, index: number): ReactNode {
         <Typography
           key={index}
           component={`h${level}` as 'h2'}
-          sx={{ fontSize: ['1.5rem', '1.3rem', '1.15rem', '1.05rem', '1rem'][level - 2], fontWeight: 700, lineHeight: 1.3, mt: 3, mb: 1 }}
+          sx={{
+            fontSize: ['1.5rem', '1.3rem', '1.15rem', '1.05rem', '1rem'][level - 2],
+            fontWeight: 700,
+            lineHeight: 1.3,
+            mt: 3,
+            mb: 1
+          }}
         >
           {renderInline(block.children)}
         </Typography>
@@ -82,7 +98,11 @@ function renderBlock(block: Block, index: number): ReactNode {
       return <CodeBlock key={index} text={block.text} />;
     case 'quote':
       return (
-        <Box key={index} component="blockquote" sx={{ my: 1.5, mx: 0, pl: 2, borderLeft: 3, borderColor: 'divider', color: 'text.secondary' }}>
+        <Box
+          key={index}
+          component="blockquote"
+          sx={{ my: 1.5, mx: 0, pl: 2, borderLeft: 3, borderColor: 'divider', color: 'text.secondary' }}
+        >
           {block.children.map(renderBlock)}
         </Box>
       );
@@ -90,7 +110,12 @@ function renderBlock(block: Block, index: number): ReactNode {
       return <Box key={index} component="hr" sx={{ my: 3, border: 0, borderTop: 1, borderColor: 'divider' }} />;
     case 'list':
       return (
-        <Box key={index} component={block.ordered ? 'ol' : 'ul'} start={block.ordered ? block.start : undefined} sx={{ my: 1.5, pl: 3 }}>
+        <Box
+          key={index}
+          component={block.ordered ? 'ol' : 'ul'}
+          start={block.ordered ? block.start : undefined}
+          sx={{ my: 1.5, pl: 3 }}
+        >
           {block.items.map((item, itemIndex) => (
             <li key={itemIndex}>{item.map(renderBlock)}</li>
           ))}
@@ -99,7 +124,15 @@ function renderBlock(block: Block, index: number): ReactNode {
     case 'table':
       return (
         <TableBlock key={index} text={tableText(block.head, block.rows)}>
-          <Box component="table" sx={{ borderCollapse: 'collapse', minWidth: '50%', '& th, & td': { border: 1, borderColor: 'divider', px: 1.5, py: 0.75 }, '& th': { bgcolor: 'action.hover', fontWeight: 700 } }}>
+          <Box
+            component="table"
+            sx={{
+              borderCollapse: 'collapse',
+              minWidth: '50%',
+              '& th, & td': { border: 1, borderColor: 'divider', px: 1.5, py: 0.75 },
+              '& th': { bgcolor: 'action.hover', fontWeight: 700 }
+            }}
+          >
             <thead>
               <tr>
                 {block.head.map((cell, column) => (
@@ -133,5 +166,9 @@ function renderBlock(block: Block, index: number): ReactNode {
  */
 export function Markdown({ children }: { children: string }) {
   const blocks = useMemo(() => parseBlocks(children.slice(0, MAX_MARKDOWN_LENGTH)), [children]);
-  return <Box sx={{ minWidth: 0, '& > :first-child': { mt: 0 }, '& > :last-child': { mb: 0 } }}>{blocks.map(renderBlock)}</Box>;
+  return (
+    <Box sx={{ minWidth: 0, '& > :first-child': { mt: 0 }, '& > :last-child': { mb: 0 } }}>
+      {blocks.map(renderBlock)}
+    </Box>
+  );
 }

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Button, CircularProgress, Stack, Typography, useMediaQuery } from '@mui/material';
-import { MONO } from '../theme';
+import { MONO } from '../config/theme';
 import { AutoAwesome, CheckCircle, Replay } from '@mui/icons-material';
-import type { ChatTurn } from '../content';
+import type { ChatTurn } from '../config/content';
 
 /**
  * The sample session, played the way a real one unfolds: the question arrives,
@@ -45,7 +45,11 @@ function scheduleConversation(turns: ChatTurn[]): { turns: TurnSchedule[]; total
       clock += 700 + GAP_MS;
       return { appear, tools: [], answer: { start: appear, duration: 1 }, done: clock };
     }
-    const tools = (turn.tools ?? []).map((name, index) => ({ name, start: appear + index * TOOL_MS, duration: TOOL_MS }));
+    const tools = (turn.tools ?? []).map((name, index) => ({
+      name,
+      start: appear + index * TOOL_MS,
+      duration: TOOL_MS
+    }));
     clock = appear + tools.length * TOOL_MS;
     const answer = { start: clock, duration: turn.text.split(' ').length * WORD_MS };
     clock += answer.duration;
@@ -97,11 +101,15 @@ function CurvesChart({ progress }: { progress: number }) {
   return (
     <Box sx={{ mt: 1, p: 1.5, borderRadius: 2, bgcolor: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)' }}>
       <Stack direction="row" spacing={2} sx={{ mb: 0.75 }}>
-        <Typography sx={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.55)', fontFamily: MONO }}>val mIoU</Typography>
+        <Typography sx={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.55)', fontFamily: MONO }}>
+          val mIoU
+        </Typography>
         {RUNS.map((run) => (
           <Stack key={run.name} direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
             <Box sx={{ width: 10, height: 2, bgcolor: run.color, borderRadius: 1 }} />
-            <Typography sx={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.7)', fontFamily: MONO }}>{run.name}</Typography>
+            <Typography sx={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.7)', fontFamily: MONO }}>
+              {run.name}
+            </Typography>
           </Stack>
         ))}
       </Stack>
@@ -154,7 +162,13 @@ function CurvesChart({ progress }: { progress: number }) {
                 opacity="0.7"
               />
               <circle cx={xOf(run.best)} cy={yOf(run.peak)} r="3" fill={run.color} />
-              <text x={xOf(run.best) - 5} y={index === 0 ? yOf(run.peak) - 5 : yOf(run.peak) + 11} textAnchor="end" {...AXIS} fill={run.color}>
+              <text
+                x={xOf(run.best) - 5}
+                y={index === 0 ? yOf(run.peak) - 5 : yOf(run.peak) + 11}
+                textAnchor="end"
+                {...AXIS}
+                fill={run.color}
+              >
                 {run.best}
               </text>
             </g>
@@ -168,13 +182,23 @@ function CurvesChart({ progress }: { progress: number }) {
 function ToolCall({ name, progress }: { name: string; progress: number }) {
   const done = progress >= 1;
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', opacity: progress > 0 ? 1 : 0, transition: 'opacity .2s ease' }}>
+    <Stack
+      direction="row"
+      spacing={1}
+      sx={{ alignItems: 'center', opacity: progress > 0 ? 1 : 0, transition: 'opacity .2s ease' }}
+    >
       {done ? (
         <CheckCircle sx={{ fontSize: 14, color: '#34D399' }} />
       ) : (
         <CircularProgress size={12} thickness={6} aria-label="Running" sx={{ color: 'primary.light' }} />
       )}
-      <Typography sx={{ fontFamily: MONO, fontSize: '0.775rem', color: done ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.85)' }}>
+      <Typography
+        sx={{
+          fontFamily: MONO,
+          fontSize: '0.775rem',
+          color: done ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.85)'
+        }}
+      >
         {name}
       </Typography>
     </Stack>
@@ -287,8 +311,13 @@ function Turn({ turn, schedule, t }: { turn: ChatTurn; schedule: TurnSchedule; t
 
         {turn.via && t >= schedule.done - 450 && (
           <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', mt: 1, pl: 0.5 }}>
-            <Box aria-hidden sx={{ width: 5, height: 5, borderRadius: '50%', bgcolor: 'primary.light', flexShrink: 0 }} />
-            <Typography sx={{ color: 'rgba(255,255,255,0.5)', fontSize: '0.775rem', fontFamily: MONO }}>{turn.via}</Typography>
+            <Box
+              aria-hidden
+              sx={{ width: 5, height: 5, borderRadius: '50%', bgcolor: 'primary.light', flexShrink: 0 }}
+            />
+            <Typography sx={{ color: 'rgba(255,255,255,0.5)', fontSize: '0.775rem', fontFamily: MONO }}>
+              {turn.via}
+            </Typography>
           </Stack>
         )}
       </Box>

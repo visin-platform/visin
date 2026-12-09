@@ -18,7 +18,10 @@ export const getProjectsQuerySchema = z.object({
   /** `me`, or a group id: only that owner's projects */
   owner: z.union([z.literal('me'), z.string().regex(/^[0-9a-fA-F]{24}$/)]).optional(),
   /** a person's id: only the projects that person owns, of those the caller may read (a profile's list) */
-  user: z.string().regex(/^[0-9a-fA-F]{24}$/).optional(),
+  user: z
+    .string()
+    .regex(/^[0-9a-fA-F]{24}$/)
+    .optional(),
   sortBy: z.enum(PROJECT_SORT_FIELDS).default('createdAt'),
   sortOrder: sortOrderSchema('desc')
 });
@@ -27,7 +30,15 @@ export type GetProjectsQuery = z.infer<typeof getProjectsQuerySchema>;
 export const createProjectBodySchema = z.object({
   name: z.string().trim().min(1, 'Project name is required'),
   description: z.string().optional(),
-  editorGroupIds: z.array(z.string().regex(/^[0-9a-fA-F]{24}$/).transform(id => id.toLowerCase())).max(100).optional(),
+  editorGroupIds: z
+    .array(
+      z
+        .string()
+        .regex(/^[0-9a-fA-F]{24}$/)
+        .transform((id) => id.toLowerCase())
+    )
+    .max(100)
+    .optional(),
   visibility: visibilitySchema.default('private'),
   /** the caller (the default), or one of their groups */
   owner: resourceOwnerSchema.optional(),
@@ -44,7 +55,15 @@ export const updateProjectBodySchema = z.object({
   readme: z.string().max(20_000).optional(),
   /** What the chat analyst should know about the project, a note to a line; at most 1,500 characters. An empty string clears it. */
   analystNotes: z.string().max(1500).optional(),
-  editorGroupIds: z.array(z.string().regex(/^[0-9a-fA-F]{24}$/).transform(id => id.toLowerCase())).max(100).optional(),
+  editorGroupIds: z
+    .array(
+      z
+        .string()
+        .regex(/^[0-9a-fA-F]{24}$/)
+        .transform((id) => id.toLowerCase())
+    )
+    .max(100)
+    .optional(),
   visibility: visibilitySchema.optional(),
   slug: z.string().optional(),
   // null clears either one — what the settings screens send when the editor is
@@ -55,7 +74,10 @@ export const updateProjectBodySchema = z.object({
   // Replaces the whole setting: leaving hfNamespace out clears it.
   storage: projectStorageSchema.optional(),
   /** A visualization one of the project's runs rendered; null returns the card to its dataset's cover. */
-  cover: z.object({ visualizationUuid: z.string().min(1).max(200) }).nullable().optional()
+  cover: z
+    .object({ visualizationUuid: z.string().min(1).max(200) })
+    .nullable()
+    .optional()
 });
 
 export const transferProjectBodySchema = z.object({ owner: resourceOwnerSchema });

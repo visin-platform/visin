@@ -49,11 +49,13 @@ export interface BenchmarkResult {
 export interface Benchmark {
   _id: string;
   training_uuid?: string;
-  training_id?: string | {
-    _id: string;
-    name: string;
-    uuid: string;
-  };
+  training_id?:
+    | string
+    | {
+        _id: string;
+        name: string;
+        uuid: string;
+      };
   epoch_uuid?: string;
   epoch?: number;
   timestamp: string;

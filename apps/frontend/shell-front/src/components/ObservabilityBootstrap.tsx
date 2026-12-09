@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
 import { ObservabilityGate } from '@visin/frontend-core';
 import { useConfig } from '../config/ConfigProvider';
-import { TELEMETRY_ROUTE_SEGMENTS } from '../telemetryRoutes';
+import { TELEMETRY_ROUTE_SEGMENTS } from '../config/telemetryRoutes';
 
 /** The optional SDK is downloaded only when a collector is configured. */
 export function ObservabilityBootstrap({ children }: { children: ReactNode }) {
@@ -19,14 +19,14 @@ export function ObservabilityBootstrap({ children }: { children: ReactNode }) {
         version: __APP_VERSION__,
         routeSegments: TELEMETRY_ROUTE_SEGMENTS,
         apiUrls: {
-          auth: config.AUTH_SERVICE_URL,
-          vision: config.VISION_API_URL,
-          dataset: config.DATASET_API_URL,
-          label: config.LABEL_SERVICE_URL,
-          group: config.GROUP_SERVICE_URL,
-          chat: config.CHAT_SERVICE_URL,
-          assistant: config.ASSISTANT_SERVICE_URL,
-          admin: config.ADMIN_SERVICE_URL
+          auth: config.AUTH_PUBLIC_URL,
+          vision: config.VISION_PUBLIC_URL,
+          dataset: config.DATASET_PUBLIC_URL,
+          label: config.LABEL_PUBLIC_URL,
+          group: config.GROUP_PUBLIC_URL,
+          chat: config.CHAT_PUBLIC_URL,
+          assistant: config.ASSISTANT_PUBLIC_URL,
+          admin: config.ADMIN_PUBLIC_URL
         }
       });
     };

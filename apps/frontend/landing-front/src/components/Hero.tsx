@@ -2,8 +2,8 @@ import { Box, Button, Chip, Container, Stack, Typography, useMediaQuery } from '
 import { ArrowForward } from '@mui/icons-material';
 import GitHubIcon from './GitHubIcon';
 import { BrowserFrame, PhoneFrame } from './Frames';
-import { GITHUB_URL } from '../content';
-import { INK } from '../theme';
+import { GITHUB_URL } from '../config/content';
+import { INK } from '../config/theme';
 
 const BADGES = ['Open source, AGPL-3.0', 'Runs on your hardware', 'Connects to AI tools'];
 
@@ -60,7 +60,10 @@ export default function Hero({ appUrl }: HeroProps) {
             ))}
           </Stack>
 
-          <Typography variant="h1" sx={{ fontSize: { xs: '2.4rem', sm: '3.25rem', md: '4rem' }, lineHeight: 1.05, mb: 2.5 }}>
+          <Typography
+            variant="h1"
+            sx={{ fontSize: { xs: '2.4rem', sm: '3.25rem', md: '4rem' }, lineHeight: 1.05, mb: 2.5 }}
+          >
             A clear view of your computer vision work
           </Typography>
 
@@ -69,7 +72,13 @@ export default function Hero({ appUrl }: HeroProps) {
           </Typography>
 
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ justifyContent: 'center' }}>
-            <Button href={appUrl} variant="contained" size="large" endIcon={<ArrowForward />} sx={{ borderRadius: 2, whiteSpace: 'nowrap' }}>
+            <Button
+              href={appUrl}
+              variant="contained"
+              size="large"
+              endIcon={<ArrowForward />}
+              sx={{ borderRadius: 2, whiteSpace: 'nowrap' }}
+            >
               Explore
             </Button>
             <Button href="#assistant" variant="outlined" size="large" sx={outlinedOnInk}>

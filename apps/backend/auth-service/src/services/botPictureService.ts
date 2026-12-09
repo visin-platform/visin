@@ -1,5 +1,11 @@
 import mongoose from 'mongoose';
-import { avatarUrl, checkAvatar, NotFoundError, ServiceUnavailableError } from '@visin/backend-core';
+import {
+  avatarUrl,
+  checkAvatar,
+  NotFoundError,
+  ServiceUnavailableError,
+  assistantsCollection
+} from '@visin/backend-core';
 import { Avatar } from '../models/Avatar';
 import { User } from '../models/User';
 
@@ -16,7 +22,7 @@ async function managedBot(actorId: string, userId: string) {
       : null
   ]);
   if (!user?.assistantId || !mongoose.isValidObjectId(user.assistantId)) throw new NotFoundError('Bot not found');
-  const allowed = await mongoose.connection.collection('chatassistants').findOne(
+  const allowed = await assistantsCollection().findOne(
     {
       _id: new mongoose.Types.ObjectId(user.assistantId),
       profileUserId: user.id,
@@ -33,7 +39,7 @@ export async function uploadBotPicture(actorId: string, userId: string, body: un
   const user = await managedBot(actorId, userId);
   const { data, contentType } = checkAvatar(body);
   const now = new Date();
-  const picture = avatarUrl(`/auth/avatars/${user.id}`, now, ['AUTH_SERVICE_PUBLIC_URL', 'AUTH_SERVICE_URL']);
+  const picture = avatarUrl(`/auth/avatars/${user.id}`, now, ['AUTH_PUBLIC_URL']);
   if (!picture) throw new ServiceUnavailableError('Picture uploads need a public auth-service address');
   await Avatar.findOneAndUpdate(
     { userId: user._id },

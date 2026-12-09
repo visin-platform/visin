@@ -1,6 +1,11 @@
 import React from 'react';
 import { Typography, IconButton, MenuItem, TextField } from '@mui/material';
-import { Edit as EditIcon, Delete as DeleteIcon, ArrowUpward as ArrowUpwardIcon, ArrowDownward as ArrowDownwardIcon } from '@mui/icons-material';
+import {
+  Edit as EditIcon,
+  Delete as DeleteIcon,
+  ArrowUpward as ArrowUpwardIcon,
+  ArrowDownward as ArrowDownwardIcon
+} from '@mui/icons-material';
 import { MobileListHeader, MobileListRow } from '../common/MobileList';
 import { Link } from 'react-router-dom';
 import { formatDateTime, formatDuration } from '../../utils';

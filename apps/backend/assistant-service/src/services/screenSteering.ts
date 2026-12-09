@@ -1,4 +1,3 @@
-import type { Request } from 'express';
 import { setConversationContext } from './chatClient';
 import { peer } from './access';
 import { holdsLock } from '../models/AssistantLock';
@@ -24,8 +23,8 @@ export async function steerScreen(
     await guard();
     try {
       const training = await peer<{ projectId: string; name: string }>('VISION', `/api/trainings/${id}`, {
-        headers: { authorization: `Bearer ${token}` }
-      } as Request);
+        forwardHeaders: { authorization: `Bearer ${token}` }
+      });
       if (String(training.projectId) !== projectId)
         return { ok: false, text: 'All compared runs must belong to the project this question is about.' };
       labels.push({ id, name: training.name });
@@ -46,7 +45,5 @@ export async function steerScreen(
       trainingIds: ids,
       trainingLabels: labels
     }));
-  return updated
-    ? outcome
-    : { ok: false, text: 'The page opened, but the chat’s selection could not be updated.' };
+  return updated ? outcome : { ok: false, text: 'The page opened, but the chat’s selection could not be updated.' };
 }

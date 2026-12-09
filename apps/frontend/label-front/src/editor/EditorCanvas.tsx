@@ -3,17 +3,7 @@ import { Box } from '@mui/material';
 import { onImage } from '@visin/frontend-core';
 import { BoxObject, JobClass, TaskImages } from '../types';
 import { EditorDocument } from './EditorDocument';
-import {
-  Bbox,
-  Handle,
-  boxAt,
-  clampBox,
-  handleAt,
-  isDrawable,
-  moveBox,
-  rectFromPoints,
-  resizeBox
-} from './boxes';
+import { Bbox, Handle, boxAt, clampBox, handleAt, isDrawable, moveBox, rectFromPoints, resizeBox } from './boxes';
 import { MaskPainter, buildPalette } from './maskPainter';
 import { newBoxId } from './ids';
 import { rampColor, valueRange } from './sensorColors';
@@ -151,7 +141,12 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({
     if (!untouched) return;
     const next = fitViewport(width, height, containerSize.width, containerSize.height);
     // Re-fitting to the size it already has would hand the parent a new object each render.
-    if (viewport && next.scale === viewport.scale && next.offsetX === viewport.offsetX && next.offsetY === viewport.offsetY) {
+    if (
+      viewport &&
+      next.scale === viewport.scale &&
+      next.offsetX === viewport.offsetX &&
+      next.offsetY === viewport.offsetY
+    ) {
       return;
     }
     fittedRef.current = next;
@@ -192,7 +187,10 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({
     if (!canvas || !context) return;
     context.clearRect(0, 0, canvas.width, canvas.height);
     if (!samPreview || samPreview.width !== width || samPreview.height !== height) return;
-    new MaskPainter(context, width, height, buildPalette([{ maskIndex: 1, color: samColor }])).paint(samPreview.data, null);
+    new MaskPainter(context, width, height, buildPalette([{ maskIndex: 1, color: samColor }])).paint(
+      samPreview.data,
+      null
+    );
   }, [samPreview, samColor, width, height]);
 
   // Radar points, dotted over the frame and coloured by their reading.
@@ -206,7 +204,10 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({
     const range = valueRange(radar.points.map((point) => point.value));
     const dot = Math.max(3, Math.min(width, height) / 160);
     for (const point of radar.points) {
-      const t = range && point.value !== undefined && range.max > range.min ? (point.value - range.min) / (range.max - range.min) : 0.5;
+      const t =
+        range && point.value !== undefined && range.max > range.min
+          ? (point.value - range.min) / (range.max - range.min)
+          : 0.5;
       context.fillStyle = rampColor(t);
       context.beginPath();
       context.arc(point.u, point.v, dot, 0, Math.PI * 2);
@@ -219,7 +220,9 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({
     // Only when nothing else wants the key: the page itself, or the editor. A
     // focused button or a dialog uses Space for itself.
     const ours = (target: EventTarget | null): boolean =>
-      target === document.body || target === null || (target instanceof Node && Boolean(containerRef.current?.contains(target)));
+      target === document.body ||
+      target === null ||
+      (target instanceof Node && Boolean(containerRef.current?.contains(target)));
     const down = (event: KeyboardEvent) => {
       if (event.code === 'Space' && ours(event.target)) {
         spaceRef.current = true;
@@ -252,7 +255,12 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({
       event.preventDefault();
       const bounds = element.getBoundingClientRect();
       onViewportChangeRef.current(
-        zoomAt(current, event.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP, event.clientX - bounds.left, event.clientY - bounds.top)
+        zoomAt(
+          current,
+          event.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP,
+          event.clientX - bounds.left,
+          event.clientY - bounds.top
+        )
       );
     };
     element.addEventListener('wheel', wheel, { passive: false });
@@ -264,7 +272,8 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({
     return { px: event.clientX - bounds.left, py: event.clientY - bounds.top };
   }, []);
 
-  const classAllows = (jobClass: JobClass | null, need: 'box' | 'mask'): boolean => Boolean(jobClass?.tools.includes(need));
+  const classAllows = (jobClass: JobClass | null, need: 'box' | 'mask'): boolean =>
+    Boolean(jobClass?.tools.includes(need));
 
   const onPointerDown = (event: React.PointerEvent) => {
     if (!viewport) return;
@@ -278,7 +287,13 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({
       return;
     }
     if (tool === 'sam' && sam && (event.button === 0 || event.button === 2)) {
-      dragRef.current = { kind: 'sam', x: point.x, y: point.y, label: event.button === 2 || event.altKey ? 0 : 1, moved: false };
+      dragRef.current = {
+        kind: 'sam',
+        x: point.x,
+        y: point.y,
+        label: event.button === 2 || event.altKey ? 0 : 1,
+        moved: false
+      };
       return;
     }
     if (event.button !== 0) return;
@@ -334,7 +349,9 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({
       onViewportChange(panBy(viewport, px - drag.lastX, py - drag.lastY));
       dragRef.current = { kind: 'pan', lastX: px, lastY: py };
     } else if (drag.kind === 'draw') {
-      setDraft(rectFromPoints(drag.x, drag.y, Math.min(width, Math.max(0, point.x)), Math.min(height, Math.max(0, point.y))));
+      setDraft(
+        rectFromPoints(drag.x, drag.y, Math.min(width, Math.max(0, point.x)), Math.min(height, Math.max(0, point.y)))
+      );
     } else if (drag.kind === 'move') {
       const dx = point.x - drag.x;
       const dy = point.y - drag.y;
@@ -350,7 +367,9 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({
     } else if (drag.kind === 'sam') {
       if (drag.label === 1 && Math.hypot(point.x - drag.x, point.y - drag.y) * viewport.scale >= DRAG_THRESHOLD_PX) {
         drag.moved = true;
-        setDraft(rectFromPoints(drag.x, drag.y, Math.min(width, Math.max(0, point.x)), Math.min(height, Math.max(0, point.y))));
+        setDraft(
+          rectFromPoints(drag.x, drag.y, Math.min(width, Math.max(0, point.x)), Math.min(height, Math.max(0, point.y)))
+        );
       }
     }
   };
@@ -380,13 +399,16 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({
       } else {
         // The first click inside a box already drawn takes that box as well:
         // a point and a box together tell SAM exactly which object is meant.
-        const around = !sam.box && sam.points.length === 0 && drag.label === 1 ? boxAt(doc.boxes, drag.x, drag.y) : undefined;
+        const around =
+          !sam.box && sam.points.length === 0 && drag.label === 1 ? boxAt(doc.boxes, drag.x, drag.y) : undefined;
         sam.onPrompt([...sam.points, { x: drag.x, y: drag.y, label: drag.label }], around ? around.bbox : sam.box);
       }
     }
   };
 
-  const transform = viewport ? `translate(${viewport.offsetX}px, ${viewport.offsetY}px) scale(${viewport.scale})` : undefined;
+  const transform = viewport
+    ? `translate(${viewport.offsetX}px, ${viewport.offsetY}px) scale(${viewport.scale})`
+    : undefined;
   const scale = viewport?.scale ?? 1;
   const offsetX = viewport?.offsetX ?? 0;
   const offsetY = viewport?.offsetY ?? 0;
@@ -430,7 +452,14 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({
       }}
     >
       <Box sx={{ position: 'absolute', left: 0, top: 0, width, height, transformOrigin: '0 0', transform }}>
-        <img src={images.frame.url} alt="frame" width={width} height={height} draggable={false} style={{ display: 'block' }} />
+        <img
+          src={images.frame.url}
+          alt="frame"
+          width={width}
+          height={height}
+          draggable={false}
+          style={{ display: 'block' }}
+        />
         {lidar && lidar.kind === 'image' && overlays.lidar && (
           <img
             src={lidar.url}
@@ -454,7 +483,14 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({
             data-testid="suggestion-mask"
             width={width}
             height={height}
-            style={{ position: 'absolute', left: 0, top: 0, opacity: 0.3, pointerEvents: 'none', imageRendering: 'pixelated' }}
+            style={{
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              opacity: 0.3,
+              pointerEvents: 'none',
+              imageRendering: 'pixelated'
+            }}
           />
         )}
         <canvas
@@ -462,14 +498,28 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({
           data-testid="sam-preview"
           width={width}
           height={height}
-          style={{ position: 'absolute', left: 0, top: 0, opacity: 0.55, pointerEvents: 'none', imageRendering: 'pixelated' }}
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            opacity: 0.55,
+            pointerEvents: 'none',
+            imageRendering: 'pixelated'
+          }}
         />
         <canvas
           ref={maskCanvasRef}
           data-testid="mask-canvas"
           width={width}
           height={height}
-          style={{ position: 'absolute', left: 0, top: 0, opacity: maskOpacity, pointerEvents: 'none', imageRendering: 'pixelated' }}
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            opacity: maskOpacity,
+            pointerEvents: 'none',
+            imageRendering: 'pixelated'
+          }}
         />
       </Box>
 

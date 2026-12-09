@@ -40,7 +40,9 @@ describe('RunStanding', () => {
     );
     mount('b');
     expect(await screen.findByText('2nd')).toBeInTheDocument();
-    expect(screen.getByText('2nd').parentElement).toHaveTextContent(/2nd of 3 on .*: 0\.7000 at epoch 30, 0\.1000 below clft \(0\.8000\)\./);
+    expect(screen.getByText('2nd').parentElement).toHaveTextContent(
+      /2nd of 3 on .*: 0\.7000 at epoch 30, 0\.1000 below clft \(0\.8000\)\./
+    );
     expect(screen.getByRole('link', { name: 'clft' })).toHaveAttribute('href', '/trainings/a');
     expect(screen.getByRole('link', { name: 'Compare with the best' })).toHaveAttribute(
       'href',

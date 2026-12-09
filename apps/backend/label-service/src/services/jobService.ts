@@ -1,11 +1,28 @@
 import { Types } from 'mongoose';
-import { atLeast, BadRequestError, ConflictError, ForbiddenError, logger, NotFoundError, UserPayload } from '@visin/backend-core';
+import {
+  atLeast,
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  logger,
+  NotFoundError,
+  UserPayload,
+  errorMessage
+} from '@visin/backend-core';
 import { LabelJob, ILabelJob, IJobClass, JobStatus, MAX_CLASSES } from '../models/LabelJob';
 import { LabelTask } from '../models/LabelTask';
 import { LabelAnnotation } from '../models/LabelAnnotation';
 import { ClassInput, CreateJobBody, ModelClassMappingBody } from '../validation/jobSchemas';
 import * as datasets from '../clients/datasetServiceClient';
-import { beginJobDeletion, finishJobCreation, finishJobDeletion, newLifecycleLease, READY_JOB, releaseLifecycleLease, type RemovedJob } from './jobLifecycleService';
+import {
+  beginJobDeletion,
+  finishJobCreation,
+  finishJobDeletion,
+  newLifecycleLease,
+  READY_JOB,
+  releaseLifecycleLease,
+  type RemovedJob
+} from './jobLifecycleService';
 import { taskSet } from './taskGeneration';
 
 /**
@@ -14,8 +31,18 @@ import { taskSet } from './taskGeneration';
  * annotator never has to pick one, and the manager can change any of them.
  */
 const CLASS_COLORS = [
-  '#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#4a3aa7', '#e34948',
-  '#00a3c4', '#b04fd0', '#7a8c00', '#a65d3a'
+  '#2a78d6',
+  '#eb6834',
+  '#1baf7a',
+  '#eda100',
+  '#e87ba4',
+  '#008300',
+  '#4a3aa7',
+  '#e34948',
+  '#00a3c4',
+  '#b04fd0',
+  '#7a8c00',
+  '#a65d3a'
 ];
 
 const slug = (name: string): string =>
@@ -28,7 +55,10 @@ const slug = (name: string): string =>
     .slice(0, 40);
 
 /** Change detector names on existing classes, preserving their keys, mask values and geometry. */
-export const setModelClassMapping = async (job: ILabelJob, mapping: ModelClassMappingBody['mapping']): Promise<ILabelJob> => {
+export const setModelClassMapping = async (
+  job: ILabelJob,
+  mapping: ModelClassMappingBody['mapping']
+): Promise<ILabelJob> => {
   const filter: Record<string, unknown> = { _id: job._id, ...READY_JOB };
   const set: Record<string, string> = {};
   const unset: Record<string, string> = {};
@@ -41,13 +71,25 @@ export const setModelClassMapping = async (job: ILabelJob, mapping: ModelClassMa
   }
   const names = job.classes.flatMap((entry) => {
     const name = Object.prototype.hasOwnProperty.call(mapping, entry.key) ? mapping[entry.key] : entry.modelClass;
-    return name && entry.tools.includes('box') ? [name.trim().toLowerCase().replace(/[\s_-]+/g, ' ')] : [];
+    return name && entry.tools.includes('box')
+      ? [
+          name
+            .trim()
+            .toLowerCase()
+            .replace(/[\s_-]+/g, ' ')
+        ]
+      : [];
   });
-  if (new Set(names).size !== names.length) throw new BadRequestError('A model class can map to only one job box class');
-  const updated = await LabelJob.findOneAndUpdate(filter, {
-    ...(Object.keys(set).length ? { $set: set } : {}),
-    ...(Object.keys(unset).length ? { $unset: unset } : {})
-  }, { returnDocument: 'after', runValidators: true });
+  if (new Set(names).size !== names.length)
+    throw new BadRequestError('A model class can map to only one job box class');
+  const updated = await LabelJob.findOneAndUpdate(
+    filter,
+    {
+      ...(Object.keys(set).length ? { $set: set } : {}),
+      ...(Object.keys(unset).length ? { $unset: unset } : {})
+    },
+    { returnDocument: 'after', runValidators: true }
+  );
   if (!updated) throw new ConflictError('The job classes changed. Reload and try again.');
   return updated;
 };
@@ -113,7 +155,9 @@ export const createJob = async (user: UserPayload, data: CreateJobBody): Promise
     throw err;
   }
   if (!atLeast(await datasets.getPermission(data.datasetId, user.id), 'manage')) {
-    throw new ForbiddenError("Only the dataset's owner, or an owner or admin of the group that owns it, can build a labeling job on it");
+    throw new ForbiddenError(
+      "Only the dataset's owner, or an owner or admin of the group that owns it, can build a labeling job on it"
+    );
   }
   const groupNames = dataset.groups.map((group) => group.name);
   const unknown = data.sensors.map((sensor) => sensor.group).filter((name) => !groupNames.includes(name));
@@ -151,10 +195,7 @@ export type JobWithProgress = Record<string, unknown> & { progress: JobProgress 
  * Progress rides along so the list can show how far each job has got without a
  * detail request per card.
  */
-export const listJobsForUser = async (
-  userId: string,
-  role: 'worker' | 'admin'
-): Promise<JobWithProgress[]> => {
+export const listJobsForUser = async (userId: string, role: 'worker' | 'admin'): Promise<JobWithProgress[]> => {
   const datasetIds = await datasets.datasetIdsFor(userId, role === 'admin' ? 'manage' : 'contribute');
   const jobs =
     role === 'admin'
@@ -186,7 +227,12 @@ export const withoutCreatorIdentity = (job: ILabelJob): Record<string, unknown> 
  */
 export const listPublicJobs = async (): Promise<JobWithProgress[]> => {
   const publicDatasets = await datasets.datasetIdsFor(undefined, 'read');
-  const jobs = await LabelJob.find({ ...READY_JOB, status: 'active', isPublic: true, datasetId: { $in: publicDatasets } }).sort({ updatedAt: -1 });
+  const jobs = await LabelJob.find({
+    ...READY_JOB,
+    status: 'active',
+    isPublic: true,
+    datasetId: { $in: publicDatasets }
+  }).sort({ updatedAt: -1 });
   const progress = await progressForJobs(jobs, '');
   return jobs.map((job) => ({
     ...withoutCreatorIdentity(job),
@@ -206,7 +252,9 @@ export const getJob = async (jobId: string, forDeletion = false): Promise<ILabel
  * The job's dataset as its page shows it: name and owner. A dataset that is
  * gone or in the trash reads as nothing, rather than failing the page.
  */
-export const jobDataset = async (job: ILabelJob): Promise<Pick<datasets.DatasetSummary, '_id' | 'name' | 'owner'> | undefined> => {
+export const jobDataset = async (
+  job: ILabelJob
+): Promise<Pick<datasets.DatasetSummary, '_id' | 'name' | 'owner'> | undefined> => {
   if (!job.datasetId) return undefined;
   try {
     const { _id, name, owner } = await datasets.getDataset(job.datasetId);
@@ -218,7 +266,11 @@ export const jobDataset = async (job: ILabelJob): Promise<Pick<datasets.DatasetS
 };
 
 export const setJobVisibility = async (jobId: string, isPublic: boolean): Promise<ILabelJob> => {
-  const job = await LabelJob.findOneAndUpdate({ _id: jobId, ...READY_JOB }, { $set: { isPublic } }, { returnDocument: 'after' });
+  const job = await LabelJob.findOneAndUpdate(
+    { _id: jobId, ...READY_JOB },
+    { $set: { isPublic } },
+    { returnDocument: 'after' }
+  );
   if (!job) throw new NotFoundError('Job not found');
   return job;
 };
@@ -314,9 +366,7 @@ export type JobAction = keyof typeof TRANSITIONS;
  * A durable intent hides it before cleanup. The dataset claim is released only
  * after tasks are gone; every failed stage remains available for recovery.
  */
-export const deleteJob = async (
-  jobId: string
-): Promise<RemovedJob> => {
+export const deleteJob = async (jobId: string): Promise<RemovedJob> => {
   const job = await beginJobDeletion(jobId);
   if (!job) return { tasks: 0, annotations: 0, suggestions: 0 };
   try {
@@ -342,11 +392,12 @@ export const deleteJobsOfDataset = async (datasetId: string): Promise<{ deleted:
       logger.warn('Could not delete a job of a deleted dataset; will be asked again', {
         jobId: job._id.toString(),
         datasetId,
-        error: (error as Error).message
+        error: errorMessage(error)
       });
     }
   }
-  if (await LabelJob.exists({ datasetId })) throw new ConflictError('Some labeling jobs of this dataset are still being removed');
+  if (await LabelJob.exists({ datasetId }))
+    throw new ConflictError('Some labeling jobs of this dataset are still being removed');
   return { deleted };
 };
 
@@ -369,8 +420,16 @@ export const transitionJob = async (jobId: string, action: JobAction): Promise<I
   }
 
   const updated = await LabelJob.findOneAndUpdate(
-    { _id: job._id, ...READY_JOB, materialization: { $exists: false }, taskGeneration: job.taskGeneration ?? null, status: job.status, tasksCount: job.tasksCount },
-    { $set: { status: transition.to } }, { returnDocument: 'after' }
+    {
+      _id: job._id,
+      ...READY_JOB,
+      materialization: { $exists: false },
+      taskGeneration: job.taskGeneration ?? null,
+      status: job.status,
+      tasksCount: job.tasksCount
+    },
+    { $set: { status: transition.to } },
+    { returnDocument: 'after' }
   );
   if (!updated) throw new ConflictError('Job changed. Reload and try again.');
   return updated;

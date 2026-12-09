@@ -9,7 +9,7 @@ interface IoUMetricsTableProps {
   classFilter?: string[];
 }
 
-const IoUMetricsTable: React.FC<IoUMetricsTableProps> = props => (
+const IoUMetricsTable: React.FC<IoUMetricsTableProps> = (props) => (
   <SingleMetricComparisonTable
     {...props}
     metric="iou"

@@ -77,7 +77,7 @@ export const DOC_SECTIONS: DocSection[] = [
       {
         slug: 'evaluating-models',
         title: 'Evaluating models',
-        description: 'Record a checkpoint\'s results on a suite, check them first, and read the ranking.',
+        description: "Record a checkpoint's results on a suite, check them first, and read the ranking.",
         Content: EvaluatingModels
       },
       {
@@ -125,7 +125,8 @@ export const DOC_SECTIONS: DocSection[] = [
       {
         slug: 'calls-and-notifications',
         title: 'Calls and notifications',
-        description: 'Chat notifications and one-to-one calls: what works with no setup, and how to make calls connect everywhere.',
+        description:
+          'Chat notifications and one-to-one calls: what works with no setup, and how to make calls connect everywhere.',
         Content: CallsAndNotifications
       }
     ]
@@ -145,11 +146,11 @@ export const API_SPECS = [
     slug: 'vision',
     title: 'Runs and results',
     url: '/openapi/vision.json',
-    apiUrl: 'VISION_API_URL',
+    apiUrl: 'VISION_PUBLIC_URL',
     basePath: '/api'
   },
-  { slug: 'dataset', title: 'Datasets', url: '/openapi/dataset.json', apiUrl: 'DATASET_API_URL', basePath: '/api' },
-  { slug: 'auth', title: 'API keys and OAuth', url: '/openapi/auth.json', apiUrl: 'AUTH_SERVICE_URL', basePath: '' }
+  { slug: 'dataset', title: 'Datasets', url: '/openapi/dataset.json', apiUrl: 'DATASET_PUBLIC_URL', basePath: '/api' },
+  { slug: 'auth', title: 'API keys and OAuth', url: '/openapi/auth.json', apiUrl: 'AUTH_PUBLIC_URL', basePath: '' }
 ] as const;
 
 export const DOC_PAGES = DOC_SECTIONS.flatMap((section) => section.pages);

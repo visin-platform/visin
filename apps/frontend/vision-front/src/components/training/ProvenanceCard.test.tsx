@@ -3,7 +3,12 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import ProvenanceCard from './ProvenanceCard';
 
 const provenance = {
-  git: { commit: 'a1b2c3d4e5f6a7b8c9d0a1b2c3d4e5f6a7b8c9d0', branch: 'main', dirty: false, remote: 'https://github.com/acme/fusion.git' },
+  git: {
+    commit: 'a1b2c3d4e5f6a7b8c9d0a1b2c3d4e5f6a7b8c9d0',
+    branch: 'main',
+    dirty: false,
+    remote: 'https://github.com/acme/fusion.git'
+  },
   command: 'python train.py --epochs 50 --token ***',
   packages: { torch: '2.5.0', visin: '0.7.0' },
   host: { hostname: 'gpu-3', platform: 'Linux-6.8', python: '3.12.1', cuda: '12.4' }

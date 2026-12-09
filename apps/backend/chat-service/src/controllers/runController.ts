@@ -1,8 +1,4 @@
-import type { Request, Response } from 'express';
+import { handler, paramId, callerOf } from '@visin/backend-core';
 import * as service from '../services/runViews';
-import { paramId, ok } from '@visin/backend-core';
 
-export async function listRuns(req: Request, res: Response): Promise<void> {
-  const data = await service.listRuns(req, paramId(req));
-  ok(res, data);
-}
+export const listRuns = handler({}, ({ req }) => service.listRuns(callerOf(req), paramId(req)));

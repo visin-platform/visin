@@ -63,18 +63,27 @@ const inlineRules = (depth: number): Rule[] => [
   },
   {
     re: /\[((?:[^\]\\\n]|\\.){1,500})\]\(\s*<?((?:[^\s()<>]|\([^\s()<>]*\)){1,2000})>?(?:\s+"[^"\n]{0,300}")?\s*\)/g,
-    make: (m) => ({ node: { type: 'link', href: safeHref(m[2]), children: parseInline(m[1], depth + 1) }, length: m[0].length })
+    make: (m) => ({
+      node: { type: 'link', href: safeHref(m[2]), children: parseInline(m[1], depth + 1) },
+      length: m[0].length
+    })
   },
   {
     re: /<((?:https?:\/\/|mailto:)[^\s<>]{1,2000})>/gi,
-    make: (m) => ({ node: { type: 'link', href: safeHref(m[1]), children: [{ type: 'text', text: m[1] }] }, length: m[0].length })
+    make: (m) => ({
+      node: { type: 'link', href: safeHref(m[1]), children: [{ type: 'text', text: m[1] }] },
+      length: m[0].length
+    })
   },
   {
     re: /\bhttps?:\/\/[^\s<]{1,2000}/gi,
     make: (m) => {
       // A sentence's own punctuation is not part of the address that ends it.
       const url = m[0].replace(/[.,;:!?)'"\]]+$/, '');
-      return { node: { type: 'link', href: safeHref(url), children: [{ type: 'text', text: url }] }, length: url.length };
+      return {
+        node: { type: 'link', href: safeHref(url), children: [{ type: 'text', text: url }] },
+        length: url.length
+      };
     }
   },
   {
@@ -155,7 +164,11 @@ const TABLE_SEPARATOR = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
 const indentOf = (line: string): number => line.match(/^\s*/)![0].replace(/\t/g, '    ').length;
 
 const splitRow = (line: string): string[] => {
-  const cells = line.trim().replace(/^\|/, '').replace(/\|$/, '').split(/(?<!\\)\|/);
+  const cells = line
+    .trim()
+    .replace(/^\|/, '')
+    .replace(/\|$/, '')
+    .split(/(?<!\\)\|/);
   return cells.map((cell) => cell.trim().replace(/\\\|/g, '|'));
 };
 
@@ -222,7 +235,13 @@ export function parseBlocks(source: string, depth = 0): Block[] {
     if (isTableStart(lines, i)) {
       const head = splitRow(line);
       const align: Align[] = splitRow(lines[i + 1]).map((cell) =>
-        cell.startsWith(':') && cell.endsWith(':') ? 'center' : cell.endsWith(':') ? 'right' : cell.startsWith(':') ? 'left' : undefined
+        cell.startsWith(':') && cell.endsWith(':')
+          ? 'center'
+          : cell.endsWith(':')
+            ? 'right'
+            : cell.startsWith(':')
+              ? 'left'
+              : undefined
       );
       i += 2;
       const rows: string[][] = [];
@@ -262,7 +281,10 @@ export function parseBlocks(source: string, depth = 0): Block[] {
           !current.trim() &&
           i + 1 < lines.length &&
           lines[i + 1].trim() &&
-          (indentOf(lines[i + 1]) > base || (ITEM.test(lines[i + 1]) && indentOf(lines[i + 1]) === base && /\d/.test(ITEM.exec(lines[i + 1])![2]) === ordered))
+          (indentOf(lines[i + 1]) > base ||
+            (ITEM.test(lines[i + 1]) &&
+              indentOf(lines[i + 1]) === base &&
+              /\d/.test(ITEM.exec(lines[i + 1])![2]) === ordered))
         ) {
           items[items.length - 1].push('');
           i += 1;
@@ -270,7 +292,12 @@ export function parseBlocks(source: string, depth = 0): Block[] {
           break;
         }
       }
-      blocks.push({ type: 'list', ordered, start, items: items.map((text) => parseBlocks(text.join('\n'), depth + 1)) });
+      blocks.push({
+        type: 'list',
+        ordered,
+        start,
+        items: items.map((text) => parseBlocks(text.join('\n'), depth + 1))
+      });
       continue;
     }
 

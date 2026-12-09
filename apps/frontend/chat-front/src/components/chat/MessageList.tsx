@@ -10,9 +10,9 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
-  Snackbar,
   TextField
 } from '@mui/material';
+import { useToast } from '@visin/frontend-core';
 import { useChatWorkspaceContext } from '../../hooks/useChatWorkspaceContext';
 import { chatService } from '../../services/chatService';
 import { MessageBubble } from './MessageBubble';
@@ -24,7 +24,7 @@ import { AnalysisHint } from './AnalysisHint';
 import { continuesRun } from '../../utils/messageRuns';
 import { aboutLabel, sameAbout } from '../../utils/chatContext';
 import { failureNote } from '../../utils/failure';
-import { useAllowance } from '../../hooks/useAllowance';
+import { useAllowance } from '../../queries/useAllowance';
 
 /** A message this young eases in as it arrives. */
 const FRESH_MS = 8000;
@@ -70,7 +70,7 @@ function FailedRun({
 }
 
 export function MessageList() {
-  const [copied, setCopied] = useState(false);
+  const toast = useToast();
   const [manualCopy, setManualCopy] = useState<{ messageId: string; text: string }>();
   const {
     scroller,
@@ -165,8 +165,7 @@ export function MessageList() {
     }
     askedAbout.push(label);
   }
-  const questionOf = (message: (typeof messages)[number]) =>
-    message.replyTo ? byId.get(message.replyTo) : undefined;
+  const questionOf = (message: (typeof messages)[number]) => (message.replyTo ? byId.get(message.replyTo) : undefined);
 
   return (
     <Box
@@ -257,7 +256,7 @@ export function MessageList() {
               void (async () => {
                 try {
                   await navigator.clipboard.writeText(body);
-                  setCopied(true);
+                  toast('Message copied');
                 } catch {
                   setManualCopy({ messageId: message._id, text: body });
                 }
@@ -317,7 +316,6 @@ export function MessageList() {
           <Button onClick={() => setManualCopy(undefined)}>Done</Button>
         </DialogActions>
       </Dialog>
-      <Snackbar open={copied} autoHideDuration={2000} onClose={() => setCopied(false)} message="Message copied" />
       {c.kind === 'assistant' && !messages.length && <AnalysisHint />}
     </Box>
   );

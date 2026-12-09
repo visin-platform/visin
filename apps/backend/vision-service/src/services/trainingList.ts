@@ -1,10 +1,15 @@
 import { QueryFilter, Types, isValidObjectId } from 'mongoose';
 import { tokenProjectId } from '../middleware/projectTokenContext';
-import { ForbiddenError, NotFoundError } from '@visin/backend-core';
+import { ForbiddenError, NotFoundError, paginationOf } from '@visin/backend-core';
 import Training, { ITraining } from '../models/Training';
 import Epoch from '../models/Epoch';
 import Project from '../models/Project';
-import { checkProjectAccess, getEditableProjectIds, getVisibleProjectIds, resolveProject } from './projectAccessService';
+import {
+  checkProjectAccess,
+  getEditableProjectIds,
+  getVisibleProjectIds,
+  resolveProject
+} from './projectAccessService';
 import { costOf, costingByProject, costingFor } from './costingService';
 import EpochVisualization from '../models/EpochVisualization';
 import { summarizeMetrics } from './trainingSummaryService';
@@ -70,10 +75,7 @@ async function idsOrderedByMetric(
               from: Project.collection.name,
               // Converted on this side, so the match is on `_id` itself and uses its index.
               let: { projectId: { $convert: { input: '$projectId', to: 'objectId', onError: null, onNull: null } } },
-              pipeline: [
-                { $match: { $expr: { $eq: ['$_id', '$$projectId'] } } },
-                { $project: { _id: 0, costing: 1 } }
-              ],
+              pipeline: [{ $match: { $expr: { $eq: ['$_id', '$$projectId'] } } }, { $project: { _id: 0, costing: 1 } }],
               as: 'project'
             }
           },
@@ -100,7 +102,11 @@ async function idsOrderedByMetric(
   return rows.map((row) => row._id);
 }
 
-export async function getTrainings(userId: string | undefined, filters: TrainingFilters, pagination: PaginationOptions) {
+export async function getTrainings(
+  userId: string | undefined,
+  filters: TrainingFilters,
+  pagination: PaginationOptions
+) {
   const { page = 1, limit = 30, sortBy = 'updatedAt', order = -1 } = pagination;
   const { search, status, datasetId, projectId, access, tags, excludeTags, ids } = filters;
 
@@ -192,7 +198,9 @@ export async function getTrainings(userId: string | undefined, filters: Training
 
   // The page's epoch totals, added up in the database: an epoch's results can be large, and none is needed here.
   if (trainings.length > 0) {
-    const totals = await Epoch.aggregate<Omit<TrainingMetrics, 'cpuCost' | 'gpuCost' | 'totalCost' | 'currency'> & { _id: string }>([
+    const totals = await Epoch.aggregate<
+      Omit<TrainingMetrics, 'cpuCost' | 'gpuCost' | 'totalCost' | 'currency'> & { _id: string }
+    >([
       { $match: { trainingId: { $in: trainings.map((t) => String(t._id)) }, deletedAt: null } },
       {
         $group: {
@@ -272,17 +280,12 @@ export async function getTrainings(userId: string | undefined, filters: Training
           bestMetrics: summarizeMetrics(recorded, taxonomy.get(original.projectId ?? ''))
         };
       }),
-      pagination: { page: Number(page), limit: Number(limit), total, pages: Math.ceil(total / Number(limit)) }
+      pagination: paginationOf({ page: Number(page), limit: Number(limit), total })
     };
   }
 
   return {
     trainings: trainingsOutput,
-    pagination: {
-      page: Number(page),
-      limit: Number(limit),
-      total,
-      pages: Math.ceil(total / Number(limit))
-    }
+    pagination: paginationOf({ page: Number(page), limit: Number(limit), total })
   };
 }

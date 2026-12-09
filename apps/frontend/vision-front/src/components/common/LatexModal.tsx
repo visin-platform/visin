@@ -1,14 +1,5 @@
 import React from 'react';
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-  Box,
-  IconButton,
-  Paper
-} from '@mui/material';
+import { Dialog, DialogTitle, DialogContent, DialogActions, Button, Box, IconButton, Paper } from '@mui/material';
 import { Close as CloseIcon, ContentCopy as ContentCopyIcon } from '@mui/icons-material';
 
 interface LatexModalProps {
@@ -18,12 +9,7 @@ interface LatexModalProps {
   code: string;
 }
 
-const LatexModal: React.FC<LatexModalProps> = ({ 
-  open, 
-  onClose, 
-  title, 
-  code
-}) => {
+const LatexModal: React.FC<LatexModalProps> = ({ open, onClose, title, code }) => {
   const handleCopy = () => {
     navigator.clipboard.writeText(code);
   };
@@ -33,10 +19,11 @@ const LatexModal: React.FC<LatexModalProps> = ({
       <DialogTitle>
         <Box
           sx={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center"
-          }}>
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center'
+          }}
+        >
           {title}
           <IconButton onClick={onClose} size="small" aria-label="Close dialog">
             <CloseIcon />

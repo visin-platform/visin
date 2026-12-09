@@ -12,9 +12,9 @@ const makeComparison = (id: string, name: string, apValue: number) => ({
     day_fair: {
       human: apMetric(apValue),
       sign: apMetric(apValue - 0.1),
-      vehicle: apMetric(apValue + 0.1),
-    },
-  },
+      vehicle: apMetric(apValue + 0.1)
+    }
+  }
 });
 
 const renderTable = (comparisonData: ReturnType<typeof makeComparison>[]) =>

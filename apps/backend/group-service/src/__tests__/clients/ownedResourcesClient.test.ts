@@ -4,7 +4,10 @@ import { ownedByGroup } from '../../clients/ownedResourcesClient';
 
 const fetchMock = vi.fn();
 const KEYS = ['VISION_SERVICE_URL', 'DATASET_SERVICE_URL', 'INTERNAL_SERVICE_TOKEN', 'NODE_ENV'] as const;
-const saved = { ...Object.fromEntries(KEYS.map((key) => [key, process.env[key]])), fetch: global.fetch };
+const saved = Object.assign(
+  { fetch: global.fetch },
+  Object.fromEntries(KEYS.map((key) => [key, process.env[key]]))
+) as Partial<Record<(typeof KEYS)[number], string>> & { fetch: typeof fetch };
 
 beforeEach(() => {
   fetchMock.mockReset();
@@ -28,7 +31,10 @@ const answer = (status: number, body: unknown) => ({ ok: status < 300, status, j
 it('asks vision-service for projects and papers and dataset-service for datasets, as group-service', async () => {
   fetchMock.mockImplementation(async function (url: string) {
     return answer(200, {
-      data: url.endsWith('/owned') && url.startsWith('http://vision.test') ? { count: 2, names: ['A', 'B'] } : { count: 0, names: [] }
+      data:
+        url.endsWith('/owned') && url.startsWith('http://vision.test')
+          ? { count: 2, names: ['A', 'B'] }
+          : { count: 0, names: [] }
     });
   });
   await expect(ownedByGroup('g 1')).resolves.toEqual({

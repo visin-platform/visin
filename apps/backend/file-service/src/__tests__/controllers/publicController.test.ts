@@ -92,7 +92,8 @@ describe('uploadPublic', () => {
       range: null,
       contentLength: undefined
     });
-    expect(res.status).toHaveBeenCalledWith(status);
+    if (status === 200) expect(res.status).not.toHaveBeenCalled();
+    else expect(res.status).toHaveBeenCalledWith(status);
     expect(res.json).toHaveBeenCalledWith({
       success: status === 200,
       fileId: 'grp/pic.jpg',

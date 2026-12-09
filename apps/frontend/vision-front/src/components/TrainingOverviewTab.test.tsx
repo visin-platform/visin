@@ -8,7 +8,9 @@ vi.mock('@mui/x-charts', () => ({
   LineChart: () => <div data-testid="line-chart" />
 }));
 vi.mock('../components/ClassIoUOverEpochsChart', () => ({ default: () => <div data-testid="class-iou-chart" /> }));
-vi.mock('../components/TrainValChart', () => ({ default: ({ metric }: { metric: string }) => <div data-testid={`train-val-chart-${metric}`} /> }));
+vi.mock('../components/TrainValChart', () => ({
+  default: ({ metric }: { metric: string }) => <div data-testid={`train-val-chart-${metric}`} />
+}));
 vi.mock('../components/TrainingTimeMetrics', () => ({ default: () => <div data-testid="training-time-metrics" /> }));
 vi.mock('../components/TrainingOverviewCard', () => ({ default: () => <div data-testid="training-overview-card" /> }));
 vi.mock('../components/ClassPrecisionChart', () => ({ default: () => <div data-testid="class-precision-chart" /> }));
@@ -41,7 +43,15 @@ describe('TrainingOverviewTab', () => {
   it('shows an inference run its progress instead of the training charts', () => {
     render(
       <MemoryRouter>
-        <TrainingOverviewTab training={{ ...training, kind: 'inference', notes: 'third backend', progress: { done: 3, total: 10, unit: 'frame' } }} epochs={[makeEpoch(3)]} />
+        <TrainingOverviewTab
+          training={{
+            ...training,
+            kind: 'inference',
+            notes: 'third backend',
+            progress: { done: 3, total: 10, unit: 'frame' }
+          }}
+          epochs={[makeEpoch(3)]}
+        />
       </MemoryRouter>
     );
     expect(screen.getByText('Progress')).toBeInTheDocument();
@@ -70,7 +80,12 @@ describe('TrainingOverviewTab', () => {
   it('shows what the run was started from only when the client recorded it', () => {
     const { rerender } = render(<TrainingOverviewTab training={training} epochs={[makeEpoch(1)]} />);
     expect(screen.queryByText('Reproducibility')).not.toBeInTheDocument();
-    rerender(<TrainingOverviewTab training={{ ...training, provenance: { git: { commit: 'a1b2c3d4e5f6' } } }} epochs={[makeEpoch(1)]} />);
+    rerender(
+      <TrainingOverviewTab
+        training={{ ...training, provenance: { git: { commit: 'a1b2c3d4e5f6' } } }}
+        epochs={[makeEpoch(1)]}
+      />
+    );
     expect(screen.getByText('Reproducibility')).toBeInTheDocument();
   });
 
@@ -89,7 +104,7 @@ describe('TrainingOverviewTab', () => {
     expect(screen.getByText('Pixel Accuracy')).toBeInTheDocument();
     expect(screen.getByText('Mean Accuracy')).toBeInTheDocument();
     expect(screen.getByText('Dice Score')).toBeInTheDocument();
-    ['loss', 'mean_iou', 'pixel_accuracy', 'mean_accuracy', 'dice_score'].forEach(metric =>
+    ['loss', 'mean_iou', 'pixel_accuracy', 'mean_accuracy', 'dice_score'].forEach((metric) =>
       expect(screen.getByTestId(`train-val-chart-${metric}`)).toBeInTheDocument()
     );
     expect(screen.getByText('Class IoU Over Epochs')).toBeInTheDocument();
@@ -100,7 +115,9 @@ describe('TrainingOverviewTab', () => {
   });
 
   it('charts the metrics a classification run reports, and none it does not', () => {
-    const epochs = [makeEpoch(1, { results: { train: { loss: 0.9, top1: 0.5 }, val: { loss: 0.95, top1: 0.45, top5: 0.8 } } })];
+    const epochs = [
+      makeEpoch(1, { results: { train: { loss: 0.9, top1: 0.5 }, val: { loss: 0.95, top1: 0.45, top5: 0.8 } } })
+    ];
     render(<TrainingOverviewTab training={training} epochs={epochs} />);
     expect(screen.getByTestId('train-val-chart-top1')).toBeInTheDocument();
     expect(screen.getByTestId('train-val-chart-top5')).toBeInTheDocument();

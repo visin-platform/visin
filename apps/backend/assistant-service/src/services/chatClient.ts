@@ -27,13 +27,16 @@ function refused(status: number, message: string) {
 }
 
 async function call<T>(path: string, body: unknown): Promise<T> {
-  const response = await fetchWithTimeout(`${requireEnv('CHAT_INTERNAL_URL').replace(/\/$/, '')}/api/chat/internal/assistant${path}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Internal-Token': requireEnv('INTERNAL_SERVICE_TOKEN') },
-    body: JSON.stringify(body),
-    timeoutMs: TIMEOUT_MS,
-    serviceName: 'chat-service'
-  });
+  const response = await fetchWithTimeout(
+    `${requireEnv('CHAT_SERVICE_URL').replace(/\/$/, '')}/api/chat/internal/assistant${path}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Internal-Token': requireEnv('INTERNAL_SERVICE_TOKEN') },
+      body: JSON.stringify(body),
+      timeoutMs: TIMEOUT_MS,
+      serviceName: 'chat-service'
+    }
+  );
   const parsed = (await response.json().catch(() => null)) as { data?: T; message?: string } | null;
   if (!response.ok) throw refused(response.status, parsed?.message ?? 'chat-service refused the request');
   return parsed?.data as T;
@@ -94,7 +97,8 @@ export async function setConversationContext(input: {
   trainingLabels: { id: string; name: string }[];
 }): Promise<boolean> {
   const { conversationId, ...rest } = input;
-  return (await call<{ updated: boolean }>(`/conversations/${encodeURIComponent(conversationId)}/context`, rest)).updated;
+  return (await call<{ updated: boolean }>(`/conversations/${encodeURIComponent(conversationId)}/context`, rest))
+    .updated;
 }
 
 /** The shared-assistant state a change makes of a conversation: which bots are in it, and its policy and consents. */
@@ -121,8 +125,10 @@ export async function saveSharedAssistants(
   }
 ): Promise<{ membershipVersion: number } | null> {
   const { conversationId, ...rest } = input;
-  return (await call<{ saved: { membershipVersion: number } | null }>(
-    `/conversations/${encodeURIComponent(conversationId)}/shared-assistants`,
-    rest
-  )).saved;
+  return (
+    await call<{ saved: { membershipVersion: number } | null }>(
+      `/conversations/${encodeURIComponent(conversationId)}/shared-assistants`,
+      rest
+    )
+  ).saved;
 }

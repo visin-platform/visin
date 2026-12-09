@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import type { UserPayload } from '../types/auth';
 import { ServiceUnavailableError } from '../errors/HttpError';
 import { activityIsStale, recordActivity } from '../activity/lastActive';
+import { usersCollection } from '../db/sharedCollections';
 
 /**
  * One document per signed-in browser, owned and written by auth-service; every
@@ -38,9 +39,15 @@ export async function isCurrentSession(claims: unknown): Promise<boolean> {
   if (!claims || typeof claims !== 'object') return false;
   const user = claims as Partial<UserPayload>;
   if (!hasSessionTokenType(user)) return false;
-  if (typeof user.id !== 'string' || !OBJECT_ID.test(user.id) ||
-      typeof user.email !== 'string' || !user.email ||
-      !Number.isSafeInteger(user.tokenVersion) || (user.tokenVersion as number) < 1) return false;
+  if (
+    typeof user.id !== 'string' ||
+    !OBJECT_ID.test(user.id) ||
+    typeof user.email !== 'string' ||
+    !user.email ||
+    !Number.isSafeInteger(user.tokenVersion) ||
+    (user.tokenVersion as number) < 1
+  )
+    return false;
   if (typeof user.sid !== 'string' || !OBJECT_ID.test(user.sid)) return false;
   // Do not buffer an authentication query while the database is unavailable.
   // Throw rather than answer false: an outage is not a revoked session.
@@ -49,15 +56,20 @@ export async function isCurrentSession(claims: unknown): Promise<boolean> {
   const options = { projection: { _id: 1 }, readPreference: 'primary', maxTimeMS: 3000 } as const;
   const userId = new mongoose.Types.ObjectId(user.id);
   const [account, session] = await Promise.all([
-    mongoose.connection.collection('users').findOne(
-      { _id: userId, kind: { $ne: 'assistant' }, status: { $nin: ['suspended', 'deleted'] }, email: user.email.toLowerCase(), tokenVersion: user.tokenVersion },
+    usersCollection().findOne(
+      {
+        _id: userId,
+        kind: { $ne: 'assistant' },
+        status: { $nin: ['suspended', 'deleted'] },
+        email: user.email.toLowerCase(),
+        tokenVersion: user.tokenVersion
+      },
       // `lastActiveAt` rides along, so recording activity costs no read of its own.
       { ...options, projection: { _id: 1, lastActiveAt: 1 } }
     ),
-    mongoose.connection.collection(USER_SESSIONS_COLLECTION).findOne(
-      { _id: new mongoose.Types.ObjectId(user.sid), userId, expiresAt: { $gt: new Date() } },
-      options
-    )
+    mongoose.connection
+      .collection(USER_SESSIONS_COLLECTION)
+      .findOne({ _id: new mongoose.Types.ObjectId(user.sid), userId, expiresAt: { $gt: new Date() } }, options)
   ]);
   const current = account !== null && session !== null;
   if (current && activityIsStale(account.lastActiveAt)) recordActivity(userId);

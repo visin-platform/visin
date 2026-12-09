@@ -1,0 +1,6 @@
+# What the browser is told: each of these is read from the environment into config.json when the container starts.
+AUTH_PUBLIC_URL
+AUTH_FRONT_URL
+LABEL_PUBLIC_URL
+VISION_FRONT_URL
+ACCOUNT_FRONT_URL

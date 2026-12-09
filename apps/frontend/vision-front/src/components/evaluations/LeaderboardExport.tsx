@@ -1,11 +1,25 @@
 import React, { useState } from 'react';
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import {
+  Box,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  TextField,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography
+} from '@mui/material';
 import { ContentCopy as ContentCopyIcon, Download as DownloadIcon } from '@mui/icons-material';
 import { leaderboardCsv, leaderboardLatex, type ExportTable } from '../../utils/leaderboardExport';
 
 type Format = 'latex' | 'csv';
 
-const FORMATS: Record<Format, { label: string; extension: string; type: string; render: (table: ExportTable) => string }> = {
+const FORMATS: Record<
+  Format,
+  { label: string; extension: string; type: string; render: (table: ExportTable) => string }
+> = {
   latex: { label: 'LaTeX', extension: 'tex', type: 'application/x-tex', render: leaderboardLatex },
   csv: { label: 'CSV', extension: 'csv', type: 'text/csv', render: leaderboardCsv }
 };
@@ -38,24 +52,65 @@ const LeaderboardExport: React.FC<{ table: ExportTable }> = ({ table }) => {
 
   return (
     <>
-      <Button size="small" onClick={() => { setOpen(true); setCopied(false); }} disabled={table.rows.length === 0}>Export</Button>
+      <Button
+        size="small"
+        onClick={() => {
+          setOpen(true);
+          setCopied(false);
+        }}
+        disabled={table.rows.length === 0}
+      >
+        Export
+      </Button>
       <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="md" aria-labelledby="export-title">
         <DialogTitle id="export-title">Export this ranking</DialogTitle>
         <DialogContent>
           <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
-            The rows on this page{table.page ? ` (page ${table.page.page} of ${table.page.pages})` : ''}, with the suite, its protocol digest, how rows
-            are chosen and each evaluation id, so the table can be traced to its source.
+            The rows on this page{table.page ? ` (page ${table.page.page} of ${table.page.pages})` : ''}, with the
+            suite, its protocol digest, how rows are chosen and each evaluation id, so the table can be traced to its
+            source.
           </Typography>
           <Box sx={{ display: 'grid', gap: 2 }}>
-            <ToggleButtonGroup exclusive size="small" value={format} onChange={(_event, next: Format | null) => { if (next) { setFormat(next); setCopied(false); } }} aria-label="Format">
-              {Object.entries(FORMATS).map(([value, item]) => <ToggleButton key={value} value={value}>{item.label}</ToggleButton>)}
+            <ToggleButtonGroup
+              exclusive
+              size="small"
+              value={format}
+              onChange={(_event, next: Format | null) => {
+                if (next) {
+                  setFormat(next);
+                  setCopied(false);
+                }
+              }}
+              aria-label="Format"
+            >
+              {Object.entries(FORMATS).map(([value, item]) => (
+                <ToggleButton key={value} value={value}>
+                  {item.label}
+                </ToggleButton>
+              ))}
             </ToggleButtonGroup>
-            <TextField multiline minRows={10} maxRows={18} value={text} slotProps={{ htmlInput: { readOnly: true, 'aria-label': `${chosen.label} export`, style: { fontFamily: 'monospace', fontSize: '0.8rem' } } }} />
+            <TextField
+              multiline
+              minRows={10}
+              maxRows={18}
+              value={text}
+              slotProps={{
+                htmlInput: {
+                  readOnly: true,
+                  'aria-label': `${chosen.label} export`,
+                  style: { fontFamily: 'monospace', fontSize: '0.8rem' }
+                }
+              }}
+            />
           </Box>
         </DialogContent>
         <DialogActions>
-          <Button startIcon={<DownloadIcon />} onClick={download}>Download</Button>
-          <Button variant="contained" startIcon={<ContentCopyIcon />} onClick={copy}>{copied ? 'Copied' : 'Copy'}</Button>
+          <Button startIcon={<DownloadIcon />} onClick={download}>
+            Download
+          </Button>
+          <Button variant="contained" startIcon={<ContentCopyIcon />} onClick={copy}>
+            {copied ? 'Copied' : 'Copy'}
+          </Button>
           <Button onClick={() => setOpen(false)}>Close</Button>
         </DialogActions>
       </Dialog>

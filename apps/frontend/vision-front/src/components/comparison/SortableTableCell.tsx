@@ -32,11 +32,12 @@ const SortableTableCell: React.FC<SortableTableCellProps> = ({
       <Typography variant="body2" sx={{ fontWeight: 600, mr: 0.5 }}>
         {children}
       </Typography>
-      {sortColumn === column && (
-        sortDirection === 'asc' ?
-          <ArrowUpwardIcon sx={{ fontSize: 16 }} /> :
+      {sortColumn === column &&
+        (sortDirection === 'asc' ? (
+          <ArrowUpwardIcon sx={{ fontSize: 16 }} />
+        ) : (
           <ArrowDownwardIcon sx={{ fontSize: 16 }} />
-      )}
+        ))}
     </Box>
   </TableCell>
 );

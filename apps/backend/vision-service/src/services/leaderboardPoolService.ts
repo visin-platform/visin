@@ -1,3 +1,4 @@
+import { paginationOf } from '@visin/backend-core';
 import type { QueryFilter } from 'mongoose';
 import Evaluation, { type IEvaluation } from '../models/Evaluation';
 import type { LeaderboardPageQuery } from '../validation/evaluationSchemas';
@@ -38,7 +39,10 @@ export interface PoolOptions {
  * Apply the caller's complete permission filter, then select, for every (suite, project, checkpoint), the latest
  * eligible attempt. Another project's evaluation of the same checkpoint is another row, never a replacement.
  */
-export async function leaderboardPool(filter: QueryFilter<IEvaluation>, { publishedOnly = false }: PoolOptions = {}): Promise<PoolRow[]> {
+export async function leaderboardPool(
+  filter: QueryFilter<IEvaluation>,
+  { publishedOnly = false }: PoolOptions = {}
+): Promise<PoolRow[]> {
   return Evaluation.aggregate<PoolRow>([
     { $match: { $and: [filter, { 'checkpoint.kind': { $ne: 'human' } }] } },
     {
@@ -97,12 +101,7 @@ export const DEFAULT_LEADERBOARD_PAGE: LeaderboardPageQuery = { page: 1, limit: 
 export function leaderboardPage<T>(rows: T[], query: LeaderboardPageQuery) {
   return {
     rows: rows.slice((query.page - 1) * query.limit, query.page * query.limit),
-    pagination: {
-      page: query.page,
-      limit: query.limit,
-      total: rows.length,
-      pages: Math.ceil(rows.length / query.limit)
-    }
+    pagination: paginationOf({ page: query.page, limit: query.limit, total: rows.length })
   };
 }
 
@@ -110,7 +109,11 @@ export function leaderboardPage<T>(rows: T[], query: LeaderboardPageQuery) {
  * The id of the attempt a board shows for one checkpoint as one project recorded it on a suite: its latest ranked
  * attempt, the same choice `leaderboardPool` makes. Publishing, and a public page for one result, both hold to it.
  */
-export async function selectedAttemptId(projectId: string, suiteId: string, checkpointKey: string): Promise<string | undefined> {
+export async function selectedAttemptId(
+  projectId: string,
+  suiteId: string,
+  checkpointKey: string
+): Promise<string | undefined> {
   const latest = await Evaluation.findOne({
     projectId,
     'suite.id': suiteId,

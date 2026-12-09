@@ -12,7 +12,11 @@ export const EMPTY_LICENSE_DRAFT: LicenseDraft = { id: '', name: '', url: '' };
 
 export const licenseDraftOf = (license: DataLicense | undefined): LicenseDraft =>
   license
-    ? { id: license.id, name: license.id === OTHER_LICENSE ? license.name : '', url: license.id === OTHER_LICENSE ? (license.url ?? '') : '' }
+    ? {
+        id: license.id,
+        name: license.id === OTHER_LICENSE ? license.name : '',
+        url: license.id === OTHER_LICENSE ? (license.url ?? '') : ''
+      }
     : EMPTY_LICENSE_DRAFT;
 
 /** What the form says, or why it cannot be saved. Unstated is `null`, which takes a declaration back. */

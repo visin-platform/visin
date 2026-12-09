@@ -32,7 +32,10 @@ function baseProps(overrides: Partial<React.ComponentProps<typeof VisualizationG
 
 describe('VisualizationGrid', () => {
   it('groups visualizations by type and epoch and renders headers', () => {
-    const items = [makeViz(), makeViz({ _id: 'v2', visualization_uuid: 'viz-2', type: 'overlay', epoch: 2, filename: 'file2.png' })];
+    const items = [
+      makeViz(),
+      makeViz({ _id: 'v2', visualization_uuid: 'viz-2', type: 'overlay', epoch: 2, filename: 'file2.png' })
+    ];
     render(<VisualizationGrid {...baseProps({ visualizations: items })} />);
     expect(screen.getByText('segment')).toBeInTheDocument();
     expect(screen.getByText('overlay')).toBeInTheDocument();

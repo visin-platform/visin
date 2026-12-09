@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@visin/backend-core';
 import { entityId, screenRequestSchema } from './screen';
 
 const reference = z.discriminatedUnion('place', [

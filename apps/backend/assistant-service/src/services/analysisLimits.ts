@@ -75,7 +75,9 @@ export function budgetPlans(
   const plans: BudgetPlan[] = [
     ...(frames && screen ? [withFrames(true)] : []),
     ...(frames ? [withFrames(false)] : []),
-    ...(screen ? [{ screen: true, toolRounds, reserve: reservationFor(true, toolRounds, imageCount, requestBytes) }] : []),
+    ...(screen
+      ? [{ screen: true, toolRounds, reserve: reservationFor(true, toolRounds, imageCount, requestBytes) }]
+      : []),
     { screen: false, toolRounds, reserve: reservationFor(false, toolRounds, imageCount, requestBytes) },
     { screen: false, toolRounds: capped, reserve: reservationFor(false, capped, imageCount, requestBytes) }
   ];

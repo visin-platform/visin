@@ -4,10 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 /** Render helper: React Query + router, with optional path pattern for useParams. */
-export const renderWithProviders = (
-  ui: ReactElement,
-  options: { route?: string; path?: string } = {}
-) => {
+export const renderWithProviders = (ui: ReactElement, options: { route?: string; path?: string } = {}) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } }
   });

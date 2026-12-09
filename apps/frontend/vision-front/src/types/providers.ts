@@ -28,7 +28,8 @@ export const SUITE_DATA_KINDS = ['visin', HUB, 'external'] as const;
 export type SuiteDataKind = (typeof SUITE_DATA_KINDS)[number];
 
 /** A checkpoint an evaluation scored: held on a store, or outside Visin and named by the digest of its weights. */
-export type Checkpoint = HubCheckpoint | { kind: 'local'; sha256: string; label: string } | { kind: 'human'; label: string };
+export type Checkpoint =
+  HubCheckpoint | { kind: 'local'; sha256: string; label: string } | { kind: 'human'; label: string };
 
 /** What a Visin suite pins. */
 export type SuiteData =

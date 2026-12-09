@@ -17,15 +17,15 @@ import {
   TextField,
   Typography
 } from '@mui/material';
-import { useQuery } from '@tanstack/react-query';
 import { Link as RouterLink } from 'react-router-dom';
 import { useCompactLayout } from '@visin/frontend-core';
 import { MobileListRow } from '../common/MobileList';
-import { suiteService } from '../../services/evaluationService';
-import { listRunSamples, type RunSample } from '../../services/runSampleService';
+import { type RunSample } from '../../services/runSampleService';
 import type { Training } from '../../types/training';
 import CropSourcePicker, { type CropSource } from '../evaluations/CropSourcePicker';
 import JudgeCrop from '../evaluations/JudgeCrop';
+import { useSuite } from '../../queries/useSuites';
+import { useRunSamples } from '../../queries/useTrainingRecords';
 
 const PAGE_SIZES = [25, 50, 100];
 
@@ -46,22 +46,16 @@ const RunSamplesTab: React.FC<{ training: Pick<Training, '_id' | 'suite'> }> = (
   const compact = useCompactLayout();
 
   const pinned = training.suite;
-  const suite = useQuery({
-    queryKey: ['suite', pinned?.slug, String(pinned?.version)],
-    queryFn: () => suiteService.get(pinned!.slug, String(pinned!.version)),
-    enabled: Boolean(pinned)
-  });
+  const suite = useSuite(pinned?.slug, String(pinned?.version), Boolean(pinned));
   const protocol = suite.data?.protocol.samples;
   // Only attributes with a vocabulary can be chosen from; a frame name or a pixel count is shown, not filtered.
   const filterAttrs = (protocol?.attrs ?? []).filter((attr) => attr.values?.length);
   const fieldKeys = (protocol?.fields ?? []).map((field) => field.key);
 
-  const rows = useQuery({
-    queryKey: ['run-samples', training._id, attrs, fields, page, limit],
-    queryFn: () => listRunSamples(training._id, { page: page + 1, limit, attrs, fields })
-  });
+  const rows = useRunSamples(training._id, attrs, fields, page, limit);
 
-  const choose = (setter: React.Dispatch<React.SetStateAction<Record<string, string>>>, key: string) =>
+  const choose =
+    (setter: React.Dispatch<React.SetStateAction<Record<string, string>>>, key: string) =>
     (event: React.ChangeEvent<HTMLInputElement>) => {
       const value = event.target.value;
       setter((current) => {
@@ -104,19 +98,29 @@ const RunSamplesTab: React.FC<{ training: Pick<Training, '_id' | 'suite'> }> = (
   );
 
   return (
-    <Box component="section" aria-labelledby="run-samples-heading" sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2 }}>
+    <Box
+      component="section"
+      aria-labelledby="run-samples-heading"
+      sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2 }}
+    >
       <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
         <Typography id="run-samples-heading" variant="h6" sx={{ flexGrow: 1 }}>
           Samples
         </Typography>
-        <Button size="small" component={RouterLink} to={`/suites/${encodeURIComponent(pinned.slug)}/${pinned.version}/judges`}>
+        <Button
+          size="small"
+          component={RouterLink}
+          to={`/suites/${encodeURIComponent(pinned.slug)}/${pinned.version}/judges`}
+        >
           Compare judges
         </Button>
       </Box>
       {suite.isError && <Alert severity="warning">The suite could not be read, so its filters are not offered.</Alert>}
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
         {filterAttrs.map((attr) => select(attr.key, attrs[attr.key] ?? '', attr.values!, choose(setAttrs, attr.key)))}
-        {(protocol?.fields ?? []).map((field) => select(field.key, fields[field.key] ?? '', field.values, choose(setFields, field.key)))}
+        {(protocol?.fields ?? []).map((field) =>
+          select(field.key, fields[field.key] ?? '', field.values, choose(setFields, field.key))
+        )}
       </Box>
       <Box>
         <CropSourcePicker value={source} onChange={setSource} />
@@ -124,7 +128,9 @@ const RunSamplesTab: React.FC<{ training: Pick<Training, '_id' | 'suite'> }> = (
       {rows.isLoading ? (
         <CircularProgress aria-label="Loading samples" />
       ) : rows.isError ? (
-        <Alert severity="error">{rows.error instanceof Error ? rows.error.message : 'Could not load the samples.'}</Alert>
+        <Alert severity="error">
+          {rows.error instanceof Error ? rows.error.message : 'Could not load the samples.'}
+        </Alert>
       ) : !rows.data?.samples.length ? (
         <Alert severity="info">No samples match these filters.</Alert>
       ) : (
@@ -139,7 +145,12 @@ const RunSamplesTab: React.FC<{ training: Pick<Training, '_id' | 'suite'> }> = (
                 <Box role="listitem" key={sample.id}>
                   <MobileListRow
                     title={sample.id}
-                    meta={filterAttrs.map((attr) => `${attr.key} ${sample.attrs[attr.key] === undefined ? '-' : String(sample.attrs[attr.key])}`).join(' · ')}
+                    meta={filterAttrs
+                      .map(
+                        (attr) =>
+                          `${attr.key} ${sample.attrs[attr.key] === undefined ? '-' : String(sample.attrs[attr.key])}`
+                      )
+                      .join(' · ')}
                     figures={[
                       ...fieldKeys.map((key) => ({ label: key, value: sample.fields[key] ?? '-' })),
                       { label: 'latency', value: latency(sample.latencyMs) }
@@ -149,7 +160,12 @@ const RunSamplesTab: React.FC<{ training: Pick<Training, '_id' | 'suite'> }> = (
                         <Box sx={{ overflowWrap: 'anywhere' }}>{reply(sample)}</Box>
                         {crops && (
                           <Box sx={{ mt: 1 }}>
-                            <JudgeCrop sample={sample} datasetId={source.datasetId} group={source.group} maxHeight={160} />
+                            <JudgeCrop
+                              sample={sample}
+                              datasetId={source.datasetId}
+                              group={source.group}
+                              maxHeight={160}
+                            />
                           </Box>
                         )}
                       </>
@@ -185,7 +201,9 @@ const RunSamplesTab: React.FC<{ training: Pick<Training, '_id' | 'suite'> }> = (
                       )}
                       <TableCell sx={{ overflowWrap: 'anywhere' }}>{sample.id}</TableCell>
                       {filterAttrs.map((attr) => (
-                        <TableCell key={attr.key}>{sample.attrs[attr.key] === undefined ? '-' : String(sample.attrs[attr.key])}</TableCell>
+                        <TableCell key={attr.key}>
+                          {sample.attrs[attr.key] === undefined ? '-' : String(sample.attrs[attr.key])}
+                        </TableCell>
                       ))}
                       {fieldKeys.map((key) => (
                         <TableCell key={key}>{sample.fields[key] ?? '-'}</TableCell>

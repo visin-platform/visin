@@ -1,3 +1,4 @@
+import { errorMessage } from '../errors/errorMessage';
 import { fetchWithTimeout } from '../http/fetchWithTimeout';
 import { logger } from '../logging/logger';
 
@@ -51,7 +52,7 @@ async function lookup(
       const body = (await response.json()) as { data?: OwnerIdentity[] };
       for (const owner of body.data ?? []) found.set(owner.id, owner);
     } catch (error) {
-      logger.warn('Could not look up owners', { path, error: (error as Error).message });
+      logger.warn('Could not look up owners', { path, error: errorMessage(error) });
     }
   }
   return found;

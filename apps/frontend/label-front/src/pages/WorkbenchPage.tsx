@@ -1,11 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams, useLocation } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 import { Alert, Box, Button, Stack } from '@mui/material';
 import { NavigateBefore, Login } from '@mui/icons-material';
-import { Loader, useChartColors, usePageTitle } from '@visin/frontend-core';
+import { Loader, useChartColors, usePageTitle, errorMessage } from '@visin/frontend-core';
 import { useAuth } from '../contexts/AuthContext';
-import { getJob } from '../services/jobService';
 import { JobClass } from '../types';
 import { useWorkQueue } from '../editor/useWorkQueue';
 import { useFrameDocument } from '../editor/useFrameDocument';
@@ -25,6 +23,7 @@ import { useWorkbenchKeys } from './workbench/useWorkbenchKeys';
 import { useFrameBlob } from './workbench/useFrameBlob';
 import { useSegmentTool } from './workbench/useSegmentTool';
 import { useModelDetect } from './workbench/useModelDetect';
+import { useJob } from '../queries/useJobs';
 
 /** Gap left under the editor so the page itself never scrolls. */
 const BOTTOM_GUTTER_PX = 8;
@@ -35,7 +34,7 @@ const WorkbenchPage: React.FC = () => {
   const location = useLocation();
   const { isAuthenticated, isLoading: authLoading, login } = useAuth();
   const { adapt } = useChartColors();
-  const { data: job, error: jobError } = useQuery({ queryKey: ['job', jobId], queryFn: () => getJob(jobId) });
+  const { data: job, error: jobError } = useJob(jobId);
   usePageTitle(job ? `Labeling ${job.name}` : 'Labeling');
   // Read once: the param is rewritten as the annotator advances, and re-reading
   // it would restart the queue on every frame.
@@ -157,7 +156,12 @@ const WorkbenchPage: React.FC = () => {
       if (!picked) return;
       if (key !== activeClass?.key) commitSam(false);
       // Choosing a class that does not fit the current tool switches to one that does.
-      const next: EditorTool = tool === 'box' && !picked.tools.includes('box') ? 'brush' : tool !== 'box' && !picked.tools.includes('mask') ? 'box' : tool;
+      const next: EditorTool =
+        tool === 'box' && !picked.tools.includes('box')
+          ? 'brush'
+          : tool !== 'box' && !picked.tools.includes('mask')
+            ? 'box'
+            : tool;
       setPrefs({ classKey: key, tool: next });
       // With a box picked, the class change is for that box, not the next one.
       if (doc?.selectedId && picked.tools.includes('box')) doc.setBoxClass(doc.selectedId, key);
@@ -201,7 +205,10 @@ const WorkbenchPage: React.FC = () => {
     }
     commitSam(false);
     const ok = await flush();
-    if (!ok) setActionError('Your changes could not be sent yet. They are kept on this device and will go when the connection is back.');
+    if (!ok)
+      setActionError(
+        'Your changes could not be sent yet. They are kept on this device and will go when the connection is back.'
+      );
     return ok;
   }, [flush, samBusy, commitSam]);
 
@@ -211,7 +218,7 @@ const WorkbenchPage: React.FC = () => {
       const target = position.index + delta;
       if (target < 0 || target >= position.total) return;
       if (canLabel && !(await saveFirst())) return;
-      queue.goTo(target).catch((err) => setActionError((err as Error).message));
+      queue.goTo(target).catch((err) => setActionError(errorMessage(err)));
     },
     [position, queue, canLabel, saveFirst]
   );
@@ -225,7 +232,7 @@ const WorkbenchPage: React.FC = () => {
         if (!(await saveFirst())) return;
         await queue.finish(outcome, elapsedMs());
       } catch (err) {
-        setActionError((err as Error).message);
+        setActionError(errorMessage(err));
       }
     },
     [canLabel, item, queue, saveFirst, elapsedMs, frame]
@@ -275,7 +282,7 @@ const WorkbenchPage: React.FC = () => {
         jobId={jobId}
         hasFrames={(job.tasksCount || 0) > 0}
         sessionDone={queue.sessionDone}
-        onReview={() => queue.goTo(0).catch((err) => setActionError((err as Error).message))}
+        onReview={() => queue.goTo(0).catch((err) => setActionError(errorMessage(err)))}
       />
     );
   }
@@ -289,7 +296,12 @@ const WorkbenchPage: React.FC = () => {
   return (
     <Box
       ref={rootRef}
-      sx={{ display: 'flex', flexDirection: 'column', height: availableHeight ?? 'calc(100vh - 120px)', minHeight: 480 }}
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: availableHeight ?? 'calc(100vh - 120px)',
+        minHeight: 480
+      }}
     >
       <WorkbenchHeader
         jobId={jobId}
@@ -305,7 +317,7 @@ const WorkbenchPage: React.FC = () => {
           queue.browsing && canPull
             ? async () => {
                 if (canLabel && !(await saveFirst())) return;
-                queue.resumeQueue().catch((err) => setActionError((err as Error).message));
+                queue.resumeQueue().catch((err) => setActionError(errorMessage(err)));
               }
             : undefined
         }
@@ -320,10 +332,22 @@ const WorkbenchPage: React.FC = () => {
           {actionError}
         </Alert>
       )}
-      {detectMessage && <Alert severity="info" onClose={() => setDetectMessage(null)} sx={{ mb: 1 }}
-        action={job.canManage ? <Button color="inherit" size="small" onClick={() => setModelMappingOpen(true)}>Class mappings</Button> : undefined}>
-        {detectMessage}
-      </Alert>}
+      {detectMessage && (
+        <Alert
+          severity="info"
+          onClose={() => setDetectMessage(null)}
+          sx={{ mb: 1 }}
+          action={
+            job.canManage ? (
+              <Button color="inherit" size="small" onClick={() => setModelMappingOpen(true)}>
+                Class mappings
+              </Button>
+            ) : undefined
+          }
+        >
+          {detectMessage}
+        </Alert>
+      )}
       {frame.saveStatus === 'error' && frame.saveMessage && (
         <Alert severity="warning" sx={{ mb: 1 }}>
           {frame.saveMessage}
@@ -439,21 +463,41 @@ const WorkbenchPage: React.FC = () => {
               onPickClass={(key) => setPrefs({ classKey: key })}
               sam={
                 tool === 'sam'
-                  ? { points: samPoints, box: samBox, preview: samPreview, busy: samBusy, onPrompt: (points, box) => void samPrompt(points, box) }
+                  ? {
+                      points: samPoints,
+                      box: samBox,
+                      preview: samPreview,
+                      busy: samBusy,
+                      onPrompt: (points, box) => void samPrompt(points, box)
+                    }
                   : undefined
               }
             />
           )}
         </Box>
         {objectsOpen && doc && (
-          <ObjectList doc={doc} classes={classes} colorOf={colorOf} readOnly={!canLabel} onClose={() => setObjectsOpen(false)} />
+          <ObjectList
+            doc={doc}
+            classes={classes}
+            colorOf={colorOf}
+            readOnly={!canLabel}
+            onClose={() => setObjectsOpen(false)}
+          />
         )}
       </Box>
 
       <Stack direction="row" spacing={1} sx={{ mt: 1, alignItems: 'center' }}>
         {doc && (
-          <Button size="small" color="inherit" onClick={() => setObjectsOpen((open) => !open)} aria-pressed={objectsOpen}>
-            Objects ({doc.boxes.length}) <Box component="kbd" sx={{ ml: 0.75, opacity: 0.6 }}>O</Box>
+          <Button
+            size="small"
+            color="inherit"
+            onClick={() => setObjectsOpen((open) => !open)}
+            aria-pressed={objectsOpen}
+          >
+            Objects ({doc.boxes.length}){' '}
+            <Box component="kbd" sx={{ ml: 0.75, opacity: 0.6 }}>
+              O
+            </Box>
           </Button>
         )}
         {canLabel ? (
@@ -469,7 +513,12 @@ const WorkbenchPage: React.FC = () => {
             <Button disabled={queue.navigating || finishedByMe} onClick={() => void finish('skip')}>
               Skip (K)
             </Button>
-            <Button variant="contained" size="large" disabled={queue.navigating || !doc} onClick={() => void finish('done')}>
+            <Button
+              variant="contained"
+              size="large"
+              disabled={queue.navigating || !doc}
+              onClick={() => void finish('done')}
+            >
               Done (Enter)
             </Button>
           </>
@@ -489,10 +538,27 @@ const WorkbenchPage: React.FC = () => {
         )}
       </Stack>
 
-      <ModelDialog open={modelOpen} model={model} onClose={() => setModelOpen(false)}
-        onConfigureClasses={job.canManage ? () => { setModelOpen(false); setModelMappingOpen(true); } : undefined} />
-      {job.canManage && modelMappingOpen && <ModelClassMappingDialog jobId={jobId} classes={classes} modelClasses={model.info?.classes ?? []}
-        onClose={() => setModelMappingOpen(false)} />}
+      <ModelDialog
+        open={modelOpen}
+        model={model}
+        onClose={() => setModelOpen(false)}
+        onConfigureClasses={
+          job.canManage
+            ? () => {
+                setModelOpen(false);
+                setModelMappingOpen(true);
+              }
+            : undefined
+        }
+      />
+      {job.canManage && modelMappingOpen && (
+        <ModelClassMappingDialog
+          jobId={jobId}
+          classes={classes}
+          modelClasses={model.info?.classes ?? []}
+          onClose={() => setModelMappingOpen(false)}
+        />
+      )}
 
       <ShortcutsDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
     </Box>

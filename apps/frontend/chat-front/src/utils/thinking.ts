@@ -26,8 +26,18 @@ export function searchWords(tool: string, input: Record<string, unknown> | undef
 /** A finished answer's trail: its notes and its reads, in the order they happened (a note before the reads it explains). */
 export function answerTrail(message: Pick<Message, 'thoughts' | 'evidence'>): TrailEntry[] {
   const timed = [
-    ...(message.thoughts ?? []).map((t, order) => ({ at: Date.parse(t.at), rank: 0, order, entry: { kind: 'thought', text: t.text } as const })),
-    ...message.evidence.map((e, order) => ({ at: Date.parse(e.at), rank: 1, order, entry: { kind: 'read', tool: e.tool, done: true, detail: searchWords(e.tool, e.input) } as const }))
+    ...(message.thoughts ?? []).map((t, order) => ({
+      at: Date.parse(t.at),
+      rank: 0,
+      order,
+      entry: { kind: 'thought', text: t.text } as const
+    })),
+    ...message.evidence.map((e, order) => ({
+      at: Date.parse(e.at),
+      rank: 1,
+      order,
+      entry: { kind: 'read', tool: e.tool, done: true, detail: searchWords(e.tool, e.input) } as const
+    }))
   ];
   timed.sort((a, b) => a.at - b.at || a.rank - b.rank || a.order - b.order);
   return timed.map((t) => t.entry);
@@ -39,7 +49,14 @@ export function runTrail(steps: RunStep[] | undefined): TrailEntry[] {
     step.thought
       ? [{ kind: 'thought', text: step.thought }]
       : step.tool
-        ? [{ kind: 'read', tool: step.tool, done: Boolean(step.endedAt), ...(step.detail ? { detail: step.detail } : {}) }]
+        ? [
+            {
+              kind: 'read',
+              tool: step.tool,
+              done: Boolean(step.endedAt),
+              ...(step.detail ? { detail: step.detail } : {})
+            }
+          ]
         : []
   );
 }

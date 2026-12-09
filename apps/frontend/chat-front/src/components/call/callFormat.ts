@@ -1,4 +1,4 @@
-import type { CallState } from '../../services/callEngine';
+import type { CallState } from '../../calls/callEngine';
 
 /** "3:07", or "1:02:07" past the hour. */
 export function formatElapsed(ms: number): string {
@@ -20,7 +20,10 @@ export function statusText(state: CallState, elapsed: string | null): string {
       return 'Connecting…';
     case 'active':
       if (state.reconnecting) return 'Reconnecting…';
-      return [elapsed ?? '0:00', state.sharingScreen ? 'Sharing your screen' : state.remoteSharing ? 'Sharing their screen' : null]
+      return [
+        elapsed ?? '0:00',
+        state.sharingScreen ? 'Sharing your screen' : state.remoteSharing ? 'Sharing their screen' : null
+      ]
         .filter(Boolean)
         .join(' · ');
     case 'ended':
@@ -45,4 +48,3 @@ export function cameraFit(picture: Size, box: Size): 'cover' | 'contain' {
   if (!picture.width || !picture.height || !box.width || !box.height) return 'cover';
   return picture.height > picture.width && box.width > box.height ? 'contain' : 'cover';
 }
-

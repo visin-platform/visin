@@ -9,7 +9,7 @@ const baseProps = {
   onTagsChange: vi.fn(),
   excludedTags: [] as string[],
   onExcludedTagsChange: vi.fn(),
-  availableTags: ['tag1', 'tag2'],
+  availableTags: ['tag1', 'tag2']
 };
 
 describe('TrainingFilters', () => {

@@ -35,7 +35,7 @@ export interface ApiRouteGroup {
  * middleware answers 401, rather than the group silently accepting any key.
  *
  * `projectKeyAuth` (backend-core's `apiKeyAuth` plus the project limit a key may
- * carry) runs ahead of each route's own authMiddleware/optionalAuthMiddleware
+ * carry) runs ahead of each route's own authenticateToken/optionalAuth
  * and cooperates with them through the `if (req.user) return next()` guard both
  * begin with. Read vs. write is derived from the HTTP method; the `readPaths`
  * entries are the comparison endpoints, which are POSTs that read two runs and

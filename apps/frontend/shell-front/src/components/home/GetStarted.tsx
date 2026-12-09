@@ -65,7 +65,8 @@ export function GetStarted({ hasAccountApp, onClose }: GetStartedProps) {
           Working with others? Create a group or accept an invitation
           {hasAccountApp ? (
             <>
-              {' '}under{' '}
+              {' '}
+              under{' '}
               <Link component={RouterLink} to="/account/groups">
                 Account → Groups
               </Link>

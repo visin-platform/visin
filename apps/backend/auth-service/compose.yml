@@ -36,7 +36,7 @@ services:
       # metadata, where to send someone who needs to sign in first, and the one
       # resource this server issues access tokens for — a token is bound to it
       # (RFC 8707) and will not work anywhere else.
-      - AUTH_SERVICE_PUBLIC_URL=${AUTH_SERVICE_PUBLIC_URL}
+      - AUTH_PUBLIC_URL=${AUTH_PUBLIC_URL}
       - AUTH_FRONT_URL=${AUTH_FRONT_URL}
       # The web app's address: where the preview pages for shared links send people on to. Blank: no previews.
       - SHELL_FRONT_URL=${SHELL_FRONT_URL:-}

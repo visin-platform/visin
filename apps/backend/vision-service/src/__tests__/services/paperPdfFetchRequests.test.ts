@@ -18,7 +18,7 @@ const answer = (...replies: Reply[]) => {
     const request = new EventEmitter();
     const reply = queue.shift() ?? { status: 500 };
     setImmediate(() => {
-      if (reply.error) return request.emit('error', reply.error);
+      if (reply.error) return void request.emit('error', reply.error);
       const response = Object.assign(Readable.from(reply.chunks ?? []), {
         statusCode: reply.status ?? 200,
         headers: reply.headers ?? {}

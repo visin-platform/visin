@@ -109,10 +109,7 @@ export interface AccessTokenVerification {
  * ordinary session JWT — same secret, same issuer, but no scopes at all —
  * cannot be presented as an access token and quietly get everything.
  */
-export const verifyAccessToken = (
-  token: string,
-  expectedAudience: string
-): AccessTokenVerification => {
+export const verifyAccessToken = (token: string, expectedAudience: string): AccessTokenVerification => {
   // Read outside the try. A missing JWT_SECRET is a deployment fault, not a bad
   // token, and swallowing it into `bad-signature` sends whoever is debugging at
   // the signing key while the real answer is an absent env var.
@@ -154,9 +151,7 @@ export const verifyAccessToken = (
  * unbounded.
  */
 export const isAccessTokenClaims = (claims: unknown): claims is AccessTokenClaims =>
-  typeof claims === 'object' &&
-  claims !== null &&
-  (claims as AccessTokenClaims).typ === ACCESS_TOKEN_TYPE;
+  typeof claims === 'object' && claims !== null && (claims as AccessTokenClaims).typ === ACCESS_TOKEN_TYPE;
 
 /**
  * Whether a token even claims to be one of ours, without verifying it.
@@ -169,8 +164,7 @@ export const isAccessTokenClaims = (claims: unknown): claims is AccessTokenClaim
  */
 // `jwt.decode` answers null for anything it cannot read rather than throwing,
 // which `isAccessTokenClaims` already handles — so there is no catch here.
-export const looksLikeAccessToken = (token: string): boolean =>
-  isAccessTokenClaims(jwt.decode(token));
+export const looksLikeAccessToken = (token: string): boolean => isAccessTokenClaims(jwt.decode(token));
 
 /** Parse a space-separated `scope` parameter, dropping anything we do not define. */
 export const parseScopes = (scope: unknown): ApiKeyScope[] =>

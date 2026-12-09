@@ -66,7 +66,10 @@ export { directoryQuerySchema, handleParamsSchema } from '@visin/backend-core';
 
 /** group-service, vision-service and dataset-service ask who owns what they show, in one call. */
 export const publicUsersBodySchema = z.object({
-  ids: z.array(z.string().regex(/^[a-f\d]{24}$/i, 'Invalid user id')).min(1).max(100)
+  ids: z
+    .array(z.string().regex(/^[a-f\d]{24}$/i, 'Invalid user id'))
+    .min(1)
+    .max(100)
 });
 
 /**
@@ -86,9 +89,23 @@ export const createApiKeyBodySchema = z.object({
   expiresInDays: z.number().int().min(1).max(365).optional(),
   // Limits the key to one project, for a training pipeline. It may then carry
   // only vision and analysis scopes, and its owner must be able to write there.
-  projectId: z.string().regex(/^[a-f\d]{24}$/i, 'Invalid project id').optional()
+  projectId: z
+    .string()
+    .regex(/^[a-f\d]{24}$/i, 'Invalid project id')
+    .optional()
 });
 
 export const sessionIdParamsSchema = z.object({
   id: z.string().regex(/^[a-f\d]{24}$/i, 'Invalid session id')
 });
+
+const RECOVERY_INPUT = 'A valid recovery link and a password of 10–200 characters are required';
+
+/** A recovery link's token and the new password. One message for every refusal, as the page shows it. */
+export const recoverBodySchema = z.object(
+  {
+    token: z.string(RECOVERY_INPUT).regex(/^[a-f\d]{64}$/, RECOVERY_INPUT),
+    password: z.string(RECOVERY_INPUT).min(10, RECOVERY_INPUT).max(200, RECOVERY_INPUT)
+  },
+  RECOVERY_INPUT
+);

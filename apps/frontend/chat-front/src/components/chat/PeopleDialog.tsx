@@ -34,7 +34,12 @@ const STATUS: Record<Participant['state'], string> = {
   left: 'Left',
   blocked: 'Blocked'
 };
-const ROLE: Record<string, string> = { owner: 'Owner', admin: 'Administrator', member: 'Member', assistant: 'AI assistant' };
+const ROLE: Record<string, string> = {
+  owner: 'Owner',
+  admin: 'Administrator',
+  member: 'Member',
+  assistant: 'AI assistant'
+};
 const initials = (name: string) =>
   name
     .trim()
@@ -64,7 +69,9 @@ export function PeopleDialog() {
     void authService.getProfile().then((profile) => {
       if (!cancelled && profile?.id === user.id) setOwnProfile(profile);
     });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [showPeople, user?.id]);
   const run = async (operation: () => Promise<void>) => {
     if (busy) return;
@@ -76,15 +83,19 @@ export function PeopleDialog() {
     }
   };
   const close = () => setShowPeople(false);
-  const participants: Participant[] = c?.kind === 'assistant'
-    ? [...c.participants, {
-        userId: `assistant:${c.assistantId || c._id}`,
-        name: c.profile?.name || c.title,
-        state: 'active',
-        role: 'assistant',
-        readSeq: 0
-      }]
-    : c?.participants || [];
+  const participants: Participant[] =
+    c?.kind === 'assistant'
+      ? [
+          ...c.participants,
+          {
+            userId: `assistant:${c.assistantId || c._id}`,
+            name: c.profile?.name || c.title,
+            state: 'active',
+            role: 'assistant',
+            readSeq: 0
+          }
+        ]
+      : c?.participants || [];
   const canInvite = c?.kind === 'room' && ['owner', 'admin'].includes(me?.role || '');
   const invite = () =>
     void run(async () => {
@@ -112,8 +123,8 @@ export function PeopleDialog() {
               {c?.kind === 'assistant'
                 ? 'Private chat · you and this assistant'
                 : c?.groupId
-                ? 'Group membership controls access'
-                : `${participants.filter((p) => p.state === 'active').length} joined · ${participants.filter((p) => p.state === 'invited').length} invited`}
+                  ? 'Group membership controls access'
+                  : `${participants.filter((p) => p.state === 'active').length} joined · ${participants.filter((p) => p.state === 'invited').length} invited`}
             </Typography>
           </Box>
           <IconButton aria-label="Close people" onClick={close} edge="end">
@@ -132,16 +143,24 @@ export function PeopleDialog() {
           {participants.map((p) => {
             const own = p.userId === user?.id;
             const identity = own
-              ? (ownProfile?.id === user?.id ? ownProfile : user)
-              : p.role === 'assistant' || c?.profile?.id === p.userId ? c?.profile : undefined;
+              ? ownProfile?.id === user?.id
+                ? ownProfile
+                : user
+              : p.role === 'assistant' || c?.profile?.id === p.userId
+                ? c?.profile
+                : undefined;
             const profileHref = identity?.handle ? `/u/${encodeURIComponent(identity.handle)}` : undefined;
             const avatar = (
               <Avatar
                 src={identity?.picture}
                 alt={p.name}
                 sx={{
-                  width: 38, height: 38, fontSize: 14, fontWeight: 600,
-                  bgcolor: 'action.selected', color: own ? 'primary.main' : 'text.secondary'
+                  width: 38,
+                  height: 38,
+                  fontSize: 14,
+                  fontWeight: 600,
+                  bgcolor: 'action.selected',
+                  color: own ? 'primary.main' : 'text.secondary'
                 }}
               >
                 {initials(p.name)}
@@ -156,10 +175,16 @@ export function PeopleDialog() {
               >
                 <ListItemAvatar sx={{ minWidth: 48 }}>
                   {profileHref ? (
-                    <Link href={profileHref} aria-label={own ? 'View your profile' : `View ${p.name} profile`} sx={{ display: 'inline-flex', borderRadius: '50%' }}>
+                    <Link
+                      href={profileHref}
+                      aria-label={own ? 'View your profile' : `View ${p.name} profile`}
+                      sx={{ display: 'inline-flex', borderRadius: '50%' }}
+                    >
                       {avatar}
                     </Link>
-                  ) : avatar}
+                  ) : (
+                    avatar
+                  )}
                 </ListItemAvatar>
                 <ListItemText
                   sx={{ minWidth: 0, m: 0 }}

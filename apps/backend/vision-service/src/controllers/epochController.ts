@@ -1,96 +1,49 @@
-import { ok } from '@visin/backend-core';
-import { Request, Response } from 'express';
+import { created, handler, reply, respond, routeParam } from '@visin/backend-core';
 import * as epochService from '../services/epochService';
-import type { z } from '@visin/backend-core';
-import type { GetEpochsByTrainingQuery, createEpochsBatchBodySchema } from '../validation/epochSchemas';
+import {
+  createEpochBodySchema,
+  createEpochFromJsonBodySchema,
+  createEpochsBatchBodySchema,
+  getEpochsByTrainingQuerySchema,
+  updateEpochBodySchema
+} from '../validation/epochSchemas';
 
-type CreateEpochsBatchData = z.infer<typeof createEpochsBatchBodySchema>;
+export const getEpochsByTraining = handler({ query: getEpochsByTrainingQuerySchema }, ({ query, req }) =>
+  epochService.getEpochsByTraining(routeParam(req, 'trainingId'), query, req.user?.id)
+);
 
-// Get epochs for a training
-export const getEpochsByTraining = async (req: Request, res: Response): Promise<void> => {
-  const { trainingId } = req.params as { trainingId: string };
-  const data = await epochService.getEpochsByTraining(
-    trainingId,
-    req.query as unknown as GetEpochsByTrainingQuery,
-    req.user?.id
-  );
+export const getEpochById = handler({}, ({ req }) => epochService.getEpochById(routeParam(req), req.user?.id));
 
-  ok(res, data);
-};
+export const getEpochByUuid = handler({}, ({ req }) =>
+  epochService.getEpochByUuid(routeParam(req, 'uuid'), req.user?.id)
+);
 
-// Get epoch by ID
-export const getEpochById = async (req: Request, res: Response): Promise<void> => {
-  const { id } = req.params as { id: string };
-  const epoch = await epochService.getEpochById(id, req.user?.id);
+export const createEpoch = handler({ body: createEpochBodySchema }, async ({ body, req }) =>
+  created(await epochService.createEpoch(body, req.user?.id, req.projectId), 'Epoch created successfully')
+);
 
-  ok(res, epoch);
-};
-
-// Get epoch by UUID
-export const getEpochByUuid = async (req: Request, res: Response): Promise<void> => {
-  const { uuid } = req.params as { uuid: string };
-  const epoch = await epochService.getEpochByUuid(uuid, req.user?.id);
-
-  ok(res, epoch);
-};
-
-// Create epoch
-export const createEpoch = async (req: Request, res: Response): Promise<void> => {
-  const savedEpoch = await epochService.createEpoch(req.body, req.user?.id, req.projectId);
-
-  res.status(201).json({
-    success: true,
-    message: 'Epoch created successfully',
-    data: savedEpoch
-  });
-};
-
-// Update epoch
-export const updateEpoch = async (req: Request, res: Response): Promise<void> => {
-  const { id } = req.params as { id: string };
-  const updatedEpoch = await epochService.updateEpoch(id, req.body, req.user?.id, req.projectId);
-
-  res.json({
-    success: true,
-    message: 'Epoch updated successfully',
-    data: updatedEpoch
-  });
-};
+export const updateEpoch = handler({ body: updateEpochBodySchema }, async ({ body, req }) =>
+  respond(await epochService.updateEpoch(routeParam(req), body, req.user?.id, req.projectId), {
+    message: 'Epoch updated successfully'
+  })
+);
 
 // Delete epoch (soft delete, with its test results)
-export const deleteEpoch = async (req: Request, res: Response): Promise<void> => {
-  const { id } = req.params as { id: string };
-  await epochService.deleteEpoch(id, req.user?.id, req.projectId);
-
-  res.json({
-    success: true,
-    message: 'Epoch deleted successfully'
-  });
-};
+export const deleteEpoch = handler({}, async ({ req }) => {
+  await epochService.deleteEpoch(routeParam(req), req.user?.id, req.projectId);
+  return respond(undefined, { message: 'Epoch deleted successfully' });
+});
 
 // Create epoch from JSON file (accepts training_uuid and looks up trainingId, or accepts trainingId directly)
-export const createEpochFromJson = async (req: Request, res: Response): Promise<void> => {
-  const savedEpoch = await epochService.createEpochFromJson(req.body, req.user?.id, req.projectId);
+export const createEpochFromJson = handler({ body: createEpochFromJsonBodySchema }, async ({ body, req }) =>
+  created(await epochService.createEpochFromJson(body, req.user?.id, req.projectId), 'Epoch created successfully')
+);
 
-  res.status(201).json({
-    success: true,
-    message: 'Epoch created successfully',
-    data: savedEpoch
-  });
-};
-
-// Batch create epochs
-export const createEpochsBatch = async (req: Request, res: Response): Promise<void> => {
-  const result = await epochService.createEpochsBatch(
-    req.body as CreateEpochsBatchData,
-    req.user?.id,
-    req.projectId
+export const createEpochsBatch = handler({ body: createEpochsBatchBodySchema }, async ({ body, req, res }) => {
+  const result = await epochService.createEpochsBatch(body, req.user?.id, req.projectId);
+  reply(
+    res,
+    { message: `${result.epochs.length} epochs created successfully`, data: result.epochs, existing: result.existing },
+    201
   );
-
-  res.status(201).json({
-    success: true,
-    message: `${result.epochs.length} epochs created successfully`,
-    data: result.epochs,
-    existing: result.existing
-  });
-};
+});

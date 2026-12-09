@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { PageHeader, ConfirmDialog } from '@visin/frontend-core';
 import { Alert, Box, Chip, CircularProgress, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material';
 import { LinkOff } from '@mui/icons-material';
-import { useConnections, useRevokeConnection } from '../../hooks/useConnections';
+import { useConnections, useRevokeConnection } from '../../queries/useConnections';
 import { useMcpEndpoint } from '../../hooks/useMcpEndpoint';
 import { SCOPE_DESCRIPTIONS } from '../../types/apiKey';
 import { Connection } from '../../types/connection';

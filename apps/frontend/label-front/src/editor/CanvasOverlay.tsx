@@ -54,14 +54,24 @@ const CanvasOverlay: React.FC<CanvasOverlayProps> = ({
   brushRadius
 }) => {
   const palette_ = livePalette(useTheme());
-  const toScreen = (bbox: Bbox) => ({ x: bbox[0] * scale + offsetX, y: bbox[1] * scale + offsetY, w: bbox[2] * scale, h: bbox[3] * scale });
+  const toScreen = (bbox: Bbox) => ({
+    x: bbox[0] * scale + offsetX,
+    y: bbox[1] * scale + offsetY,
+    w: bbox[2] * scale,
+    h: bbox[3] * scale
+  });
   const colorFor = (classKey: string): string => {
     const found = classByKey.get(classKey);
     return found ? colorOf(found) : onImage.ink;
   };
 
   return (
-    <svg width="100%" height="100%" style={{ position: 'absolute', left: 0, top: 0, pointerEvents: 'none' }} aria-hidden="true">
+    <svg
+      width="100%"
+      height="100%"
+      style={{ position: 'absolute', left: 0, top: 0, pointerEvents: 'none' }}
+      aria-hidden="true"
+    >
       {suggestionBoxes.map((box) => {
         const rect = toScreen(box.bbox);
         const color = colorFor(box.classKey);

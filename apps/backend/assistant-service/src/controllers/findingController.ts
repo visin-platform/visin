@@ -1,8 +1,7 @@
-import type { Request, Response } from 'express';
+import { handler, paramId, callerOf } from '@visin/backend-core';
 import * as service from '../services/findingService';
-import { paramId, ok } from '@visin/backend-core';
+import { saveFindingSchema } from '../validation/findingSchemas';
 
-export async function saveFinding(req: Request, res: Response): Promise<void> {
-  const data = await service.saveFinding(req, paramId(req), req.body);
-  ok(res, data);
-}
+export const saveFinding = handler({ body: saveFindingSchema }, ({ body, req }) =>
+  service.saveFinding(callerOf(req), paramId(req), body)
+);

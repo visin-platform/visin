@@ -54,8 +54,9 @@ export interface HubDatasetSource {
 }
 
 export const hubCheckpointView: CheckpointSourceView<HubCheckpoint> = {
-  label: checkpoint => `${checkpoint.repo} @ ${shortRevision(checkpoint.commit)}${checkpoint.path ? ` · ${checkpoint.path}` : ''}`,
-  href: checkpoint => hubModelUrl({ repo: checkpoint.repo, revision: checkpoint.commit, path: checkpoint.path })
+  label: (checkpoint) =>
+    `${checkpoint.repo} @ ${shortRevision(checkpoint.commit)}${checkpoint.path ? ` · ${checkpoint.path}` : ''}`,
+  href: (checkpoint) => hubModelUrl({ repo: checkpoint.repo, revision: checkpoint.commit, path: checkpoint.path })
 };
 
 export const hubDataDescription = (data: { repo?: string; commit?: string }, { full }: { full?: boolean }): string =>
@@ -70,7 +71,12 @@ export const hubCheckpointForm: CheckpointForm = {
     { key: 'commit', label: 'Commit', required: true, helperText: 'The full 40-character commit hash, not a branch.' },
     { key: 'path', label: 'File in the repo' }
   ],
-  build: values => ({ kind: HUB, repo: text(values, 'repo'), commit: text(values, 'commit'), ...(text(values, 'path') ? { path: text(values, 'path') } : {}) })
+  build: (values) => ({
+    kind: HUB,
+    repo: text(values, 'repo'),
+    commit: text(values, 'commit'),
+    ...(text(values, 'path') ? { path: text(values, 'path') } : {})
+  })
 };
 
 /**
@@ -95,5 +101,12 @@ export const hubStorageView: StorageProviderView = {
   label: 'Hugging Face Hub',
   summary:
     'Runs can link models and use datasets on the Hub. Visin keeps only a pointer to the exact commit; the checkpoint is uploaded from the training machine with your own Hub token.',
-  settings: [{ key: 'namespace', label: 'Hub user or organisation', placeholder: 'acme', helperText: 'Optional. Where a pipeline creates model repos by default.' }]
+  settings: [
+    {
+      key: 'namespace',
+      label: 'Hub user or organisation',
+      placeholder: 'acme',
+      helperText: 'Optional. Where a pipeline creates model repos by default.'
+    }
+  ]
 };

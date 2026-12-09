@@ -6,12 +6,46 @@ const COMMIT = '3f2a1c9d8e7b6a5f4e3d2c1b0a99887766554433';
 const DIGEST = 'abcdef0123456789'.repeat(4);
 
 const board = (): Leaderboard => ({
-  suite: { slug: 'road-test', version: 1, name: 'Road & rain', digest: DIGEST, headline: { key: 'mIoU_fg', direction: 'max' } },
+  suite: {
+    slug: 'road-test',
+    version: 1,
+    name: 'Road & rain',
+    digest: DIGEST,
+    headline: { key: 'mIoU_fg', direction: 'max' }
+  },
   selection: 'latest-eligible-completed',
   scope: { candidates: 5, truncated: false },
   entries: [
-    { evaluationId: 'e1', uuid: 'u1', checkpointKey: 'k1', rank: 1, attempts: 2, evidenceLevel: 'observed', receivedAt: '2026-10-01T00:00:00Z', checkpoint: { kind: 'local', label: 'clft_v2 (50%)', sha256: 'a'.repeat(64) }, summary: { headline: { key: 'mIoU_fg', value: 0.7351, direction: 'max' }, worst: { condition: 'night', value: 0.69 }, gap: 0.0451 } },
-    { evaluationId: 'e2', uuid: 'u2', checkpointKey: 'k2', rank: 1, attempts: 1, evidenceLevel: 'attested', receivedAt: '2026-10-01T00:00:00Z', checkpoint: { kind: 'hf', repo: 'acme/clft', commit: COMMIT }, summary: { headline: { key: 'mIoU_fg', value: 0.7351, direction: 'max' }, worst: { condition: 'rain', value: 0.6 }, gap: 0.1 } }
+    {
+      evaluationId: 'e1',
+      uuid: 'u1',
+      checkpointKey: 'k1',
+      rank: 1,
+      attempts: 2,
+      evidenceLevel: 'observed',
+      receivedAt: '2026-10-01T00:00:00Z',
+      checkpoint: { kind: 'local', label: 'clft_v2 (50%)', sha256: 'a'.repeat(64) },
+      summary: {
+        headline: { key: 'mIoU_fg', value: 0.7351, direction: 'max' },
+        worst: { condition: 'night', value: 0.69 },
+        gap: 0.0451
+      }
+    },
+    {
+      evaluationId: 'e2',
+      uuid: 'u2',
+      checkpointKey: 'k2',
+      rank: 1,
+      attempts: 1,
+      evidenceLevel: 'attested',
+      receivedAt: '2026-10-01T00:00:00Z',
+      checkpoint: { kind: 'hf', repo: 'acme/clft', commit: COMMIT },
+      summary: {
+        headline: { key: 'mIoU_fg', value: 0.7351, direction: 'max' },
+        worst: { condition: 'rain', value: 0.6 },
+        gap: 0.1
+      }
+    }
   ],
   unranked: [],
   pagination: { page: 1, limit: 100, total: 2, pages: 1 },
@@ -19,18 +53,48 @@ const board = (): Leaderboard => ({
 });
 
 const publicBoard = (): PublicLeaderboard => ({
-  suite: { slug: 'road-test', version: 1, name: 'Road scenes', digest: DIGEST, task: 'seg', split: 'test', data: { kind: 'external', label: 'frames' }, conditions: [{ name: 'day', sampleCount: 1 }, { name: 'night', sampleCount: 1 }], headline: { key: 'mIoU_fg', direction: 'min' }, aggregation: 'pooled', evaluator: { package: 'p' } },
+  suite: {
+    slug: 'road-test',
+    version: 1,
+    name: 'Road scenes',
+    digest: DIGEST,
+    task: 'seg',
+    split: 'test',
+    data: { kind: 'external', label: 'frames' },
+    conditions: [
+      { name: 'day', sampleCount: 1 },
+      { name: 'night', sampleCount: 1 }
+    ],
+    headline: { key: 'mIoU_fg', direction: 'min' },
+    aggregation: 'pooled',
+    evaluator: { package: 'p' }
+  },
   selection: 'latest-eligible-completed',
   scope: { candidates: 2 },
   evidence: 'submitter-reported',
   generatedAt: '2026-10-03T12:00:00Z',
   pagination: { page: 2, limit: 1, total: 3, pages: 3 },
-  entries: [{ rank: 2, evaluationId: 'p1', attempts: 1, evidenceLevel: 'reported', publishedAt: '2026-10-02T00:00:00Z', headline: 0.5, checkpoint: { kind: 'local', label: 'B', sha256: 'b'.repeat(64) }, worst: { condition: 'day', value: 0.6 }, gap: 0.1, conditions: { day: 0.6, night: 0.4 } }]
+  entries: [
+    {
+      rank: 2,
+      evaluationId: 'p1',
+      attempts: 1,
+      evidenceLevel: 'reported',
+      publishedAt: '2026-10-02T00:00:00Z',
+      headline: 0.5,
+      checkpoint: { kind: 'local', label: 'B', sha256: 'b'.repeat(64) },
+      worst: { condition: 'day', value: 0.6 },
+      gap: 0.1,
+      conditions: { day: 0.6, night: 0.4 }
+    }
+  ]
 });
 
 describe('latexText', () => {
   it('escapes every character LaTeX would take for a command', () => {
-    expect(latexText('a_b & 50% $x #1 {y} ~z ^w \\n')).toBe('a\\_b \\& 50\\% \\$x \\#1 \\{y\\} \\textasciitilde{}z \\textasciicircum{}w \\textbackslash{}n');
+    expect(latexText('a_b & 50% $x #1 {y} ~z ^w \\n')).toBe(
+      'a\\_b \\& 50\\% \\$x \\#1 \\{y\\} \\textasciitilde{}z \\textasciicircum{}w \\textbackslash{}n'
+    );
   });
 });
 
@@ -48,7 +112,9 @@ describe('leaderboardLatex', () => {
 
   it('traces the table to its suite, protocol, selection rule, evidence and every evaluation', () => {
     expect(latex).toContain(`Suite road-test@1, protocol digest ${DIGEST}.`);
-    expect(latex).toContain('Higher mIoU\\_fg is better; one row per checkpoint, from its latest eligible completed evaluation, never its best repeat; ties share a rank.');
+    expect(latex).toContain(
+      'Higher mIoU\\_fg is better; one row per checkpoint, from its latest eligible completed evaluation, never its best repeat; ties share a rank.'
+    );
     expect(latex).toContain('Evidence: observed, attested, as reported by the submitters and not verified by Visin.');
     expect(latex).toContain('Evaluations: 1:e1, 1:e2.');
   });
@@ -70,7 +136,9 @@ describe('leaderboardLatex', () => {
 
   it('leaves out the page and evidence lines when there is only one page and no evidence level', () => {
     const table = tableFromBoard(board());
-    table.rows.forEach(row => { row.evidence = undefined; });
+    table.rows.forEach((row) => {
+      row.evidence = undefined;
+    });
     const out = leaderboardLatex(table);
     expect(out).not.toContain('Page ');
     expect(out).not.toContain('Evidence:');
@@ -82,8 +150,12 @@ describe('leaderboardCsv', () => {
     const table = tableFromBoard(board());
     table.rows[0].model = '=SUM(A1) "best"';
     const lines = leaderboardCsv(table).trimEnd().split('\n');
-    expect(lines[0]).toBe('"suite","digest","rank","model","mIoU_fg","worst_condition","worst_value","gap","attempts","evidence","evaluation_id"');
-    expect(lines[1]).toBe(`"road-test@1","${DIGEST}","1","'=SUM(A1) ""best""","0.7351","night","0.69","0.0451","2","observed","e1"`);
+    expect(lines[0]).toBe(
+      '"suite","digest","rank","model","mIoU_fg","worst_condition","worst_value","gap","attempts","evidence","evaluation_id"'
+    );
+    expect(lines[1]).toBe(
+      `"road-test@1","${DIGEST}","1","'=SUM(A1) ""best""","0.7351","night","0.69","0.0451","2","observed","e1"`
+    );
     expect(lines[2]).toContain('"acme/clft @ 3f2a1c9"');
     expect(lines).toHaveLength(3);
   });

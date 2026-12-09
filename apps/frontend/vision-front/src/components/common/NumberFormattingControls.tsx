@@ -1,13 +1,5 @@
 import React from 'react';
-import {
-  Paper,
-  Typography,
-  Box,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem
-} from '@mui/material';
+import { Paper, Typography, Box, FormControl, InputLabel, Select, MenuItem } from '@mui/material';
 
 interface NumberFormattingControlsProps {
   decimals: number;
@@ -31,11 +23,7 @@ const NumberFormattingControls: React.FC<NumberFormattingControlsProps> = ({
         <Box sx={{ flex: '1 1 160px', minWidth: '140px' }}>
           <FormControl fullWidth size="small">
             <InputLabel>Decimals</InputLabel>
-            <Select
-              value={decimals}
-              label="Decimals"
-              onChange={(e) => onDecimalsChange(Number(e.target.value))}
-            >
+            <Select value={decimals} label="Decimals" onChange={(e) => onDecimalsChange(Number(e.target.value))}>
               <MenuItem value={0}>0</MenuItem>
               <MenuItem value={1}>1</MenuItem>
               <MenuItem value={2}>2</MenuItem>

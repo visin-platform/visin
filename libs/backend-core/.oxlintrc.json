@@ -54,13 +54,15 @@
     "no-array-constructor": "error",
     "no-unused-expressions": "error",
     "typescript/no-extra-non-null-assertion": "error",
-    "visin/no-bare-fetch": "error"
+    "visin/no-bare-fetch": "error",
+    "visin/no-hand-error-message": "error"
   },
   "overrides": [
     {
       "files": ["**/*.test.ts", "**/*.test.tsx", "**/__tests__/**/*.ts", "**/__tests__/**/*.tsx", "e2e/**/*.ts"],
       "rules": {
-        "visin/no-bare-fetch": "off"
+        "visin/no-bare-fetch": "off",
+        "visin/no-hand-error-message": "off"
       }
     },
     {

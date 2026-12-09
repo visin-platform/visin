@@ -180,10 +180,17 @@ describe('the rest of the thread', () => {
   it('says what to do about a used-up day, with the reset time, and offers no retry that would fail the same way', async () => {
     const failed = message({ body: 'Why is it worse?' });
     mount(
-      { runs: [run({ state: 'failed', failureCode: 'limit_reached', error: 'Your daily Vivi question allowance is used.' })], messages: [failed] },
+      {
+        runs: [
+          run({ state: 'failed', failureCode: 'limit_reached', error: 'Your daily Vivi question allowance is used.' })
+        ],
+        messages: [failed]
+      },
       { failedQuestion: failed }
     );
-    expect(await screen.findByText(/You have used today’s Vivi allowance\. It resets at .+ \(your time\)\./)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/You have used today’s Vivi allowance\. It resets at .+ \(your time\)\./)
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
   });
 
@@ -191,7 +198,10 @@ describe('the rest of the thread', () => {
     const failed = message({ body: 'Why is it worse?' });
     const post = vi.fn();
     mount(
-      { runs: [run({ state: 'failed', failureCode: 'timeout', error: 'timed out', canRetry: true })], messages: [failed] },
+      {
+        runs: [run({ state: 'failed', failureCode: 'timeout', error: 'timed out', canRetry: true })],
+        messages: [failed]
+      },
       { failedQuestion: failed, post }
     );
     expect(screen.getByText(/took too long/)).toBeInTheDocument();
@@ -213,12 +223,19 @@ describe('the rest of the thread', () => {
 });
 
 describe('after an answer', () => {
-  it('offers no ready-made questions: the next question is the asker\'s own', () => {
+  it("offers no ready-made questions: the next question is the asker's own", () => {
     mount({
       c: conversation({ projectId: 'p1', trainingIds: ['t1'] }),
       messages: [
         message({ body: 'What happened here?' }),
-        message({ _id: 'a1', kind: 'assistant', senderId: 'assistant:analyst', senderName: 'Visin analyst', body: 'Peak at 42.', seq: 2 })
+        message({
+          _id: 'a1',
+          kind: 'assistant',
+          senderId: 'assistant:analyst',
+          senderName: 'Visin analyst',
+          body: 'Peak at 42.',
+          seq: 2
+        })
       ],
       runs: [run({ state: 'completed' })]
     });
@@ -233,7 +250,11 @@ describe('after an answer', () => {
         run({
           messageId: 'm1',
           steps: [
-            { thought: 'I will compare the best and last epochs.', startedAt: '2026-11-10T10:00:01Z', endedAt: '2026-11-10T10:00:01Z' },
+            {
+              thought: 'I will compare the best and last epochs.',
+              startedAt: '2026-11-10T10:00:01Z',
+              endedAt: '2026-11-10T10:00:01Z'
+            },
             { tool: 'get_training_curve', startedAt: '2026-11-10T10:00:02Z', endedAt: '2026-11-10T10:00:03Z' }
           ]
         })
@@ -310,8 +331,22 @@ it('names a run of messages once and times it once, and starts a new run after a
     runs: [],
     messages: [
       message({ _id: 'b1', senderId: 'bob', senderName: 'Bob', body: 'One' }),
-      message({ _id: 'b2', senderId: 'bob', senderName: 'Bob', body: 'Two', seq: 2, createdAt: '2026-11-10T10:01:00Z' }),
-      message({ _id: 'b3', senderId: 'bob', senderName: 'Bob', body: 'Later', seq: 3, createdAt: '2026-11-10T10:30:00Z' })
+      message({
+        _id: 'b2',
+        senderId: 'bob',
+        senderName: 'Bob',
+        body: 'Two',
+        seq: 2,
+        createdAt: '2026-11-10T10:01:00Z'
+      }),
+      message({
+        _id: 'b3',
+        senderId: 'bob',
+        senderName: 'Bob',
+        body: 'Later',
+        seq: 3,
+        createdAt: '2026-11-10T10:30:00Z'
+      })
     ]
   });
   expect(screen.getAllByText('Bob')).toHaveLength(2);

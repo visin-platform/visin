@@ -7,8 +7,18 @@ vi.mock('../../services/paperService', () => ({ paperService: service }));
 import CitedInPapers from './CitedInPapers';
 import { renderWithClient } from '../../test/renderWithClient';
 
-const row = (id: string, overrides = {}) => ({ id, title: `Paper ${id}`, authors: [{ name: 'Ann Lee' }, { name: 'Bo Wu' }], year: 2025, tags: [], ...overrides });
-const page = (papers: unknown[], total = papers.length) => ({ papers, pagination: { page: 1, limit: 5, total, pages: 1 } });
+const row = (id: string, overrides = {}) => ({
+  id,
+  title: `Paper ${id}`,
+  authors: [{ name: 'Ann Lee' }, { name: 'Bo Wu' }],
+  year: 2025,
+  tags: [],
+  ...overrides
+});
+const page = (papers: unknown[], total = papers.length) => ({
+  papers,
+  pagination: { page: 1, limit: 5, total, pages: 1 }
+});
 
 beforeEach(() => vi.resetAllMocks());
 

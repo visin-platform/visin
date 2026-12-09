@@ -34,7 +34,10 @@ function describeDataset(dataset: Dataset): string[] {
   const lines = [dataset.name];
   if (dataset.description) lines.push(dataset.description);
   lines.push(licenseSentence(dataset.license, dataset.credit));
-  if (dataset.source) lines.push(`Kept on Hugging Face: ${dataset.source.repo} at commit ${dataset.source.revision.slice(0, 12)} (a pointer; Visin holds no copy).`);
+  if (dataset.source)
+    lines.push(
+      `Kept on Hugging Face: ${dataset.source.repo} at commit ${dataset.source.revision.slice(0, 12)} (a pointer; Visin holds no copy).`
+    );
 
   const facts = [
     dataset.archive ? `${dataset.archive.filename}, ${bytes(dataset.archive.size)}` : 'no zip uploaded yet',
@@ -46,7 +49,9 @@ function describeDataset(dataset: Dataset): string[] {
   if (dataset.groups.length > 0) {
     lines.push('', 'Image groups:');
     for (const group of dataset.groups) {
-      lines.push(`  ${group.name}: ${count(group.images)} images${group.jsons ? `, ${count(group.jsons)} JSON sidecars` : ''}`);
+      lines.push(
+        `  ${group.name}: ${count(group.images)} images${group.jsons ? `, ${count(group.jsons)} JSON sidecars` : ''}`
+      );
     }
   }
 
@@ -92,7 +97,10 @@ function registerReadTools(server: McpServer, caller: Caller): void {
           return `- ${dataset.name}${description} (${count(dataset.imageCount)} images${size})  [${dataset._id}]`;
         });
 
-        const header = total > found.length ? `${count(found.length)} of ${count(total)} datasets:` : `${count(found.length)} datasets:`;
+        const header =
+          total > found.length
+            ? `${count(found.length)} of ${count(total)} datasets:`
+            : `${count(found.length)} datasets:`;
         return ok([header, ...lines].join('\n') + note);
       } catch (error) {
         return explain(error);

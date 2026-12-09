@@ -20,14 +20,21 @@ interface TrainingDetailTabsProps {
 const PHONE_TABS = 3;
 const MORE = 'more';
 
-const TrainingDetailTabs: React.FC<TrainingDetailTabsProps> = ({ value, onChange, showModels = false, inference = false, omit = [] }) => {
+const TrainingDetailTabs: React.FC<TrainingDetailTabsProps> = ({
+  value,
+  onChange,
+  showModels = false,
+  inference = false,
+  omit = []
+}) => {
   const compact = useCompactLayout();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const tabs = TRAINING_TABS.filter(
-    ([name]) => (showModels || name !== 'models') && (inference || (name !== 'samples' && name !== 'audit')) && !omit.includes(name)
-  ).map(
-    ([name, label]) => [name, inference && name === 'epochs' ? 'Progress' : label] as const
-  );
+    ([name]) =>
+      (showModels || name !== 'models') &&
+      (inference || (name !== 'samples' && name !== 'audit')) &&
+      !omit.includes(name)
+  ).map(([name, label]) => [name, inference && name === 'epochs' ? 'Progress' : label] as const);
   const shown = compact ? tabs.slice(0, PHONE_TABS) : tabs;
   const hidden = compact ? tabs.slice(PHONE_TABS) : [];
   // When the page is on a tab behind the menu, the menu's own tab carries its name, so the bar still says where it is.

@@ -1,4 +1,4 @@
-import { BadGatewayError, BadRequestError, fetchWithTimeout, logger } from '@visin/backend-core';
+import { BadGatewayError, BadRequestError, fetchWithTimeout, logger, errorMessage } from '@visin/backend-core';
 import { PROVIDER_IDS, type ProviderId } from './providers';
 import { getPricing, modelsUsed, savePricing, type PriceEntry } from './usage';
 
@@ -76,7 +76,7 @@ export async function refreshPrices(userId: string): Promise<RefreshResult> {
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('not a price list');
     list = body as Record<string, ListEntry>;
   } catch (error) {
-    logger.warn('Could not fetch the price list', { error: error instanceof Error ? error.message : 'Unknown' });
+    logger.warn('Could not fetch the price list', { error: errorMessage(error, 'Unknown') });
     throw new BadGatewayError('The price list could not be fetched. The prices are as they were. Try again later.');
   }
 

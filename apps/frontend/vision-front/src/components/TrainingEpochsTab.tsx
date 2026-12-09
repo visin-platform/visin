@@ -15,11 +15,7 @@ import {
   Tooltip,
   useTheme
 } from '@mui/material';
-import {
-  Delete as DeleteIcon,
-  CloudUpload as CloudUploadIcon,
-  Add as AddIcon
-} from '@mui/icons-material';
+import { Delete as DeleteIcon, CloudUpload as CloudUploadIcon, Add as AddIcon } from '@mui/icons-material';
 import { livePalette, tint } from '@visin/frontend-core';
 import { Epoch } from '../types';
 import DeleteConfirmationDialog from './training/DeleteConfirmationDialog';
@@ -110,14 +106,18 @@ const TrainingEpochsTab: React.FC<TrainingEpochsTabProps> = ({
     <Box>
       <Box
         sx={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
           mb: 3
-        }}>
-        <Typography variant="h6" sx={{
-          fontWeight: "bold"
-        }}>
+        }}
+      >
+        <Typography
+          variant="h6"
+          sx={{
+            fontWeight: 'bold'
+          }}
+        >
           {inference ? 'Progress points' : 'Epochs Management'}
         </Typography>
         <Box>
@@ -129,16 +129,11 @@ const TrainingEpochsTab: React.FC<TrainingEpochsTabProps> = ({
             onChange={handleFileChange}
             style={{ display: 'none' }}
           />
-        {isAuthenticated && (
-          <Button
-            variant="contained"
-            startIcon={<CloudUploadIcon />}
-            onClick={handleFileClick}
-            disabled={uploading}
-          >
-            {uploading ? 'Uploading...' : 'Upload Epochs'}
-          </Button>
-        )}
+          {isAuthenticated && (
+            <Button variant="contained" startIcon={<CloudUploadIcon />} onClick={handleFileClick} disabled={uploading}>
+              {uploading ? 'Uploading...' : 'Upload Epochs'}
+            </Button>
+          )}
         </Box>
       </Box>
       {/* Status Alerts */}
@@ -169,11 +164,11 @@ const TrainingEpochsTab: React.FC<TrainingEpochsTabProps> = ({
         </Alert>
       )}
       {/* Epochs Table */}
-      <Paper 
-        elevation={0} 
-        variant="outlined" 
-        sx={{ 
-          borderRadius: 2, 
+      <Paper
+        elevation={0}
+        variant="outlined"
+        sx={{
+          borderRadius: 2,
           overflow: 'hidden',
           bgcolor: 'background.paper'
         }}
@@ -182,26 +177,29 @@ const TrainingEpochsTab: React.FC<TrainingEpochsTabProps> = ({
           <Box
             sx={{
               p: 6,
-              textAlign: "center"
-            }}>
-            <Typography variant="h6" gutterBottom sx={{
-              color: "text.secondary"
-            }}>
+              textAlign: 'center'
+            }}
+          >
+            <Typography
+              variant="h6"
+              gutterBottom
+              sx={{
+                color: 'text.secondary'
+              }}
+            >
               {empty.title}
             </Typography>
             <Typography
               variant="body2"
               sx={{
-                color: "text.secondary",
+                color: 'text.secondary',
                 mb: 3
-              }}>
-              {empty.body}{isAuthenticated && ' Or upload epoch JSON files yourself.'}
-            </Typography>
-            <Button
-              variant="outlined"
-              startIcon={<AddIcon />}
-              onClick={handleFileClick}
+              }}
             >
+              {empty.body}
+              {isAuthenticated && ' Or upload epoch JSON files yourself.'}
+            </Typography>
+            <Button variant="outlined" startIcon={<AddIcon />} onClick={handleFileClick}>
               Upload First Epoch
             </Button>
           </Box>
@@ -211,22 +209,32 @@ const TrainingEpochsTab: React.FC<TrainingEpochsTabProps> = ({
               <TableHead sx={{ bgcolor: tint(livePalette(theme).primary.main, 0.04) }}>
                 <TableRow>
                   <TableCell sx={{ fontWeight: 600 }}>{inference ? 'Frames done' : 'Epoch'}</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 600 }}><MetricName label="Train Loss" description={taxonomy.metric('train_loss').description} /></TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 600 }}><MetricName label="Val Loss" description={taxonomy.metric('val_loss').description} /></TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 600 }}><MetricName label="Train mIoU" description={taxonomy.metric('miou').description} /></TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 600 }}><MetricName label="Val mIoU" description={taxonomy.metric('miou').description} /></TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 600 }}>Learning Rate</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 600 }}>Time (s)</TableCell>
-                  <TableCell align="center" sx={{ fontWeight: 600 }}>Actions</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 600 }}>
+                    <MetricName label="Train Loss" description={taxonomy.metric('train_loss').description} />
+                  </TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 600 }}>
+                    <MetricName label="Val Loss" description={taxonomy.metric('val_loss').description} />
+                  </TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 600 }}>
+                    <MetricName label="Train mIoU" description={taxonomy.metric('miou').description} />
+                  </TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 600 }}>
+                    <MetricName label="Val mIoU" description={taxonomy.metric('miou').description} />
+                  </TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 600 }}>
+                    Learning Rate
+                  </TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 600 }}>
+                    Time (s)
+                  </TableCell>
+                  <TableCell align="center" sx={{ fontWeight: 600 }}>
+                    Actions
+                  </TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {epochs.map((epoch) => (
-                  <TableRow 
-                    key={epoch._id} 
-                    hover
-                    sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
-                  >
+                  <TableRow key={epoch._id} hover sx={{ '&:last-child td, &:last-child th': { border: 0 } }}>
                     <TableCell component="th" scope="row" sx={{ fontWeight: 500 }}>
                       {epoch.epoch}
                     </TableCell>
@@ -251,10 +259,10 @@ const TrainingEpochsTab: React.FC<TrainingEpochsTabProps> = ({
                     <TableCell align="center">
                       {isAuthenticated && (
                         <Tooltip title="Delete Epoch">
-                          <IconButton 
-                            size="small" 
+                          <IconButton
+                            size="small"
                             onClick={() => onDeleteClick(epoch)}
-                            sx={{ 
+                            sx={{
                               color: 'text.secondary',
                               '&:hover': { color: 'error.main', bgcolor: tint(livePalette(theme).error.main, 0.1) }
                             }}

@@ -1,11 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Box,
-  Typography,
-  Stack,
-  CircularProgress,
-  Paper
-} from '@mui/material';
+import { Box, Typography, Stack, CircularProgress, Paper } from '@mui/material';
 import { RunEvaluation } from '../../types';
 import type { Training } from '../../types/training';
 import { describeEmpty } from '../../utils/trainingStatus';
@@ -61,10 +55,11 @@ const RunEvaluationsList: React.FC<RunEvaluationsListProps> = ({
     return (
       <Box
         sx={{
-          display: "flex",
-          justifyContent: "center",
+          display: 'flex',
+          justifyContent: 'center',
           py: 8
-        }}>
+        }}
+      >
         <CircularProgress />
       </Box>
     );
@@ -83,18 +78,24 @@ const RunEvaluationsList: React.FC<RunEvaluationsListProps> = ({
           bgcolor: 'background.paper'
         }}
       >
-        <Typography variant="h6" gutterBottom sx={{
-          color: "text.secondary"
-        }}>
+        <Typography
+          variant="h6"
+          gutterBottom
+          sx={{
+            color: 'text.secondary'
+          }}
+        >
           {empty.title}
         </Typography>
         <Typography
           variant="body2"
           sx={{
-            color: "text.secondary",
+            color: 'text.secondary',
             mb: 3
-          }}>
-          {empty.body}{isAuthenticated && ' You can also upload result JSON files here.'}
+          }}
+        >
+          {empty.body}
+          {isAuthenticated && ' You can also upload result JSON files here.'}
         </Typography>
       </Paper>
     );
@@ -105,36 +106,39 @@ const RunEvaluationsList: React.FC<RunEvaluationsListProps> = ({
       <Stack spacing={4}>
         {/* Group evaluations by epoch */}
         {/* A copy: sorting the prop in place would reorder the caller's memoised array. */}
-        {[...availableEpochs].sort((a, b) => a - b).map((epoch) => {
-          // Filter evaluations for this epoch
-          const epochEvaluations = allEvaluations.filter(tr => tr.epoch === epoch);
+        {[...availableEpochs]
+          .sort((a, b) => a - b)
+          .map((epoch) => {
+            // Filter evaluations for this epoch
+            const epochEvaluations = allEvaluations.filter((tr) => tr.epoch === epoch);
 
-          return (
-            <Box key={epoch}>
-              <Typography
-                variant="h5"
-                sx={{
-                  fontWeight: "bold",
-                  mb: 2
-                }}>
-                {/* A result that scored the whole run (an inference run's samples) has no epoch to name. */}
-                {epochEvaluations.every((item) => item.wholeRun) ? 'Whole run' : `Epoch ${epoch}`}
-              </Typography>
-              <Stack spacing={3}>
-                {epochEvaluations.map((evaluation) => (
-                  <RunEvaluationCard
-                    key={evaluation._id}
-                    evaluation={evaluation}
-                    onLatexExport={onLatexExport}
-                    onDeleteEvaluation={() => handleDeleteClick(evaluation)}
-                    isAuthenticated={isAuthenticated}
-                    highlighted={evaluation._id === focused}
-                  />
-                ))}
-              </Stack>
-            </Box>
-          );
-        })}
+            return (
+              <Box key={epoch}>
+                <Typography
+                  variant="h5"
+                  sx={{
+                    fontWeight: 'bold',
+                    mb: 2
+                  }}
+                >
+                  {/* A result that scored the whole run (an inference run's samples) has no epoch to name. */}
+                  {epochEvaluations.every((item) => item.wholeRun) ? 'Whole run' : `Epoch ${epoch}`}
+                </Typography>
+                <Stack spacing={3}>
+                  {epochEvaluations.map((evaluation) => (
+                    <RunEvaluationCard
+                      key={evaluation._id}
+                      evaluation={evaluation}
+                      onLatexExport={onLatexExport}
+                      onDeleteEvaluation={() => handleDeleteClick(evaluation)}
+                      isAuthenticated={isAuthenticated}
+                      highlighted={evaluation._id === focused}
+                    />
+                  ))}
+                </Stack>
+              </Box>
+            );
+          })}
       </Stack>
       {/* Delete Confirmation Dialog */}
       <DeleteConfirmationDialog

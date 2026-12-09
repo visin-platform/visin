@@ -24,7 +24,7 @@ describe('getDownloadUrls', () => {
   it("signs a task's images in one call, asking for each file once", async () => {
     fetchMock.mockResolvedValue(jsonResponse({ data: { urls: { frame: 'u1', layer: 'u2' }, expiresMs: 1 } }));
 
-    const urls = await getDownloadUrls(['frame', 'layer', 'frame'], 30);
+    const { urls } = await getDownloadUrls(['frame', 'layer', 'frame'], 30);
 
     expect(urls).toEqual({ frame: 'u1', layer: 'u2' });
     expect(fetchMock.mock.calls[0][0]).toBe('http://files.test/internal/download-urls');
@@ -36,7 +36,7 @@ describe('getDownloadUrls', () => {
   });
 
   it('asks for nothing when there is nothing to sign', async () => {
-    expect(await getDownloadUrls([])).toEqual({});
+    expect((await getDownloadUrls([])).urls).toEqual({});
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

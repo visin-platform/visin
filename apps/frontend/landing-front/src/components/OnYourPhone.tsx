@@ -1,7 +1,7 @@
 import { Box, Container, Typography } from '@mui/material';
 import { PhoneFrame } from './Frames';
-import { PHONE_SCREENS } from '../content';
-import { INK } from '../theme';
+import { PHONE_SCREENS } from '../config/content';
+import { INK } from '../config/theme';
 
 /** The installed app: three real phone screens and one line. */
 export default function OnYourPhone() {

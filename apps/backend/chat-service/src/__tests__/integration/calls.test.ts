@@ -22,7 +22,14 @@ setupChatTests();
 const send = webpush.sendNotification as unknown as Mock;
 const A = 'alice-device-1';
 const B = 'bob-device-001';
-const ICE_ENV = ['STUN_URLS', 'TURN_URLS', 'TURN_SECRET', 'CLOUDFLARE_TURN_KEY_ID', 'CLOUDFLARE_TURN_API_TOKEN', 'CALLS_ENABLED'];
+const ICE_ENV = [
+  'STUN_URLS',
+  'TURN_URLS',
+  'TURN_SECRET',
+  'CLOUDFLARE_TURN_KEY_ID',
+  'CLOUDFLARE_TURN_API_TOKEN',
+  'CALLS_ENABLED'
+];
 
 const post = (path: string, user: string, body?: unknown) =>
   fetch(`${base}/api/chat${path}`, {
@@ -30,7 +37,8 @@ const post = (path: string, user: string, body?: unknown) =>
     headers: { 'x-test-user': user, 'content-type': 'application/json' },
     body: JSON.stringify(body ?? {})
   });
-const json = async <T = Record<string, unknown>>(response: Response) => (await response.json()) as { data: T; message?: string };
+const json = async <T = Record<string, unknown>>(response: Response) =>
+  (await response.json()) as { data: T; message?: string };
 
 beforeEach(() => {
   for (const key of ICE_ENV) delete process.env[key];
@@ -40,11 +48,15 @@ beforeEach(() => {
 
 /** A direct message both people are active in. */
 async function dm(handle = 'bob', as = 'alice') {
-  const id = String((await request<{ _id: string }>('/conversations', as, { kind: 'direct', title: 'Chat', handles: [handle] })).body.data._id);
+  const id = String(
+    (await request<{ _id: string }>('/conversations', as, { kind: 'direct', title: 'Chat', handles: [handle] })).body
+      .data._id
+  );
   await request(`/conversations/${id}/membership`, handle, { action: 'accept' });
   return id;
 }
-const ring = async (conversationId: string, user = 'alice', device = A) => post(`/conversations/${conversationId}/calls`, user, { deviceId: device });
+const ring = async (conversationId: string, user = 'alice', device = A) =>
+  post(`/conversations/${conversationId}/calls`, user, { deviceId: device });
 const answered = async () => {
   const id = await dm();
   const call = (await json<{ id: string }>(await ring(id))).data;
@@ -65,14 +77,18 @@ describe('what this server can do', () => {
     expect((await request<{ mode: string }>('/calls/config')).body.data.mode).toBe('stun');
     process.env.TURN_URLS = 'turn:turn.example.test:3478';
     process.env.TURN_SECRET = 'shared';
-    expect((await request<{ mode: string; relay: boolean }>('/calls/config')).body.data).toMatchObject({ mode: 'turn', relay: true });
+    expect((await request<{ mode: string; relay: boolean }>('/calls/config')).body.data).toMatchObject({
+      mode: 'turn',
+      relay: true
+    });
     process.env.CLOUDFLARE_TURN_KEY_ID = 'key';
     process.env.CLOUDFLARE_TURN_API_TOKEN = 'token';
     expect((await request<{ mode: string }>('/calls/config')).body.data.mode).toBe('cloudflare');
   });
 
   it('hands out nothing but host candidates when nothing is configured', async () => {
-    const ice = (await request<{ iceServers: unknown[]; relay: boolean; mode: string }>('/calls/ice-servers')).body.data;
+    const ice = (await request<{ iceServers: unknown[]; relay: boolean; mode: string }>('/calls/ice-servers')).body
+      .data;
     expect(ice).toMatchObject({ iceServers: [], relay: false, mode: 'local' });
   });
 
@@ -87,7 +103,13 @@ describe('what this server can do', () => {
     process.env.TURN_URLS = 'turn:turn.example.test:3478?transport=udp,turns:turn.example.test:5349';
     process.env.TURN_SECRET = 'relay-secret';
     process.env.STUN_URLS = 'stun:turn.example.test:3478';
-    const ice = (await request<{ iceServers: { urls: string[]; username?: string; credential?: string }[]; relay: boolean; expiresAt: string }>('/calls/ice-servers')).body.data;
+    const ice = (
+      await request<{
+        iceServers: { urls: string[]; username?: string; credential?: string }[];
+        relay: boolean;
+        expiresAt: string;
+      }>('/calls/ice-servers')
+    ).body.data;
     expect(ice.relay).toBe(true);
     const relay = ice.iceServers.find((server) => server.username)!;
     expect(relay.urls).toEqual(['turn:turn.example.test:3478?transport=udp', 'turns:turn.example.test:5349']);
@@ -104,7 +126,11 @@ describe('what this server can do', () => {
         JSON.stringify({
           iceServers: [
             { urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.cloudflare.com:53'] },
-            { urls: ['turn:turn.cloudflare.com:3478?transport=udp', 'turn:turn.cloudflare.com:53'], username: 'u', credential: 'c' }
+            {
+              urls: ['turn:turn.cloudflare.com:3478?transport=udp', 'turn:turn.cloudflare.com:53'],
+              username: 'u',
+              credential: 'c'
+            }
           ]
         })
       )
@@ -112,7 +138,9 @@ describe('what this server can do', () => {
     const response = await request<{ iceServers: { urls: string[] }[]; mode: string }>('/calls/ice-servers');
     expect(response.body.data.mode).toBe('cloudflare');
     expect(JSON.stringify(response.body)).not.toContain('secret-token');
-    expect(response.body.data.iceServers.flatMap((server) => server.urls).some((url) => url.endsWith(':53'))).toBe(false);
+    expect(response.body.data.iceServers.flatMap((server) => server.urls).some((url) => url.endsWith(':53'))).toBe(
+      false
+    );
     const [url, init] = (fetchWithTimeout as Mock).mock.calls.at(-1)!;
     expect(url).toContain('/turn/keys/key-id/credentials/generate-ice-servers');
     expect(init.headers.Authorization).toBe('Bearer secret-token');
@@ -120,7 +148,10 @@ describe('what this server can do', () => {
 
   it.each([
     ['answers an error', () => new Response('no', { status: 500 })],
-    ['answers without credentials', () => new Response(JSON.stringify({ iceServers: [{ urls: 'stun:x.example.test' }] }))]
+    [
+      'answers without credentials',
+      () => new Response(JSON.stringify({ iceServers: [{ urls: 'stun:x.example.test' }] }))
+    ]
   ])('falls back to the next tier when Cloudflare %s', async (_name, answer) => {
     process.env.CLOUDFLARE_TURN_KEY_ID = 'k';
     process.env.CLOUDFLARE_TURN_API_TOKEN = 't';
@@ -180,7 +211,10 @@ describe('placing a call', () => {
     expect((await ring(room)).status).toBe(400);
     const analyst = await create('assistant', []);
     expect((await ring(analyst)).status).toBe(400);
-    const pending = String((await request<{ _id: string }>('/conversations', 'alice', { kind: 'direct', title: 'x', handles: ['bob'] })).body.data._id);
+    const pending = String(
+      (await request<{ _id: string }>('/conversations', 'alice', { kind: 'direct', title: 'x', handles: ['bob'] })).body
+        .data._id
+    );
     const response = await ring(pending);
     expect(response.status).toBe(400);
     expect((await json(response)).message).toContain('accepted');
@@ -205,7 +239,10 @@ describe('placing a call', () => {
     expect(mine.status).toBe(409);
     expect((await json(mine)).message).toBe('You are already in a call');
     // Carol calls alice, who is already ringing bob: alice is the one who is busy.
-    const other = String((await request<{ _id: string }>('/conversations', 'carol', { kind: 'direct', title: 'x', handles: ['alice'] })).body.data._id);
+    const other = String(
+      (await request<{ _id: string }>('/conversations', 'carol', { kind: 'direct', title: 'x', handles: ['alice'] }))
+        .body.data._id
+    );
     await request(`/conversations/${other}/membership`, 'alice', { action: 'accept' });
     const busy = await ring(other, 'carol', 'carol-device1');
     expect(busy.status).toBe(409);
@@ -234,7 +271,10 @@ describe('answering and hanging up', () => {
     expect(live).toMatchObject({ status: 'active', answeredBy: 'bob', answeredDeviceId: B });
     await Call.updateOne({ _id: call }, { answeredAt: new Date(Date.now() - 125_000) });
     const ended = await post(`/calls/${call}/end`, 'bob');
-    expect((await json<{ status: string; endReason: string }>(ended)).data).toMatchObject({ status: 'ended', endReason: 'hangup' });
+    expect((await json<{ status: string; endReason: string }>(ended)).data).toMatchObject({
+      status: 'ended',
+      endReason: 'hangup'
+    });
     expect(await lastLine(conversation)).toBe('Call, 2 min');
     expect((await Call.findById(call))?.live).toBeUndefined();
   });
@@ -299,14 +339,20 @@ describe('answering and hanging up', () => {
 
   it('lets someone hang up in a conversation that has since closed', async () => {
     const { conversation, call } = await answered();
-    await Conversation.updateOne({ _id: conversation, 'participants.userId': 'bob' }, { $set: { 'participants.$.state': 'blocked' } });
+    await Conversation.updateOne(
+      { _id: conversation, 'participants.userId': 'bob' },
+      { $set: { 'participants.$.state': 'blocked' } }
+    );
     expect((await post(`/calls/${call}/end`, 'alice')).status).toBe(200);
     expect((await Call.findById(call))?.status).toBe('ended');
   });
 
   it('forgets a call for someone who can no longer see the conversation', async () => {
     const { conversation } = await answered();
-    await Conversation.updateOne({ _id: conversation, 'participants.userId': 'bob' }, { $set: { 'participants.$.state': 'left' } });
+    await Conversation.updateOne(
+      { _id: conversation, 'participants.userId': 'bob' },
+      { $set: { 'participants.$.state': 'left' } }
+    );
     expect((await request('/calls/current', 'bob')).body.data).toBeNull();
   });
 
@@ -359,14 +405,18 @@ describe('time', () => {
 });
 
 describe('signals', () => {
-  const signal = (call: string, user: string, device: string, data: unknown) => post(`/calls/${call}/signal`, user, { deviceId: device, data });
+  const signal = (call: string, user: string, device: string, data: unknown) =>
+    post(`/calls/${call}/signal`, user, { deviceId: device, data });
 
   it('reach the other device in the order they were sent, once', async () => {
     const { call } = await answered();
-    for (const sdp of ['one', 'two', 'three']) expect((await signal(call, 'alice', A, { description: { type: 'offer', sdp } })).status).toBe(204);
+    for (const sdp of ['one', 'two', 'three'])
+      expect((await signal(call, 'alice', A, { description: { type: 'offer', sdp } })).status).toBe(204);
     const bob = new CallFeed('bob', B);
     const first = await bob.poll();
-    const received = first.events.filter((e) => e.type === 'call.signal').map((e) => (e.payload as { data: { description: { sdp: string } } }).data.description.sdp);
+    const received = first.events
+      .filter((e) => e.type === 'call.signal')
+      .map((e) => (e.payload as { data: { description: { sdp: string } } }).data.description.sdp);
     expect(received).toEqual(['one', 'two', 'three']);
     expect((await bob.poll()).events).toEqual([]);
     expect(await CallSignal.countDocuments()).toBe(0);
@@ -410,7 +460,9 @@ describe('signals', () => {
   it('must carry something and stay bounded', async () => {
     const { call } = await answered();
     expect((await signal(call, 'alice', A, {})).status).toBe(400);
-    expect((await signal(call, 'alice', A, { description: { type: 'offer', sdp: 'x'.repeat(50_001) } })).status).toBe(400);
+    expect((await signal(call, 'alice', A, { description: { type: 'offer', sdp: 'x'.repeat(50_001) } })).status).toBe(
+      400
+    );
     expect((await signal(call, 'alice', A, { description: { type: 'nope', sdp: 'x' } })).status).toBe(400);
     expect((await signal(call, 'alice', A, { showing: 'huge' })).status).toBe(400);
     expect((await signal(call, 'alice', A, { candidate: null })).status).toBe(204);
@@ -509,13 +561,19 @@ describe('what a device is told (CallFeed)', () => {
 describe('the stream', () => {
   async function open(user: string, device: string) {
     const controller = new AbortController();
-    const response = await fetch(`${base}/api/chat/events?device=${device}`, { headers: { 'x-test-user': user }, signal: controller.signal });
+    const response = await fetch(`${base}/api/chat/events?device=${device}`, {
+      headers: { 'x-test-user': user },
+      signal: controller.signal
+    });
     const reader = response.body!.getReader();
     let text = '';
     const until = async (needle: string) => {
       const deadline = Date.now() + 5000;
       while (!text.includes(needle) && Date.now() < deadline) {
-        const chunk = await Promise.race([reader.read(), new Promise<null>((resolve) => setTimeout(() => resolve(null), 500))]);
+        const chunk = await Promise.race([
+          reader.read(),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 500))
+        ]);
         if (chunk && !chunk.done) text += new TextDecoder().decode(chunk.value);
       }
       return text;
@@ -549,7 +607,9 @@ describe('the stream', () => {
   it('refuses a stream without a device, and too many at once', async () => {
     expect((await fetch(`${base}/api/chat/events`, { headers: { 'x-test-user': 'alice' } })).status).toBe(400);
     const open6 = await Promise.all(Array.from({ length: 6 }, (_, i) => open('dave', `dave-device-${i}`)));
-    expect((await fetch(`${base}/api/chat/events?device=dave-device-9`, { headers: { 'x-test-user': 'dave' } })).status).toBe(400);
+    expect(
+      (await fetch(`${base}/api/chat/events?device=dave-device-9`, { headers: { 'x-test-user': 'dave' } })).status
+    ).toBe(400);
     open6.forEach((stream) => stream.close());
   });
 });
@@ -563,7 +623,13 @@ describe('notifications', () => {
     const id = await dm();
     const call = (await json<{ id: string }>(await ring(id))).data;
     await vi.waitFor(() => expect(sent()).toHaveLength(1));
-    expect(sent()[0]).toMatchObject({ title: 'alice', body: 'Calling you', kind: 'call', tag: `call-${call.id}`, url: `/chat?conversation=${id}` });
+    expect(sent()[0]).toMatchObject({
+      title: 'alice',
+      body: 'Calling you',
+      kind: 'call',
+      tag: `call-${call.id}`,
+      url: `/chat?conversation=${id}`
+    });
     expect(send.mock.calls[0][2].TTL).toBe(45);
     await post(`/calls/${call.id}/accept`, 'bob', { deviceId: B });
     await vi.waitFor(() => expect(sent()).toHaveLength(2));
@@ -575,7 +641,9 @@ describe('notifications', () => {
     const id = await dm();
     const call = (await json<{ id: string }>(await ring(id))).data;
     await post(`/calls/${call.id}/end`, 'alice');
-    await vi.waitFor(() => expect(sent().some((p) => p.body === 'Missed call' && p.tag === `call-${call.id}`)).toBe(true));
+    await vi.waitFor(() =>
+      expect(sent().some((p) => p.body === 'Missed call' && p.tag === `call-${call.id}`)).toBe(true)
+    );
     send.mockClear();
     const { call: answeredCall } = await answered();
     await post(`/calls/${answeredCall}/end`, 'alice');

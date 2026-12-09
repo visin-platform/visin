@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@visin/backend-core';
 
 /** Which browser tab is in a call. Made up by the client per page load; it only tells one person's tabs apart. */
 export const deviceId = z.string().min(8).max(64);

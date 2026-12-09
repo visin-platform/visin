@@ -20,8 +20,18 @@ import {
 
 const UNITS: Record<ProgressUnit, { title: string; axis: string; scale: number; format: (value: number) => string }> = {
   rate: { title: 'Running rates', axis: 'Share (%)', scale: 100, format: (value) => `${value.toFixed(1)}%` },
-  ms: { title: 'Latency', axis: 'Milliseconds', scale: 1, format: (value) => `${Math.round(value).toLocaleString()} ms` },
-  value: { title: '', axis: '', scale: 1, format: (value) => value.toLocaleString(undefined, { maximumFractionDigits: 3 }) }
+  ms: {
+    title: 'Latency',
+    axis: 'Milliseconds',
+    scale: 1,
+    format: (value) => `${Math.round(value).toLocaleString()} ms`
+  },
+  value: {
+    title: '',
+    axis: '',
+    scale: 1,
+    format: (value) => value.toLocaleString(undefined, { maximumFractionDigits: 3 })
+  }
 };
 
 const DESCRIPTIONS: Partial<Record<ProgressUnit, string>> = {
@@ -30,7 +40,11 @@ const DESCRIPTIONS: Partial<Record<ProgressUnit, string>> = {
 };
 
 /** One unit per chart: a rate and a latency never share an axis. */
-const ProgressChart: React.FC<{ frames: number[]; series: ProgressSeries[]; unit: ProgressUnit }> = ({ frames, series, unit }) => {
+const ProgressChart: React.FC<{ frames: number[]; series: ProgressSeries[]; unit: ProgressUnit }> = ({
+  frames,
+  series,
+  unit
+}) => {
   const colors = useChartColors();
   const { axis, scale, format } = UNITS[unit];
   const lines = withDistinctDashes(
@@ -72,9 +86,15 @@ const InferenceRunOverview: React.FC<InferenceRunOverviewProps> = ({ training, e
   const heard = lastHeardAgo(training, now);
   const running = training.status === 'running' || training.status === 'stalled';
   const groups: { unit: ProgressUnit; title: string; series: ProgressSeries[] }[] = [
-    ...(['rate', 'ms'] as const).map((unit) => ({ unit, title: UNITS[unit].title, series: series.filter((item) => item.unit === unit) })),
+    ...(['rate', 'ms'] as const).map((unit) => ({
+      unit,
+      title: UNITS[unit].title,
+      series: series.filter((item) => item.unit === unit)
+    })),
     // A plain value has no unit it could share with another, so each gets its own chart.
-    ...series.filter((item) => item.unit === 'value').map((item) => ({ unit: 'value' as const, title: item.label, series: [item] }))
+    ...series
+      .filter((item) => item.unit === 'value')
+      .map((item) => ({ unit: 'value' as const, title: item.label, series: [item] }))
   ].filter((group) => group.series.length > 0);
 
   return (
@@ -90,7 +110,12 @@ const InferenceRunOverview: React.FC<InferenceRunOverviewProps> = ({ training, e
             </Typography>
           ) : (
             <>
-              <LinearProgress variant="determinate" value={percent} aria-label="Frames done" sx={{ height: 8, borderRadius: 1, mb: 1 }} />
+              <LinearProgress
+                variant="determinate"
+                value={percent}
+                aria-label="Frames done"
+                sx={{ height: 8, borderRadius: 1, mb: 1 }}
+              />
               <Typography variant="body2">
                 {progressText(training)} ({percent.toFixed(1)}%)
               </Typography>
@@ -105,18 +130,26 @@ const InferenceRunOverview: React.FC<InferenceRunOverviewProps> = ({ training, e
           )}
           {heard && (
             <Alert severity="warning" sx={{ mt: 2 }}>
-              Nothing heard from this run for {heard}. A hung model server looks like this; the run resumes here when it reports again.
+              Nothing heard from this run for {heard}. A hung model server looks like this; the run resumes here when it
+              reports again.
             </Alert>
           )}
           {training.suite && (
             <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, mt: 2 }}>
               <Typography variant="body2" color="text.secondary">
                 Judged on{' '}
-                <Link component={RouterLink} to={`/suites/${encodeURIComponent(training.suite.slug)}/${training.suite.version}`}>
+                <Link
+                  component={RouterLink}
+                  to={`/suites/${encodeURIComponent(training.suite.slug)}/${training.suite.version}`}
+                >
                   {training.suite.slug}@{training.suite.version}
                 </Link>
               </Typography>
-              <Button size="small" component={RouterLink} to={`/suites/${encodeURIComponent(training.suite.slug)}/${training.suite.version}/judges`}>
+              <Button
+                size="small"
+                component={RouterLink}
+                to={`/suites/${encodeURIComponent(training.suite.slug)}/${training.suite.version}/judges`}
+              >
                 Compare judges
               </Button>
             </Box>
@@ -126,7 +159,12 @@ const InferenceRunOverview: React.FC<InferenceRunOverviewProps> = ({ training, e
 
       <Grid container spacing={3}>
         {groups.map((group) => (
-          <ChartCard key={`${group.unit}:${group.title}`} title={group.title} description={DESCRIPTIONS[group.unit]} color={group.unit === 'rate' ? 'primary' : 'info'}>
+          <ChartCard
+            key={`${group.unit}:${group.title}`}
+            title={group.title}
+            description={DESCRIPTIONS[group.unit]}
+            color={group.unit === 'rate' ? 'primary' : 'info'}
+          >
             <ProgressChart frames={frames} series={group.series} unit={group.unit} />
           </ChartCard>
         ))}

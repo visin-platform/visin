@@ -1,57 +1,31 @@
-import { ok } from '@visin/backend-core';
-import { Request, Response } from 'express';
+import { created, handler, routeParam } from '@visin/backend-core';
 import * as configService from '../services/configService';
-import type { GetAllConfigsQuery } from '../validation/configSchemas';
+import {
+  createConfigBodySchema,
+  createConfigFromJsonBodySchema,
+  getAllConfigsQuerySchema
+} from '../validation/configSchemas';
 
-// Get all configs
-export const getAllConfigs = async (req: Request, res: Response): Promise<void> => {
-  const data = await configService.getAllConfigs(req.query as unknown as GetAllConfigsQuery, req.user?.id);
-
-  ok(res, data);
-};
+export const getAllConfigs = handler({ query: getAllConfigsQuerySchema }, ({ query, req }) =>
+  configService.getAllConfigs(query, req.user?.id)
+);
 
 // Get configs for a training (configs associated with training through selection)
-export const getConfigsByTraining = async (req: Request, res: Response): Promise<void> => {
-  const { id, trainingId } = req.params as { id?: string; trainingId?: string };
-  const data = await configService.getConfigsByTraining(trainingId || id || '', req.user?.id);
+export const getConfigsByTraining = handler({}, ({ req }) =>
+  configService.getConfigsByTraining(routeParam(req, 'trainingId') || routeParam(req) || '', req.user?.id)
+);
 
-  ok(res, data);
-};
+export const getConfigById = handler({}, ({ req }) => configService.getConfigById(routeParam(req), req.user?.id));
 
-// Get config by ID
-export const getConfigById = async (req: Request, res: Response): Promise<void> => {
-  const { id } = req.params as { id: string };
-  const config = await configService.getConfigById(id, req.user?.id);
+export const getConfigByUuid = handler({}, ({ req }) =>
+  configService.getConfigByUuid(routeParam(req, 'uuid'), req.user?.id)
+);
 
-  ok(res, config);
-};
-
-// Get config by UUID
-export const getConfigByUuid = async (req: Request, res: Response): Promise<void> => {
-  const { uuid } = req.params as { uuid: string };
-  const config = await configService.getConfigByUuid(uuid, req.user?.id);
-
-  ok(res, config);
-};
-
-// Create config
-export const createConfig = async (req: Request, res: Response): Promise<void> => {
-  const savedConfig = await configService.createConfig(req.body, req.user?.id);
-
-  res.status(201).json({
-    success: true,
-    message: 'Config created successfully',
-    data: savedConfig
-  });
-};
+export const createConfig = handler({ body: createConfigBodySchema }, async ({ body, req }) =>
+  created(await configService.createConfig(body, req.user?.id), 'Config created successfully')
+);
 
 // Create config from JSON file
-export const createConfigFromJson = async (req: Request, res: Response): Promise<void> => {
-  const savedConfig = await configService.createConfig(req.body, req.user?.id);
-
-  res.status(201).json({
-    success: true,
-    message: 'Config created successfully',
-    data: savedConfig
-  });
-};
+export const createConfigFromJson = handler({ body: createConfigFromJsonBodySchema }, async ({ body, req }) =>
+  created(await configService.createConfig(body, req.user?.id), 'Config created successfully')
+);

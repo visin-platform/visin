@@ -7,7 +7,7 @@ import { denyProjectRead, getEditableProjectIds, projectFilter, resolveProject }
 import { randomUUID as uuidv4 } from 'crypto';
 import { QueryFilter } from 'mongoose';
 import { tokenProjectId } from '../middleware/projectTokenContext';
-import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '@visin/backend-core';
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, paginationOf } from '@visin/backend-core';
 import Training, { ITraining } from '../models/Training';
 import RunSampleBatch from '../models/RunSampleBatch';
 import Epoch from '../models/Epoch';
@@ -172,7 +172,9 @@ export const trainingService = {
     const ids = await Epoch.find(query).select('_id').sort(sort).lean();
     const picked = evenlySpaced(ids, sample).map((row) => row._id);
 
-    const epochs = await Epoch.find({ ...query, _id: { $in: picked } }).sort(sort).lean();
+    const epochs = await Epoch.find({ ...query, _id: { $in: picked } })
+      .sort(sort)
+      .lean();
     return { training, epochs, totalEpochs: ids.length };
   },
 
@@ -214,11 +216,13 @@ export const trainingService = {
 
     await requireProjectConfig(configId, resolvedProjectId);
 
-    if (data.kind !== 'inference' && (data.suite || data.progress)) throw new BadRequestError('Suite and progress require an inference run');
+    if (data.kind !== 'inference' && (data.suite || data.progress))
+      throw new BadRequestError('Suite and progress require an inference run');
     let suite: ITraining['suite'];
     if (data.suite) {
       const found = await readableSuite(data.suite.slug, data.suite.version, userId);
-      if (found.archivedAt || !found.protocol.samples) throw new BadRequestError('Inference runs require an active sample suite');
+      if (found.archivedAt || !found.protocol.samples)
+        throw new BadRequestError('Inference runs require an active sample suite');
       suite = { slug: found.slug, version: found.version, digest: found.digest };
     }
 
@@ -308,9 +312,15 @@ export const trainingService = {
     if (data.provenance !== undefined) training.provenance = data.provenance;
     const statusBefore = training.status;
     if (status !== undefined && training.kind === 'inference') {
-      if (training.status === 'completed' && status !== 'completed') throw new ConflictError('A completed inference run cannot be reopened');
+      if (training.status === 'completed' && status !== 'completed')
+        throw new ConflictError('A completed inference run cannot be reopened');
       const result = await Training.updateOne(
-        { _id: training._id, deletedAt: null, status: { $ne: 'completed' }, ...(status === 'completed' ? { 'pendingSampleBatches.0': { $exists: false } } : {}) },
+        {
+          _id: training._id,
+          deletedAt: null,
+          status: { $ne: 'completed' },
+          ...(status === 'completed' ? { 'pendingSampleBatches.0': { $exists: false } } : {})
+        },
         { $set: { status } },
         { runValidators: true }
       );
@@ -436,7 +446,7 @@ export const trainingService = {
 
     return {
       trainings,
-      pagination: { page, limit, total, pages: Math.ceil(total / limit) }
+      pagination: paginationOf({ page, limit, total })
     };
   },
 
@@ -470,5 +480,5 @@ export const trainingService = {
     await restoreRunEvaluations({ trainingIds: [id] }, deletedAt);
 
     return training;
-  },
+  }
 };

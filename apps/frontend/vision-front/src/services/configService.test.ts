@@ -57,7 +57,10 @@ describe('configService', () => {
       { summary: 'b', config_data: {} }
     ]);
     expect(mockedApi.post).toHaveBeenCalledWith('/configs/batch', {
-      configs: [{ summary: 'a', config_data: {} }, { summary: 'b', config_data: {} }]
+      configs: [
+        { summary: 'a', config_data: {} },
+        { summary: 'b', config_data: {} }
+      ]
     });
   });
 

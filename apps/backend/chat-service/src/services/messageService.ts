@@ -1,8 +1,16 @@
 import * as assistants from './assistantClient';
 import { verifyAbout } from './analysisContext';
 import { flushMembershipEvents } from './membershipAudit';
-import { BadRequestError, ForbiddenError, NotFoundError, logger, escapeRegex } from '@visin/backend-core';
-import { type Request } from 'express';
+import {
+  BadRequestError,
+  ForbiddenError,
+  NotFoundError,
+  logger,
+  escapeRegex,
+  type Caller,
+  actorName,
+  errorMessage
+} from '@visin/backend-core';
 import { Conversation } from '../models/Conversation';
 import { ConversationHidden } from '../models/ConversationHidden';
 import { Message } from '../models/Message';
@@ -13,15 +21,14 @@ import { verifyAttachments } from './attachments';
 import { appendMessage } from './messages';
 import { notifyNewMessage } from './pushNotify';
 import { notify } from './wakeBus';
-import { actorName } from '../utils/request';
 import type { ReactionInput, SearchQuery, SendInput } from '../validation/messageSchemas';
 
-export async function listMessages(req: Request, conversationId: string, before?: number) {
-  const c = await authorize(req, conversationId);
+export async function listMessages(caller: Caller, conversationId: string, before?: number) {
+  const c = await authorize(caller, conversationId);
   await flushMembershipEvents(conversationId);
   const rows = await Message.find({
     conversationId: c.id,
-    $and: [historyFilter(c, req.user!.id), ...(before ? [{ seq: { $lt: before } }] : [])]
+    $and: [historyFilter(c, caller.id), ...(before ? [{ seq: { $lt: before } }] : [])]
   })
     .sort({ seq: -1 })
     .limit(50);
@@ -37,15 +44,15 @@ const SEARCH_PAGE = 30;
  * since people type the start of a word. Only what the person may already read: the same filter as the history, and
  * never an unsent message. Bounded in time as well as in size, so a long thread cannot hold the database.
  */
-export async function searchMessages(req: Request, conversationId: string, { q, before }: SearchQuery) {
-  const c = await authorize(req, conversationId);
+export async function searchMessages(caller: Caller, conversationId: string, { q, before }: SearchQuery) {
+  const c = await authorize(caller, conversationId);
   await flushMembershipEvents(conversationId);
   const rows = await Message.find({
     conversationId: c.id,
     unsentAt: null,
     kind: { $ne: 'system' },
     body: { $regex: escapeRegex(q), $options: 'i' },
-    $and: [historyFilter(c, req.user!.id), ...(before ? [{ seq: { $lt: before } }] : [])]
+    $and: [historyFilter(c, caller.id), ...(before ? [{ seq: { $lt: before } }] : [])]
   })
     .sort({ seq: -1 })
     .limit(SEARCH_PAGE)
@@ -60,9 +67,9 @@ export async function searchMessages(req: Request, conversationId: string, { q, 
   return rows;
 }
 
-export async function sendMessage(req: Request, conversationId: string, input: SendInput) {
-  const c = await authorize(req, conversationId, true);
-  const existing = await Message.findOne({ conversationId: c.id, clientId: input.clientId, senderId: req.user!.id });
+export async function sendMessage(caller: Caller, conversationId: string, input: SendInput) {
+  const c = await authorize(caller, conversationId, true);
+  const existing = await Message.findOne({ conversationId: c.id, clientId: input.clientId, senderId: caller.id });
   if (existing) {
     await redactQuotes([existing]);
     return { message: existing, created: false };
@@ -81,7 +88,7 @@ export async function sendMessage(req: Request, conversationId: string, input: S
         _id: input.replyTo,
         conversationId: c.id,
         unsentAt: null,
-        ...historyFilter(c, req.user!.id)
+        ...historyFilter(c, caller.id)
       })
     : null;
   if (input.replyTo && !reply) throw new BadRequestError('Reply is not in your visible conversation');
@@ -100,7 +107,7 @@ export async function sendMessage(req: Request, conversationId: string, input: S
   const { assistantId: _invocation, screen, attachments: refs, context: asked, ...messageInput } = input;
   const questionTo = async (assistantId: string | null | undefined) =>
     assistants.prepare({
-      person: { id: req.user!.id, email: req.user!.email || '', name: actorName(req) },
+      person: { id: caller.id, email: caller.email || '', name: actorName(caller) },
       conversationId: c.id,
       assistantId,
       invocation,
@@ -120,15 +127,15 @@ export async function sendMessage(req: Request, conversationId: string, input: S
     if (c.assistantId !== question.bindAssistantId) question = await questionTo(c.assistantId);
   }
   // What the question is about is checked as the asker, now: a project or paper they cannot read refuses the send.
-  const about = asked && (asked.projectId || asked.paperId) ? await verifyAbout(req, asked) : undefined;
+  const about = asked && (asked.projectId || asked.paperId) ? await verifyAbout(caller, asked) : undefined;
   if (about && c.kind !== 'assistant') throw new BadRequestError('Only a question to an assistant is about something');
   // Described from what file-service holds, not from what the browser said.
   const attachments = await verifyAttachments(c.id, c.kind, refs ?? []);
   const message = await appendMessage({
     expectedMembershipVersion: c.membershipVersion,
     conversationId: c.id,
-    senderId: req.user!.id,
-    senderName: actorName(req),
+    senderId: caller.id,
+    senderName: actorName(caller),
     kind: 'person',
     ...messageInput,
     ...(about ? { context: about } : {}),
@@ -146,7 +153,7 @@ export async function sendMessage(req: Request, conversationId: string, input: S
     ...(question ? { assistantRequest: question.request } : {})
   });
   // Writing in a chat that was put away brings it back.
-  await ConversationHidden.deleteOne({ userId: req.user!.id, conversationId: c.id });
+  await ConversationHidden.deleteOne({ userId: caller.id, conversationId: c.id });
   const {
     assistantRequest: _request,
     screenRequest: _screenRequest,
@@ -156,8 +163,8 @@ export async function sendMessage(req: Request, conversationId: string, input: S
   // Not awaited: the message is stored, and a notification must never slow or fail the send.
   void notifyNewMessage(c, {
     conversationId: c.id,
-    senderId: req.user!.id,
-    senderName: actorName(req),
+    senderId: caller.id,
+    senderName: actorName(caller),
     body: message.body,
     attachments: message.attachments ?? [],
     seq: message.seq,
@@ -166,17 +173,17 @@ export async function sendMessage(req: Request, conversationId: string, input: S
   return { message: view, created: true };
 }
 
-export async function markRead(req: Request, conversationId: string, seq: number) {
-  const c = await authorize(req, conversationId);
+export async function markRead(caller: Caller, conversationId: string, seq: number) {
+  const c = await authorize(caller, conversationId);
   if (seq > c.seq) throw new BadRequestError('No message has that number');
   if (['group', 'project'].includes(c.kind))
     await Conversation.updateOne(
-      { _id: c.id, 'participants.userId': { $ne: req.user!.id } },
+      { _id: c.id, 'participants.userId': { $ne: caller.id } },
       {
         $push: {
           participants: {
-            userId: req.user!.id,
-            name: actorName(req),
+            userId: caller.id,
+            name: actorName(caller),
             state: 'active',
             role: 'member',
             joinedAt: new Date(),
@@ -187,30 +194,30 @@ export async function markRead(req: Request, conversationId: string, seq: number
       }
     );
   await Conversation.updateOne(
-    { _id: c.id, participants: { $elemMatch: { userId: req.user!.id, state: 'active' } } },
+    { _id: c.id, participants: { $elemMatch: { userId: caller.id, state: 'active' } } },
     { $max: { 'participants.$.readSeq': seq } }
   );
   return;
 }
 
-async function visibleMessage(req: Request, conversationId: string, messageId: string) {
-  const conversation = await authorize(req, conversationId, true);
+async function visibleMessage(caller: Caller, conversationId: string, messageId: string) {
+  const conversation = await authorize(caller, conversationId, true);
   const message = await Message.findOne({
     _id: messageId,
     conversationId: conversation.id,
-    ...historyFilter(conversation, req.user!.id)
+    ...historyFilter(conversation, caller.id)
   });
   if (!message) throw new NotFoundError('Message not found');
   return { conversation, message };
 }
 
-export async function react(req: Request, conversationId: string, messageId: string, { emoji }: ReactionInput) {
-  const { conversation, message } = await visibleMessage(req, conversationId, messageId);
+export async function react(caller: Caller, conversationId: string, messageId: string, { emoji }: ReactionInput) {
+  const { conversation, message } = await visibleMessage(caller, conversationId, messageId);
   const others = {
     $filter: {
       input: { $ifNull: ['$reactions', []] },
       as: 'reaction',
-      cond: { $ne: ['$$reaction.userId', req.user!.id] }
+      cond: { $ne: ['$$reaction.userId', caller.id] }
     }
   };
   const updated = await Message.findOneAndUpdate(
@@ -224,7 +231,7 @@ export async function react(req: Request, conversationId: string, messageId: str
     [
       {
         $set: {
-          reactions: { $concatArrays: [others, emoji ? [{ userId: req.user!.id, emoji }] : []] },
+          reactions: { $concatArrays: [others, emoji ? [{ userId: caller.id, emoji }] : []] },
           revision: { $add: [{ $ifNull: ['$revision', 0] }, 1] }
         }
       }
@@ -269,7 +276,7 @@ async function retireMessage(
   await assistants.cancelMessageRuns({ conversationId: conversation.id, messageId: message.id }).catch((error) =>
     logger.warn('Could not withdraw the runs of an unsent message', {
       messageId: message.id,
-      error: error instanceof Error ? error.message : 'unknown'
+      error: errorMessage(error, 'unknown')
     })
   );
   await Message.updateMany(
@@ -281,9 +288,9 @@ async function retireMessage(
   );
 }
 
-export async function unsend(req: Request, conversationId: string, messageId: string) {
-  const { conversation, message } = await visibleMessage(req, conversationId, messageId);
-  if (message.kind !== 'person' || message.senderId !== req.user!.id)
+export async function unsend(caller: Caller, conversationId: string, messageId: string) {
+  const { conversation, message } = await visibleMessage(caller, conversationId, messageId);
+  if (message.kind !== 'person' || message.senderId !== caller.id)
     throw new ForbiddenError('You can only unsend your own messages');
   await retireMessage(conversation, message);
   await Conversation.updateOne({ _id: conversation._id }, { $inc: { messageVersion: 1 } });
@@ -303,16 +310,16 @@ export async function unsend(req: Request, conversationId: string, messageId: st
 /** How long a claim on a question being edited holds, if its request never finishes. */
 const EDIT_CLAIM_MS = 30_000;
 
-export async function editQuestion(req: Request, conversationId: string, messageId: string, input: SendInput) {
-  const { conversation, message } = await visibleMessage(req, conversationId, messageId);
+export async function editQuestion(caller: Caller, conversationId: string, messageId: string, input: SendInput) {
+  const { conversation, message } = await visibleMessage(caller, conversationId, messageId);
   if (conversation.kind !== 'assistant') throw new BadRequestError('Only a question to your assistant can be edited');
-  if (message.kind !== 'person' || message.senderId !== req.user!.id)
+  if (message.kind !== 'person' || message.senderId !== caller.id)
     throw new ForbiddenError('You can only edit your own questions');
   // The replacement, when this request is a repeat of one that got as far as storing it. An id used by this question
   // or an earlier one is not an edit.
   const replacement = await Message.findOne({
     conversationId: conversation.id,
-    senderId: req.user!.id,
+    senderId: caller.id,
     clientId: input.clientId
   }).select('seq');
   if (replacement && replacement.seq <= message.seq) throw new BadRequestError('Message retry identifier already used');
@@ -343,10 +350,11 @@ export async function editQuestion(req: Request, conversationId: string, message
   }
   let sent: Awaited<ReturnType<typeof sendMessage>>;
   try {
-    sent = await sendMessage(req, conversationId, input);
+    sent = await sendMessage(caller, conversationId, input);
   } catch (error) {
     // A refused edit leaves the question as it was, and free to be edited again.
-    if (claimed) await Message.updateOne({ _id: message._id, 'editClaim.by': input.clientId }, { $unset: { editClaim: 1 } });
+    if (claimed)
+      await Message.updateOne({ _id: message._id, 'editClaim.by': input.clientId }, { $unset: { editClaim: 1 } });
     throw error;
   }
   // Every step is conditional, so a repeat finishes what the first request did not reach and changes nothing else.

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 const cli = fileURLToPath(new URL('../node_modules/oxlint/bin/oxlint', import.meta.url));
@@ -12,6 +12,7 @@ function lint(source, check, { config: cfg = config, name = 'Example.tsx' } = {}
   const dir = mkdtempSync(join(tmpdir(), 'visin-lint-'));
   try {
     const file = join(dir, name);
+    mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, source);
     const result = spawnSync(process.execPath, [cli, '--config', cfg, file], { encoding: 'utf8' });
     check(result.status, result.stdout + result.stderr);
@@ -76,5 +77,66 @@ test('rejects bare fetch in backends', () =>
       assert.notEqual(status, 0);
       assert.equal(output.match(/visin\(no-bare-fetch\)/g)?.length, 2, output);
     },
+    { config: configOf('apps/backend/vision-service'), name: 'example.ts' }
+  ));
+
+test('rejects hand-built envelopes in a service', () =>
+  lint(
+    'export const a = (res: { status: (n: number) => { json: (b: unknown) => void } }) => res.status(201).json({ success: true });',
+    (status, output) => {
+      assert.notEqual(status, 0);
+      assert.match(output, /visin\(no-hand-envelope\)/);
+    },
+    { config: configOf('apps/backend/label-service'), name: 'example.ts' }
+  ));
+test('accepts a reply that is not an envelope', () =>
+  lint(
+    'export const a = (res: { json: (b: unknown) => void }) => res.json({ issuer: "x" });',
+    (status, output) => assert.equal(status, 0, output),
+    { config: configOf('apps/backend/label-service'), name: 'example.ts' }
+  ));
+
+test('rejects a controller reading an unchecked body', () =>
+  lint(
+    'export const a = (req: { body: { name?: string } }) => req.body.name;',
+    (status, output) => {
+      assert.notEqual(status, 0);
+      assert.match(output, /visin\(no-unchecked-body\)/);
+    },
+    { config: configOf('apps/backend/label-service'), name: 'controllers/example.ts' }
+  ));
+test('accepts a body handed to a validator', () =>
+  lint(
+    'declare const parsed: (s: unknown, v: unknown) => unknown; export const a = (req: { body?: unknown }) => parsed(1, req.body ?? {});',
+    (status, output) => assert.equal(status, 0, output),
+    { config: configOf('apps/backend/label-service'), name: 'controllers/example.ts' }
+  ));
+test('rejects a query key spelled out where it is used, and accepts one from the key factories', () => {
+  lint(
+    'export function Example(client: { setQueryData: (k: unknown, v: number) => void }) { client.setQueryData(["papers"], 1); const queryKey = ["x", 1]; return <div data-k={queryKey.length}>{String({ queryKey: ["papers", 2] })}</div>; }',
+    (status, output) => {
+      assert.notEqual(status, 0);
+      assert.equal(output.match(/visin\(no-inline-query-key\)/g)?.length, 3);
+    }
+  );
+  lint(
+    'import { queryKeys } from "./queries/keys"; export function Example({ id }: { id: string }) { return <div title={String({ queryKey: queryKeys.papers(id) })} />; }',
+    (status, output) => assert.equal(status, 0, output)
+  );
+});
+
+test("rejects an error's words read by hand", () =>
+  lint(
+    'export const a = (err: unknown) => [(err as Error).message, err instanceof Error ? err.message : "failed"];',
+    (status, output) => {
+      assert.notEqual(status, 0);
+      assert.equal(output.match(/visin\(no-hand-error-message\)/g)?.length, 2, output);
+    },
+    { config: configOf('apps/backend/vision-service'), name: 'example.ts' }
+  ));
+test('accepts errorMessage and other uses of an error', () =>
+  lint(
+    'import { errorMessage } from "@visin/backend-core"; export const a = (err: unknown) => [errorMessage(err, "failed"), err instanceof Error ? err.name : "x"];',
+    (status, output) => assert.equal(status, 0, output),
     { config: configOf('apps/backend/vision-service'), name: 'example.ts' }
   ));

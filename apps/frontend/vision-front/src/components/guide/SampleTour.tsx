@@ -75,7 +75,10 @@ const SampleTour: React.FC<SampleTourProps> = ({ onDeleteSample }) => {
       open
       anchorEl={anchorEl}
       placement="bottom"
-      modifiers={[{ name: 'offset', options: { offset: [0, 12] } }, { name: 'flip', enabled: true }]}
+      modifiers={[
+        { name: 'offset', options: { offset: [0, 12] } },
+        { name: 'flip', enabled: true }
+      ]}
       sx={{ zIndex: (theme) => theme.zIndex.tooltip }}
     >
       <Paper

@@ -1,5 +1,5 @@
 import { Box, Container, Typography } from '@mui/material';
-import { SHOWCASE } from '../content';
+import { SHOWCASE } from '../config/content';
 
 /**
  * What a run leaves behind, shown rather than told: six real screens, a title
@@ -7,7 +7,12 @@ import { SHOWCASE } from '../content';
  */
 export default function Showcase() {
   return (
-    <Box component="section" id="product" aria-labelledby="product-title" sx={{ py: { xs: 9, md: 14 }, bgcolor: '#F6F7FB' }}>
+    <Box
+      component="section"
+      id="product"
+      aria-labelledby="product-title"
+      sx={{ py: { xs: 9, md: 14 }, bgcolor: '#F6F7FB' }}
+    >
       <Container maxWidth="lg">
         <Box sx={{ textAlign: 'center', mb: { xs: 5, md: 8 } }}>
           <Typography variant="overline" sx={{ color: 'primary.main', fontWeight: 700, letterSpacing: 1.2 }}>

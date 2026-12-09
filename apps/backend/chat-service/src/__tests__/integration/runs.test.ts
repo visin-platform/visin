@@ -146,7 +146,7 @@ it('never shows how a provider failed or which replay handler ran', async () => 
   expect(shown).not.toContain('req_test');
 });
 
-it("shows steps an assistant took to the asker, with the words a search used", async () => {
+it('shows steps an assistant took to the asker, with the words a search used', async () => {
   const id = await create('assistant', []);
   const trigger = await question(id, 'steps-001');
   await AssistantRun.create({

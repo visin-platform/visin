@@ -18,7 +18,13 @@ class StoredFileReader extends RandomAccessReader {
     super();
   }
 
-  override read(target: Buffer, offset: number, length: number, position: number, callback: (err: Error | null) => void): void {
+  override read(
+    target: Buffer,
+    offset: number,
+    length: number,
+    position: number,
+    callback: (err: Error | null) => void
+  ): void {
     this.slice(position, length).then((bytes) => {
       if (bytes.length < length) return callback(new Error('unexpected EOF'));
       bytes.copy(target, offset);
@@ -29,7 +35,7 @@ class StoredFileReader extends RandomAccessReader {
   private async slice(position: number, length: number): Promise<Buffer> {
     if (position < this.start || position + length > this.start + this.block.length) {
       const end = Math.min(this.size, position + Math.max(length, BLOCK_BYTES)) - 1;
-      this.block = await buffer(await files.getFileRange(this.fileId, position, end));
+      this.block = await buffer(await files.streamFile(this.fileId, { range: { start: position, end } }));
       this.start = position;
     }
     return this.block.subarray(position - this.start, position - this.start + length);
@@ -44,7 +50,9 @@ class StoredFileReader extends RandomAccessReader {
  * import decodes them (`readZipEntries`), so a listed path is the path imported.
  */
 export const readZipIndex = async (fileId: string, size: number): Promise<ZipIndexEntry[]> => {
-  const archive = await fromRandomAccessReaderPromise(new StoredFileReader(fileId, size), size, { decodeStrings: false });
+  const archive = await fromRandomAccessReaderPromise(new StoredFileReader(fileId, size), size, {
+    decodeStrings: false
+  });
   const entries: ZipIndexEntry[] = [];
   for await (const entry of archive.eachEntry()) {
     const path = getFileNameLowLevel(entry.generalPurposeBitFlag, entry.fileNameRaw, entry.extraFields, true);

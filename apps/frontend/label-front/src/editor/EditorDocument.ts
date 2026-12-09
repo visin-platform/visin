@@ -118,7 +118,12 @@ export class EditorDocument {
 
   private markDirty(x0: number, y0: number, x1: number, y1: number): void {
     this.dirty = this.dirty
-      ? { x0: Math.min(this.dirty.x0, x0), y0: Math.min(this.dirty.y0, y0), x1: Math.max(this.dirty.x1, x1), y1: Math.max(this.dirty.y1, y1) }
+      ? {
+          x0: Math.min(this.dirty.x0, x0),
+          y0: Math.min(this.dirty.y0, y0),
+          x1: Math.max(this.dirty.x1, x1),
+          y1: Math.max(this.dirty.y1, y1)
+        }
       : { x0, y0, x1, y1 };
   }
 
@@ -170,7 +175,9 @@ export class EditorDocument {
     if (!box || box.classKey === classKey) return;
     // A class changed by hand is a person's decision, whatever drew the box first.
     this.setBoxes(
-      this.boxes.map((candidate) => (candidate.id === id ? { ...candidate, classKey, source: 'human' as const } : candidate)),
+      this.boxes.map((candidate) =>
+        candidate.id === id ? { ...candidate, classKey, source: 'human' as const } : candidate
+      ),
       true
     );
   }
@@ -195,7 +202,9 @@ export class EditorDocument {
     if (same) return;
     // Moving a box is also a person taking responsibility for it.
     const edited = this.boxes.map((box, i) =>
-      box.bbox.some((value, k) => value !== before[i]?.bbox[k]) && box.source !== 'human' ? { ...box, source: 'human' as const } : box
+      box.bbox.some((value, k) => value !== before[i]?.bbox[k]) && box.source !== 'human'
+        ? { ...box, source: 'human' as const }
+        : box
     );
     this.push({ kind: 'boxes', before, after: edited });
     this.boxes = edited;

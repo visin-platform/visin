@@ -7,7 +7,9 @@ export const CONTROL_DIRECTORY = 'uploads';
 export const resolvePath = (fileId: string): string => {
   const root = dataDir();
   const resolved = path.resolve(root, fileId);
-  if (resolved !== root && !resolved.startsWith(root + path.sep)) throw new BadRequestError('Invalid path: escapes data directory');
-  if (path.relative(root, resolved).split(path.sep)[0] === CONTROL_DIRECTORY) throw new BadRequestError('Reserved storage path');
+  if (resolved !== root && !resolved.startsWith(root + path.sep))
+    throw new BadRequestError('Invalid path: escapes data directory');
+  if (path.relative(root, resolved).split(path.sep)[0] === CONTROL_DIRECTORY)
+    throw new BadRequestError('Reserved storage path');
   return resolved;
 };

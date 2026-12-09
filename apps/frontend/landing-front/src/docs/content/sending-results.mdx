@@ -30,14 +30,14 @@ requests.post(
 
 Besides `results`, an epoch can carry:
 
-| Field           | What it is for                                                                                                                                                                                                    |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `epoch`         | The epoch number. Required.                                                                                                                                                                                       |
+| Field           | What it is for                                                                                                                                                                                                                                                                                                              |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `epoch`         | The epoch number. Required.                                                                                                                                                                                                                                                                                                 |
 | `epoch_uuid`    | Your own id for the epoch, so [test results](/docs/test-results-and-benchmarks) and [frames](/docs/prediction-frames) can name it later. Left out, it is derived from the run and the epoch number, and returned as `data.epoch_uuid`. An epoch you deleted keeps its id: send it again without one, and it gets a new one. |
-| `epoch_time`    | Seconds the epoch took. Visin adds these up for the run's training time, and for its cost when the project has rates set.                                                                                         |
-| `learning_rate` | The learning rate at the end of the epoch.                                                                                                                                                                        |
-| `timestamp`     | When the epoch finished, as an ISO date. The time of the request otherwise.                                                                                                                                       |
-| `metadata`      | Anything else you want kept with the epoch. It is stored as sent.                                                                                                                                                 |
+| `epoch_time`    | Seconds the epoch took. Visin adds these up for the run's training time, and for its cost when the project has rates set.                                                                                                                                                                                                   |
+| `learning_rate` | The learning rate at the end of the epoch.                                                                                                                                                                                                                                                                                  |
+| `timestamp`     | When the epoch finished, as an ISO date. The time of the request otherwise.                                                                                                                                                                                                                                                 |
+| `metadata`      | Anything else you want kept with the epoch. It is stored as sent.                                                                                                                                                                                                                                                           |
 
 ## What the run's charts read
 
@@ -107,7 +107,6 @@ A request may be up to 50 MB, which is thousands of epochs. Retries are safe: a 
 <Callout kind="tip" title="Numbers, not strings">
   Send metrics as JSON numbers. `"0.58"` in quotes is stored as a string, not a number.
 </Callout>
-
 
 ## Run liveness and dataset references
 

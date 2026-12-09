@@ -97,7 +97,11 @@ export const deletePermanently = async (access: DatasetAccess, id: string): Prom
  */
 export const purgeExpiredTrash = async (now = new Date()): Promise<number> => {
   const cutoff = trashCutoff(now);
-  const expired = await Dataset.find({ trashedAt: { $lte: cutoff }, deletingAt: { $exists: false }, ...ONLY_LABEL_HOLDS });
+  const expired = await Dataset.find({
+    trashedAt: { $lte: cutoff },
+    deletingAt: { $exists: false },
+    ...ONLY_LABEL_HOLDS
+  });
   let purged = 0;
   for (const dataset of expired) if (await purge(dataset, 'system')) purged += 1;
   if (purged > 0) logger.info('Purged expired datasets from the trash', { count: purged });

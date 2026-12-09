@@ -37,7 +37,8 @@ export async function getKeyProject(projectId: string, userId: string): Promise<
     throw new BadGatewayError('Could not check the project: vision-service is unreachable');
   }
   if (response.status === 404) return null;
-  if (!response.ok) throw new BadGatewayError(`Could not check the project: vision-service answered ${response.status}`);
+  if (!response.ok)
+    throw new BadGatewayError(`Could not check the project: vision-service answered ${response.status}`);
   const body = (await response.json()) as { data?: KeyProject };
   if (!body.data || typeof body.data.name !== 'string' || typeof body.data.canWrite !== 'boolean') {
     throw new BadGatewayError('Could not check the project: vision-service answered with something unexpected');

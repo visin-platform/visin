@@ -10,7 +10,10 @@ export type ResolveDatasetBody = z.infer<typeof resolveDatasetBodySchema>;
 
 /** Cover pictures for a list of datasets, as one reader may see them: `userId` absent means anyone. */
 export const coversBodySchema = z.object({
-  ids: z.array(z.string().regex(/^[0-9a-fA-F]{24}$/, 'Must be a 24-character id')).min(1).max(100),
+  ids: z
+    .array(z.string().regex(/^[0-9a-fA-F]{24}$/, 'Must be a 24-character id'))
+    .min(1)
+    .max(100),
   userId: z.string().min(1).optional()
 });
 export type CoversBody = z.infer<typeof coversBodySchema>;
@@ -67,16 +70,23 @@ export type ActivityQuery = z.infer<typeof activityQuerySchema>;
 export const listDatasetsQuerySchema = z.object({
   search: z.string().trim().max(200).optional(),
   /** JSON array of up to six substrings, matched against name or description. */
-  searchTerms: z.string().max(1500).refine((value) => {
-    try {
-      const terms: unknown = JSON.parse(value);
-      return Array.isArray(terms) && terms.length > 0 && terms.length <= 6 && terms.every(
-        (term) => typeof term === 'string' && term.trim().length > 0 && term.length <= 200
-      );
-    } catch {
-      return false;
-    }
-  }, 'Expected a JSON array of one to six non-empty search terms').optional(),
+  searchTerms: z
+    .string()
+    .max(1500)
+    .refine((value) => {
+      try {
+        const terms: unknown = JSON.parse(value);
+        return (
+          Array.isArray(terms) &&
+          terms.length > 0 &&
+          terms.length <= 6 &&
+          terms.every((term) => typeof term === 'string' && term.trim().length > 0 && term.length <= 200)
+        );
+      } catch {
+        return false;
+      }
+    }, 'Expected a JSON array of one to six non-empty search terms')
+    .optional(),
   /** `me`, or a group id: only datasets that owner has */
   owner: z.union([z.literal('me'), objectId]).optional(),
   /** a person's id: only the datasets that person owns, of those the caller may read (a profile's list) */
@@ -112,7 +122,15 @@ export const startImportBodySchema = z.object({
     .min(1, 'Map at least one folder')
     .max(500)
     .refine(
-      (rows) => new Set(rows.map((row) => row.folder.replace(/\\/g, '/').replace(/^\.?\/+/, '').replace(/\/+$/, ''))).size === rows.length,
+      (rows) =>
+        new Set(
+          rows.map((row) =>
+            row.folder
+              .replace(/\\/g, '/')
+              .replace(/^\.?\/+/, '')
+              .replace(/\/+$/, '')
+          )
+        ).size === rows.length,
       'Each folder can be mapped once'
     ),
   manifest: z.string().max(1000).optional()
@@ -141,7 +159,10 @@ export const internalItemsQuerySchema = z.object({
   kind: z.enum(['image', 'json']).optional(),
   variant: z.string().max(32).optional(),
   /** `true` selects only items without a variant — a frame, not its id map */
-  noVariant: z.enum(['true', 'false']).optional().transform((value) => value === 'true'),
+  noVariant: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((value) => value === 'true'),
   after: z.string().max(2000).optional(),
   limit: z.coerce.number().int().positive().max(5000).default(1000)
 });
@@ -152,4 +173,3 @@ export const jsonFieldsQuerySchema = z.object({
   variant: z.string().max(32).optional()
 });
 export type JsonFieldsQuery = z.infer<typeof jsonFieldsQuerySchema>;
-

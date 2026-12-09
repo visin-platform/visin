@@ -1,4 +1,4 @@
-import { ApiError } from '@visin/frontend-core';
+import { ApiError, errorMessage } from '@visin/frontend-core';
 import type { Dispatch, SetStateAction } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getGlobalConfig } from '../config/ConfigProvider';
@@ -70,7 +70,7 @@ export function useChatThread({
     setDrafts([]);
     setHasOlder(false);
     setError('');
-    const streamBase = getGlobalConfig().CHAT_SERVICE_URL;
+    const streamBase = getGlobalConfig().CHAT_PUBLIC_URL;
     let stream: EventSource | undefined;
     // A reconnect may repeat a call that is still pending; it is acted on once.
     const handled = new Set<string>();
@@ -308,7 +308,7 @@ export function useChatThread({
             setRuns([]);
           }
           setConnection(navigator.onLine ? 'reconnecting' : 'offline');
-          setError((e as Error).message);
+          setError(errorMessage(e));
         }
       } finally {
         loading = false;

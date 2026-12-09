@@ -36,13 +36,19 @@ export { directoryQuerySchema, handleParamsSchema } from '@visin/backend-core';
 
 /** vision- and dataset-service ask who owns what they list, in one call. */
 export const publicGroupsBodySchema = z.object({
-  ids: z.array(z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid group id')).min(1).max(100)
+  ids: z
+    .array(z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid group id'))
+    .min(1)
+    .max(100)
 });
 
 /** With `userId`, an invitation addressed to that account; without, a link anyone holding it can accept. */
 export const createInvitationBodySchema = z.object({
   role: z.enum(GROUP_ROLES).default('member'),
-  userId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'userId must be an account id').optional()
+  userId: z
+    .string()
+    .regex(/^[0-9a-fA-F]{24}$/, 'userId must be an account id')
+    .optional()
 });
 
 /** "Add member": at least three characters, so a search cannot page through every account. */

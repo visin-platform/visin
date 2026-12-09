@@ -1,5 +1,4 @@
 import express from 'express';
-import { validateRequest } from '@visin/backend-core';
 import {
   answerAuthorship,
   createPaper,
@@ -18,13 +17,7 @@ import {
   uploadPdf
 } from '../controllers/paperDocumentController';
 import { MAX_UPLOAD_BYTES } from '../services/paperDocumentService';
-import { authMiddleware, optionalAuthMiddleware } from '../middleware/authMiddleware';
-import {
-  authorshipBodySchema,
-  createPaperBodySchema,
-  myPapersQuerySchema,
-  updatePaperBodySchema
-} from '../validation/paperSchemas';
+import { authenticateToken, optionalAuth } from '@visin/backend-core';
 
 const router = express.Router();
 
@@ -33,19 +26,19 @@ const pdfBody = express.raw({ type: 'application/pdf', limit: MAX_UPLOAD_BYTES }
 
 // A paper is read like a project: anyone may open a public one, and its owner their drafts. Everything that writes, and
 // the caller's own lists, need a signed-in person: no API key reaches here (see `API_ROUTE_GROUPS`).
-router.get('/', authMiddleware, validateRequest({ query: myPapersQuerySchema }), getMyPapers);
+router.get('/', authenticateToken, getMyPapers);
 // Before /:id, which would take these for ids.
-router.get('/authorship-requests', authMiddleware, getAuthorshipRequests);
-router.get('/:id', optionalAuthMiddleware, getPaper);
-router.get('/:id/document', optionalAuthMiddleware, getPaperDocument);
-router.get('/:id/pdf', optionalAuthMiddleware, streamPaperPdf);
-router.put('/:id/pdf', authMiddleware, pdfBody, uploadPdf);
-router.delete('/:id/pdf', authMiddleware, deleteUploadedPdf);
-router.post('/:id/document/refresh', authMiddleware, refreshPaperDocument);
-router.post('/', authMiddleware, validateRequest({ body: createPaperBodySchema }), createPaper);
-router.put('/:id', authMiddleware, validateRequest({ body: updatePaperBodySchema }), updatePaper);
-router.delete('/:id', authMiddleware, deletePaper);
-router.post('/:id/restore', authMiddleware, restorePaper);
-router.put('/:id/authorship', authMiddleware, validateRequest({ body: authorshipBodySchema }), answerAuthorship);
+router.get('/authorship-requests', authenticateToken, getAuthorshipRequests);
+router.get('/:id', optionalAuth, getPaper);
+router.get('/:id/document', optionalAuth, getPaperDocument);
+router.get('/:id/pdf', optionalAuth, streamPaperPdf);
+router.put('/:id/pdf', authenticateToken, pdfBody, uploadPdf);
+router.delete('/:id/pdf', authenticateToken, deleteUploadedPdf);
+router.post('/:id/document/refresh', authenticateToken, refreshPaperDocument);
+router.post('/', authenticateToken, createPaper);
+router.put('/:id', authenticateToken, updatePaper);
+router.delete('/:id', authenticateToken, deletePaper);
+router.post('/:id/restore', authenticateToken, restorePaper);
+router.put('/:id/authorship', authenticateToken, answerAuthorship);
 
 export default router;

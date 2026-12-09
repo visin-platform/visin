@@ -8,9 +8,9 @@ const urls = {
   account: 'https://account.test'
 };
 
-const labels = (nav: ReturnType<typeof createVisinNavigation>) => nav.groups.map(group => group.label);
+const labels = (nav: ReturnType<typeof createVisinNavigation>) => nav.groups.map((group) => group.label);
 const texts = (nav: ReturnType<typeof createVisinNavigation>) =>
-  nav.groups.map(group => group.items.map(item => item.text));
+  nav.groups.map((group) => group.items.map((item) => item.text));
 
 describe('createVisinNavigation', () => {
   it('gives every app the same groups, in the same order', () => {
@@ -32,7 +32,7 @@ describe('createVisinNavigation', () => {
   });
 
   it('links labeling across from another app', () => {
-    const group = createVisinNavigation('vision', urls).groups.find(candidate => candidate.label === 'Labels')!;
+    const group = createVisinNavigation('vision', urls).groups.find((candidate) => candidate.label === 'Labels')!;
 
     expect(group.items).toMatchObject([{ href: 'https://label.test/jobs' }]);
   });
@@ -91,15 +91,15 @@ describe('createVisinNavigation', () => {
   // shell-front renders every app on one page, so nothing links across.
   it('routes every listed app locally when several share the page', () => {
     const nav = createVisinNavigation(['shell', 'vision', 'label', 'account'], {});
-    const items = [...nav.groups.flatMap(group => group.items), ...nav.accountItems];
+    const items = [...nav.groups.flatMap((group) => group.items), ...nav.accountItems];
 
-    expect(items.every(item => item.path !== undefined && item.href === undefined)).toBe(true);
+    expect(items.every((item) => item.path !== undefined && item.href === undefined)).toBe(true);
   });
 
   it('ignores the current app own URL', () => {
     const nav = createVisinNavigation('vision', { vision: 'https://vision.test' });
 
-    expect(nav.groups[0].items.every(item => item.path !== undefined)).toBe(true);
+    expect(nav.groups[0].items.every((item) => item.path !== undefined)).toBe(true);
   });
 });
 
@@ -144,8 +144,8 @@ describe('account items', () => {
   it('are local routes in the app that serves Account', () => {
     const { accountItems } = createVisinNavigation('account', urls);
 
-    expect(accountItems.map(item => item.text)).toEqual(sections);
-    expect(accountItems.every(item => item.path?.startsWith('/account/'))).toBe(true);
+    expect(accountItems.map((item) => item.text)).toEqual(sections);
+    expect(accountItems.every((item) => item.path?.startsWith('/account/'))).toBe(true);
   });
 
   it('link to account-front from anywhere else', () => {
@@ -160,16 +160,16 @@ describe('account items', () => {
 
   describe('the analyst settings', () => {
     it('are left out unless the app says the viewer may change them', () => {
-      expect(createVisinNavigation('account', urls).accountItems.map(item => item.text)).not.toContain('Analyst');
+      expect(createVisinNavigation('account', urls).accountItems.map((item) => item.text)).not.toContain('Analyst');
       expect(
-        createVisinNavigation('account', urls, { analystSettings: false }).accountItems.map(item => item.text)
+        createVisinNavigation('account', urls, { analystSettings: false }).accountItems.map((item) => item.text)
       ).not.toContain('Analyst');
     });
 
     it('join Account as its last section, a local route where Account is served', () => {
       const { accountItems } = createVisinNavigation('account', urls, { analystSettings: true });
 
-      expect(accountItems.map(item => item.text)).toEqual([...sections, 'Analyst']);
+      expect(accountItems.map((item) => item.text)).toEqual([...sections, 'Analyst']);
       expect(accountItems.at(-1)).toMatchObject({ path: '/account/analyst' });
     });
 
@@ -184,7 +184,7 @@ describe('account items', () => {
   describe('the account menu', () => {
     const adminUrls = { ...urls, admin: 'https://admin.test/' };
     const menu = (...args: Parameters<typeof createVisinNavigation>) =>
-      createVisinNavigation(...args).menuItems.map(item => item.text);
+      createVisinNavigation(...args).menuItems.map((item) => item.text);
 
     it('is short: Account settings once, never the Account sections repeated', () => {
       expect(menu('shell', adminUrls)).toEqual(['Account settings']);
@@ -194,15 +194,15 @@ describe('account items', () => {
       expect(menu('shell', adminUrls, { platformAdmin: false })).not.toContain('Administration');
       expect(menu('account', urls, { platformAdmin: true })).not.toContain('Administration');
       const nav = createVisinNavigation(['shell', 'account'], adminUrls, { platformAdmin: true });
-      expect(nav.menuItems.map(item => item.text)).toEqual(['Account settings', 'Administration']);
+      expect(nav.menuItems.map((item) => item.text)).toEqual(['Account settings', 'Administration']);
       // Admin is its own app: always a link out.
       expect(nav.menuItems.at(-1)).toMatchObject({ href: 'https://admin.test/' });
-      expect(nav.accountItems.map(item => item.text)).not.toContain('Administration');
+      expect(nav.accountItems.map((item) => item.text)).not.toContain('Administration');
     });
 
     it('leads with the public page when there is one, a local route in the shell', () => {
       const nav = createVisinNavigation(['shell', 'account'], urls, { publicHandle: 'ada lovelace' });
-      expect(nav.menuItems.map(item => item.text)).toEqual(['Your public page', 'Account settings']);
+      expect(nav.menuItems.map((item) => item.text)).toEqual(['Your public page', 'Account settings']);
       expect(nav.menuItems[0]).toMatchObject({ path: '/u/ada%20lovelace' });
       expect(menu('shell', urls)).not.toContain('Your public page');
     });

@@ -15,9 +15,7 @@ describe('hmac', () => {
     it('throws when FILE_SERVICE_HMAC_SECRET is not configured', () => {
       delete process.env.FILE_SERVICE_HMAC_SECRET;
 
-      expect(() => signToken('upload', 'file-123', Date.now())).toThrow(
-        'FILE_SERVICE_HMAC_SECRET env var is required'
-      );
+      expect(() => signToken('upload', 'file-123', Date.now())).toThrow('FILE_SERVICE_HMAC_SECRET env var is required');
 
       process.env.FILE_SERVICE_HMAC_SECRET = SECRET;
     });

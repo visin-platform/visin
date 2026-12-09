@@ -21,7 +21,12 @@ export type ActivityItem =
       project: ActivityProject;
       finding: { id: string; title: string; authorKind: 'person' | 'assistant'; authorLabel: string };
     }
-  | { kind: 'training.run'; at: string; project: ActivityProject; /** runs started that UTC day in that project */ count: number }
+  | {
+      kind: 'training.run';
+      at: string;
+      project: ActivityProject;
+      /** runs started that UTC day in that project */ count: number;
+    }
   | {
       kind: 'evaluation.recorded';
       at: string;
@@ -55,9 +60,22 @@ const day = (date: Date): string => date.toISOString().slice(0, 10);
 interface Sources {
   /** public projects the person made, or the group owns */
   projects: { _id: unknown; name: string; slug?: string; createdAt: Date }[];
-  findings: { _id: unknown; projectId: string; title: string; authorKind: 'person' | 'assistant'; authorLabel: string; createdAt: Date }[];
+  findings: {
+    _id: unknown;
+    projectId: string;
+    title: string;
+    authorKind: 'person' | 'assistant';
+    authorLabel: string;
+    createdAt: Date;
+  }[];
   trainings: { projectId?: string; createdAt: Date }[];
-  evaluations: { _id: unknown; projectId: string; status: 'completed' | 'failed'; suite?: { slug: string; version: number }; receivedAt: Date }[];
+  evaluations: {
+    _id: unknown;
+    projectId: string;
+    status: 'completed' | 'failed';
+    suite?: { slug: string; version: number };
+    receivedAt: Date;
+  }[];
 }
 
 /**
@@ -81,9 +99,16 @@ export async function listActivity({ user, owner, limit }: ActivityQuery): Promi
       .limit(window)
       .select('name slug createdAt');
     const [findings, trainings, evaluations] = await Promise.all([
-      Finding.find({ authorUserId: user, ...live }).sort({ createdAt: -1 }).limit(window),
-      Training.find({ ownerId: user, projectId: { $exists: true }, ...live }).sort({ createdAt: -1 }).limit(window * 5).select('projectId createdAt'),
-      Evaluation.find({ ownerId: user, ...live, ...readerVisible }).sort({ receivedAt: -1 }).limit(window)
+      Finding.find({ authorUserId: user, ...live })
+        .sort({ createdAt: -1 })
+        .limit(window),
+      Training.find({ ownerId: user, projectId: { $exists: true }, ...live })
+        .sort({ createdAt: -1 })
+        .limit(window * 5)
+        .select('projectId createdAt'),
+      Evaluation.find({ ownerId: user, ...live, ...readerVisible })
+        .sort({ receivedAt: -1 })
+        .limit(window)
     ]);
     sources = { projects: made, findings, trainings, evaluations };
     projectsById = await publicProjectsAmong([
@@ -93,15 +118,27 @@ export async function listActivity({ user, owner, limit }: ActivityQuery): Promi
     ]);
     for (const project of made) projectsById.set(String(project._id), toProject(project));
   } else {
-    const owned = await Project.find({ 'owner.kind': 'group', 'owner.id': owner, visibility: 'public', trashedAt: null })
+    const owned = await Project.find({
+      'owner.kind': 'group',
+      'owner.id': owner,
+      visibility: 'public',
+      trashedAt: null
+    })
       .sort({ createdAt: -1 })
       .limit(GROUP_PROJECTS)
       .select('name slug createdAt');
     const ids = owned.map((project) => String(project._id));
     const [findings, trainings, evaluations] = await Promise.all([
-      Finding.find({ projectId: { $in: ids }, ...live }).sort({ createdAt: -1 }).limit(window),
-      Training.find({ projectId: { $in: ids }, ...live }).sort({ createdAt: -1 }).limit(window * 5).select('projectId createdAt'),
-      Evaluation.find({ projectId: { $in: ids }, ...live, ...readerVisible }).sort({ receivedAt: -1 }).limit(window)
+      Finding.find({ projectId: { $in: ids }, ...live })
+        .sort({ createdAt: -1 })
+        .limit(window),
+      Training.find({ projectId: { $in: ids }, ...live })
+        .sort({ createdAt: -1 })
+        .limit(window * 5)
+        .select('projectId createdAt'),
+      Evaluation.find({ projectId: { $in: ids }, ...live, ...readerVisible })
+        .sort({ receivedAt: -1 })
+        .limit(window)
     ]);
     sources = { projects: owned.slice(0, window), findings, trainings, evaluations };
     projectsById = new Map(owned.map((project) => [String(project._id), toProject(project)]));
@@ -118,7 +155,12 @@ export async function listActivity({ user, owner, limit }: ActivityQuery): Promi
       kind: 'finding.posted',
       at: finding.createdAt.toISOString(),
       project,
-      finding: { id: String(finding._id), title: finding.title, authorKind: finding.authorKind, authorLabel: finding.authorLabel }
+      finding: {
+        id: String(finding._id),
+        title: finding.title,
+        authorKind: finding.authorKind,
+        authorLabel: finding.authorLabel
+      }
     });
   }
   for (const evaluation of sources.evaluations) {

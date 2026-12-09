@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import App from './App';
 
 vi.mock('./components/AppLayout', () => ({
-  default: ({ children }: { children: React.ReactNode }) => <div data-testid="layout">{children}</div>,
+  default: ({ children }: { children: React.ReactNode }) => <div data-testid="layout">{children}</div>
 }));
 vi.mock('./routes', () => ({ default: () => <div>app-routes</div> }));
 

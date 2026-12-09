@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 
-/** What a page publishes about itself for the analyst (vision-front's `usePageChatContext`), and withdraws on leaving. */
+/** What a page publishes about itself for the analyst (vision-front's `usePublishPageContext`), and withdraws on leaving. */
 const PAGE_CONTEXT_EVENT = 'visin:page-context';
 
 type ContextWindow = Window & { __visinPageContext?: unknown };

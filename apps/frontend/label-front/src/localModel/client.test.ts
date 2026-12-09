@@ -28,8 +28,10 @@ describe('getInfo', () => {
     vi.useFakeTimers();
     try {
       fetchMock.mockImplementation(async (_url: string, init: { signal: AbortSignal }) => ({
-        ok: true, status: 200,
-        json: () => new Promise((_resolve, reject) => init.signal.addEventListener('abort', () => reject(new Error('aborted'))))
+        ok: true,
+        status: 200,
+        json: () =>
+          new Promise((_resolve, reject) => init.signal.addEventListener('abort', () => reject(new Error('aborted'))))
       }));
       const pending = expect(getInfo(SETTINGS)).rejects.toMatchObject({ kind: 'unreachable' });
       await vi.advanceTimersByTimeAsync(4100);
@@ -40,11 +42,22 @@ describe('getInfo', () => {
   });
 
   it('reports malformed JSON as a server error', async () => {
-    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => { throw new SyntaxError('bad JSON'); } });
-    await expect(getInfo(SETTINGS)).rejects.toMatchObject({ kind: 'server', message: 'The model server returned invalid JSON' });
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => {
+        throw new SyntaxError('bad JSON');
+      }
+    });
+    await expect(getInfo(SETTINGS)).rejects.toMatchObject({
+      kind: 'server',
+      message: 'The model server returned invalid JSON'
+    });
   });
   it('reads what the server has loaded, sending the token when there is one', async () => {
-    fetchMock.mockResolvedValue(reply({ name: 'visin-infer', device: 'RTX', classes: ['car'], supports: { detect: true, segment: false } }));
+    fetchMock.mockResolvedValue(
+      reply({ name: 'visin-infer', device: 'RTX', classes: ['car'], supports: { detect: true, segment: false } })
+    );
 
     const info = await getInfo({ ...SETTINGS, token: 't0k' });
 
@@ -160,11 +173,15 @@ describe('segment', () => {
   it('tells the caller when the server needs the image', async () => {
     fetchMock.mockResolvedValue(reply({ error: 'image_needed' }, 409));
 
-    await expect(segment(SETTINGS, { imageId: 't1', points: [{ x: 1, y: 1, label: 1 }] })).rejects.toBeInstanceOf(ImageNeededError);
+    await expect(segment(SETTINGS, { imageId: 't1', points: [{ x: 1, y: 1, label: 1 }] })).rejects.toBeInstanceOf(
+      ImageNeededError
+    );
   });
 
   it('reports a failed segmentation', async () => {
     fetchMock.mockResolvedValue(reply({ error: 'RuntimeError: out of memory' }, 500));
-    await expect(segment(SETTINGS, { imageId: 't1', points: [{ x: 1, y: 1, label: 1 }] })).rejects.toThrow('out of memory');
+    await expect(segment(SETTINGS, { imageId: 't1', points: [{ x: 1, y: 1, label: 1 }] })).rejects.toThrow(
+      'out of memory'
+    );
   });
 });

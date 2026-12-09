@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import {
   Alert,
   Box,
@@ -12,8 +11,8 @@ import {
   Typography
 } from '@mui/material';
 import { DeleteForever, DeleteOutlined, History, Lock, Public, RestoreFromTrash, SwapHoriz } from '@mui/icons-material';
-import { groupService } from '../../services/groupService';
 import { describeEvent } from '../../types/group';
+import { useGroupActivity } from '../../queries/useGroups';
 
 const ICONS = {
   transfer: <SwapHoriz fontSize="small" />,
@@ -29,11 +28,7 @@ const ICONS = {
  */
 export default function GroupActivity({ groupId }: { groupId: string }) {
   const [open, setOpen] = useState(false);
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['group-activity', groupId],
-    queryFn: () => groupService.activity(groupId),
-    enabled: open
-  });
+  const { data, isLoading, error } = useGroupActivity(groupId, open);
 
   if (!open) {
     return (

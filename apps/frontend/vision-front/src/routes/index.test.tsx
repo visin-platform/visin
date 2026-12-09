@@ -18,7 +18,9 @@ vi.mock('../pages/DatasetDetailPage', () => ({ default: () => <div>DatasetDetail
 vi.mock('../pages/LabelingRedirectPage', () => ({ default: () => <div>LabelingRedirectPage</div> }));
 vi.mock('../pages/VisualizationsPage', () => ({ default: () => <div>VisualizationsPage</div> }));
 vi.mock('../pages/VisualizationsComparisonPage', () => ({ default: () => <div>VisualizationsComparisonPage</div> }));
-vi.mock('../pages/TrainingVisualizationsComparisonPage', () => ({ default: () => <div>TrainingVisualizationsComparisonPage</div> }));
+vi.mock('../pages/TrainingVisualizationsComparisonPage', () => ({
+  default: () => <div>TrainingVisualizationsComparisonPage</div>
+}));
 vi.mock('../pages/BenchmarksPage', () => ({ default: () => <div>BenchmarksPage</div> }));
 vi.mock('../pages/ModelsPage', () => ({ default: () => <div>ModelsPage</div> }));
 vi.mock('../pages/EvaluationsPage', () => ({ default: () => <div>EvaluationsPage</div> }));
@@ -82,7 +84,7 @@ describe('AppRoutes', () => {
     ['/papers', 'PapersPage'],
     ['/papers/new', 'PaperEditPage'],
     ['/papers/pa1', 'PaperDetailPage'],
-    ['/papers/pa1/edit', 'PaperEditPage'],
+    ['/papers/pa1/edit', 'PaperEditPage']
   ])('renders %s at %s', async (path, expectedText) => {
     renderAt(path);
     expect(await screen.findByText(expectedText)).toBeInTheDocument();

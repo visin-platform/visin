@@ -11,12 +11,12 @@
   "license": "AGPL-3.0-only",
   "scripts": {
     "start": "node --env-file-if-exists=.env dist/index.js",
-    "dev": "node --watch --env-file-if-exists=.env -r ts-node/register src/index.ts",
+    "dev": "NODE_ENV=development node --watch --env-file-if-exists=.env --import tsx src/index.ts",
     "build": "tsc",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "lint": "oxlint . --deny-warnings",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --project src/__tests__/tsconfig.json",
     "docs:generate": "UPDATE_OPENAPI_SCHEMAS=1 vitest run src/__tests__/openapi"
   },
   "dependencies": {
@@ -31,7 +31,7 @@
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
     "mongodb-memory-server": "11.3.0",
-    "ts-node": "^10.9.2",
+    "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "yaml": "^2.9.1",
     "oxlint": "^1.91.0",

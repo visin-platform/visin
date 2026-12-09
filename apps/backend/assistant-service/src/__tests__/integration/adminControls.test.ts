@@ -45,9 +45,9 @@ it('stores only what a user policy overrides, so later global changes still reac
   expect(saved.body.data).toMatchObject({ revision: 1, settings: { dailyRequestLimit: 2 } });
   expect((await AdminPolicy.findById(id).lean())?.settings).toEqual({ dailyRequestLimit: 2 });
   // Guest settings are platform-wide: an account override cannot carry them.
-  expect(
-    (await request(`/admin/policies/${id}`, ADMIN, edit(1, { guestEnabled: true } as never), 'PUT')).status
-  ).toBe(400);
+  expect((await request(`/admin/policies/${id}`, ADMIN, edit(1, { guestEnabled: true } as never), 'PUT')).status).toBe(
+    400
+  );
   await AdminPolicy.create({ _id: 'global', settings: { ...defaultPolicy, enabled: false, dailyTokenLimit: 5000 } });
   const effective = await effectivePolicy(id);
   expect(effective).toMatchObject({ enabled: false, dailyRequestLimit: 2, dailyTokenLimit: 5000 });
@@ -56,11 +56,24 @@ it('stores only what a user policy overrides, so later global changes still reac
   expect(await effectivePolicy(id)).toMatchObject({ guestEnabled: false, dailyTokenLimit: 800000 });
 });
 it('saves a policy with no reason, and keeps one when it is given', async () => {
-  const bare = await request('/admin/policies', ADMIN, { revision: 0, settings: { ...defaultPolicy, dailyRequestLimit: 7 } }, 'PUT');
+  const bare = await request(
+    '/admin/policies',
+    ADMIN,
+    { revision: 0, settings: { ...defaultPolicy, dailyRequestLimit: 7 } },
+    'PUT'
+  );
   expect(bare.status).toBe(200);
-  const noted = await request('/admin/policies', ADMIN, { ...edit(1, { ...defaultPolicy, dailyRequestLimit: 8 }), reason: '  Busy week  ' }, 'PUT');
+  const noted = await request(
+    '/admin/policies',
+    ADMIN,
+    { ...edit(1, { ...defaultPolicy, dailyRequestLimit: 8 }), reason: '  Busy week  ' },
+    'PUT'
+  );
   expect(noted.status).toBe(200);
-  expect((noted.body.data as { history: { reason: string }[] }).history.map((h) => h.reason)).toEqual(['', 'Busy week']);
+  expect((noted.body.data as { history: { reason: string }[] }).history.map((h) => h.reason)).toEqual([
+    '',
+    'Busy week'
+  ]);
 });
 it('rejects invalid identifiers, over-long reasons and unsafe guest enablement', async () => {
   expect((await request('/admin/policies/not-an-id', ADMIN)).status).toBe(400);
@@ -70,8 +83,12 @@ it('rejects invalid identifiers, over-long reasons and unsafe guest enablement',
     (await request('/admin/policies', ADMIN, edit(0, { ...defaultPolicy, guestEnabled: true }), 'PUT')).status
   ).toBe(400);
 });
-it("saves the guest greeting, suggested questions and answer length, within their bounds", async () => {
-  const guest = { guestGreeting: 'Ask me about driving research.', guestExamples: ['What uses LiDAR?'], guestAnswerWords: 60 };
+it('saves the guest greeting, suggested questions and answer length, within their bounds', async () => {
+  const guest = {
+    guestGreeting: 'Ask me about driving research.',
+    guestExamples: ['What uses LiDAR?'],
+    guestAnswerWords: 60
+  };
   const saved = await request('/admin/policies', ADMIN, edit(0, { ...defaultPolicy, ...guest }), 'PUT');
   expect(saved.status).toBe(200);
   expect(await effectivePolicy()).toMatchObject(guest);
@@ -104,7 +121,14 @@ it('saves how many lookups a guest answer may make and how large each result may
     expect((await request('/admin/policies', ADMIN, edit(1, { ...defaultPolicy, ...bad }), 'PUT')).status).toBe(400);
   // A person's own override cannot set them: guest settings are platform-wide.
   expect(
-    (await request(`/admin/policies/${'a'.repeat(24)}`, ADMIN, { revision: 0, reason: '', settings: { guestToolRounds: 3 } }, 'PUT')).status
+    (
+      await request(
+        `/admin/policies/${'a'.repeat(24)}`,
+        ADMIN,
+        { revision: 0, reason: '', settings: { guestToolRounds: 3 } },
+        'PUT'
+      )
+    ).status
   ).toBe(400);
 });
 it('says exactly what is missing when anonymous access cannot be turned on', async () => {
@@ -208,11 +232,16 @@ describe("the platform assistant's profile", () => {
     expect(String(missing.body.message)).toMatch(/No platform assistant/);
   });
 
-  it("lets any administrator rename it and publish its page, whoever created it, and visitors see it at once", async () => {
+  it('lets any administrator rename it and publish its page, whoever created it, and visitors see it at once', async () => {
     await Assistant.create({ name: 'Old name', createdBy: 'someone-else', published: false, platformDefault: true });
     const saved = await request('/admin/profile', ADMIN, profile({ name: 'Vivi' }), 'PUT');
     expect(saved.status).toBe(200);
-    expect(saved.body.data).toMatchObject({ name: 'Vivi', handle: 'vivi', bio: 'Visin research assistant', public: true });
+    expect(saved.body.data).toMatchObject({
+      name: 'Vivi',
+      handle: 'vivi',
+      bio: 'Visin research assistant',
+      public: true
+    });
     expect((await request('/admin/profile', ADMIN)).body.data).toMatchObject({ name: 'Vivi', public: true });
     const identity = await mongoose.connection.collection('users').findOne({ kind: 'assistant' });
     expect(identity).toMatchObject({ handle: 'vivi', firstName: 'Vivi', profilePublic: true });

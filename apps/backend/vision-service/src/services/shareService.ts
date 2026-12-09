@@ -48,7 +48,8 @@ export async function projectSharePage(identifier: string): Promise<SharePage> {
 /** A paper's preview: its title, its authors as the paper prints them, and the start of its abstract. */
 export async function paperSharePage(id: string): Promise<SharePage> {
   const url = appLink(`/papers/${encodeURIComponent(id)}`);
-  const paper = url && isValidObjectId(id) ? await Paper.findOne({ _id: id, visibility: 'public', trashedAt: null }) : null;
+  const paper =
+    url && isValidObjectId(id) ? await Paper.findOne({ _id: id, visibility: 'public', trashedAt: null }) : null;
   if (!url || !paper) throw new NotFoundError(NOT_THERE);
   const by = paper.authors.map((author) => author.name).join(', ');
   return {
@@ -106,7 +107,8 @@ export async function projectSitemap(): Promise<string> {
     ...rows,
     ...boards,
     ...papers.map(
-      (paper) => `  <url><loc>${xml(appLink(`/papers/${paper._id}`)!)}</loc><lastmod>${paper.updatedAt.toISOString()}</lastmod></url>`
+      (paper) =>
+        `  <url><loc>${xml(appLink(`/papers/${paper._id}`)!)}</loc><lastmod>${paper.updatedAt.toISOString()}</lastmod></url>`
     ),
     '</urlset>',
     ''

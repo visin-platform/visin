@@ -1,11 +1,11 @@
-import { Request, Response } from 'express';
 import { UpdateQuery } from 'mongoose';
-import { BadRequestError, NotFoundError, UnauthorizedError, logger } from '@visin/backend-core';
+import { BadRequestError, handler, NotFoundError, UnauthorizedError, logger, reply } from '@visin/backend-core';
 import { IUser } from '../models/User';
 import { verifyPassword } from '../services/passwordService';
 import { findAccountWithPassword, replacePassword, updateAccountProfile } from '../services/profileService';
-import { continueSessionAlone } from '../services/sessionService';
+import { continueAlone } from './sessionCookie';
 import { ensureHandle } from '../services/handleService';
+import { changePasswordBodySchema, updateProfileBodySchema } from '../validation/authSchemas';
 
 /** The fields of an account's public page that its owner edits, as the settings screen shows them. */
 const profileFields = (user: IUser) => ({
@@ -16,7 +16,7 @@ const profileFields = (user: IUser) => ({
   showActivity: user.showActivity !== false
 });
 
-export const getProfile = async (req: Request, res: Response): Promise<void> => {
+export const getProfile = handler({}, async ({ req, res }) => {
   if (!req.user) {
     throw new UnauthorizedError('Not authenticated');
   }
@@ -44,15 +44,15 @@ export const getProfile = async (req: Request, res: Response): Promise<void> => 
     hasPassword: Boolean(dbUser.passwordHash)
   };
 
-  res.json({ success: true, user: userResponse });
-};
+  reply(res, { user: userResponse });
+});
 
-export const updateProfile = async (req: Request, res: Response): Promise<void> => {
+export const updateProfile = handler({ body: updateProfileBodySchema }, async ({ body, req, res }) => {
   if (!req.user) {
     throw new UnauthorizedError('Not authenticated');
   }
 
-  const { firstName, lastName, handle, bio, links, profilePublic, showActivity } = req.body;
+  const { firstName, lastName, handle, bio, links, profilePublic, showActivity } = body;
 
   // Update the user in database - handle empty strings explicitly
   const updateData: UpdateQuery<IUser> = {};
@@ -78,8 +78,7 @@ export const updateProfile = async (req: Request, res: Response): Promise<void> 
   }
 
   // Return updated user info
-  res.json({
-    success: true,
+  reply(res, {
     user: {
       id: updatedUser._id.toString(),
       email: updatedUser.email,
@@ -90,7 +89,7 @@ export const updateProfile = async (req: Request, res: Response): Promise<void> 
       ...profileFields(updatedUser)
     }
   });
-};
+});
 
 /**
  * Sets or changes the signed-in user's password.
@@ -104,12 +103,12 @@ export const updateProfile = async (req: Request, res: Response): Promise<void> 
  * outstanding session — then a fresh cookie is issued so the browser doing the
  * change stays signed in.
  */
-export const changePassword = async (req: Request, res: Response): Promise<void> => {
+export const changePassword = handler({ body: changePasswordBodySchema }, async ({ body, req, res }) => {
   if (!req.user) {
     throw new UnauthorizedError('Not authenticated');
   }
 
-  const { currentPassword, newPassword } = req.body as { currentPassword?: string; newPassword: string };
+  const { currentPassword, newPassword } = body;
 
   const dbUser = await findAccountWithPassword(req.user.id);
   if (!dbUser) {
@@ -135,14 +134,13 @@ export const changePassword = async (req: Request, res: Response): Promise<void>
   // The bump above invalidated every outstanding token, including the one this
   // request arrived with. Every other session ends; this one is re-signed from
   // the *updated* document, or the caller would be signed out by its own change.
-  const { token } = await continueSessionAlone(req, res, updated);
+  const { token } = await continueAlone(req, res, updated);
 
   logger.info('Password set', { email: updated.email, wasFirstTime: !hadPassword });
 
-  res.json({
-    success: true,
+  reply(res, {
     hasPassword: true,
     token,
     message: hadPassword ? 'Password updated. Other sessions have been signed out.' : 'Password set'
   });
-};
+});

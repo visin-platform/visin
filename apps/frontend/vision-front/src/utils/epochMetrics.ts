@@ -5,8 +5,7 @@ export interface MeanStd {
   std: number;
 }
 
-export const getValMeanIoU = (epoch: ComparisonEpoch): number | undefined =>
-  epoch.results?.val?.mean_iou;
+export const getValMeanIoU = (epoch: ComparisonEpoch): number | undefined => epoch.results?.val?.mean_iou;
 
 export const getBestEpoch = (comparison: TrainingComparison): ComparisonEpoch | null => {
   if (comparison.epochs.length === 0) {

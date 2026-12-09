@@ -53,7 +53,10 @@ export function startersFor(location: string): Starter[] {
   if (on(path, `/(suites|leaderboards)/${ID}/\\d+(/(compare|judges))?`))
     return [
       { label: 'Who leads?', question: 'Who leads this leaderboard, and by how much?' },
-      { label: 'Where are models weakest?', question: 'Which conditions are the models on this leaderboard weakest in?' }
+      {
+        label: 'Where are models weakest?',
+        question: 'Which conditions are the models on this leaderboard weakest in?'
+      }
     ];
   if (on(path, `/evaluations/${ID}`))
     return [

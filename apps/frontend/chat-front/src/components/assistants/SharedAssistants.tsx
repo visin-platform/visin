@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import type { SharedAssistantSettings } from '../../types/assistant';
 import { Alert, Button, Collapse, MenuItem, Stack, TextField, Typography } from '@mui/material';
-import { useSharedAssistants } from '../../hooks/useSharedAssistants';
+import { useSharedAssistants } from '../../queries/useSharedAssistants';
 export function SharedAssistants({
   conversationId,
   target,

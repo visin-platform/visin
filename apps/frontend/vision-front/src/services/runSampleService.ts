@@ -35,7 +35,9 @@ const asFilter = (values: Record<string, string> | undefined) =>
 export async function listRunSamples(trainingId: string, query: RunSampleQuery): Promise<RunSamplePage> {
   const attrs = asFilter(query.attrs);
   const fields = asFilter(query.fields);
-  return unwrap(await visionApi.get<ApiResponse<RunSamplePage>>(`/trainings/${encodeURIComponent(trainingId)}/samples`, {
-    params: { page: query.page, limit: query.limit, ...(attrs ? { attrs } : {}), ...(fields ? { fields } : {}) }
-  }));
+  return unwrap(
+    await visionApi.get<ApiResponse<RunSamplePage>>(`/trainings/${encodeURIComponent(trainingId)}/samples`, {
+      params: { page: query.page, limit: query.limit, ...(attrs ? { attrs } : {}), ...(fields ? { fields } : {}) }
+    })
+  );
 }

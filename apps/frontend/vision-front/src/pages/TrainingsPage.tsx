@@ -1,10 +1,10 @@
 import React from 'react';
 import { Box, Container, Alert } from '@mui/material';
-import { PageHeader, usePageTitle } from '@visin/frontend-core';
+import { PageHeader, usePageTitle, errorMessage } from '@visin/frontend-core';
 import TrainingsTable from '../components/TrainingsTable';
 import TrainingFilters from '../components/TrainingFilters';
 import TrainingFormDialog from '../components/TrainingFormDialog';
-import { useTrainingsPage } from '../hooks/useTrainingsPage';
+import { useTrainingsPage } from '../queries/useTrainingsPage';
 import BulkActionsBar from '../components/trainings/BulkActionsBar';
 import DeleteTrainingDialog from '../components/trainings/DeleteTrainingDialog';
 import DeleteMultipleTrainingsDialog from '../components/trainings/DeleteMultipleTrainingsDialog';
@@ -90,7 +90,7 @@ const TrainingsPage: React.FC = () => {
 
       {error && (
         <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }}>
-          {error instanceof Error ? error.message : 'Failed to load training runs'}
+          {errorMessage(error, 'Failed to load training runs')}
         </Alert>
       )}
 

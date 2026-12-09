@@ -32,7 +32,10 @@ afterAll(() => {
 it('announces the run to chat-service with the internal token', async () => {
   fetchMock.mockResolvedValue({ ok: true } as Response);
   await notifyRunFinished(run);
-  const [url, init] = fetchMock.mock.calls[0] as [string, { method: string; headers: Record<string, string>; body: string }];
+  const [url, init] = fetchMock.mock.calls[0] as [
+    string,
+    { method: string; headers: Record<string, string>; body: string }
+  ];
   expect(url).toBe('http://chat.example.test:5012/api/chat/internal/run-finished');
   expect(init.method).toBe('POST');
   expect(init.headers['X-Internal-Token']).toBe('internal-test-token');

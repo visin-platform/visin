@@ -27,7 +27,14 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, userId, groups }) =>
       <CardActionArea
         component={RouterLink}
         to={`/projects/${project._id}`}
-        sx={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'stretch', justifyContent: 'flex-start', p: 2 }}
+        sx={{
+          height: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'stretch',
+          justifyContent: 'flex-start',
+          p: 2
+        }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.5 }}>
           <ProjectThumb project={project} />
@@ -63,9 +70,7 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, userId, groups }) =>
             label={isPublic ? 'Public' : 'Private'}
           />
           {runs && <Chip size="small" variant="outlined" label={runs} />}
-          {!!project.runningRuns && (
-            <Chip size="small" color="info" label={`${project.runningRuns} running`} />
-          )}
+          {!!project.runningRuns && <Chip size="small" color="info" label={`${project.runningRuns} running`} />}
           <Typography variant="caption" sx={{ color: 'text.secondary', ml: 'auto' }}>
             Active {formatRelativeTime(active)}
           </Typography>

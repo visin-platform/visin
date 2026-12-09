@@ -11,20 +11,23 @@ const authState = {
   isLoading: false,
   login: vi.fn(),
   signup: vi.fn(),
-  logout: vi.fn(),
+  logout: vi.fn()
 };
-vi.mock('../hooks/useGuestVivi', () => ({ useGuestVivi: () => false }));
+vi.mock('../queries/useGuestVivi', () => ({ useGuestVivi: () => false }));
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => authState }));
 
 const config: Record<string, string | undefined> = {};
 vi.mock('../config/ConfigProvider', () => ({ useConfig: () => config, getGlobalConfig: () => config }));
 let analystAdmin = false;
-vi.mock('../hooks/useCanConfigureAnalyst', () => ({ useCanConfigureAnalyst: () => analystAdmin }));
+vi.mock('../queries/useCanConfigureAnalyst', () => ({ useCanConfigureAnalyst: () => analystAdmin }));
 let platformAdmin = false;
-vi.mock('../hooks/useIsPlatformAdmin', () => ({ useIsPlatformAdmin: () => platformAdmin }));
+vi.mock('../queries/useIsPlatformAdmin', () => ({ useIsPlatformAdmin: () => platformAdmin }));
 let publicHandle: string | undefined;
-vi.mock('../hooks/usePublicHandle', () => ({ usePublicHandle: () => publicHandle }));
-vi.mock('../remotes', () => ({ remoteChatPanel: () => () => <div>Embedded conversations</div>, forgetChatPanel: vi.fn() }));
+vi.mock('../queries/usePublicHandle', () => ({ usePublicHandle: () => publicHandle }));
+vi.mock('../federation/remotes', () => ({
+  remoteChatPanel: () => () => <div>Embedded conversations</div>,
+  forgetChatPanel: vi.fn()
+}));
 
 import ShellLayout from './ShellLayout';
 import { ChatProvider } from './chat/ChatDock';
@@ -64,7 +67,7 @@ describe('ShellLayout', () => {
       ['Projects', '/projects'],
       ['Data', '/datasets'],
       ['Papers', '/papers'],
-      ['Labels', '/jobs'],
+      ['Labels', '/jobs']
     ]) {
       expect(main().getByRole('link', { name })).toHaveAttribute('href', href);
     }
@@ -117,7 +120,7 @@ describe('ShellLayout', () => {
     expect(sectionBar('Home').getByRole('link', { name: 'Leaderboards' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('keeps the Home tab lit on a leaderboard\'s own pages', () => {
+  it("keeps the Home tab lit on a leaderboard's own pages", () => {
     renderAt('/leaderboards/road-test/1/e1');
 
     expect(main().getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'true');
@@ -269,7 +272,10 @@ describe('ShellLayout', () => {
       expect(authState.login).toHaveBeenCalledTimes(1);
       expect(authState.signup).toHaveBeenCalledTimes(1);
       expect(screen.getByRole('link', { name: 'Docs' })).toHaveAttribute('href', 'https://landing.test/docs');
-      expect(screen.getByRole('link', { name: 'What is Visin?' })).toHaveAttribute('href', 'https://landing.test/about');
+      expect(screen.getByRole('link', { name: 'What is Visin?' })).toHaveAttribute(
+        'href',
+        'https://landing.test/about'
+      );
       expect(screen.getByRole('link', { name: 'What is Visin?' })).toHaveTextContent('What is Visin?');
     });
 
@@ -301,7 +307,10 @@ describe('ShellLayout', () => {
       renderAt('/projects');
       expect(screen.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/visin-platform');
       expect(screen.getByRole('link', { name: 'Docs' })).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: 'What is Visin?' })).toHaveAttribute('href', 'https://landing.test/about');
+      expect(screen.getByRole('link', { name: 'What is Visin?' })).toHaveAttribute(
+        'href',
+        'https://landing.test/about'
+      );
       expect(screen.getByRole('link', { name: 'What is Visin?' })).toHaveTextContent('What is Visin?');
     });
 
@@ -355,7 +364,10 @@ describe('ShellLayout', () => {
 
     it('offers the places this browser opened lately before anything is typed, at most six, and goes to one', () => {
       for (let index = 0; index < 8; index += 1) {
-        recordVisit({ kind: index % 2 ? 'dataset' : 'project', id: `v${index}`, name: `Place ${index}`, path: `/p/${index}` }, 1000 + index);
+        recordVisit(
+          { kind: index % 2 ? 'dataset' : 'project', id: `v${index}`, name: `Place ${index}`, path: `/p/${index}` },
+          1000 + index
+        );
       }
       renderAt('/account/groups');
 
@@ -408,7 +420,7 @@ describe('chat', () => {
 
   it('asks for no unread count on a desktop, which draws no badge', async () => {
     config.CHAT_FRONT_URL = 'https://chat.test';
-    config.CHAT_SERVICE_URL = 'https://chat-api.test';
+    config.CHAT_PUBLIC_URL = 'https://chat-api.test';
     const fetchSpy = vi.fn(async () => new Response('{}', { status: 200 }));
     vi.stubGlobal('fetch', fetchSpy);
     try {
@@ -444,7 +456,13 @@ describe('chat on a phone', () => {
   const unread = (count: number) =>
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => new Response(JSON.stringify({ success: true, data: { unread: count } }), { status: 200, headers: { 'content-type': 'application/json' } }))
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ success: true, data: { unread: count } }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' }
+          })
+      )
     );
   const Back = () => {
     const navigate = useNavigate();
@@ -465,12 +483,13 @@ describe('chat on a phone', () => {
       )
     );
   const Search = () => <div data-testid="search">{useLocation().search}</div>;
-  const detail = (open: boolean) => act(() => void window.dispatchEvent(new CustomEvent('visin:chat-detail', { detail: open })));
+  const detail = (open: boolean) =>
+    act(() => void window.dispatchEvent(new CustomEvent('visin:chat-detail', { detail: open })));
   const tabs = () => [...main().getAllByRole('link')].map((tab) => tab.textContent);
 
   beforeEach(() => {
     config.CHAT_FRONT_URL = 'https://chat.test';
-    config.CHAT_SERVICE_URL = 'https://chat-api.test';
+    config.CHAT_PUBLIC_URL = 'https://chat-api.test';
     unread(0);
   });
   afterEach(() => vi.unstubAllGlobals());

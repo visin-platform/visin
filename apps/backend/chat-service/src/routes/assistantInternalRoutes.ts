@@ -1,13 +1,6 @@
-import { requireInternalServiceToken, validateRequest } from '@visin/backend-core';
+import { requireInternalServiceToken } from '@visin/backend-core';
 import { Router } from 'express';
 import * as controller from '../controllers/assistantInternalController';
-import {
-  appendAssistantMessageSchema,
-  cancelRequestsSchema,
-  conversationContextSchema,
-  findingBodySchema,
-  sharedAssistantsSaveSchema
-} from '../validation/internalAssistantSchemas';
 
 /**
  * The assistant service changing chat's data: by the shared internal token, never by a person's session, and only these
@@ -19,35 +12,14 @@ import {
 export function createAssistantInternalRoutes() {
   const router = Router();
   const base = '/internal/assistant';
-  router.post(
-    `${base}/messages`,
-    requireInternalServiceToken,
-    validateRequest({ body: appendAssistantMessageSchema }),
-    controller.appendAssistantMessage
-  );
-  router.post(
-    `${base}/messages/cancel-requests`,
-    requireInternalServiceToken,
-    validateRequest({ body: cancelRequestsSchema }),
-    controller.cancelAssistantRequests
-  );
+  router.post(`${base}/messages`, requireInternalServiceToken, controller.appendAssistantMessage);
+  router.post(`${base}/messages/cancel-requests`, requireInternalServiceToken, controller.cancelAssistantRequests);
   router.post(`${base}/messages/:id/ack`, requireInternalServiceToken, controller.acknowledgeRequest);
-  router.post(
-    `${base}/messages/:id/finding`,
-    requireInternalServiceToken,
-    validateRequest({ body: findingBodySchema }),
-    controller.recordFinding
-  );
-  router.post(
-    `${base}/conversations/:id/context`,
-    requireInternalServiceToken,
-    validateRequest({ body: conversationContextSchema }),
-    controller.setContext
-  );
+  router.post(`${base}/messages/:id/finding`, requireInternalServiceToken, controller.recordFinding);
+  router.post(`${base}/conversations/:id/context`, requireInternalServiceToken, controller.setContext);
   router.post(
     `${base}/conversations/:id/shared-assistants`,
     requireInternalServiceToken,
-    validateRequest({ body: sharedAssistantsSaveSchema }),
     controller.saveSharedAssistantPolicy
   );
   return router;

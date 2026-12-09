@@ -243,7 +243,7 @@ it('does nothing for an import cancelled before it started, and refuses one that
   const { importId, datasetId } = await createImport(vlmEntries());
   await Dataset.updateOne({ _id: datasetId }, { $set: { 'import.status': 'cancelled' } });
   await runImport(datasetId, importId);
-  expect(fileStore.client.getFileStream).not.toHaveBeenCalledWith(expect.stringContaining(datasetId));
+  expect(fileStore.client.streamFile).not.toHaveBeenCalledWith(expect.stringContaining(datasetId));
 
   await expect(runImport(datasetId, 'another')).rejects.toBeInstanceOf(NonRetryableImportError);
   await expect(runImport(new mongoose.Types.ObjectId().toString(), importId)).rejects.toBeInstanceOf(

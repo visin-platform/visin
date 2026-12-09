@@ -1,7 +1,14 @@
 import { getUserGroups } from '../clients/projectGroupsClient';
 import { lookupOwnerIdentities } from '../clients/ownerIdentityClient';
 import { QueryFilter } from 'mongoose';
-import { BadRequestError, canTransfer, ForbiddenError, logger, type ResourceOwner, type Visibility } from '@visin/backend-core';
+import {
+  BadRequestError,
+  canTransfer,
+  ForbiddenError,
+  logger,
+  type ResourceOwner,
+  type Visibility
+} from '@visin/backend-core';
 import Project, { IProject } from '../models/Project';
 import { IProjectTaxonomy, TASK_TYPE_METRIC_PRESETS, TASK_TYPE_OVERALL_PRESETS } from '../models/taxonomy';
 import { IProjectCosting } from '../models/costing';
@@ -39,17 +46,19 @@ export const listProjects = async (userId: string | undefined, filters: GetProje
   // Without readmes: each can be 20,000 characters, and a list shows none of them.
   // `lastActivityAt` is sorted here: a project older than that field reads as its last edit.
   const byActivity = sortBy === 'lastActivityAt';
-  const found = await Project.find(query).select('-readme -analystNotes').sort(byActivity ? {} : { [sortBy]: sortOrder });
+  const found = await Project.find(query)
+    .select('-readme -analystNotes')
+    .sort(byActivity ? {} : { [sortBy]: sortOrder });
   const activity = (project: IProject) => (project.lastActivityAt ?? project.updatedAt).getTime();
   const projects = byActivity
     ? [...found].sort((a, b) => (sortOrder === 1 ? activity(a) - activity(b) : activity(b) - activity(a)))
     : found;
   const [owners, counts] = await Promise.all([
-    lookupOwnerIdentities(projects.map(project => project.owner)),
-    runCounts(projects.map(project => String(project._id)))
+    lookupOwnerIdentities(projects.map((project) => project.owner)),
+    runCounts(projects.map((project) => String(project._id)))
   ]);
   const views = await Promise.all(
-    projects.map(async project => {
+    projects.map(async (project) => {
       const view = await toProjectView(project, userId, undefined, owners);
       const counted = counts.get(String(project._id));
       return {
@@ -79,7 +88,7 @@ async function runCounts(ids: string[]): Promise<Map<string, { runs: number; run
       }
     }
   ]);
-  return new Map(rows.map(row => [row._id, row]));
+  return new Map(rows.map((row) => [row._id, row]));
 }
 
 export const getProjectByIdOrSlug = async (identifier: string, userId: string | undefined): Promise<ProjectView> => {
@@ -121,10 +130,10 @@ export const applyTaskTypePresets = (taxonomy?: IProjectTaxonomy): IProjectTaxon
 };
 
 async function assertAssignableGroups(next: string[], existing: string[], userId: string) {
-  const added = next.filter(id => !existing.includes(id));
+  const added = next.filter((id) => !existing.includes(id));
   if (!added.length) return;
-  const available = new Set((await getUserGroups(userId)).map(group => group.id));
-  if (added.some(id => !available.has(id))) throw new ForbiddenError('You can only assign groups you belong to');
+  const available = new Set((await getUserGroups(userId)).map((group) => group.id));
+  if (added.some((id) => !available.has(id))) throw new ForbiddenError('You can only assign groups you belong to');
 }
 
 /**
@@ -134,11 +143,13 @@ async function assertAssignableGroups(next: string[], existing: string[], userId
 export const createProject = async (userId: string, data: CreateProjectData): Promise<ProjectView> => {
   requireUserCredential();
   const owner: ResourceOwner = data.owner ?? { kind: 'user', id: userId };
-  if (owner.kind === 'user' && owner.id !== userId) throw new ForbiddenError('A project can belong to you or to one of your groups');
+  if (owner.kind === 'user' && owner.id !== userId)
+    throw new ForbiddenError('A project can belong to you or to one of your groups');
   if (owner.kind === 'group') {
     const { member, role } = await callerGroups.checkMembership(owner.id, userId);
     if (!member) throw new ForbiddenError('You can only create a project in a group you belong to');
-    if (data.visibility === 'public' && role !== 'owner') throw new ForbiddenError("Only the group's owner can make its projects public");
+    if (data.visibility === 'public' && role !== 'owner')
+      throw new ForbiddenError("Only the group's owner can make its projects public");
   }
   await assertAssignableGroups(data.editorGroupIds || [], [], userId);
   const project = await new Project({
@@ -182,7 +193,8 @@ export const updateProject = async (id: string, userId: string, data: UpdateProj
     project.visibility = visibility;
     recordEvent(project, userId, 'visibility', { visibility });
     // Going private ends every publication of the project's results: public again does not bring them back.
-    if (visibility === 'private') await clearPublications({ projectId: project._id.toString() }, 'project made private');
+    if (visibility === 'private')
+      await clearPublications({ projectId: project._id.toString() }, 'project made private');
   }
   if (editorGroupIds !== undefined) {
     await assertAssignableGroups(editorGroupIds, project.editorGroupIds || [], userId);
@@ -260,5 +272,5 @@ export async function projectsOwnedByGroup(groupId: string): Promise<{ count: nu
     Project.countDocuments(owned),
     Project.find(owned).select('name').sort({ name: 1 }).limit(5).lean()
   ]);
-  return { count, names: first.map(project => project.name) };
+  return { count, names: first.map((project) => project.name) };
 }

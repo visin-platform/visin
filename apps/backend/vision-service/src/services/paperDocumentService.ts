@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import type { Readable } from 'node:stream';
-import { BadRequestError, NotFoundError, logger } from '@visin/backend-core';
+import { BadRequestError, NotFoundError, logger, errorMessage } from '@visin/backend-core';
 import { extractText, getDocumentProxy } from 'unpdf';
-import { deleteFile, getFileStream, putFile } from '../clients/fileServiceClient';
+import { putFile, streamFile, tryDeleteFile } from '../clients/fileServiceClient';
 import PaperDocument, { type IPaperDocument } from '../models/PaperDocument';
 import PaperPage from '../models/PaperPage';
 import type { IPaper } from '../models/Paper';
@@ -61,7 +61,7 @@ const view = (doc: IPaperDocument | null, hasSource: boolean): PaperDocumentView
 /** Why a read failed, in words a reader can act on. Never the server's own message, which may name internals. */
 const reasonFor = (error: unknown): string =>
   error instanceof BadRequestError || (error as { statusCode?: number }).statusCode
-    ? ((error as Error).message || 'The PDF could not be read').slice(0, 200)
+    ? errorMessage(error, 'The PDF could not be read').slice(0, 200)
     : 'The PDF could not be read';
 
 const tidy = (text: string) =>
@@ -112,7 +112,7 @@ export async function indexPaper(paper: IPaper, { force = false }: { force?: boo
     const { bytes } = await fetchPdf(source);
     await storeDocument(paperId, bytes, await readPages(paperId, bytes));
   } catch (error) {
-    logger.warn('Could not read a paper PDF', { paperId, error: (error as Error).message });
+    logger.warn('Could not read a paper PDF', { paperId, error: errorMessage(error) });
     // A file the owner uploaded while this read was under way stays as it is: the failure was not about it.
     await PaperDocument.updateOne(
       { paperId, uploaded: { $ne: true } },
@@ -175,12 +175,12 @@ async function storeDocument(
   );
   if (!upload && claimed.matchedCount === 0) {
     // Not the uploaded file's name (that would be the same bytes), so nothing points at what was just stored.
-    if (before?.fileId !== fileId) await deleteFile(fileId);
+    if (before?.fileId !== fileId) await tryDeleteFile(fileId);
     return;
   }
   await PaperPage.deleteMany({ paperId });
   if (pages.length) await PaperPage.insertMany(pages, { ordered: true });
-  if (before?.fileId && before.fileId !== fileId) await deleteFile(before.fileId);
+  if (before?.fileId && before.fileId !== fileId) await tryDeleteFile(before.fileId);
 }
 
 /**
@@ -196,7 +196,7 @@ export async function uploadPaperPdf(paper: IPaper, bytes: Buffer): Promise<Pape
   try {
     read = await readPages(paperId, bytes);
   } catch (error) {
-    logger.warn('Could not read an uploaded paper PDF', { paperId, error: (error as Error).message });
+    logger.warn('Could not read an uploaded paper PDF', { paperId, error: errorMessage(error) });
     throw new BadRequestError('That PDF could not be read');
   }
   const sourceUrl = `upload:${createHash('sha256').update(bytes).digest('hex').slice(0, 16)}`;
@@ -240,7 +240,7 @@ export async function documentView(paper: IPaper): Promise<PaperDocumentView> {
 export async function openPaperPdf(paper: IPaper): Promise<{ stream: Readable; size?: number }> {
   const doc = await PaperDocument.findOne({ paperId: String(paper._id) });
   if (!doc || doc.status !== 'ready' || !doc.fileId) throw new NotFoundError('This paper has no PDF stored yet');
-  return { stream: await getFileStream(doc.fileId), size: doc.size };
+  return { stream: await streamFile(doc.fileId), size: doc.size };
 }
 
 const terms = (query: string): string[] =>
@@ -337,5 +337,5 @@ export async function readPaperPages(paper: IPaper, from: number, to: number) {
 export async function forgetPaperDocument(paperId: string): Promise<void> {
   await PaperPage.deleteMany({ paperId });
   const doc = await PaperDocument.findOneAndDelete({ paperId }).select('fileId');
-  if (doc?.fileId) await deleteFile(doc.fileId);
+  if (doc?.fileId) await tryDeleteFile(doc.fileId);
 }

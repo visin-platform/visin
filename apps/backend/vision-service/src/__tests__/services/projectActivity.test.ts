@@ -23,19 +23,26 @@ describe('project activity, with in-memory MongoDB', () => {
   });
 
   beforeEach(async () => {
-    await Promise.all([Project, Training].map((model) => model.deleteMany({})));
+    await Promise.all([Project.deleteMany({}), Training.deleteMany({})]);
   });
 
   const project = async (fields: Record<string, unknown> = {}) =>
     String(
       (
         await Project.collection.insertOne({
-          name: 'P', slug: 'p', visibility: 'public', owner: { kind: 'user', id: OWNER }, createdBy: OWNER,
-          createdAt: at('2026-09-01T00:00:00Z'), updatedAt: at('2026-09-01T00:00:00Z'), ...fields
+          name: 'P',
+          slug: 'p',
+          visibility: 'public',
+          owner: { kind: 'user', id: OWNER },
+          createdBy: OWNER,
+          createdAt: at('2026-09-01T00:00:00Z'),
+          updatedAt: at('2026-09-01T00:00:00Z'),
+          ...fields
         })
       ).insertedId
     );
-  const activity = async (id: string) => (await Project.collection.findOne({ _id: new mongoose.Types.ObjectId(id) }))?.lastActivityAt as Date | undefined;
+  const activity = async (id: string) =>
+    (await Project.collection.findOne({ _id: new mongoose.Types.ObjectId(id) }))?.lastActivityAt as Date | undefined;
 
   it('marks a project that has never been marked', async () => {
     const id = await project();
@@ -55,7 +62,7 @@ describe('project activity, with in-memory MongoDB', () => {
     expect(await activity(id)).toEqual(at('2026-09-10T00:01:01Z'));
   });
 
-  it('leaves the project\'s own updatedAt alone: activity is not an edit', async () => {
+  it("leaves the project's own updatedAt alone: activity is not an edit", async () => {
     const id = await project();
 
     await touchProjectActivity(id, at('2026-09-10T00:00:00Z'));
@@ -73,7 +80,13 @@ describe('project activity, with in-memory MongoDB', () => {
   it('is what a run posting epochs does to its project, through the heartbeat every epoch write makes', async () => {
     const id = await project();
     const training = await Training.collection.insertOne({
-      uuid: 'u', name: 'run', ownerId: OWNER, projectId: id, status: 'running', createdAt: new Date(), updatedAt: new Date()
+      uuid: 'u',
+      name: 'run',
+      ownerId: OWNER,
+      projectId: id,
+      status: 'running',
+      createdAt: new Date(),
+      updatedAt: new Date()
     });
 
     await touchTraining(String(training.insertedId));
@@ -84,7 +97,14 @@ describe('project activity, with in-memory MongoDB', () => {
   it('leaves a trashed run, which no longer counts as anything happening, out of it', async () => {
     const id = await project();
     const training = await Training.collection.insertOne({
-      uuid: 'u2', name: 'run', ownerId: OWNER, projectId: id, status: 'running', deletedAt: new Date(), createdAt: new Date(), updatedAt: new Date()
+      uuid: 'u2',
+      name: 'run',
+      ownerId: OWNER,
+      projectId: id,
+      status: 'running',
+      deletedAt: new Date(),
+      createdAt: new Date(),
+      updatedAt: new Date()
     });
 
     await touchTraining(String(training.insertedId));

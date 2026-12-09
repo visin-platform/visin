@@ -1,7 +1,7 @@
-import { ok } from '@visin/backend-core';
-import type { Request, Response } from 'express';
+import { handler } from '@visin/backend-core';
 import { notifyRunFinished } from '../services/runAlerts';
+import { runFinishedSchema } from '../validation/runAlertSchemas';
 
-export async function runFinished(req: Request, res: Response): Promise<void> {
-  ok(res, { delivered: await notifyRunFinished(req.body) });
-}
+export const runFinished = handler({ body: runFinishedSchema }, async ({ body }) => ({
+  delivered: await notifyRunFinished(body)
+}));

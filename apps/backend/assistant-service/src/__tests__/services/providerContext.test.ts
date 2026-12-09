@@ -86,12 +86,22 @@ it('compacts assistant prose without altering tool calls or protected applicatio
 describe('signed reasoning', () => {
   // A run as the analyst sends it to Anthropic: each round the model thinks (a signed block), calls a tool, reads a
   // result. A thinking block is valid only after exactly the messages it was written after.
-  const thinking = (round: number) => ({ type: 'thinking', thinking: '', signature: `sig-${round}-${'s'.repeat(200)}` });
+  const thinking = (round: number) => ({
+    type: 'thinking',
+    thinking: '',
+    signature: `sig-${round}-${'s'.repeat(200)}`
+  });
   const run = (rounds: number, result = 'r'.repeat(4000)) => {
     const messages: { role: string; content: unknown }[] = [
       { role: 'user', content: 'Read the application context for the next question.' },
-      { role: 'assistant', content: [{ type: 'tool_use', id: 'visin_context', name: 'get_screen_context', input: {} }] },
-      { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'visin_context', content: '{}', is_error: false }] },
+      {
+        role: 'assistant',
+        content: [{ type: 'tool_use', id: 'visin_context', name: 'get_screen_context', input: {} }]
+      },
+      {
+        role: 'user',
+        content: [{ type: 'tool_result', tool_use_id: 'visin_context', content: '{}', is_error: false }]
+      },
       { role: 'user', content: 'An earlier question' },
       { role: 'assistant', content: 'An earlier answer' },
       { role: 'user', content: 'Do we have the paper about VLM substitution?' }
@@ -106,7 +116,10 @@ describe('signed reasoning', () => {
             { type: 'tool_use', id: `read${round}`, name: 'read_paper_pages', input: { from: round } }
           ]
         },
-        { role: 'user', content: [{ type: 'tool_result', tool_use_id: `read${round}`, content: result, is_error: false }] }
+        {
+          role: 'user',
+          content: [{ type: 'tool_result', tool_use_id: `read${round}`, content: result, is_error: false }]
+        }
       );
     return { system: 'Rules', tools: [{ name: 'read_paper_pages' }], messages };
   };
@@ -131,7 +144,9 @@ describe('signed reasoning', () => {
     expect(signatures(fitted)).toEqual([]);
     // The calls, their ids and the notes before them stay, so every result still answers its call.
     const calls = sent.messages.flatMap((m) =>
-      Array.isArray(m.content) ? (m.content as { type: string; id?: string }[]).filter((b) => b.type === 'tool_use') : []
+      Array.isArray(m.content)
+        ? (m.content as { type: string; id?: string }[]).filter((b) => b.type === 'tool_use')
+        : []
     );
     expect(calls.map((call) => call.id)).toEqual(['visin_context', 'read0', 'read1', 'read2', 'read3']);
     expect(fitted).toContain('I will read the next pages.');

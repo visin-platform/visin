@@ -88,7 +88,9 @@ describe('EditorToolbar and the model', () => {
   });
 
   it('marks a model that cannot be reached', () => {
-    setup({ model: model({ status: 'unreachable', label: 'Model · not reachable', canDetect: false, canSegment: false }) });
+    setup({
+      model: model({ status: 'unreachable', label: 'Model · not reachable', canDetect: false, canSegment: false })
+    });
     expect(screen.getByText('Model · not reachable')).toBeInTheDocument();
   });
 

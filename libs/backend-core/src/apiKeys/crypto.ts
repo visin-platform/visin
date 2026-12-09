@@ -1,11 +1,4 @@
-import {
-  createCipheriv,
-  createDecipheriv,
-  createHash,
-  randomBytes,
-  scryptSync,
-  timingSafeEqual
-} from 'crypto';
+import { createCipheriv, createDecipheriv, createHash, randomBytes, scryptSync, timingSafeEqual } from 'crypto';
 import { requireEnv } from '../config/env';
 
 /**
@@ -63,11 +56,9 @@ export const resetEncryptionKeyCache = (): void => {
  * a deployment, so callers can ask rather than finding out through a 500 on
  * someone's first key.
  */
-export const isEncryptionConfigured = (): boolean =>
-  Boolean(process.env.API_KEY_ENCRYPTION_SECRET);
+export const isEncryptionConfigured = (): boolean => Boolean(process.env.API_KEY_ENCRYPTION_SECRET);
 
-export const sha256 = (value: string): string =>
-  createHash('sha256').update(value, 'utf8').digest('hex');
+export const sha256 = (value: string): string => createHash('sha256').update(value, 'utf8').digest('hex');
 
 export const generateKey = (): GeneratedKey => {
   const id = randomBytes(ID_BYTES).toString('hex');
@@ -160,10 +151,7 @@ export const decryptSecret = (sealed: SealedSecret): string => {
   const decipher = createDecipheriv(ALGORITHM, encryptionKey(), Buffer.from(sealed.iv, 'base64'));
   decipher.setAuthTag(Buffer.from(sealed.tag, 'base64'));
 
-  return Buffer.concat([
-    decipher.update(Buffer.from(sealed.ciphertext, 'base64')),
-    decipher.final()
-  ]).toString('utf8');
+  return Buffer.concat([decipher.update(Buffer.from(sealed.ciphertext, 'base64')), decipher.final()]).toString('utf8');
 };
 
 /** What the UI shows in a list: enough to tell two keys apart, not enough to use one. */

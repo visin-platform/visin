@@ -37,7 +37,15 @@ interface ImportMappingDialogProps {
  * download. A mapped folder takes everything beneath it, and the deepest mapped
  * folder wins, so `annotations` and `annotations/verify` can be separate groups.
  */
-const ImportMappingDialog: React.FC<ImportMappingDialogProps> = ({ open, contents, previous, busy, error, onCancel, onConfirm }) => {
+const ImportMappingDialog: React.FC<ImportMappingDialogProps> = ({
+  open,
+  contents,
+  previous,
+  busy,
+  error,
+  onCancel,
+  onConfirm
+}) => {
   const [groups, setGroups] = useState<Record<string, string>>({});
   const [manifest, setManifest] = useState('');
   const [filter, setFilter] = useState('');
@@ -89,16 +97,21 @@ const ImportMappingDialog: React.FC<ImportMappingDialogProps> = ({ open, content
       <DialogContent>
         <Stack spacing={2} sx={{ mt: 1 }}>
           <Alert severity="info">
-            This copies the images in the folders you tick out of the zip into Visin, with a thumbnail of each, so you can
-            browse them here and label them. The zip itself is left as it is, and importing again replaces the groups of the
-            last import.
+            This copies the images in the folders you tick out of the zip into Visin, with a thumbnail of each, so you
+            can browse them here and label them. The zip itself is left as it is, and importing again replaces the
+            groups of the last import.
           </Alert>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
             {contents
               ? `${contents.entries.toLocaleString()} files, ${formatBytes(contents.totalBytes)}. Tick the folders to show as images and name the group each goes into — folders given the same name fill one group. Files that share a name across groups (0001.png, 0001.ids.png) are shown together.`
               : 'Upload a zip first.'}
           </Typography>
-          {contents?.truncated && <Alert severity="info">This zip has many folders; only the shallowest are listed. Map a parent folder to take everything beneath it.</Alert>}
+          {contents?.truncated && (
+            <Alert severity="info">
+              This zip has many folders; only the shallowest are listed. Map a parent folder to take everything beneath
+              it.
+            </Alert>
+          )}
           <TextField size="small" label="Filter folders" value={filter} onChange={(e) => setFilter(e.target.value)} />
           <Box sx={{ maxHeight: '50vh', overflow: 'auto' }}>
             <Table size="small" stickyHeader>
@@ -125,7 +138,10 @@ const ImportMappingDialog: React.FC<ImportMappingDialogProps> = ({ open, content
                           slotProps={{ input: { 'aria-label': `Include ${folderLabel(folder.path)}` } }}
                         />
                       </TableCell>
-                      <TableCell title={folderLabel(folder.path)} sx={{ fontFamily: 'monospace', pl: 1 + folder.depth * 2 }}>
+                      <TableCell
+                        title={folderLabel(folder.path)}
+                        sx={{ fontFamily: 'monospace', pl: 1 + folder.depth * 2 }}
+                      >
                         {folderName(folder.path)}
                       </TableCell>
                       <TableCell align="right" title={`${own?.images ?? 0} directly in this folder`}>

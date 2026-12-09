@@ -1,21 +1,19 @@
 import { visionApi } from '../config/visionApi';
-import {
-  Epoch,
-  CreateEpochData,
-  ApiResponse,
-  EpochsPaginatedResponse
-} from '../types';
+import { Epoch, CreateEpochData, ApiResponse, EpochsPaginatedResponse } from '../types';
 
 export type UploadEpochData = CreateEpochData & { _id?: string };
 
 export const epochService = {
   // Get epochs by training
-  async getEpochsByTraining(trainingId: string, params?: {
-    page?: number;
-    limit?: number;
-    sortBy?: string;
-    order?: 'asc' | 'desc';
-  }): Promise<EpochsPaginatedResponse> {
+  async getEpochsByTraining(
+    trainingId: string,
+    params?: {
+      page?: number;
+      limit?: number;
+      sortBy?: string;
+      order?: 'asc' | 'desc';
+    }
+  ): Promise<EpochsPaginatedResponse> {
     return visionApi.get<EpochsPaginatedResponse>(`/epochs/training/${trainingId}`, { params });
   },
 
@@ -36,9 +34,7 @@ export const epochService = {
 
   // Upload epoch from JSON file
   async uploadEpoch(epochData: UploadEpochData, trainingId?: string): Promise<ApiResponse<Epoch>> {
-    const payload = trainingId 
-      ? { ...epochData, trainingId }
-      : epochData;
+    const payload = trainingId ? { ...epochData, trainingId } : epochData;
     return visionApi.post<ApiResponse<Epoch>>('/epochs/upload', payload);
   },
 
@@ -54,9 +50,7 @@ export const epochService = {
 
   // Upload or update epoch (smart method)
   async uploadOrUpdateEpoch(epochData: UploadEpochData, trainingId?: string): Promise<ApiResponse<Epoch>> {
-    const payload = trainingId 
-      ? { ...epochData, trainingId }
-      : epochData;
+    const payload = trainingId ? { ...epochData, trainingId } : epochData;
 
     // Check if epoch has an ID
     const epochId = payload._id || payload.epoch_uuid;

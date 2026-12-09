@@ -1,5 +1,5 @@
 import { MIN_TOOL_ROUNDS, MAX_TOOL_ROUNDS } from '../services/analysisLimits';
-import { z } from 'zod';
+import { z } from '@visin/backend-core';
 import { PROVIDER_IDS } from '../services/providers';
 import { MAX_DAILY_TOKEN_LIMIT } from '../services/settings';
 

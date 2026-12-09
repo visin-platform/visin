@@ -13,7 +13,7 @@ import {
   findDocPage,
   sectionOf
 } from './pages';
-import { GITHUB_URL } from '../content';
+import { GITHUB_URL } from '../config/content';
 import { CODE_LANGUAGE_KEY } from './codeLanguage';
 import sitemap from '../../public/sitemap.xml?raw';
 import llms from '../../public/llms.txt?raw';
@@ -124,10 +124,9 @@ describe('docs pages', () => {
     }
     expect(way().queryByText('Next')).not.toBeInTheDocument();
     const secondLast = DOC_PAGES[DOC_PAGES.length - 2];
-    expect(way().getByRole('link', { name: new RegExp(`^previous ${escapeRegExp(secondLast.title)}$`, 'i') })).toHaveAttribute(
-      'href',
-      docPath(secondLast)
-    );
+    expect(
+      way().getByRole('link', { name: new RegExp(`^previous ${escapeRegExp(secondLast.title)}$`, 'i') })
+    ).toHaveAttribute('href', docPath(secondLast));
   });
 
   it('follows a link between docs pages in place', () => {

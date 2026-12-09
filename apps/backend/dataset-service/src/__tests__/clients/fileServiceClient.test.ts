@@ -5,11 +5,10 @@ import {
   deleteFiles,
   deleteFolder,
   getDownloadUrls,
-  getFileRange,
   getFileSize,
-  getFileStream,
   getUploadUrl,
-  putFile
+  putFile,
+  streamFile
 } from '../../clients/fileServiceClient';
 
 const fetchMock = vi.fn();
@@ -35,9 +34,15 @@ beforeEach(() => {
   process.env.FILE_SERVICE_API_KEY = 'api-key';
 });
 
-it('requests a long-lived zip upload URL with its byte allowance', async () => {
+it('asks for an upload URL with the options it is given', async () => {
   fetchMock.mockResolvedValue(jsonResponse({ data: { uploadUrl: 'http://signed/put', expiresMs: 9 } }));
-  expect(await getUploadUrl('datasets/d/archives/a.zip', 100)).toEqual({ url: 'http://signed/put', expiresMs: 9 });
+  expect(
+    await getUploadUrl('datasets/d/archives/a.zip', {
+      mimetype: 'application/zip',
+      maxBytes: 100,
+      expiresInMinutes: 240
+    })
+  ).toEqual({ url: 'http://signed/put', expiresMs: 9 });
   expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
     fileId: 'datasets/d/archives/a.zip',
     expiresInMinutes: 240,
@@ -46,7 +51,7 @@ it('requests a long-lived zip upload URL with its byte allowance', async () => {
   });
   expect(fetchMock.mock.calls[0][0]).toBe('http://files.test/internal/upload-url');
   fetchMock.mockResolvedValue(jsonResponse({}, 500));
-  await expect(getUploadUrl('x.zip', 1)).rejects.toThrow('upload-url failed (500)');
+  await expect(getUploadUrl('x.zip', { mimetype: 'application/zip' })).rejects.toThrow('upload-url failed (500)');
 });
 
 it('signs many downloads in one call, and none without a call', async () => {
@@ -67,10 +72,10 @@ it('stores, streams, measures, ranges and deletes files', async () => {
   await expect(putFile('a.png', Buffer.from('x'))).rejects.toThrow('put failed');
 
   fetchMock.mockResolvedValueOnce(streamResponse(200, 'zip bytes')).mockResolvedValueOnce(streamResponse(404, null));
-  expect(await read(await getFileStream('a.zip'))).toBe('zip bytes');
-  await expect(getFileStream('gone.zip')).rejects.toMatchObject({ statusCode: 404 });
+  expect(await read(await streamFile('a.zip'))).toBe('zip bytes');
+  await expect(streamFile('gone.zip')).rejects.toMatchObject({ statusCode: 404 });
   fetchMock.mockResolvedValueOnce(streamResponse(500, null));
-  await expect(getFileStream('broken.zip')).rejects.toMatchObject({ statusCode: 502 });
+  await expect(streamFile('broken.zip')).rejects.toMatchObject({ statusCode: 502 });
 
   fetchMock
     .mockResolvedValueOnce(jsonResponse({ data: { size: 42 } }))
@@ -83,9 +88,9 @@ it('stores, streams, measures, ranges and deletes files', async () => {
   await expect(getFileSize('a.zip')).rejects.toThrow('no size');
 
   fetchMock.mockResolvedValueOnce(streamResponse(206, 'tail')).mockResolvedValueOnce(streamResponse(200, 'everything'));
-  expect(await read(await getFileRange('a.zip', 5, 8))).toBe('tail');
-  expect(fetchMock.mock.calls.at(-1)[1].headers.Range).toBe('bytes=5-8');
-  await expect(getFileRange('a.zip', 0, 1)).rejects.toThrow('get failed');
+  expect(await read(await streamFile('a.zip', { range: { start: 5, end: 8 } }))).toBe('tail');
+  expect(fetchMock.mock.calls.at(-1)![1].headers.Range).toBe('bytes=5-8');
+  await expect(streamFile('a.zip', { range: { start: 0, end: 1 } })).rejects.toThrow('get failed');
 
   fetchMock.mockResolvedValueOnce(jsonResponse({}, 404)).mockResolvedValueOnce(jsonResponse({}, 500));
   await deleteFile('a.png');
@@ -93,7 +98,7 @@ it('stores, streams, measures, ranges and deletes files', async () => {
 
   fetchMock.mockResolvedValueOnce(jsonResponse({})).mockResolvedValueOnce(jsonResponse({}, 500));
   await deleteFolder('datasets/d/');
-  expect(JSON.parse(fetchMock.mock.calls.at(-1)[1].body)).toEqual({ prefix: 'datasets/d/' });
+  expect(JSON.parse(fetchMock.mock.calls.at(-1)![1].body)).toEqual({ prefix: 'datasets/d/' });
   await expect(deleteFolder('datasets/d/')).rejects.toThrow('folder delete failed');
 });
 
@@ -106,15 +111,4 @@ it("deletes named files in batches of file-service's limit", async () => {
   expect(JSON.parse(fetchMock.mock.calls[1][1].body).fileIds).toHaveLength(500);
   fetchMock.mockResolvedValueOnce(jsonResponse({}, 500));
   await expect(deleteFiles(['a'])).rejects.toThrow('delete-files failed (500)');
-});
-
-it('prefers the internal address, when one is set, over the public one', async () => {
-  process.env.FILE_SERVICE_INTERNAL_URL = 'http://file-service:5002/';
-  try {
-    fetchMock.mockResolvedValue(jsonResponse({ data: { uploadUrl: 'http://signed/put', expiresMs: 9 } }));
-    await getUploadUrl('a.zip', 1);
-    expect(fetchMock.mock.calls[0][0]).toBe('http://file-service:5002/internal/upload-url');
-  } finally {
-    delete process.env.FILE_SERVICE_INTERNAL_URL;
-  }
 });

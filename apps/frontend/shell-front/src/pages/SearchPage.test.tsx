@@ -8,7 +8,13 @@ const { config } = vi.hoisted(() => ({ config: {} as Record<string, string | und
 vi.mock('../config/ConfigProvider', () => ({ useConfig: () => config, getGlobalConfig: () => config }));
 vi.mock('../services/exploreApi', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../services/exploreApi')>()),
-  exploreApi: { searchPeople: vi.fn(), searchGroups: vi.fn(), publicProjects: vi.fn(), publicDatasets: vi.fn(), publicPapers: vi.fn() },
+  exploreApi: {
+    searchPeople: vi.fn(),
+    searchGroups: vi.fn(),
+    publicProjects: vi.fn(),
+    publicDatasets: vi.fn(),
+    publicPapers: vi.fn()
+  }
 }));
 
 import { SearchPage } from './SearchPage';
@@ -20,15 +26,37 @@ const hoursAgo = (hours: number) => new Date(now.getTime() - hours * 3600 * 1000
 
 const people = [
   { id: 'u1', handle: 'ann-lee', name: 'Ann Lee', picture: 'https://p.test/ann.jpg' },
-  { id: 'u2', handle: 'annan', name: 'Bob Annan' },
+  { id: 'u2', handle: 'annan', name: 'Bob Annan' }
 ];
 const groups = [
   { id: 'g1', handle: 'road-lab', name: 'Road lab', description: 'Segmentation' },
-  { id: 'g2', handle: 'road-two', name: 'Road two' },
+  { id: 'g2', handle: 'road-two', name: 'Road two' }
 ];
-const projectRow = { _id: 'p1', name: 'Window ablations', slug: 'window-ablations', visibility: 'public' as const, owner: { kind: 'user' as const, id: 'u1' }, updatedAt: hoursAgo(3) };
-const datasetRow = { _id: 'd1', name: 'Harbour frames', visibility: 'public' as const, owner: { kind: 'user' as const, id: 'u1' }, imageCount: 12, groups: [], updatedAt: hoursAgo(5) };
-const paperRow = { id: 'pa1', title: 'Night segmentation', authors: [{ name: 'Mia Roe' }, { name: 'Bo Wu' }], venue: 'CVPR', year: 2025, results: { cited: 2, available: 2 } };
+const projectRow = {
+  _id: 'p1',
+  name: 'Window ablations',
+  slug: 'window-ablations',
+  visibility: 'public' as const,
+  owner: { kind: 'user' as const, id: 'u1' },
+  updatedAt: hoursAgo(3)
+};
+const datasetRow = {
+  _id: 'd1',
+  name: 'Harbour frames',
+  visibility: 'public' as const,
+  owner: { kind: 'user' as const, id: 'u1' },
+  imageCount: 12,
+  groups: [],
+  updatedAt: hoursAgo(5)
+};
+const paperRow = {
+  id: 'pa1',
+  title: 'Night segmentation',
+  authors: [{ name: 'Mia Roe' }, { name: 'Bo Wu' }],
+  venue: 'CVPR',
+  year: 2025,
+  results: { cited: 2, available: 2 }
+};
 const pagination = { page: 1, limit: 6, total: 1, pages: 1 };
 
 const Where = () => {
@@ -49,10 +77,10 @@ beforeEach(() => {
   vi.clearAllMocks();
   for (const key of Object.keys(config)) delete config[key];
   Object.assign(config, {
-    AUTH_SERVICE_URL: 'https://auth.test',
-    GROUP_SERVICE_URL: 'https://group.test',
-    VISION_API_URL: 'https://vision.test',
-    DATASET_API_URL: 'https://dataset.test',
+    AUTH_PUBLIC_URL: 'https://auth.test',
+    GROUP_PUBLIC_URL: 'https://group.test',
+    VISION_PUBLIC_URL: 'https://vision.test',
+    DATASET_PUBLIC_URL: 'https://dataset.test'
   });
   api.searchPeople.mockResolvedValue(people);
   api.searchGroups.mockResolvedValue(groups);
@@ -73,7 +101,10 @@ describe('SearchPage', () => {
     expect(group).toHaveAttribute('href', '/g/road-lab');
     expect(within(group).getByText('@road-lab · Segmentation')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Road two/ })).toBeInTheDocument();
-    expect(await screen.findByRole('link', { name: 'Window ablations' })).toHaveAttribute('href', '/projects/window-ablations');
+    expect(await screen.findByRole('link', { name: 'Window ablations' })).toHaveAttribute(
+      'href',
+      '/projects/window-ablations'
+    );
     expect(await screen.findByRole('link', { name: 'Harbour frames' })).toHaveAttribute('href', '/datasets/d1');
   });
 
@@ -87,7 +118,15 @@ describe('SearchPage', () => {
   });
 
   it('offers all papers for the words only where a full handful came back, and says when none match', async () => {
-    api.publicPapers.mockResolvedValue({ papers: Array.from({ length: 6 }, (_, index) => ({ ...paperRow, id: `pa${index}`, title: `Paper ${index}`, results: { cited: 1, available: 1 } })), pagination });
+    api.publicPapers.mockResolvedValue({
+      papers: Array.from({ length: 6 }, (_, index) => ({
+        ...paperRow,
+        id: `pa${index}`,
+        title: `Paper ${index}`,
+        results: { cited: 1, available: 1 }
+      })),
+      pagination
+    });
     const { unmount } = renderAt();
     expect(await screen.findByRole('link', { name: 'See all papers' })).toHaveAttribute('href', '/papers?q=ann');
     expect(screen.getAllByRole('link', { name: /^Paper \d/ })).toHaveLength(6);
@@ -109,10 +148,20 @@ describe('SearchPage', () => {
   });
 
   it('offers See all, to the filtered Explore, only where a full handful came back', async () => {
-    api.publicProjects.mockResolvedValue({ projects: Array.from({ length: 6 }, (_, index) => ({ ...projectRow, _id: `p${index}`, name: `Project ${index}` })), pagination });
+    api.publicProjects.mockResolvedValue({
+      projects: Array.from({ length: 6 }, (_, index) => ({
+        ...projectRow,
+        _id: `p${index}`,
+        name: `Project ${index}`
+      })),
+      pagination
+    });
     renderAt();
 
-    expect(await screen.findByRole('link', { name: 'See all projects' })).toHaveAttribute('href', '/explore?q=ann&type=projects');
+    expect(await screen.findByRole('link', { name: 'See all projects' })).toHaveAttribute(
+      'href',
+      '/explore?q=ann&type=projects'
+    );
     expect(screen.queryByRole('link', { name: 'See all datasets' })).not.toBeInTheDocument();
   });
 
@@ -172,8 +221,8 @@ describe('SearchPage', () => {
   });
 
   it('looks only where a service is configured, and says so when none is', async () => {
-    delete config.AUTH_SERVICE_URL;
-    delete config.GROUP_SERVICE_URL;
+    delete config.AUTH_PUBLIC_URL;
+    delete config.GROUP_PUBLIC_URL;
     renderAt();
 
     await screen.findByRole('link', { name: 'Window ablations' });

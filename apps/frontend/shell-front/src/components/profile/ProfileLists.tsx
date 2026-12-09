@@ -1,15 +1,15 @@
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Box, Button, Chip, Typography } from '@mui/material';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useConfig } from '../../config/ConfigProvider';
-import { exploreApi, type OwnerFilter } from '../../services/exploreApi';
+import type { OwnerFilter } from '../../services/exploreApi';
 import { cardGridSx } from '../explore/cardGrid';
 import { ActivityFeed } from './ActivityFeed';
 import { CardSkeletons, DatasetCard, ProjectCard } from '../explore/cards';
 import { PaperRow } from './DirectoryRows';
 import { panelSx } from '../home/panel';
 import { formatCount } from '../home/formatting';
+import { useOwnerDatasets, useOwnerPapers, useOwnerProjects } from '../../queries/useProfile';
 
 const DATASETS_PAGE = 24;
 const PAPERS_FETCHED = 50;
@@ -40,8 +40,8 @@ export function ProfileLists({ owner, cacheKey, showActivity = true, now }: Prof
   const config = useConfig();
   const [params, setParams] = useSearchParams();
   const today = useMemo(() => now ?? new Date(), [now]);
-  const vision = Boolean(config.VISION_API_URL);
-  const datasetsOn = Boolean(config.DATASET_API_URL);
+  const vision = Boolean(config.VISION_PUBLIC_URL);
+  const datasetsOn = Boolean(config.DATASET_PUBLIC_URL);
   // A tab exists only where something can feed it.
   // Papers are listed by author, which a group has none of: only a person's page has the tab.
   const papersOn = vision && owner.user !== undefined;
@@ -58,27 +58,12 @@ export function ProfileLists({ owner, cacheKey, showActivity = true, now }: Prof
   // Activity first, where there is one; else the first tab there is.
   const tab: Tab = available.find((option) => option.value === requested)?.value ?? available[0]?.value ?? 'projects';
 
-  const projects = useQuery({
-    queryKey: ['profile', cacheKey, 'projects'],
-    queryFn: () => exploreApi.projects(owner),
-    enabled: vision
-  });
-  // The server pages public datasets of this owner, so the count is the real one and a private dataset
-  // never takes a place on a page.
-  const datasets = useInfiniteQuery({
-    queryKey: ['profile', cacheKey, 'datasets'],
-    queryFn: ({ pageParam }) => exploreApi.publicDatasets({ page: pageParam, limit: DATASETS_PAGE }, owner),
-    initialPageParam: 1,
-    getNextPageParam: (last) => (last.pagination.page < last.pagination.pages ? last.pagination.page + 1 : undefined),
-    enabled: datasetsOn
-  });
+  const projects = useOwnerProjects(owner, cacheKey, vision);
+  // The server pages public datasets of this owner, so a private dataset never takes a place on a page.
+  const datasets = useOwnerDatasets(owner, cacheKey, DATASETS_PAGE, datasetsOn);
   const datasetRows = datasets.data?.pages.flatMap((page) => page.datasets) ?? [];
 
-  const papers = useQuery({
-    queryKey: ['profile', cacheKey, 'papers'],
-    queryFn: () => exploreApi.publicPapers({ user: owner.user, page: 1, limit: PAPERS_FETCHED }),
-    enabled: papersOn
-  });
+  const papers = useOwnerPapers(owner, cacheKey, PAPERS_FETCHED, papersOn);
 
   if (available.length === 0) {
     return null;
@@ -93,7 +78,8 @@ export function ProfileLists({ owner, cacheKey, showActivity = true, now }: Prof
         : value === 'datasets'
           ? datasets.data?.pages[0]?.pagination.total
           : undefined;
-  const listCount = tab === 'papers' ? papers.data?.papers.length : tab === 'datasets' ? datasetRows.length : countOf(tab);
+  const listCount =
+    tab === 'papers' ? papers.data?.papers.length : tab === 'datasets' ? datasetRows.length : countOf(tab);
   const count = (value: Tab) => (countOf(value) === undefined ? '' : ` ${formatCount(countOf(value)!)}`);
 
   return (
@@ -107,7 +93,9 @@ export function ProfileLists({ owner, cacheKey, showActivity = true, now }: Prof
             color={option.value === tab ? 'primary' : 'default'}
             variant={option.value === tab ? 'filled' : 'outlined'}
             aria-pressed={option.value === tab}
-            onClick={() => setParams(option.value === available[0].value ? {} : { tab: option.value }, { replace: true })}
+            onClick={() =>
+              setParams(option.value === available[0].value ? {} : { tab: option.value }, { replace: true })
+            }
           />
         ))}
       </Box>
@@ -139,7 +127,11 @@ export function ProfileLists({ owner, cacheKey, showActivity = true, now }: Prof
           </Box>
           {tab === 'datasets' && datasets.hasNextPage && (
             <Box sx={{ display: 'flex', justifyContent: 'center' }}>
-              <Button variant="outlined" disabled={datasets.isFetchingNextPage} onClick={() => void datasets.fetchNextPage()}>
+              <Button
+                variant="outlined"
+                disabled={datasets.isFetchingNextPage}
+                onClick={() => void datasets.fetchNextPage()}
+              >
                 {datasets.isFetchingNextPage ? 'Loading…' : 'Show more'}
               </Button>
             </Box>

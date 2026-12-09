@@ -80,20 +80,34 @@ describe('epochService', () => {
     it('updates when payload has an _id', async () => {
       mockedApi.put.mockResolvedValue({ success: true, data: {} });
       await epochService.uploadOrUpdateEpoch({ ...baseEpochData, _id: 'e1', epoch: 3 }, 't1');
-      expect(mockedApi.put).toHaveBeenCalledWith('/epochs/e1', { ...baseEpochData, _id: 'e1', epoch: 3, trainingId: 't1' });
+      expect(mockedApi.put).toHaveBeenCalledWith('/epochs/e1', {
+        ...baseEpochData,
+        _id: 'e1',
+        epoch: 3,
+        trainingId: 't1'
+      });
     });
 
     it('updates when payload has an epoch_uuid', async () => {
       mockedApi.put.mockResolvedValue({ success: true, data: {} });
       await epochService.uploadOrUpdateEpoch({ ...baseEpochData, epoch_uuid: 'uuid-1', epoch: 3 });
-      expect(mockedApi.put).toHaveBeenCalledWith('/epochs/uuid-1', { ...baseEpochData, epoch_uuid: 'uuid-1', epoch: 3 });
+      expect(mockedApi.put).toHaveBeenCalledWith('/epochs/uuid-1', {
+        ...baseEpochData,
+        epoch_uuid: 'uuid-1',
+        epoch: 3
+      });
     });
 
     it('falls back to uploadEpoch when update fails', async () => {
       mockedApi.put.mockRejectedValue(new Error('not found'));
       mockedApi.post.mockResolvedValue({ success: true, data: {} });
       await epochService.uploadOrUpdateEpoch({ ...baseEpochData, _id: 'e1', epoch: 3 }, 't1');
-      expect(mockedApi.post).toHaveBeenCalledWith('/epochs/upload', { ...baseEpochData, _id: 'e1', epoch: 3, trainingId: 't1' });
+      expect(mockedApi.post).toHaveBeenCalledWith('/epochs/upload', {
+        ...baseEpochData,
+        _id: 'e1',
+        epoch: 3,
+        trainingId: 't1'
+      });
     });
 
     it('creates a new epoch when payload has no id', async () => {

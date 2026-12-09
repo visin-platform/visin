@@ -15,11 +15,11 @@ const makeEvaluation = (overrides: Record<string, unknown> = {}): RunEvaluation 
         human: metric(0.4),
         'cyclist + pedestrian': metric(0.5),
         overall: { mIoU_foreground: 0.5, mean_accuracy: 0.6, fw_iou: 0.7, pixel_accuracy: 0.9 },
-        inference_time: { avg_per_sample_ms: 12.3, throughput_fps: 30.1, total_seconds: 100.5 },
-      },
+        inference_time: { avg_per_sample_ms: 12.3, throughput_fps: 30.1, total_seconds: 100.5 }
+      }
     },
-    ...overrides,
-  } as unknown as RunEvaluation);
+    ...overrides
+  }) as unknown as RunEvaluation;
 
 describe('generateLatexCode', () => {
   it('renders a LaTeX table row with all metrics for a populated condition', () => {
@@ -33,7 +33,7 @@ describe('generateLatexCode', () => {
 
   it('renders "-" placeholders for a condition carrying no metrics', () => {
     const result = makeEvaluation({
-      test_results: { day_fair: { vehicle: metric(0.8) }, snow: {} },
+      test_results: { day_fair: { vehicle: metric(0.8) }, snow: {} }
     });
     const latex = generateLatexCode(result);
 
@@ -50,7 +50,7 @@ describe('generateLatexCode', () => {
 
   it('sizes the table to the classes present rather than a fixed four', () => {
     const twoClasses = makeEvaluation({
-      test_results: { line_a: { scratch: metric(0.4), dent: metric(0.9) } },
+      test_results: { line_a: { scratch: metric(0.4), dent: metric(0.9) } }
     });
     const latex = generateLatexCode(twoClasses);
 
@@ -63,13 +63,13 @@ describe('generateLatexCode', () => {
 
   it('uses a project taxonomy for labels and the condition-axis wording', () => {
     const result = makeEvaluation({
-      test_results: { line_a: { scratch: metric(0.4) } },
+      test_results: { line_a: { scratch: metric(0.4) } }
     });
     const taxonomy = resolveTaxonomyFor(
       {
         conditionLabel: 'Line',
         conditions: [{ key: 'line_a', label: 'Line A' }],
-        classes: [{ key: 'scratch', label: 'Surface Scratch' }],
+        classes: [{ key: 'scratch', label: 'Surface Scratch' }]
       },
       [result]
     );
@@ -83,7 +83,7 @@ describe('generateLatexCode', () => {
   it('escapes LaTeX-special characters in a class label', () => {
     // humanize turns underscores into spaces, so use a character it leaves alone
     const result = makeEvaluation({
-      test_results: { line_a: { 'r&d': metric(0.4) } },
+      test_results: { line_a: { 'r&d': metric(0.4) } }
     });
     const latex = generateLatexCode(result);
 

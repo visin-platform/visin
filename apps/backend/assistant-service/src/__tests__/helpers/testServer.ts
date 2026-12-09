@@ -60,21 +60,29 @@ export function setupAssistantTests() {
     process.env.INTERNAL_SERVICE_TOKEN = 'test';
     // What the analyst needs from the server, besides the key and model a test sets when it enables it.
     process.env.API_KEY_ENCRYPTION_SECRET = 'assistant-test-encryption-secret';
-    process.env.MCP_INTERNAL_URL = 'http://mcp.invalid/mcp';
+    process.env.MCP_SERVICE_URL = 'http://mcp.invalid/mcp';
     mongo = await MongoMemoryServer.create();
     await mongoose.connect(mongo.getUri());
     await initializeAssistantProfileIndexes();
     await Promise.all(
-      [Assistant, AssistantRun, AssistantLock, ConversationAssistant, Budget, Settings, ProviderKey, Pricing, ScreenCall].map(
-        (model) => model.init()
-      )
+      [
+        Assistant,
+        AssistantRun,
+        AssistantLock,
+        ConversationAssistant,
+        Budget,
+        Settings,
+        ProviderKey,
+        Pricing,
+        ScreenCall
+      ].map((model) => model.init())
     );
     currentApp = createApp();
     server = createServer((req, res) => currentApp(req, res));
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     await createChatIndexes();
     chat = await startFakeChat();
-    process.env.CHAT_INTERNAL_URL = chat.url;
+    process.env.CHAT_SERVICE_URL = chat.url;
     base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
   }, 30000);
   afterAll(async () => {
@@ -85,7 +93,7 @@ export function setupAssistantTests() {
   });
   beforeEach(async () => {
     process.env.API_KEY_ENCRYPTION_SECRET = 'assistant-test-encryption-secret';
-    process.env.MCP_INTERNAL_URL = 'http://mcp.invalid/mcp';
+    process.env.MCP_SERVICE_URL = 'http://mcp.invalid/mcp';
     currentApp = createApp();
     await Conversation.deleteMany({});
     await Message.deleteMany({});

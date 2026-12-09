@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { vi, type Mock } from 'vitest';
 import mongoose from 'mongoose';
 import Redis from 'ioredis';
 import { Worker, type Job } from 'bullmq';
@@ -65,7 +65,7 @@ vi.setConfig({ testTimeout: 30_000 });
 let mongo: MongoMemoryServer;
 let redis: Awaited<ReturnType<typeof startRedis>>;
 let control: Redis;
-let worker: Worker<DatasetJobData> | undefined;
+let worker: { close: Worker['close'] } | undefined;
 let workerConnection: Redis | undefined;
 let png: Buffer;
 const originalRedis = process.env.REDIS_URL;
@@ -285,7 +285,7 @@ it.each(['delete', 'remove-group'])(
       size: 1,
       fileId: 'fixture-image'
     });
-    const method = kind === 'delete' ? fileStore.client.deleteFolder : fileStore.client.deleteFiles;
+    const method = (kind === 'delete' ? fileStore.client.deleteFolder : fileStore.client.deleteFiles) as Mock;
     const original = method.getMockImplementation()!;
     method.mockRejectedValue(new Error('file-service unavailable'));
     const data = { datasetId: record._id.toString() };
@@ -359,7 +359,7 @@ it('cannot apply late completion/failure from an earlier scan or resumed import'
   const current = await Dataset.findById(record._id).lean();
   expect(current?.import).toMatchObject({ status: 'queued', deliveryId: 'resume-new', errors: [] });
   expect(current?.scan).toMatchObject({ status: 'queued', id: 'scan-new' });
-  expect(fileStore.client.getFileStream).not.toHaveBeenCalled();
+  expect(fileStore.client.streamFile).not.toHaveBeenCalled();
 });
 
 it('does not mark refreshed running work stale or overwrite a completed outcome', async () => {
@@ -433,7 +433,7 @@ it('identifies legacy queued scans before creating a replacement delivery', asyn
     )
   ).toBeDefined();
   await runScan(record._id.toString(), record.scan.fileId); // Anonymous old delivery is now fenced out.
-  expect(fileStore.client.getFileRange).not.toHaveBeenCalled();
+  expect(fileStore.client.streamFile).not.toHaveBeenCalled();
 });
 
 it('leaves a legacy scan that starts while its delivery identity is being assigned alone', async () => {
@@ -464,8 +464,8 @@ it('renews a slow scan heartbeat without overlapping writes and survives a trans
   const readGate = new Promise<void>((resolve) => {
     releaseRead = resolve;
   });
-  const read = fileStore.client.getFileRange.getMockImplementation()!;
-  fileStore.client.getFileRange.mockImplementationOnce(async function (...args) {
+  const read = fileStore.client.streamFile.getMockImplementation()!;
+  fileStore.client.streamFile.mockImplementationOnce(async function (...args) {
     await readGate;
     return read(...args);
   });
@@ -477,7 +477,7 @@ it('renews a slow scan heartbeat without overlapping writes and survives a trans
     return logger;
   });
   const running = runScan(record._id.toString(), record.scan.fileId, record.scan.id);
-  await eventually(async () => fileStore.client.getFileRange.mock.calls.length > 0);
+  await eventually(async () => fileStore.client.streamFile.mock.calls.length > 0);
   const firstBeat = (await Dataset.findById(record._id).lean())!.scan!.heartbeatAt!;
   const update = Dataset.collection.updateOne.bind(Dataset.collection);
   let releaseBeat: () => void = () => undefined;
@@ -518,8 +518,8 @@ it('cannot publish a scan result after another rescan supersedes it', async () =
   const record = await dataset();
   record.scan = { id: 'scan-old', status: 'queued', fileId: record.archive!.fileId };
   await record.save();
-  const read = fileStore.client.getFileRange.getMockImplementation()!;
-  fileStore.client.getFileRange.mockImplementationOnce(async function (...args) {
+  const read = fileStore.client.streamFile.getMockImplementation()!;
+  fileStore.client.streamFile.mockImplementationOnce(async function (...args) {
     await Dataset.updateOne({ _id: record._id }, { $set: { 'scan.id': 'scan-new', 'scan.status': 'queued' } });
     return read(...args);
   });

@@ -7,7 +7,10 @@ import { MODEL_FORMATS, visinModelLinkSchema } from '../services/visinModels';
  * and refuses a run's references to anywhere else (Hub models, and datasets named after a store); another store lets
  * runs point at it, and brings the settings only it understands (`settings`), validated by its own schema.
  */
-export const projectStorageSchema = z.discriminatedUnion('provider', [z.strictObject({ provider: z.literal('visin') }), hubStorageSchema]);
+export const projectStorageSchema = z.discriminatedUnion('provider', [
+  z.strictObject({ provider: z.literal('visin') }),
+  hubStorageSchema
+]);
 export type ProjectStorageInput = z.infer<typeof projectStorageSchema>;
 
 /**
@@ -39,4 +42,3 @@ export const modelDemoBodySchema = z.object({
   space: z.string().regex(HF_REPO_PATTERN, 'Expected a Space id like "org/name"').nullable()
 });
 export type ModelDemoBody = z.infer<typeof modelDemoBodySchema>;
-

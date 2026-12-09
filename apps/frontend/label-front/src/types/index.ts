@@ -1,60 +1,32 @@
 export type { ApiResponse } from '@visin/frontend-core';
+import type { components } from './generated/labelApi';
 
-export type JobStatus = 'draft' | 'active' | 'paused' | 'completed' | 'archived';
+type Schemas = components['schemas'];
+
+export type JobStatus = Schemas['Job']['status'];
 
 /** What an annotator may draw for a class. */
-export type AnnotationTool = 'box' | 'mask';
+export type AnnotationTool = JobClass['tools'][number];
 
-export interface JobClass {
-  key: string;
-  name: string;
-  /** `#rrggbb` as stored; draw it through `useChartColors().adapt` so it suits the scheme showing */
-  color: string;
-  hotkey?: string;
-  tools: AnnotationTool[];
-  /** the value a pixel of this class has in a mask; 0 is unlabeled */
-  maskIndex: number;
-  modelClass?: string;
-}
+/**
+ * A class of a job. `color` is `#rrggbb` as stored (draw it through `useChartColors().adapt` so it suits the scheme
+ * showing), and `maskIndex` is the value a pixel of this class has in a mask; 0 is unlabeled.
+ */
+export type JobClass = Schemas['JobClass'];
 
-export type SensorKey = 'camera' | 'lidar' | 'radar';
+export type JobSensor = Schemas['JobSensor'];
 
-export interface JobSensor {
-  key: SensorKey;
-  group: string;
-  kind: 'image' | 'points';
-  variant?: string;
-}
+export type SensorKey = JobSensor['key'];
 
-export interface JobProgress {
-  tasks: number;
-  completed: number;
-  done: number;
-  skipped: number;
-  myDone: number;
-}
+export type JobProgress = Schemas['JobProgress'];
 
-export interface LabelJob {
-  _id: string;
-  name: string;
-  description?: string;
-  datasetId: string;
-  /** job detail only, for those who can reach the job: the dataset, whose owner the job follows */
-  dataset?: { _id: string; name: string; owner: { kind: 'user' | 'group'; id: string } };
-  taskType: 'annotate';
-  classes: JobClass[];
-  sensors: JobSensor[];
-  redundancy: number;
-  status: JobStatus;
-  isPublic?: boolean;
-  canLabel?: boolean; // current membership capability, present on job detail
-  canManage?: boolean; // may run the job (manage on its dataset), present on job detail
-  tasksCount: number;
-  createdBy: { userId: string; email: string; name?: string };
-  createdAt: string;
-  updatedAt: string;
-  progress?: JobProgress; // present on the list and detail endpoints
-}
+/**
+ * A job as the list and detail endpoints return it. `dataset`, `canLabel` and `canManage` are on the detail only, and
+ * `createdBy` and `dataset` are left out for readers who are not members of the dataset.
+ */
+export type LabelJob = Omit<Schemas['Job'], 'isPublic'> &
+  Partial<Pick<Schemas['Job'], 'isPublic'>> &
+  Partial<Pick<Schemas['JobDetail'], 'progress' | 'dataset' | 'canLabel' | 'canManage'>>;
 
 /** A dataset as the job wizard sees it: its image groups are what a job picks from. */
 export interface LabelDataset {
@@ -106,8 +78,7 @@ export interface MapPoint {
 }
 
 export type SensorImage =
-  | { key: SensorKey; kind: 'image'; url: string }
-  | { key: SensorKey; kind: 'points'; points: MapPoint[] };
+  { key: SensorKey; kind: 'image'; url: string } | { key: SensorKey; kind: 'points'; points: MapPoint[] };
 
 export interface TaskImages {
   frame: { url: string; width?: number; height?: number; stem?: string };

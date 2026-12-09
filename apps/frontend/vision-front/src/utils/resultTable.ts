@@ -27,7 +27,11 @@ export const MAX_RESULT_ROWS = 500;
 const OVERALL = 'overall';
 
 const numbersOf = (block: Record<string, unknown>): Record<string, number> =>
-  Object.fromEntries(Object.entries(block).filter((entry): entry is [string, number] => typeof entry[1] === 'number' && Number.isFinite(entry[1])));
+  Object.fromEntries(
+    Object.entries(block).filter(
+      (entry): entry is [string, number] => typeof entry[1] === 'number' && Number.isFinite(entry[1])
+    )
+  );
 
 export function resultTable(results: unknown): ResultTable {
   const rows: ResultRow[] = [];
@@ -39,7 +43,9 @@ export function resultTable(results: unknown): ResultTable {
         if (Object.keys(values).length > 0) rows.push({ condition: OVERALL, scope: OVERALL, values });
         continue;
       }
-      const scopes = Object.entries(block).filter((entry): entry is [string, Record<string, unknown>] => isRecord(entry[1]));
+      const scopes = Object.entries(block).filter((entry): entry is [string, Record<string, unknown>] =>
+        isRecord(entry[1])
+      );
       // The condition's own summary leads, then its classes in the order they were written.
       scopes.sort(([a], [b]) => Number(b === OVERALL) - Number(a === OVERALL));
       for (const [scope, metrics] of scopes) {
@@ -49,6 +55,6 @@ export function resultTable(results: unknown): ResultTable {
     }
   }
   const shown = rows.slice(0, MAX_RESULT_ROWS);
-  const metrics = [...new Set(shown.flatMap(row => Object.keys(row.values)))];
+  const metrics = [...new Set(shown.flatMap((row) => Object.keys(row.values)))];
   return { metrics, rows: shown, omitted: rows.length - shown.length };
 }

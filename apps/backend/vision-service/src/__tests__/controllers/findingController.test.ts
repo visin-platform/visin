@@ -1,5 +1,5 @@
 import { vi, type Mock } from 'vitest';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 
 vi.mock('../../services/findingService', async () => {
   const module = await (() => ({
@@ -13,7 +13,6 @@ vi.mock('../../services/findingService', async () => {
 
 import * as findingService from '../../services/findingService';
 import { createFinding, deleteFinding, getFindingById, getFindings } from '../../controllers/findingController';
-import type { AuthRequest } from '../../middleware/authMiddleware';
 
 const mocked = findingService as unknown as Record<string, Mock>;
 
@@ -23,8 +22,14 @@ const makeRes = () => {
   return res as unknown as Response & { json: Mock; status: Mock };
 };
 
-const makeReq = (over: Record<string, unknown> = {}): AuthRequest =>
-  ({ query: {}, body: {}, params: {}, user: { id: 'u1' }, ...over }) as unknown as AuthRequest;
+const makeReq = (over: Record<string, unknown> = {}): Request =>
+  ({
+    query: {},
+    body: { project: 'p', title: 't', body: 'b' },
+    params: {},
+    user: { id: 'u1' },
+    ...over
+  }) as unknown as Request;
 
 beforeEach(() => {
   vi.clearAllMocks();

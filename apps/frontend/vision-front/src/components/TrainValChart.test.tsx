@@ -59,7 +59,7 @@ describe.each(metrics)('TrainValChart $metric', ({ metric, label }) => {
     );
     expect(screen.getByText(`Training and Validation ${label}`)).toBeInTheDocument();
     const { series } = lineChart.mock.calls.at(-1)![0] as unknown as { series: { label: string }[] };
-    expect(series.map(s => s.label)).toEqual([`Training ${label}`, `Validation ${label}`]);
+    expect(series.map((s) => s.label)).toEqual([`Training ${label}`, `Validation ${label}`]);
   });
 });
 
@@ -132,7 +132,11 @@ describe('TrainValChart best epoch', () => {
 
   it('falls back to the training readings when the run reports no validation', () => {
     render(
-      <TrainValChart epochs={[0.5, 0.7].map((v, i) => makeEpoch(i + 1, { train: { mean_iou: v } }))} metric="mean_iou" label="MIoU" />
+      <TrainValChart
+        epochs={[0.5, 0.7].map((v, i) => makeEpoch(i + 1, { train: { mean_iou: v } }))}
+        metric="mean_iou"
+        label="MIoU"
+      />
     );
     expect(screen.getByText(/Best training MIoU 0.7 at epoch 2/)).not.toHaveTextContent('ended at');
   });

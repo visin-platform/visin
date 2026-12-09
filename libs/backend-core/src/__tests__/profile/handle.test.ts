@@ -4,7 +4,8 @@ import { directoryQuerySchema, handleParamsSchema, isValidHandle } from '../../p
 describe('handles', () => {
   it('takes lowercase words joined by single hyphens, 3 to 30 long', () => {
     for (const handle of ['abc', 'a-b', 'lab-42', 'a'.repeat(30)]) expect(isValidHandle(handle)).toBe(true);
-    for (const handle of ['ab', 'a'.repeat(31), 'Abc', '-abc', 'abc-', 'a--b', 'a_b', 'a b']) expect(isValidHandle(handle)).toBe(false);
+    for (const handle of ['ab', 'a'.repeat(31), 'Abc', '-abc', 'abc-', 'a--b', 'a_b', 'a b'])
+      expect(isValidHandle(handle)).toBe(false);
   });
 
   it('refuses reserved words', () => {

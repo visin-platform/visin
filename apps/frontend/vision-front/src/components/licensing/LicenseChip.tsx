@@ -16,7 +16,10 @@ interface LicenseChipProps {
 const LicenseChip: React.FC<LicenseChipProps> = ({ license, of = 'data' }) => {
   if (!license) {
     return (
-      <Tooltip describeChild title={`The publisher has not said what this ${of} may be used for. That is not permission to use it.`}>
+      <Tooltip
+        describeChild
+        title={`The publisher has not said what this ${of} may be used for. That is not permission to use it.`}
+      >
         <Chip size="small" variant="outlined" label="Licence not stated" />
       </Tooltip>
     );
@@ -31,7 +34,9 @@ const LicenseChip: React.FC<LicenseChipProps> = ({ license, of = 'data' }) => {
         size="small"
         color={noncommercial ? 'warning' : 'default'}
         label={noncommercial ? `${license.name} · non-commercial` : license.name}
-        {...(license.url ? { component: 'a', href: license.url, target: '_blank', rel: 'noopener noreferrer', clickable: true } : {})}
+        {...(license.url
+          ? { component: 'a', href: license.url, target: '_blank', rel: 'noopener noreferrer', clickable: true }
+          : {})}
       />
     </Tooltip>
   );

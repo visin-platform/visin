@@ -27,11 +27,13 @@ export async function promoteEvaluation(
   body: PromoteEvaluationBody
 ): Promise<{ evaluation: EvaluationView; created: boolean }> {
   const actor = requireActor(userId);
-  const original = isValidObjectId(body.evaluationId) ? await Evaluation.findOne({ _id: body.evaluationId, deletedAt: null }) : null;
+  const original = isValidObjectId(body.evaluationId)
+    ? await Evaluation.findOne({ _id: body.evaluationId, deletedAt: null })
+    : null;
   // A stranger, or someone who may not manage its project, is told only that it is not found.
   const projectRef = original?.projectId;
   if (!original || !projectRef || !isValidObjectId(projectRef)) throw new NotFoundError('Evaluation not found');
-  const { project, projectId } = await writableProject(projectRef, actor, 'manage').catch(error => {
+  const { project, projectId } = await writableProject(projectRef, actor, 'manage').catch((error) => {
     if (error instanceof NotFoundError) throw new NotFoundError('Evaluation not found');
     throw error;
   });
@@ -101,7 +103,12 @@ export async function promoteEvaluation(
   } catch (error) {
     if ((error as { code?: number }).code !== 11000) throw error;
     // A concurrent promote of the same result onto the same suite won the unique index: answer with its copy.
-    const winner = await Evaluation.findOne({ projectId, deletedAt: null, 'source.evaluationId': source.evaluationId, 'suite.id': suite!._id.toString() });
+    const winner = await Evaluation.findOne({
+      projectId,
+      deletedAt: null,
+      'source.evaluationId': source.evaluationId,
+      'suite.id': suite!._id.toString()
+    });
     if (!winner) throw error;
     return { evaluation: toView(replayOfPromotion(winner, body), true), created: false };
   }
@@ -118,15 +125,19 @@ export async function promoteEvaluation(
  */
 function replayOfPromotion(existing: IEvaluation, body: PromoteEvaluationBody): IEvaluation {
   if (existing.checkpointKey !== checkpointKey(body.checkpoint)) {
-    throw new ConflictError('This result was already promoted onto that suite with a different checkpoint. Trash that evaluation to promote it again.');
+    throw new ConflictError(
+      'This result was already promoted onto that suite with a different checkpoint. Trash that evaluation to promote it again.'
+    );
   }
   if (!sameCounts(existing.sampleCounts, body.sampleCounts)) {
-    throw new ConflictError('This result was already promoted onto that suite with different sample counts. Trash that evaluation to promote it again.');
+    throw new ConflictError(
+      'This result was already promoted onto that suite with different sample counts. Trash that evaluation to promote it again.'
+    );
   }
   return existing;
 }
 
 function sameCounts(stored: Record<string, number> | undefined, sent: Record<string, number>): boolean {
   const keys = Object.keys(sent);
-  return !!stored && keys.length === Object.keys(stored).length && keys.every(key => stored[key] === sent[key]);
+  return !!stored && keys.length === Object.keys(stored).length && keys.every((key) => stored[key] === sent[key]);
 }

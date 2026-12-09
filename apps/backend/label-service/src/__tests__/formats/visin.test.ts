@@ -14,7 +14,10 @@ describe('Visin bundle export', () => {
     expect(withoutMask).toEqual([]);
     expect(Array.from(decodePng(withMask[0].data as Buffer).data)).toEqual(Array.from(mask().data));
 
-    const lines = (written[0].data as string).trim().split('\n').map((line) => JSON.parse(line));
+    const lines = (written[0].data as string)
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line));
     expect(lines[0]).toMatchObject({
       stem: '0001',
       frame: 'camera/0001.jpg',
@@ -22,8 +25,8 @@ describe('Visin bundle export', () => {
       mask: 'masks/0001.png',
       objects: [
         { id: 'o1', class: 'car', bbox: [0, 0, 4, 2], source: 'human' },
-        { id: 'o2', class: 'sign', bbox: [5, 1, 2, 2], source: 'model', score: 0.75 },
-      ],
+        { id: 'o2', class: 'sign', bbox: [5, 1, 2, 2], source: 'model', score: 0.75 }
+      ]
     });
     expect(lines[1]).toMatchObject({ stem: '0002', mask: null, objects: [] });
 
@@ -32,14 +35,16 @@ describe('Visin bundle export', () => {
     expect(document.classes.map((entry: { key: string; maskIndex: number }) => [entry.key, entry.maskIndex])).toEqual([
       ['car', 1],
       ['road', 2],
-      ['sign', 3],
+      ['sign', 3]
     ]);
   });
 
   it('writes an empty annotations file for a job with no finished frames, and keeps optional class fields', () => {
     const exporter = visin.createExporter({
       ...job,
-      classes: [{ key: 'a', name: 'A', color: '#000000', tools: ['box'], maskIndex: 1, hotkey: 'a', modelClass: 'thing' }],
+      classes: [
+        { key: 'a', name: 'A', color: '#000000', tools: ['box'], maskIndex: 1, hotkey: 'a', modelClass: 'thing' }
+      ]
     });
     const [lines, document] = exporter.finish();
 
@@ -49,7 +54,9 @@ describe('Visin bundle export', () => {
 
   it('leaves out boxes of classes the job does not have', () => {
     const exporter = visin.createExporter(job);
-    exporter.frame(frame('a', { mask: undefined, objects: [{ id: 'g', classKey: 'ghost', bbox: [0, 0, 1, 1], source: 'human' }] }));
+    exporter.frame(
+      frame('a', { mask: undefined, objects: [{ id: 'g', classKey: 'ghost', bbox: [0, 0, 1, 1], source: 'human' }] })
+    );
     expect(JSON.parse((exporter.finish()[0].data as string).trim()).objects).toEqual([]);
   });
 });
@@ -65,7 +72,7 @@ describe('Visin bundle import', () => {
     expect(labels.frames).toHaveLength(1);
     expect(labels.frames[0].boxes).toEqual([
       { className: 'Car', bbox: [0, 0, 4, 2] },
-      { className: 'Traffic sign', bbox: [5, 1, 2, 2], score: 0.75 },
+      { className: 'Traffic sign', bbox: [5, 1, 2, 2], score: 0.75 }
     ]);
     expect(Array.from(labels.frames[0].mask!.data)).toEqual(Array.from(mask().data));
   });
@@ -73,7 +80,7 @@ describe('Visin bundle import', () => {
   it('keeps mask values aligned when a class number was never used', async () => {
     const files = {
       'job.json': JSON.stringify({ classes: [{ key: 'b', name: 'B', maskIndex: 3 }] }),
-      'annotations.jsonl': '',
+      'annotations.jsonl': ''
     };
     const labels = await visin.parse(source(files), { sizeOf });
     expect(labels.classes).toEqual(['', '', 'B']);
@@ -86,10 +93,16 @@ describe('Visin bundle import', () => {
         'not json',
         '',
         JSON.stringify({ stem: 'unknown', objects: [] }),
-        JSON.stringify({ frame: 'camera/a.jpg', objects: [{ class: 'car', bbox: [1, 1] }, { class: 'wheel', bbox: [0, 0, 2, 2] }] }),
+        JSON.stringify({
+          frame: 'camera/a.jpg',
+          objects: [
+            { class: 'car', bbox: [1, 1] },
+            { class: 'wheel', bbox: [0, 0, 2, 2] }
+          ]
+        }),
         JSON.stringify({ objects: [] }),
-        JSON.stringify({ stem: 'b', objects: [], mask: 'masks/missing.png' }),
-      ].join('\n'),
+        JSON.stringify({ stem: 'b', objects: [], mask: 'masks/missing.png' })
+      ].join('\n')
     };
 
     const labels = await visin.parse(source(files), { sizeOf });
@@ -98,7 +111,7 @@ describe('Visin bundle import', () => {
     expect(labels.frames).toEqual([
       // A class key the job.json does not describe is kept as it is.
       { stem: 'a', boxes: [{ className: 'wheel', bbox: [0, 0, 2, 2] }] },
-      { stem: 'b', boxes: [] },
+      { stem: 'b', boxes: [] }
     ]);
   });
 

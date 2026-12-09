@@ -108,10 +108,12 @@ describe('the event stream', () => {
 // What chat's stream sends the asker of what an assistant did to the page: from the calls and the selection it keeps.
 it('sends the selection an assistant chose to the page, once it is kept with the chat', async () => {
   const id = await create('assistant', []);
-  await mongoose.connection.collection('chatconversations').updateOne(
-    { _id: new mongoose.Types.ObjectId(id) },
-    { $set: { trainingIds: [trainingId], trainingLabels: [{ id: trainingId, name: 'Verified run' }] } }
-  );
+  await mongoose.connection
+    .collection('chatconversations')
+    .updateOne(
+      { _id: new mongoose.Types.ObjectId(id) },
+      { $set: { trainingIds: [trainingId], trainingLabels: [{ id: trainingId, name: 'Verified run' }] } }
+    );
   const events = await readUntil(`${base}/api/chat/conversations/${id}/events`, 'alice', 'event: selection');
   expect(events).toContain('event: selection');
   expect(events).toContain(trainingId);

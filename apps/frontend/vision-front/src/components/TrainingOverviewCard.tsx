@@ -46,10 +46,7 @@ interface TrainingOverviewCardProps {
   epochs: Epoch[];
 }
 
-const TrainingOverviewCard: React.FC<TrainingOverviewCardProps> = ({
-  training,
-  epochs,
-}) => {
+const TrainingOverviewCard: React.FC<TrainingOverviewCardProps> = ({ training, epochs }) => {
   const theme = useTheme();
   // On a phone the numbers come first and the run's particulars (id, dataset, files, dates) fold away.
   const compact = useCompactLayout();
@@ -102,25 +99,35 @@ const TrainingOverviewCard: React.FC<TrainingOverviewCardProps> = ({
     [epochs, taxonomy]
   );
 
-  const InfoItem = ({ icon, label, value, copyable = false }: { icon: React.ReactNode, label: string, value: React.ReactNode, copyable?: boolean }) => (
+  const InfoItem = ({
+    icon,
+    label,
+    value,
+    copyable = false
+  }: {
+    icon: React.ReactNode;
+    label: string;
+    value: React.ReactNode;
+    copyable?: boolean;
+  }) => (
     <Box
       sx={{
-        display: "flex",
-        alignItems: "flex-start"
-      }}>
-      <Box sx={{ color: 'text.secondary', mr: 1.5, mt: 0.5 }}>
-        {icon}
-      </Box>
+        display: 'flex',
+        alignItems: 'flex-start'
+      }}
+    >
+      <Box sx={{ color: 'text.secondary', mr: 1.5, mt: 0.5 }}>{icon}</Box>
       <Box>
         <Typography
           variant="caption"
           sx={{
-            color: "text.secondary",
+            color: 'text.secondary',
             fontWeight: 500
-          }}>
+          }}
+        >
           {label}
         </Typography>
-        <Tooltip title={copyable ? "Click to copy" : ""} arrow placement="top">
+        <Tooltip title={copyable ? 'Click to copy' : ''} arrow placement="top">
           <Typography
             variant="body2"
             onClick={() => {
@@ -131,7 +138,8 @@ const TrainingOverviewCard: React.FC<TrainingOverviewCardProps> = ({
               fontFamily: copyable ? 'monospace' : 'inherit',
               cursor: copyable ? 'pointer' : 'default',
               '&:hover': copyable ? { color: 'primary.main' } : {}
-            }}>
+            }}
+          >
             {value}
           </Typography>
         </Tooltip>
@@ -139,7 +147,19 @@ const TrainingOverviewCard: React.FC<TrainingOverviewCardProps> = ({
     </Box>
   );
 
-  const MetricCard = ({ title, value, subValue, icon, color }: { title: string, value: string, subValue?: string, icon: React.ReactNode, color: string }) => (
+  const MetricCard = ({
+    title,
+    value,
+    subValue,
+    icon,
+    color
+  }: {
+    title: string;
+    value: string;
+    subValue?: string;
+    icon: React.ReactNode;
+    color: string;
+  }) => (
     <Paper
       variant="outlined"
       sx={{
@@ -154,37 +174,41 @@ const TrainingOverviewCard: React.FC<TrainingOverviewCardProps> = ({
     >
       <Box
         sx={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'flex-start',
           mb: 1
-        }}>
+        }}
+      >
         <Typography
           variant="caption"
           sx={{
-            color: "text.secondary",
+            color: 'text.secondary',
             fontWeight: 600,
-            textTransform: "uppercase"
-          }}>
+            textTransform: 'uppercase'
+          }}
+        >
           {title}
         </Typography>
-        <Box sx={{ color: color, opacity: 0.8 }}>
-          {icon}
-        </Box>
+        <Box sx={{ color: color, opacity: 0.8 }}>{icon}</Box>
       </Box>
       <Box>
         <Typography
           variant="h5"
           sx={{
             fontWeight: 700,
-            color: "text.primary"
-          }}>
+            color: 'text.primary'
+          }}
+        >
           {value}
         </Typography>
         {subValue && (
-          <Typography variant="caption" sx={{
-            color: "text.secondary"
-          }}>
+          <Typography
+            variant="caption"
+            sx={{
+              color: 'text.secondary'
+            }}
+          >
             {subValue}
           </Typography>
         )}
@@ -204,7 +228,11 @@ const TrainingOverviewCard: React.FC<TrainingOverviewCardProps> = ({
                 <Button
                   onClick={() => setDetailsOpen((open) => !open)}
                   aria-expanded={detailsOpen}
-                  endIcon={<ExpandMoreIcon sx={{ transform: detailsOpen ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }} />}
+                  endIcon={
+                    <ExpandMoreIcon
+                      sx={{ transform: detailsOpen ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }}
+                    />
+                  }
                   sx={{ justifyContent: 'space-between', color: 'text.primary', fontWeight: 600 }}
                 >
                   Details
@@ -212,74 +240,112 @@ const TrainingOverviewCard: React.FC<TrainingOverviewCardProps> = ({
               )}
 
               <Collapse in={!compact || detailsOpen} sx={compact && !detailsOpen ? { mt: '0 !important' } : undefined}>
-              <Stack spacing={2}>
-                <InfoItem 
-                  icon={<FingerprintIcon fontSize="small" />} 
-                  label="Training UUID" 
-                  value={training.uuid || 'Not available'} 
-                  copyable
-                />
-                <InfoItem 
-                  icon={<StorageIcon fontSize="small" />} 
-                  label="Dataset"
-                  value={training.dataset ? <>
-                    {training.dataset.source === 'visin' && training.dataset.id
-                      ? <Link href={`/datasets/${training.dataset.id}`}>{training.dataset.name}</Link>
-                      : training.dataset.name}
-                    {training.dataset.revision && <Typography variant="caption" component="span" sx={{ display: 'block' }}>Revision: {training.dataset.revision}</Typography>}
-                  </> : training.datasetId || 'Not specified'}
-                />
-                {training.models && training.models.length > 0 && (
+                <Stack spacing={2}>
                   <InfoItem
-                    icon={<ModelIcon fontSize="small" />}
-                    label={training.models.filter(isHubModel).length + storedCheckpoints(training.models).length > 1 ? 'Models' : 'Model'}
-                    value={<>
-                      {training.models.filter(isHubModel).map(model => (
-                        <Box key={model._id} component="span" sx={{ display: 'block' }}>
-                          <Link href={hubModelUrl(model)} target="_blank" rel="noopener noreferrer">
-                            {modelTitle(model)}
-                          </Link>
-                          {model.space ? (
-                            <Link href={hubSpaceUrl(model.space)} target="_blank" rel="noopener noreferrer" variant="caption" sx={{ ml: 1 }}>
-                              Open demo
-                            </Link>
-                          ) : null}
-                          <Link component="button" type="button" variant="caption" onClick={() => setTryFor(model)} sx={{ ml: 1 }}>
-                            Try it
-                          </Link>
-                          <Link component="button" type="button" variant="caption" onClick={() => setCardFor(model)} sx={{ ml: 1 }}>
-                            Model card
-                          </Link>
-                          {(model.path || model.epoch !== undefined) && (
+                    icon={<FingerprintIcon fontSize="small" />}
+                    label="Training UUID"
+                    value={training.uuid || 'Not available'}
+                    copyable
+                  />
+                  <InfoItem
+                    icon={<StorageIcon fontSize="small" />}
+                    label="Dataset"
+                    value={
+                      training.dataset ? (
+                        <>
+                          {training.dataset.source === 'visin' && training.dataset.id ? (
+                            <Link href={`/datasets/${training.dataset.id}`}>{training.dataset.name}</Link>
+                          ) : (
+                            training.dataset.name
+                          )}
+                          {training.dataset.revision && (
                             <Typography variant="caption" component="span" sx={{ display: 'block' }}>
-                              {[model.path, model.epoch !== undefined ? `epoch ${model.epoch}` : undefined].filter(Boolean).join(' · ')}
+                              Revision: {training.dataset.revision}
                             </Typography>
                           )}
-                        </Box>
-                      ))}
-                      {storedCheckpoints(training.models).map(group => (
-                        <Box key={group[0]._id} component="span" sx={{ display: 'block', mt: 0.5 }}>
-                          <Typography variant="body2" component="span" sx={{ display: 'block' }}>
-                            {modelTitle(group[0])}
-                            {group[0].epoch !== undefined ? ` · epoch ${group[0].epoch}` : ''}
-                          </Typography>
-                          <StoredModelDownloads trainingId={training._id} models={group} />
-                        </Box>
-                      ))}
-                    </>}
+                        </>
+                      ) : (
+                        training.datasetId || 'Not specified'
+                      )
+                    }
                   />
-                )}
-                <InfoItem 
-                  icon={<CalendarIcon fontSize="small" />} 
-                  label="Created At" 
-                  value={formatDate(training.createdAt)} 
-                />
-                <InfoItem 
-                  icon={<UpdateIcon fontSize="small" />} 
-                  label="Last Updated" 
-                  value={formatDate(training.updatedAt)} 
-                />
-              </Stack>
+                  {training.models && training.models.length > 0 && (
+                    <InfoItem
+                      icon={<ModelIcon fontSize="small" />}
+                      label={
+                        training.models.filter(isHubModel).length + storedCheckpoints(training.models).length > 1
+                          ? 'Models'
+                          : 'Model'
+                      }
+                      value={
+                        <>
+                          {training.models.filter(isHubModel).map((model) => (
+                            <Box key={model._id} component="span" sx={{ display: 'block' }}>
+                              <Link href={hubModelUrl(model)} target="_blank" rel="noopener noreferrer">
+                                {modelTitle(model)}
+                              </Link>
+                              {model.space ? (
+                                <Link
+                                  href={hubSpaceUrl(model.space)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  variant="caption"
+                                  sx={{ ml: 1 }}
+                                >
+                                  Open demo
+                                </Link>
+                              ) : null}
+                              <Link
+                                component="button"
+                                type="button"
+                                variant="caption"
+                                onClick={() => setTryFor(model)}
+                                sx={{ ml: 1 }}
+                              >
+                                Try it
+                              </Link>
+                              <Link
+                                component="button"
+                                type="button"
+                                variant="caption"
+                                onClick={() => setCardFor(model)}
+                                sx={{ ml: 1 }}
+                              >
+                                Model card
+                              </Link>
+                              {(model.path || model.epoch !== undefined) && (
+                                <Typography variant="caption" component="span" sx={{ display: 'block' }}>
+                                  {[model.path, model.epoch !== undefined ? `epoch ${model.epoch}` : undefined]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                                </Typography>
+                              )}
+                            </Box>
+                          ))}
+                          {storedCheckpoints(training.models).map((group) => (
+                            <Box key={group[0]._id} component="span" sx={{ display: 'block', mt: 0.5 }}>
+                              <Typography variant="body2" component="span" sx={{ display: 'block' }}>
+                                {modelTitle(group[0])}
+                                {group[0].epoch !== undefined ? ` · epoch ${group[0].epoch}` : ''}
+                              </Typography>
+                              <StoredModelDownloads trainingId={training._id} models={group} />
+                            </Box>
+                          ))}
+                        </>
+                      }
+                    />
+                  )}
+                  <InfoItem
+                    icon={<CalendarIcon fontSize="small" />}
+                    label="Created At"
+                    value={formatDate(training.createdAt)}
+                  />
+                  <InfoItem
+                    icon={<UpdateIcon fontSize="small" />}
+                    label="Last Updated"
+                    value={formatDate(training.updatedAt)}
+                  />
+                </Stack>
               </Collapse>
             </Stack>
           </Grid>
@@ -293,46 +359,55 @@ const TrainingOverviewCard: React.FC<TrainingOverviewCardProps> = ({
                   gutterBottom
                   sx={{
                     fontWeight: 600,
-                    color: "text.secondary"
-                  }}>
+                    color: 'text.secondary'
+                  }}
+                >
                   Training Summary
                 </Typography>
                 <Grid container spacing={2}>
                   <Grid size={{ xs: 6, sm: 3 }}>
-                    <MetricCard 
-                      title="Epochs" 
-                      value={epochs.length.toString()} 
-                      icon={<SpeedIcon />} 
-                      color={livePalette(theme).primary.main} 
+                    <MetricCard
+                      title="Epochs"
+                      value={epochs.length.toString()}
+                      icon={<SpeedIcon />}
+                      color={livePalette(theme).primary.main}
                     />
                   </Grid>
                   <Grid size={{ xs: 6, sm: 3 }}>
-                    <MetricCard 
-                      title="Total Time" 
-                      value={formatTime(epochs.reduce((sum, epoch) => sum + (epoch.epoch_time || 0), 0))} 
-                      icon={<AccessTimeIcon />} 
-                      color={livePalette(theme).info.main} 
+                    <MetricCard
+                      title="Total Time"
+                      value={formatTime(epochs.reduce((sum, epoch) => sum + (epoch.epoch_time || 0), 0))}
+                      icon={<AccessTimeIcon />}
+                      color={livePalette(theme).info.main}
                     />
                   </Grid>
                   <Grid size={{ xs: 6, sm: 3 }}>
-                    <MetricCard 
-                      title="Avg / Epoch" 
-                      value={epochs.length ? formatTime(epochs.reduce((sum, epoch) => sum + (epoch.epoch_time || 0), 0) / epochs.length) : '-'} 
-                      icon={<TimerIcon />} 
-                      color={livePalette(theme).secondary.main} 
+                    <MetricCard
+                      title="Avg / Epoch"
+                      value={
+                        epochs.length
+                          ? formatTime(epochs.reduce((sum, epoch) => sum + (epoch.epoch_time || 0), 0) / epochs.length)
+                          : '-'
+                      }
+                      icon={<TimerIcon />}
+                      color={livePalette(theme).secondary.main}
                     />
                   </Grid>
- {/* With no rates set there is no price: a phone has no room for a card that says "-". */}
+                  {/* With no rates set there is no price: a phone has no room for a card that says "-". */}
                   {(!compact || costData?.totalCost !== undefined) && (
-                  <Grid size={{ xs: 6, sm: 3 }}>
-                    <MetricCard 
-                      title="Est. Cost" 
-                      value={costData ? formatCost(costData.totalCost) : '-'}
-                      subValue={costData ? `CPU: ${formatCost(costData.cpuCost)} | GPU: ${formatCost(costData.gpuCost)}` : undefined}
-                      icon={<MoneyIcon />} 
-                      color={livePalette(theme).warning.main} 
-                    />
-                  </Grid>
+                    <Grid size={{ xs: 6, sm: 3 }}>
+                      <MetricCard
+                        title="Est. Cost"
+                        value={costData ? formatCost(costData.totalCost) : '-'}
+                        subValue={
+                          costData
+                            ? `CPU: ${formatCost(costData.cpuCost)} | GPU: ${formatCost(costData.gpuCost)}`
+                            : undefined
+                        }
+                        icon={<MoneyIcon />}
+                        color={livePalette(theme).warning.main}
+                      />
+                    </Grid>
                   )}
                 </Grid>
               </Box>
@@ -344,8 +419,9 @@ const TrainingOverviewCard: React.FC<TrainingOverviewCardProps> = ({
                     gutterBottom
                     sx={{
                       fontWeight: 600,
-                      color: "text.secondary"
-                    }}>
+                      color: 'text.secondary'
+                    }}
+                  >
                     Latest Performance (Epoch {lastEpoch.epoch})
                   </Typography>
                   <Grid container spacing={2}>

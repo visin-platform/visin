@@ -49,7 +49,7 @@ it('lists the groups and projects a person can start a conversation about, and a
   expect((await request('/people/alice')).body.data).toEqual({ id: 'u1', name: 'Alice', handle: 'alice' });
 });
 
-it("tells a page what chat can do, and adds what the assistants can", async () => {
+it('tells a page what chat can do, and adds what the assistants can', async () => {
   expect((await request('/capabilities')).body.data).toMatchObject({
     assistant: false,
     assistantModel: { ready: false },
@@ -62,5 +62,9 @@ it("tells a page what chat can do, and adds what the assistants can", async () =
     assistantModel: { provider: 'anthropic', model: 'm', ready: true },
     canConfigure: true
   });
-  expect((await request('/capabilities')).body.data).toMatchObject({ assistant: true, canConfigure: true, sharedAssistant: true });
+  expect((await request('/capabilities')).body.data).toMatchObject({
+    assistant: true,
+    canConfigure: true,
+    sharedAssistant: true
+  });
 });

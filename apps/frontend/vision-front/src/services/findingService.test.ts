@@ -28,9 +28,7 @@ describe('findingService', () => {
   it('creates one and returns the stored record', async () => {
     mockedApi.post.mockResolvedValue({ success: true, data: finding });
 
-    await expect(
-      findingService.create({ project: 'p1', title: 'T', body: 'B' })
-    ).resolves.toEqual(finding);
+    await expect(findingService.create({ project: 'p1', title: 'T', body: 'B' })).resolves.toEqual(finding);
     expect(mockedApi.post).toHaveBeenCalledWith('/findings', { project: 'p1', title: 'T', body: 'B' });
   });
 
@@ -45,7 +43,12 @@ describe('findingService', () => {
 
 it('passes pagination alongside the existing filters', async () => {
   mockedApi.get.mockResolvedValue({ success: true, data: [] });
-  const params = { project: 'p1', training: 't1', limit: 50, before: '2026-09-01T00:00:00.000Z_507f1f77bcf86cd799439011' };
+  const params = {
+    project: 'p1',
+    training: 't1',
+    limit: 50,
+    before: '2026-09-01T00:00:00.000Z_507f1f77bcf86cd799439011'
+  };
   await findingService.list(params);
   expect(mockedApi.get).toHaveBeenCalledWith('/findings', { params });
 });

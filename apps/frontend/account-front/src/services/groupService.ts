@@ -10,7 +10,7 @@ import { Candidate, Group, GroupActivityEvent, GroupRole, MyInvitation } from '.
  * `authenticateToken`, the same as any other browser-facing service.
  */
 const groupApi = createApiClient({
-  baseUrl: () => getGlobalConfig().GROUP_SERVICE_URL || ''
+  baseUrl: () => getGlobalConfig().GROUP_PUBLIC_URL || ''
 });
 
 /** What an owner can set on a group's public page; each part optional. An empty description clears it. */
@@ -23,8 +23,7 @@ export interface GroupPageUpdate {
 }
 
 export const groupService = {
-  listMine: async (): Promise<Group[]> =>
-    unwrap(await groupApi.get<ApiResponse<Group[]>>('/api/groups/mine')),
+  listMine: async (): Promise<Group[]> => unwrap(await groupApi.get<ApiResponse<Group[]>>('/api/groups/mine')),
 
   listDeleted: async (): Promise<Group[]> =>
     unwrap(await groupApi.get<ApiResponse<Group[]>>('/api/groups/mine/deleted')),
@@ -62,15 +61,19 @@ export const groupService = {
   activity: async (groupId: string): Promise<GroupActivityEvent[]> =>
     unwrap(await groupApi.get<ApiResponse<GroupActivityEvent[]>>(`/api/groups/${groupId}/activity`)),
 
-  deleteForever: (groupId: string): Promise<void> =>
-    groupApi.delete<void>(`/api/groups/${groupId}/permanent`),
+  deleteForever: (groupId: string): Promise<void> => groupApi.delete<void>(`/api/groups/${groupId}/permanent`),
 
-  createInvitation: async (groupId: string, role: GroupRole): Promise<{ token: string; expiresAt: string; role: GroupRole }> =>
+  createInvitation: async (
+    groupId: string,
+    role: GroupRole
+  ): Promise<{ token: string; expiresAt: string; role: GroupRole }> =>
     unwrap(await groupApi.post(`/api/groups/${groupId}/invitations`, { role })),
 
   revokeInvitations: (groupId: string): Promise<void> => groupApi.delete(`/api/groups/${groupId}/invitations`),
 
-  previewInvitation: async (token: string): Promise<{ groupId: string; name: string; role: GroupRole; expiresAt: string }> =>
+  previewInvitation: async (
+    token: string
+  ): Promise<{ groupId: string; name: string; role: GroupRole; expiresAt: string }> =>
     unwrap(await groupApi.post('/api/groups/invitations/preview', { token })),
 
   acceptInvitation: async (token: string): Promise<Group> =>
@@ -78,7 +81,9 @@ export const groupService = {
 
   /** "Add member": accounts to invite, three characters at least. */
   searchCandidates: async (groupId: string, query: string): Promise<Candidate[]> =>
-    unwrap(await groupApi.get<ApiResponse<Candidate[]>>(`/api/groups/${groupId}/candidates?q=${encodeURIComponent(query)}`)),
+    unwrap(
+      await groupApi.get<ApiResponse<Candidate[]>>(`/api/groups/${groupId}/candidates?q=${encodeURIComponent(query)}`)
+    ),
 
   inviteAccount: async (groupId: string, userId: string, role: GroupRole): Promise<{ id: string }> =>
     unwrap(await groupApi.post(`/api/groups/${groupId}/invitations`, { userId, role })),
@@ -94,16 +99,9 @@ export const groupService = {
 
   updateMemberRole: async (groupId: string, userId: string, role: GroupRole): Promise<Group> =>
     unwrap(
-      await groupApi.patch<ApiResponse<Group>>(
-        `/api/groups/${groupId}/members/${encodeURIComponent(userId)}`,
-        { role }
-      )
+      await groupApi.patch<ApiResponse<Group>>(`/api/groups/${groupId}/members/${encodeURIComponent(userId)}`, { role })
     ),
 
   removeMember: async (groupId: string, userId: string): Promise<Group> =>
-    unwrap(
-      await groupApi.delete<ApiResponse<Group>>(
-        `/api/groups/${groupId}/members/${encodeURIComponent(userId)}`
-      )
-    )
+    unwrap(await groupApi.delete<ApiResponse<Group>>(`/api/groups/${groupId}/members/${encodeURIComponent(userId)}`))
 };

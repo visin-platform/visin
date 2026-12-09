@@ -6,25 +6,51 @@ import { ApiError } from '@visin/frontend-core';
 import GroupInvitationPage from './GroupInvitationPage';
 import { tokenFromHash } from '../utils/invitationToken';
 
-const state = vi.hoisted(() => ({ isAuthenticated: true, isLoading: false, user: { id: 'member-ID', email: 'member@example.test' }, login: vi.fn(), signup: vi.fn() }));
+const state = vi.hoisted(() => ({
+  isAuthenticated: true,
+  isLoading: false,
+  user: { id: 'member-ID', email: 'member@example.test' },
+  login: vi.fn(),
+  signup: vi.fn()
+}));
 const service = vi.hoisted(() => ({ previewInvitation: vi.fn(), acceptInvitation: vi.fn() }));
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => state }));
 vi.mock('../services/groupService', () => ({ groupService: service }));
 const token = 'a'.repeat(64);
-function Location() { const location = useLocation(); return <div data-testid="location">{location.pathname}{location.hash}</div>; }
+function Location() {
+  const location = useLocation();
+  return (
+    <div data-testid="location">
+      {location.pathname}
+      {location.hash}
+    </div>
+  );
+}
 function mount(entry = `/invite#${token}`) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  return render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[entry]}><Location /><Routes>
-    <Route path="/invite" element={<GroupInvitationPage />} />
-    <Route path="/account/groups" element={<div>My groups</div>} />
-  </Routes></MemoryRouter></QueryClientProvider>);
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[entry]}>
+        <Location />
+        <Routes>
+          <Route path="/invite" element={<GroupInvitationPage />} />
+          <Route path="/account/groups" element={<div>My groups</div>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
 }
 beforeEach(() => {
   vi.clearAllMocks();
   sessionStorage.clear();
   state.isAuthenticated = true;
   state.isLoading = false;
-  service.previewInvitation.mockResolvedValue({ name: 'Research', role: 'member', groupId: 'g1', expiresAt: '2026-09-17' });
+  service.previewInvitation.mockResolvedValue({
+    name: 'Research',
+    role: 'member',
+    groupId: 'g1',
+    expiresAt: '2026-09-17'
+  });
   service.acceptInvitation.mockResolvedValue({ _id: 'g1' });
 });
 describe('group invitation acceptance', () => {
@@ -82,7 +108,7 @@ describe('group invitation acceptance', () => {
     expect(await screen.findByText('Join Research')).toBeInTheDocument();
     expect(service.acceptInvitation).not.toHaveBeenCalled();
   });
-  it.each(['/invite', '/invite#bad'])('rejects an invalid or missing token (%s)', entry => {
+  it.each(['/invite', '/invite#bad'])('rejects an invalid or missing token (%s)', (entry) => {
     mount(entry);
     expect(screen.getByRole('alert')).toHaveTextContent('invalid');
     expect(service.previewInvitation).not.toHaveBeenCalled();

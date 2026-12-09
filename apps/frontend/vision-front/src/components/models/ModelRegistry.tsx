@@ -20,19 +20,18 @@ import {
   Typography
 } from '@mui/material';
 import { ExpandMore as ExpandIcon, Memory as ModelIcon } from '@mui/icons-material';
-import { EmptyState, ListSkeleton, useCompactLayout } from '@visin/frontend-core';
-import { useQuery } from '@tanstack/react-query';
+import { EmptyState, ListSkeleton, useCompactLayout, errorMessage } from '@visin/frontend-core';
 import { Link as RouterLink } from 'react-router-dom';
 import ModelTryDialog from './ModelTryDialog';
 import StoredModelDownloads from './StoredModelDownloads';
 import { MobileListRow } from '../common/MobileList';
-import { modelService } from '../../services/modelService';
 import type { RegistryEvaluation, RegistryModel, RegistryQuery } from '../../types/modelRegistry';
 import { formatDate } from '../../utils';
 import { hubModelUrl, hubSpaceUrl } from '../../utils/hubLinks';
 import { groupModelRows, isHubModel, modelTitle, type GroupedModelRow } from '../../utils/modelLinks';
 import { storedModelBlock, storedModelFileUrl } from '../../providers/visin';
 import type { HubModelReference } from '../../types/training';
+import { useModelRegistry } from '../../queries/useModels';
 
 interface ModelRegistryProps {
   /** Only this project's models; without it, every project the caller can see. */
@@ -116,11 +115,7 @@ const ModelRegistry: React.FC<ModelRegistryProps> = ({ projectId, datasetId, tit
     limit
   };
 
-  const { data, isLoading, isError, error } = useQuery({
-    queryKey: ['model-registry', query],
-    queryFn: () => modelService.list(query),
-    placeholderData: (previous) => previous
-  });
+  const { data, isLoading, isError, error } = useModelRegistry(query);
   const rows = groupModelRows(data?.models ?? []);
   const ranked = Boolean(query.metric);
 
@@ -243,7 +238,7 @@ const ModelRegistry: React.FC<ModelRegistryProps> = ({ projectId, datasetId, tit
   if (isLoading) {
     content = <ListSkeleton rows={6} label="Loading models" />;
   } else if (isError) {
-    content = <Alert severity="error">{error instanceof Error ? error.message : 'Failed to load models'}</Alert>;
+    content = <Alert severity="error">{errorMessage(error, 'Failed to load models')}</Alert>;
   } else if (rows.length === 0) {
     content = (
       <EmptyState

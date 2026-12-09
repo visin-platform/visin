@@ -1,14 +1,12 @@
 import AnalyzeButton from '../components/analysis/AnalyzeButton';
 import AskViviButton from '../components/analysis/AskViviButton';
-import { usePageChatContext } from '../hooks/usePageChatContext';
+import { usePublishPageContext } from '../hooks/usePublishPageContext';
 import React, { useState } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { Alert, Box, Button, Container } from '@mui/material';
 import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTrackVisit, usePageTitle, logError } from '@visin/frontend-core';
 
-import { projectService } from '../services/projectService';
 import { useAuth } from '../contexts/AuthContext';
 
 // New components
@@ -21,14 +19,14 @@ import { resolveProjectTab, type ProjectTabKey } from '../components/project/pro
 import DeleteProjectDialog from '../components/project/DeleteProjectDialog';
 
 // Custom hook
-import { useProjectDashboard } from '../hooks/useProjectDashboard';
+import { useProjectDashboard } from '../queries/useProjectDashboard';
 import PageBreadcrumbs from '../components/common/PageBreadcrumbs';
 import { PageSkeleton } from '../components/common/PageSkeleton';
+import { useDeleteProject } from '../queries/useProjects';
 
 const ProjectDashboardPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const { isAuthenticated } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -66,7 +64,7 @@ const ProjectDashboardPage: React.FC = () => {
   const tab: ProjectTabKey = resolveProjectTab(requestedTab, project?.permissions.manage ?? false);
 
   usePageTitle(project ? `${project.name} - Vision` : 'Project - Vision');
-  usePageChatContext(
+  usePublishPageContext(
     project ? { projectId: project._id, trainingIds: [], title: project.name, projectName: project.name } : undefined
   );
 
@@ -79,20 +77,12 @@ const ProjectDashboardPage: React.FC = () => {
 
   const handleTabChange = (next: ProjectTabKey) => setSearchParams({ tab: next });
 
-  const deleteProjectMutation = useMutation({
-    mutationFn: () => {
-      if (!id) throw new Error('No project id');
-      return projectService.deleteProject(id);
-    },
+  const deleteProjectMutation = useDeleteProject(id, {
     onSuccess: () => {
       setDeleteDialogOpen(false);
-      queryClient.removeQueries({ queryKey: ['project', id] });
-      queryClient.invalidateQueries({ queryKey: ['projects'] });
       navigate('/projects');
     },
-    onError: (error) => {
-      logError('Failed to delete project:', error);
-    }
+    onError: (error) => logError('Failed to delete project:', error)
   });
 
   const handleDeleteProject = () => {

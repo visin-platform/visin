@@ -13,15 +13,23 @@ const ScoresTable: React.FC<{ scores: EvaluationScores }> = ({ scores }) => {
         <TableHead>
           <TableRow>
             <TableCell>Condition</TableCell>
-            {metrics.map(metric => <TableCell key={metric} align="right" sx={{ textTransform: 'none' }}>{metric}</TableCell>)}
+            {metrics.map((metric) => (
+              <TableCell key={metric} align="right" sx={{ textTransform: 'none' }}>
+                {metric}
+              </TableCell>
+            ))}
           </TableRow>
         </TableHead>
         <TableBody>
           {rows.map(([name, values]) => (
             <TableRow key={name} sx={name === 'Overall' ? { '& td, & th': { fontWeight: 600 } } : undefined}>
-              <TableCell component="th" scope="row">{name}</TableCell>
-              {metrics.map(metric => (
-                <TableCell key={metric} align="right">{values[metric] === undefined ? '-' : formatFixed(values[metric])}</TableCell>
+              <TableCell component="th" scope="row">
+                {name}
+              </TableCell>
+              {metrics.map((metric) => (
+                <TableCell key={metric} align="right">
+                  {values[metric] === undefined ? '-' : formatFixed(values[metric])}
+                </TableCell>
               ))}
             </TableRow>
           ))}

@@ -136,7 +136,9 @@ describe('wakeBus with Redis', () => {
 
   it('drops a signal that cannot be sent, and stops even when quitting fails', async () => {
     const [publisher, subscriber] = [publisherOf(), subscriberOf()];
-    vi.spyOn(publisher as unknown as { publish: () => Promise<number> }, 'publish').mockRejectedValue(new Error('down'));
+    vi.spyOn(publisher as unknown as { publish: () => Promise<number> }, 'publish').mockRejectedValue(
+      new Error('down')
+    );
     publisher.quit.mockRejectedValue(new Error('down'));
     subscriber.quit.mockRejectedValue(new Error('down'));
     notify('worker');

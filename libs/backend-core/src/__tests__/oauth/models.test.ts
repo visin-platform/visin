@@ -50,17 +50,29 @@ describe('OAuth models', () => {
 
   it('requires history to identify the original grant generation', async () => {
     await expect(new RefreshToken({}).validate()).rejects.toMatchObject({
-      errors: { tokenHash: expect.anything(), clientId: expect.anything(), grantId: expect.anything(), generation: expect.anything() }
+      errors: {
+        tokenHash: expect.anything(),
+        clientId: expect.anything(),
+        grantId: expect.anything(),
+        generation: expect.anything()
+      }
     });
   });
 
   it('requires grant authority and defaults to no scopes', async () => {
     const grant = new OAuthGrant({});
     expect(grant.scopes).toEqual([]);
-    await expect(grant.validate()).rejects.toMatchObject({ errors: {
-      _id: expect.anything(), clientId: expect.anything(), userId: expect.anything(),
-      generation: expect.anything(), currentTokenHash: expect.anything(), resource: expect.anything(), grantedAt: expect.anything()
-    } });
+    await expect(grant.validate()).rejects.toMatchObject({
+      errors: {
+        _id: expect.anything(),
+        clientId: expect.anything(),
+        userId: expect.anything(),
+        generation: expect.anything(),
+        currentTokenHash: expect.anything(),
+        resource: expect.anything(),
+        grantedAt: expect.anything()
+      }
+    });
   });
 
   it('caps a client name and requires its redirect URIs', async () => {

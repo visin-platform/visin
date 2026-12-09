@@ -1,4 +1,4 @@
-import { logger } from '@visin/backend-core';
+import { logger, errorMessage } from '@visin/backend-core';
 import { assistantSettings } from '../settings';
 import { claimGuestRun, runGuestTurn } from '../guestTurn';
 import { listen, pollDelay } from '../wakeBus';
@@ -45,7 +45,9 @@ export function startWorker() {
     try {
       // Housekeeping that fails (chat away, say) must not stop questions being answered: visitors' turns do not
       // need chat at all, and an answer finished now is published by a later look.
-      await housekeeping().catch((error: unknown) => logger.error('Vivi housekeeping failed', { error: reason(error) }));
+      await housekeeping().catch((error: unknown) =>
+        logger.error('Vivi housekeeping failed', { error: reason(error) })
+      );
       if ((await assistantSettings()).enabled) {
         while (!draining && active.size < MAX_CONCURRENT_RUNS) {
           const claimed = await claim();
@@ -55,7 +57,7 @@ export function startWorker() {
           const finished: Promise<void> = runTurn(claimed, controllers)
             .catch((error: unknown) => {
               logger.error('Chat analysis failed', {
-                error: error instanceof Error ? error.message : 'Unknown failure'
+                error: errorMessage(error, 'Unknown failure')
               });
             })
             .finally(() => {
@@ -77,7 +79,9 @@ export function startWorker() {
         controllers.set(`guest:${id}`, controller);
         const finished: Promise<void> = runGuestTurn(claimed, controller)
           .catch((error: unknown) => {
-            logger.error('Guest question failed', { error: error instanceof Error ? error.message : 'Unknown failure' });
+            logger.error('Guest question failed', {
+              error: errorMessage(error, 'Unknown failure')
+            });
           })
           .finally(() => {
             guestActive.delete(id);
@@ -88,7 +92,7 @@ export function startWorker() {
         started.push(finished);
       }
     } catch (error) {
-      logger.error('Chat worker failed', { error: error instanceof Error ? error.message : 'Unknown failure' });
+      logger.error('Chat worker failed', { error: errorMessage(error, 'Unknown failure') });
     } finally {
       busy = false;
     }
@@ -137,7 +141,7 @@ export function startWorker() {
       await settle(Date.now() + ABORT_SETTLE_MS);
     }
     await housekeeping().catch((error: unknown) =>
-      logger.warn('Final housekeeping failed', { error: error instanceof Error ? error.message : 'unknown' })
+      logger.warn('Final housekeeping failed', { error: errorMessage(error, 'unknown') })
     );
   };
 

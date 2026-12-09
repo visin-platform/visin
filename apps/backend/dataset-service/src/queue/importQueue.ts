@@ -76,7 +76,13 @@ async function queueOperation<T>(work: () => Promise<T>): Promise<T> {
     return await Promise.race([
       work(),
       new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(() => reject(new ServiceUnavailableError('Dataset queue is unavailable; work will be recovered when Redis returns')), QUEUE_TIMEOUT_MS);
+        timer = setTimeout(
+          () =>
+            reject(
+              new ServiceUnavailableError('Dataset queue is unavailable; work will be recovered when Redis returns')
+            ),
+          QUEUE_TIMEOUT_MS
+        );
       })
     ]);
   } catch {
@@ -85,8 +91,11 @@ async function queueOperation<T>(work: () => Promise<T>): Promise<T> {
       connection?.disconnect();
       connection = undefined;
       queue = undefined;
-      const closing = ownedQueue.close()
-        .catch(() => { logger.warn('Could not close unavailable dataset queue'); })
+      const closing = ownedQueue
+        .close()
+        .catch(() => {
+          logger.warn('Could not close unavailable dataset queue');
+        })
         .finally(() => closingQueues.delete(closing));
       closingQueues.add(closing);
     }

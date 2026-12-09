@@ -15,9 +15,9 @@ import {
   Stack
 } from '@mui/material';
 import { DeleteForever as DeleteForeverIcon, RestoreFromTrash as RestoreIcon } from '@mui/icons-material';
-import { EmptyState, OwnerChip, Panel, type OwnerGroup, type OwnerRef } from '@visin/frontend-core';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { EmptyState, OwnerChip, Panel, type OwnerGroup, type OwnerRef, errorMessage } from '@visin/frontend-core';
 import { formatDate } from '../utils';
+import { useRefreshTrash, useTrash } from '../queries/useTrash';
 
 /** How long a trashed item waits before it is deleted for good (the services' `TRASH_DAYS`). */
 const TRASH_DAYS = 30;
@@ -63,8 +63,8 @@ function TrashList<T extends TrashItem>({
   deleteForever,
   deleteConsequence
 }: TrashListProps<T>) {
-  const queryClient = useQueryClient();
-  const { data, isLoading, error: loadError } = useQuery({ queryKey, queryFn: load });
+  const { data, isLoading, error: loadError } = useTrash(queryKey, load);
+  const refresh = useRefreshTrash(invalidateKey);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<T | null>(null);
@@ -75,9 +75,9 @@ function TrashList<T extends TrashItem>({
     try {
       await action();
       setConfirming(null);
-      await queryClient.invalidateQueries({ queryKey: invalidateKey });
+      await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : fallback);
+      setError(errorMessage(err, fallback));
     } finally {
       setBusyId(null);
     }
@@ -95,7 +95,7 @@ function TrashList<T extends TrashItem>({
     <>
       {(error || loadError) && (
         <Alert severity="error" sx={{ mb: 2 }}>
-          {error || (loadError instanceof Error ? loadError.message : 'Failed to load the trash')}
+          {error || errorMessage(loadError, 'Failed to load the trash')}
         </Alert>
       )}
       {data && data.length === 0 ? (
@@ -166,7 +166,9 @@ function TrashList<T extends TrashItem>({
             color="error"
             variant="contained"
             disabled={Boolean(busyId)}
-            onClick={() => confirming && act(confirming, () => deleteForever(confirming), `Failed to delete the ${noun}`)}
+            onClick={() =>
+              confirming && act(confirming, () => deleteForever(confirming), `Failed to delete the ${noun}`)
+            }
           >
             Delete forever
           </Button>

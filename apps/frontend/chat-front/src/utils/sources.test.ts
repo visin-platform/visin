@@ -61,7 +61,9 @@ it('has no links for an answer that read nothing', () => {
   expect(sourceLinks({ evidence: [] })).toEqual([]);
 });
 it('labels a run by the name it was asked about, and the rest by what they are', () => {
-  const [run, project] = sourceLinks(evidence(['get_training', { training: RUN }], ['get_project', { project: PROJECT }]));
+  const [run, project] = sourceLinks(
+    evidence(['get_training', { training: RUN }], ['get_project', { project: PROJECT }])
+  );
   expect(sourceLabel(run, 'yolo-b')).toBe('yolo-b');
   expect(sourceLabel(run)).toBe(`Run ${RUN.slice(-6)}`);
   expect(sourceLabel(project)).toBe(`Project ${PROJECT.slice(-6)}`);

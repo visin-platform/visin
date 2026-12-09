@@ -12,6 +12,8 @@ describe('session controllers without a session', () => {
     ['revokeSession', revokeSession],
     ['revokeOtherSessions', revokeOtherSessions]
   ])('%s refuses an unauthenticated request', async (_name, handler) => {
-    await expect(handler({ params: {} } as unknown as Request, makeRes())).rejects.toThrow('Not authenticated');
+    await expect(handler({ params: { id: 'a'.repeat(24) } } as unknown as Request, makeRes())).rejects.toThrow(
+      'Not authenticated'
+    );
   });
 });

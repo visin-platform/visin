@@ -28,7 +28,9 @@ vi.mock('../../services/apiClient', () => ({
 }));
 
 // What the assistants answer comes from the same stand-in as chat's: these suites do not tell the two services apart.
-vi.mock('../../services/assistantApiClient', async () => ({ assistantApi: (await import('../../services/apiClient')).api }));
+vi.mock('../../services/assistantApiClient', async () => ({
+  assistantApi: (await import('../../services/apiClient')).api
+}));
 
 import { SharedAssistants } from './SharedAssistants';
 import { QueryWrapper } from '../../test/QueryWrapper';
@@ -76,7 +78,9 @@ it('does not offer administrator controls to ordinary members', async () => {
 });
 it('clears the selected assistant when consent is revoked', async () => {
   const target = vi.fn();
-  render(<SharedAssistants conversationId="c1" target="a1" onTarget={target} busy={false} />, { wrapper: QueryWrapper });
+  render(<SharedAssistants conversationId="c1" target="a1" onTarget={target} busy={false} />, {
+    wrapper: QueryWrapper
+  });
   await waitFor(() => expect(target).toHaveBeenCalledWith(''));
 });
 

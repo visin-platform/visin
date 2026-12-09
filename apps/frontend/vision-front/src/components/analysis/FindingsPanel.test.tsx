@@ -69,7 +69,9 @@ describe('reading recorded analysis', () => {
     const { container } = renderTab();
 
     expect(await screen.findByText('Window16')).toContainHTML('Window16');
-    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(expect.arrayContaining(['ZOD +1.2 mAP', 'WAYMO reverses']));
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(
+      expect.arrayContaining(['ZOD +1.2 mAP', 'WAYMO reverses'])
+    );
     expect(screen.getByText('<script>alert(1)</script>')).toBeInTheDocument();
     expect(container.querySelector('script')).toBeNull();
     expect(container.querySelector('img')).toBeNull();
@@ -82,10 +84,7 @@ describe('reading recorded analysis', () => {
 
     const window16 = await screen.findByRole('link', { name: 'window16 ablation' });
     expect(window16).toHaveAttribute('href', '/trainings/t1');
-    expect(screen.getByRole('link', { name: 'window24 ablation' })).toHaveAttribute(
-      'href',
-      '/trainings/t2'
-    );
+    expect(screen.getByRole('link', { name: 'window24 ablation' })).toHaveAttribute('href', '/trainings/t2');
   });
 
   it('accounts for a cited run the reader cannot see rather than dropping it', async () => {
@@ -243,7 +242,6 @@ describe('deleting one', () => {
   });
 });
 
-
 /**
  * The same panel serves a project and a single run.
  *
@@ -255,7 +253,9 @@ describe('scoped to one run', () => {
   it('asks for findings by training rather than by project', async () => {
     renderTab(true, 't1');
 
-    await waitFor(() => expect(mockedService.list).toHaveBeenCalledWith({ training: 't1', limit: 50, before: undefined }));
+    await waitFor(() =>
+      expect(mockedService.list).toHaveBeenCalledWith({ training: 't1', limit: 50, before: undefined })
+    );
   });
 
   it('attributes what it writes to the run as well as the project', async () => {
@@ -401,22 +401,26 @@ describe('what to run next', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() =>
-      expect(mockedService.create).toHaveBeenCalledWith(
-        expect.objectContaining({ recommendations: 'Try window8.' })
-      )
+      expect(mockedService.create).toHaveBeenCalledWith(expect.objectContaining({ recommendations: 'Try window8.' }))
     );
   });
 });
 
 describe('finding pagination', () => {
-  const fullPage = () => Array.from({ length: 50 }, (_, i) => finding({
-    _id: i.toString(16).padStart(24, '0'), title: `Conclusion ${i}`,
-    trainingIds: [], citedTrainings: [],
-  }));
+  const fullPage = () =>
+    Array.from({ length: 50 }, (_, i) =>
+      finding({
+        _id: i.toString(16).padStart(24, '0'),
+        title: `Conclusion ${i}`,
+        trainingIds: [],
+        citedTrainings: []
+      })
+    );
 
   it('keeps the first page on failure and retries the same cursor to append older findings', async () => {
     const page = fullPage();
-    mockedService.list.mockResolvedValueOnce(page)
+    mockedService.list
+      .mockResolvedValueOnce(page)
       .mockRejectedValueOnce(new Error('Connection lost'))
       .mockResolvedValueOnce([finding({ _id: 'older', title: 'Older conclusion' })]);
     renderTab(false);
@@ -427,9 +431,9 @@ describe('finding pagination', () => {
     expect(await screen.findByText('Older conclusion')).toBeInTheDocument();
     expect(screen.getByText('Conclusion 49')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
-    expect(mockedService.list.mock.calls.slice(1).map(call => call[0])).toEqual([
+    expect(mockedService.list.mock.calls.slice(1).map((call) => call[0])).toEqual([
       { project: 'p1', limit: 50, before: `${page[49].createdAt}_${page[49]._id}` },
-      { project: 'p1', limit: 50, before: `${page[49].createdAt}_${page[49]._id}` },
+      { project: 'p1', limit: 50, before: `${page[49].createdAt}_${page[49]._id}` }
     ]);
   }, 15_000);
 

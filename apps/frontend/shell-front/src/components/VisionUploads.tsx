@@ -1,5 +1,5 @@
 import { Component, Suspense, type ReactNode } from 'react';
-import { remoteUploads, useRemoteLoaded } from '../remotes';
+import { remoteUploads, useRemoteLoaded } from '../federation/remotes';
 import { logError } from '@visin/frontend-core';
 
 /** A missing upload corner costs nothing but the corner: never the page. */

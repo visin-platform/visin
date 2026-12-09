@@ -12,9 +12,7 @@ const MIME_BY_EXTENSION: Record<string, string> = {
 const OS_JUNK = /(^|\/)(__MACOSX|\.DS_Store|Thumbs\.db|desktop\.ini)(\/|$)/;
 
 export type NormalizedPath =
-  | { ok: true; path: string }
-  | { ok: false; reason: 'junk' | 'directory' }
-  | { ok: false; reason: 'unsafe' };
+  { ok: true; path: string } | { ok: false; reason: 'junk' | 'directory' } | { ok: false; reason: 'unsafe' };
 
 /**
  * One zip entry name as a safe, forward-slashed relative path.
@@ -26,7 +24,12 @@ export const normalizeEntryPath = (rawPath: string): NormalizedPath => {
   const slashed = rawPath.replace(/\\/g, '/');
   if (slashed.endsWith('/')) return { ok: false, reason: 'directory' };
   const normalized = path.posix.normalize(slashed).replace(/^\/+/, '');
-  if (path.posix.isAbsolute(slashed) || normalized === '..' || normalized.startsWith('../') || normalized.includes('/../')) {
+  if (
+    path.posix.isAbsolute(slashed) ||
+    normalized === '..' ||
+    normalized.startsWith('../') ||
+    normalized.includes('/../')
+  ) {
     return { ok: false, reason: 'unsafe' };
   }
   if (OS_JUNK.test(normalized)) return { ok: false, reason: 'junk' };
@@ -35,7 +38,10 @@ export const normalizeEntryPath = (rawPath: string): NormalizedPath => {
 
 /** `a/b/` or `./a/b` → `a/b`; the zip root is `''`. */
 export const normalizeFolder = (folder: string): string =>
-  folder.replace(/\\/g, '/').replace(/^\.?\/+/, '').replace(/\/+$/, '');
+  folder
+    .replace(/\\/g, '/')
+    .replace(/^\.?\/+/, '')
+    .replace(/\/+$/, '');
 
 export const extensionOf = (filePath: string): string => path.posix.extname(filePath).toLowerCase();
 

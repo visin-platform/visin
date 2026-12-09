@@ -16,11 +16,11 @@ vi.mock('../../services/uploadReservationService', async () => {
       resourceId?: string
     ) {
       const files = await import('../../clients/fileServiceClient');
-      const metadata = files.getFileMetadata ? await files.getFileMetadata(_fileId) : undefined;
+      const metadata = files.getMetadata ? await files.getMetadata(_fileId) : undefined;
       return { resourceId: resourceId || 'reserved-id', size: metadata?.size ?? 10 };
     }),
     deleteReservedFile: vi.fn(async function (fileId: string) {
-      return (await import('../../clients/fileServiceClient')).deleteFile(fileId);
+      return (await import('../../clients/fileServiceClient')).tryDeleteFile(fileId);
     })
   }))();
   return Object.assign({ default: module }, module);
@@ -75,9 +75,9 @@ vi.mock('../../models/Training', async () => {
 vi.mock('../../clients/fileServiceClient', async () => {
   const module = await (() => ({
     getSignedUrl: vi.fn(),
-    getFileMetadata: vi.fn(),
-    deleteFile: vi.fn(),
-    getUploadSignedUrl: vi.fn()
+    getMetadata: vi.fn(),
+    tryDeleteFile: vi.fn(),
+    getUploadUrl: vi.fn()
   }))();
   return Object.assign({ default: module }, module);
 });
@@ -206,7 +206,7 @@ describe('getVisualizationUploadUrl', () => {
   it('generates a uuid-keyed path and signed upload URL', async () => {
     mockedEpoch.findOne.mockResolvedValue(epochDoc('e1'));
     mockedTraining.findById.mockResolvedValue({ projectId: 'p1' });
-    mockedFileService.getUploadSignedUrl.mockResolvedValue('http://upload');
+    mockedFileService.getUploadUrl.mockResolvedValue({ url: 'http://upload', expiresMs: 0 });
 
     const result = await getVisualizationUploadUrl(data, 'u1', undefined);
 
@@ -357,7 +357,9 @@ describe('getVisualizationsByTraining', () => {
 
     await getVisualizationsByTraining('uuid-t1', { ...filters, search: 'frame_000012.jpg' }, 'u1');
 
-    expect(mockedViz.countDocuments).toHaveBeenCalledWith(expect.objectContaining({ filename: { $regex: 'frame_000012\\.jpg', $options: 'i' } }));
+    expect(mockedViz.countDocuments).toHaveBeenCalledWith(
+      expect.objectContaining({ filename: { $regex: 'frame_000012\\.jpg', $options: 'i' } })
+    );
   });
 
   it('403s when the training project is not visible', async () => {

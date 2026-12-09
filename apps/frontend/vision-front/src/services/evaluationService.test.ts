@@ -15,8 +15,13 @@ describe('evaluationService', () => {
 
   it('requests recorded rankings and sets verification through the shared API', async () => {
     api.get.mockResolvedValue(reply({ entries: [], verification: 'unverified' }));
-    expect(await evaluationService.leaderboard({ verification: 'unverified', metric: 'score', page: 2 })).toEqual({ entries: [], verification: 'unverified' });
-    expect(api.get).toHaveBeenLastCalledWith('/evaluations/leaderboard', { params: { verification: 'unverified', metric: 'score', page: 2 } });
+    expect(await evaluationService.leaderboard({ verification: 'unverified', metric: 'score', page: 2 })).toEqual({
+      entries: [],
+      verification: 'unverified'
+    });
+    expect(api.get).toHaveBeenLastCalledWith('/evaluations/leaderboard', {
+      params: { verification: 'unverified', metric: 'score', page: 2 }
+    });
     api.post.mockResolvedValue(reply({ verified: true, verifiedAt: '2026-10-04T10:00:00Z', verifiedBy: 'manager' }));
     expect(await evaluationService.verify('e1', true)).toMatchObject({ verified: true, verifiedBy: 'manager' });
     expect(api.post).toHaveBeenLastCalledWith('/evaluations/e1/verification', { verified: true });
@@ -58,7 +63,9 @@ describe('evaluationService', () => {
   it('requests a filtered page of judge disagreements', async () => {
     api.get.mockResolvedValue(reply({ field: 'outcome', samples: [], pagination: { page: 1, total: 0 } }));
     await evaluationService.judgeDisagreements('a', 'b', { field: 'outcome', class: 'a', reference: 'keep', page: 1 });
-    expect(api.get).toHaveBeenCalledWith('/evaluations/a/disagreements/b', { params: { field: 'outcome', class: 'a', reference: 'keep', page: 1 } });
+    expect(api.get).toHaveBeenCalledWith('/evaluations/a/disagreements/b', {
+      params: { field: 'outcome', class: 'a', reference: 'keep', page: 1 }
+    });
   });
 
   it('promotes a test result with the checkpoint and counts it was given', async () => {

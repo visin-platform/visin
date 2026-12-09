@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, Box, CircularProgress } from '@mui/material';
 import { GroupAdd, Groups } from '@mui/icons-material';
-import { EmptyState, PageHeader, Panel, ConfirmDialog } from '@visin/frontend-core';
+import { EmptyState, PageHeader, Panel, ConfirmDialog, errorMessage } from '@visin/frontend-core';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   useCreateGroup,
@@ -13,7 +13,7 @@ import {
   useRenameGroup,
   useRestoreGroup,
   useUpdateMemberRole
-} from '../../hooks/useGroups';
+} from '../../queries/useGroups';
 import { Group } from '../../types/group';
 import GroupCard from '../groups/GroupCard';
 import DeletedGroups from '../groups/DeletedGroups';
@@ -115,7 +115,7 @@ const GroupsTab: React.FC = () => {
           </Box>
         ) : groups.isError ? (
           <Alert severity="error" sx={{ m: 2 }}>
-            Could not load your groups. {(groups.error as Error).message}
+            Could not load your groups. {errorMessage(groups.error)}
           </Alert>
         ) : groups.data && groups.data.length > 0 ? (
           groups.data.map((group) => (

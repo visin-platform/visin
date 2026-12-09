@@ -4,6 +4,7 @@ import { Edit as EditIcon, Delete as DeleteIcon, Code as CodeIcon, TableView as 
 import { comparisonService } from '../../services/comparisonService';
 import type { Comparison } from '../../types';
 import { formatDate } from '../../utils/dateUtils';
+import { errorMessage } from '@visin/frontend-core';
 
 interface ComparisonHeaderProps {
   comparison: Comparison;
@@ -16,7 +17,14 @@ interface ComparisonHeaderProps {
 }
 
 /** The comparison's name, description and dates, with its export, edit and delete actions. */
-const ComparisonHeader: React.FC<ComparisonHeaderProps> = ({ comparison, canEdit, hasData, onExportLatex, onEdit, onDelete }) => {
+const ComparisonHeader: React.FC<ComparisonHeaderProps> = ({
+  comparison,
+  canEdit,
+  hasData,
+  onExportLatex,
+  onEdit,
+  onDelete
+}) => {
   const [exportMenu, setExportMenu] = useState<HTMLElement | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
 
@@ -33,9 +41,10 @@ const ComparisonHeader: React.FC<ComparisonHeaderProps> = ({ comparison, canEdit
               <Typography
                 variant="body1"
                 sx={{
-                  color: "text.secondary",
+                  color: 'text.secondary',
                   mb: 2
-                }}>
+                }}
+              >
                 {comparison.description}
               </Typography>
             )}
@@ -58,7 +67,12 @@ const ComparisonHeader: React.FC<ComparisonHeaderProps> = ({ comparison, canEdit
             {comparison.type === 'trainings' && (
               <>
                 <Tooltip title="Export table">
-                  <Button variant="outlined" size="small" startIcon={<TableIcon />} onClick={(event) => setExportMenu(event.currentTarget)}>
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    startIcon={<TableIcon />}
+                    onClick={(event) => setExportMenu(event.currentTarget)}
+                  >
                     Export table
                   </Button>
                 </Tooltip>
@@ -72,7 +86,7 @@ const ComparisonHeader: React.FC<ComparisonHeaderProps> = ({ comparison, canEdit
                         try {
                           await comparisonService.exportTable(comparison._id, format);
                         } catch (err) {
-                          setExportError(err instanceof Error ? err.message : 'Export failed');
+                          setExportError(errorMessage(err, 'Export failed'));
                         }
                       }}
                     >
@@ -84,47 +98,52 @@ const ComparisonHeader: React.FC<ComparisonHeaderProps> = ({ comparison, canEdit
             )}
             {canEdit && (
               <>
-              <Tooltip title="Edit Comparison">
-                <IconButton
-                  onClick={onEdit}
-                  color="primary"
-                  sx={{
-                    bgcolor: 'background.paper',
-                    border: '1px solid',
-                    borderColor: 'divider',
-                    '&:hover': { bgcolor: 'action.hover' }
-                  }}
-                >
-                  <EditIcon />
-                </IconButton>
-              </Tooltip>
-              <Tooltip title="Delete Comparison">
-                <IconButton
-                  onClick={onDelete}
-                  color="error"
-                  sx={{
-                    bgcolor: 'background.paper',
-                    border: '1px solid',
-                    borderColor: 'divider',
-                    '&:hover': { bgcolor: 'action.hover' }
-                  }}
-                >
-                  <DeleteIcon />
-                </IconButton>
-              </Tooltip>
+                <Tooltip title="Edit Comparison">
+                  <IconButton
+                    onClick={onEdit}
+                    color="primary"
+                    sx={{
+                      bgcolor: 'background.paper',
+                      border: '1px solid',
+                      borderColor: 'divider',
+                      '&:hover': { bgcolor: 'action.hover' }
+                    }}
+                  >
+                    <EditIcon />
+                  </IconButton>
+                </Tooltip>
+                <Tooltip title="Delete Comparison">
+                  <IconButton
+                    onClick={onDelete}
+                    color="error"
+                    sx={{
+                      bgcolor: 'background.paper',
+                      border: '1px solid',
+                      borderColor: 'divider',
+                      '&:hover': { bgcolor: 'action.hover' }
+                    }}
+                  >
+                    <DeleteIcon />
+                  </IconButton>
+                </Tooltip>
               </>
             )}
           </Box>
         </Box>
 
-        {exportError && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setExportError(null)}>{exportError}</Alert>}
-        <Typography variant="body2" sx={{
-          color: "text.secondary"
-        }}>
+        {exportError && (
+          <Alert severity="error" sx={{ mb: 2 }} onClose={() => setExportError(null)}>
+            {exportError}
+          </Alert>
+        )}
+        <Typography
+          variant="body2"
+          sx={{
+            color: 'text.secondary'
+          }}
+        >
           Created: {formatDate(comparison.createdAt)}
-          {comparison.updatedAt !== comparison.createdAt && (
-            <> • Updated: {formatDate(comparison.updatedAt)}</>
-          )}
+          {comparison.updatedAt !== comparison.createdAt && <> • Updated: {formatDate(comparison.updatedAt)}</>}
         </Typography>
       </Box>
     </>

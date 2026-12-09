@@ -1,12 +1,5 @@
 import { ApiKey, IApiKey } from './ApiKey';
-import {
-  decryptSecret,
-  displayPrefix,
-  encryptSecret,
-  generateKey,
-  parseKey,
-  secretMatches
-} from './crypto';
+import { decryptSecret, displayPrefix, encryptSecret, generateKey, parseKey, secretMatches } from './crypto';
 import { BadRequestError } from '../errors/HttpError';
 import { isProjectKeyScope, type ApiKeyScope, type ApiKeySummary, type ApiKeyVerification } from './types';
 

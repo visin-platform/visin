@@ -54,7 +54,10 @@ export async function myAllowance(userId: string) {
     requests: { used: requestsUsed, limit: requestLimit, remaining: requestsLeft },
     tokens: { used: tokensUsed, limit: tokenLimit, remaining: tokensLeft },
     // The smaller share of the two that is left: the one that will run out first.
-    remainingShare: Math.min(requestLimit > 0 ? requestsLeft / requestLimit : 0, tokenLimit > 0 ? tokensUsable / tokenLimit : 0),
+    remainingShare: Math.min(
+      requestLimit > 0 ? requestsLeft / requestLimit : 0,
+      tokenLimit > 0 ? tokensUsable / tokenLimit : 0
+    ),
     resetsAt: nextMidnightUtc()
   };
 }

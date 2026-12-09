@@ -1,5 +1,15 @@
 import React from 'react';
-import { Paper, Table, TableBody, TableCell, TableContainer, TableHead, TablePagination, TableRow, Typography } from '@mui/material';
+import {
+  Paper,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TablePagination,
+  TableRow,
+  Typography
+} from '@mui/material';
 import type { Epoch } from '../../types/epoch';
 import { progressSeries, type ProgressUnit } from '../../utils/inferenceRun';
 import { formatDateTime } from '../../utils/dateUtils';
@@ -60,7 +70,11 @@ const InferenceProgressTable: React.FC<{ epochs: Epoch[] }> = ({ epochs }) => {
                   <TableCell>{frame}</TableCell>
                   <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDateTime(point.timestamp)}</TableCell>
                   {series.map((item) => (
-                    <TableCell key={item.id} align="right" sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                    <TableCell
+                      key={item.id}
+                      align="right"
+                      sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}
+                    >
                       {format(item.unit, item.data[index] ?? null)}
                     </TableCell>
                   ))}

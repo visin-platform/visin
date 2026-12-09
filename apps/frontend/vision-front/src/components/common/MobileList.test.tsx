@@ -136,7 +136,12 @@ describe('PageBreadcrumbs on a phone', () => {
 });
 
 describe('ConfigsTable on a phone', () => {
-  const config = { _id: 'c1', config_name: 'swin_fusion', summary: 'A run', createdAt: '2026-03-12T21:55:00.000Z' } as Config;
+  const config = {
+    _id: 'c1',
+    config_name: 'swin_fusion',
+    summary: 'A run',
+    createdAt: '2026-03-12T21:55:00.000Z'
+  } as Config;
 
   it('lists configs as rows that open their details', () => {
     const onViewDetails = vi.fn();

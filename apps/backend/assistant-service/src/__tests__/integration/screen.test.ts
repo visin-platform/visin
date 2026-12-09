@@ -285,11 +285,9 @@ it('persists a verified comparison selection only after the asking page confirms
     call = await pending();
   }
   expect((await Conversation.findById(id))?.trainingIds).toEqual([]);
-  expect(peer).toHaveBeenCalledWith(
-    'VISION',
-    `/api/trainings/${trainingId}`,
-    expect.objectContaining({ headers: { authorization: 'Bearer scoped-key' } })
-  );
+  expect(peer).toHaveBeenCalledWith('VISION', `/api/trainings/${trainingId}`, {
+    forwardHeaders: { authorization: 'Bearer scoped-key' }
+  });
   await request(`/screen-calls/${call!.id}/result`, 'alice', { ok: true, summary: 'Compared' });
   expect((await waiting).ok).toBe(true);
   expect((await Conversation.findById(id))?.trainingIds).toEqual(ids);

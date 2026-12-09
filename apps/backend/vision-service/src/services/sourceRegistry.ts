@@ -80,7 +80,11 @@ export interface StorageNeed {
  * data on this deployment's own servers and refuses a run that points anywhere else. `needed` is the provider the
  * pointer requires.
  */
-export function requireStorage(project: Pick<IProject, 'storage'> | null | undefined, needed: StorageProvider, what: string): void {
+export function requireStorage(
+  project: Pick<IProject, 'storage'> | null | undefined,
+  needed: StorageProvider,
+  what: string
+): void {
   const current: StorageProvider = project?.storage?.provider ?? 'visin';
   if (current !== needed) {
     throw new ConflictError(
@@ -89,7 +93,10 @@ export function requireStorage(project: Pick<IProject, 'storage'> | null | undef
   }
 }
 
-const requireNeed = (project: Pick<IProject, 'storage'> | null | undefined, needs: StorageNeed | null | undefined): void => {
+const requireNeed = (
+  project: Pick<IProject, 'storage'> | null | undefined,
+  needs: StorageNeed | null | undefined
+): void => {
   if (needs) requireStorage(project, needs.storage, needs.what);
 };
 
@@ -101,7 +108,10 @@ export interface LocalCheckpoint {
   label: string;
 }
 /** A checkpoint an evaluation scored: held on a store, or outside Visin and named by the digest of its weights. */
-export interface HumanCheckpoint { kind: 'human'; label: string }
+export interface HumanCheckpoint {
+  kind: 'human';
+  label: string;
+}
 export type Checkpoint = HubCheckpoint | LocalCheckpoint | HumanCheckpoint;
 
 export type PublicCheckpoint = PublicHubCheckpoint | { kind: 'local'; label: string; sha256: string } | HumanCheckpoint;
@@ -116,15 +126,19 @@ export interface CheckpointSource<C extends Checkpoint> {
 }
 
 export const checkpointSources: { [K in CheckpointKind]: CheckpointSource<Extract<Checkpoint, { kind: K }>> } = {
-  [HUB]: { key: hubCheckpointKey, publicView: hubCheckpointView, needs: { storage: HUB, what: 'record evaluations of Hub models' } },
+  [HUB]: {
+    key: hubCheckpointKey,
+    publicView: hubCheckpointView,
+    needs: { storage: HUB, what: 'record evaluations of Hub models' }
+  },
   // A local checkpoint is the digest of the weights, so a rename or a move changes nothing.
   local: {
     key: (checkpoint) => `sha256:${checkpoint.sha256}`,
     publicView: (checkpoint) => ({ kind: 'local', label: checkpoint.label, sha256: checkpoint.sha256 })
   },
   human: {
-    key: checkpoint => `human:${checkpoint.label}`,
-    publicView: checkpoint => ({ kind: 'human', label: checkpoint.label })
+    key: (checkpoint) => `human:${checkpoint.label}`,
+    publicView: (checkpoint) => ({ kind: 'human', label: checkpoint.label })
   }
 };
 
@@ -136,7 +150,10 @@ export const publicCheckpoint = (checkpoint: Checkpoint | undefined): PublicChec
   checkpoint && checkpointSource(checkpoint).publicView(checkpoint);
 
 /** Refuses a checkpoint the project's storage cannot hold; kinds that need nothing always pass. */
-export function requireCheckpointStorage(project: Pick<IProject, 'storage'> | null | undefined, checkpoint: Checkpoint | undefined): void {
+export function requireCheckpointStorage(
+  project: Pick<IProject, 'storage'> | null | undefined,
+  checkpoint: Checkpoint | undefined
+): void {
   requireNeed(project, checkpoint && checkpointSource(checkpoint).needs);
 }
 
@@ -177,7 +194,12 @@ export const modelLinkSources: { [K in ModelLinkProvider]: ModelLinkSource<Extra
     summary: (link) => `${visinModelLinkLabel(link)}${link.sha256 ? `@${link.sha256.slice(0, 7)}` : ''}`,
     checkpoint: visinLinkCheckpoint,
     stored: (link) => ({ fileId: link.fileId }),
-    adopt: (link, { size, runName }) => ({ ...link, size, filename: storedModelFilename(runName, link), status: 'verifying' })
+    adopt: (link, { size, runName }) => ({
+      ...link,
+      size,
+      filename: storedModelFilename(runName, link),
+      status: 'verifying'
+    })
   }
 };
 
@@ -200,7 +222,8 @@ export const sameModelLink = (a: ModelLink, b: ModelLink): boolean =>
 export const modelLinkKey = (link: ModelLink): string => checkpointKey(modelLinkSource(link).checkpoint(link));
 
 /** The bytes a link keeps on this deployment, or `undefined` for a pointer to somewhere else. */
-export const modelLinkStored = (link: ModelLink): { fileId: string } | undefined => modelLinkSource(link).stored?.(link);
+export const modelLinkStored = (link: ModelLink): { fileId: string } | undefined =>
+  modelLinkSource(link).stored?.(link);
 
 /** The link as it is stored, once its bytes have arrived; a pointer is stored as given. */
 export const adoptModelLink = (link: ModelLink, arrived: { size: number; runName: string }): ModelLink =>
@@ -227,7 +250,8 @@ export interface DataSource<D extends SuiteData> {
 export const dataSources: { [K in SuiteDataKind]: DataSource<Extract<SuiteData, { kind: K }>> } = {
   [HUB]: { mismatch: hubDatasetMismatch, publicView: hubDatasetView },
   external: {
-    mismatch: (declared, observed) => (declared.manifestSha256 === observed.manifestSha256 ? undefined : 'manifestSha256'),
+    mismatch: (declared, observed) =>
+      declared.manifestSha256 === observed.manifestSha256 ? undefined : 'manifestSha256',
     publicView: (data) => ({ kind: 'external', label: data.label })
   },
   visin: {
@@ -244,7 +268,8 @@ export function dataMismatch(declared: SuiteData, observed: ObservedData): strin
   return source.mismatch(declared, observed as Extract<ObservedData, { kind: SuiteData['kind'] }>);
 }
 
-export const publicSuiteData = (data: SuiteData): PublicSuiteData => (dataSources[data.kind] as DataSource<SuiteData>).publicView(data);
+export const publicSuiteData = (data: SuiteData): PublicSuiteData =>
+  (dataSources[data.kind] as DataSource<SuiteData>).publicView(data);
 
 // ---- a training's dataset
 
@@ -255,6 +280,9 @@ export const datasetSources: { [K in DatasetSourceKind]: { needs?: StorageNeed }
   other: {}
 };
 
-export function requireDatasetStorage(project: Pick<IProject, 'storage'> | null | undefined, dataset: { source: DatasetSourceKind } | null | undefined): void {
+export function requireDatasetStorage(
+  project: Pick<IProject, 'storage'> | null | undefined,
+  dataset: { source: DatasetSourceKind } | null | undefined
+): void {
   requireNeed(project, dataset && datasetSources[dataset.source].needs);
 }

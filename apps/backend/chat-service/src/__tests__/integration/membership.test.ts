@@ -7,14 +7,21 @@ import { create, request, setupChatTests } from '../helpers/testServer';
 
 setupChatTests();
 
-const member = async (id: string, user: string) => (await Conversation.findById(id))?.participants.find((p) => p.userId === user);
+const member = async (id: string, user: string) =>
+  (await Conversation.findById(id))?.participants.find((p) => p.userId === user);
 
 describe('who is in a room', () => {
   it('lets only its administrators invite, and never a bot or a person who is blocked or already there', async () => {
     const id = await create('room', ['bob']);
     await request(`/conversations/${id}/membership`, 'bob', { action: 'accept' });
     expect((await request(`/conversations/${id}/participants`, 'bob', { handle: 'carol' })).status).toBe(403);
-    vi.mocked(publicPerson).mockResolvedValueOnce({ id: 'bot-user', name: 'Helper', handle: 'helper', kind: 'assistant', assistantId: 'a' });
+    vi.mocked(publicPerson).mockResolvedValueOnce({
+      id: 'bot-user',
+      name: 'Helper',
+      handle: 'helper',
+      kind: 'assistant',
+      assistantId: 'a'
+    });
     expect((await request(`/conversations/${id}/participants`, 'alice', { handle: 'helper' })).status).toBe(400);
     expect((await request(`/conversations/${id}/participants`, 'alice', { handle: 'bob' })).status).toBe(400);
     await Block.create({ userId: 'carol', blockedId: 'alice' });
@@ -27,7 +34,10 @@ describe('who is in a room', () => {
   });
 
   it('stops at twenty people', async () => {
-    const id = await create('room', Array.from({ length: 18 }, (_, i) => `person${i}`));
+    const id = await create(
+      'room',
+      Array.from({ length: 18 }, (_, i) => `person${i}`)
+    );
     expect((await request(`/conversations/${id}/participants`, 'alice', { handle: 'nineteenth' })).status).toBe(200);
     expect((await request(`/conversations/${id}/participants`, 'alice', { handle: 'twentieth' })).status).toBe(400);
   });

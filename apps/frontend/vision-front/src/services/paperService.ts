@@ -13,7 +13,7 @@ import type {
   PublicPapersQuery
 } from '../types/paper';
 
-const authApi = createApiClient({ baseUrl: () => `${getGlobalConfig().AUTH_SERVICE_URL || ''}/auth` });
+const authApi = createApiClient({ baseUrl: () => `${getGlobalConfig().AUTH_PUBLIC_URL || ''}/auth` });
 
 export const paperService = {
   /** The public catalogue: the same for everyone, drafts never in it. */
@@ -43,12 +43,20 @@ export const paperService = {
 
   /** Asks for the PDF to be read again, after its address was corrected or the file replaced. */
   async refreshDocument(id: string): Promise<PaperDocumentState> {
-    return unwrap(await visionApi.post<ApiResponse<PaperDocumentState>>(`/papers/${encodeURIComponent(id)}/document/refresh`));
+    return unwrap(
+      await visionApi.post<ApiResponse<PaperDocumentState>>(`/papers/${encodeURIComponent(id)}/document/refresh`)
+    );
   },
 
   /** The owner's own PDF file, kept as the paper's PDF in place of an address. */
   async uploadPdf(id: string, file: File): Promise<PaperDocumentState> {
-    return unwrap(await visionApi.putFile<ApiResponse<PaperDocumentState>>(`/papers/${encodeURIComponent(id)}/pdf`, file, 'application/pdf'));
+    return unwrap(
+      await visionApi.putFile<ApiResponse<PaperDocumentState>>(
+        `/papers/${encodeURIComponent(id)}/pdf`,
+        file,
+        'application/pdf'
+      )
+    );
   },
 
   /** Takes the uploaded file away; the paper goes back to its PDF address, if it has one. */

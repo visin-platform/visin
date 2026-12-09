@@ -10,9 +10,14 @@ export async function stubChat() {
     let raw = '';
     req.on('data', (chunk) => (raw += chunk));
     req.on('end', () => {
-      calls.push({ path: (req.url ?? '').replace('/api/chat/internal/assistant', ''), body: raw ? JSON.parse(raw) : undefined });
+      calls.push({
+        path: (req.url ?? '').replace('/api/chat/internal/assistant', ''),
+        body: raw ? JSON.parse(raw) : undefined
+      });
       res.writeHead(200, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ success: true, data: { id: 'published-1', updated: true, saved: { membershipVersion: 2 } } }));
+      res.end(
+        JSON.stringify({ success: true, data: { id: 'published-1', updated: true, saved: { membershipVersion: 2 } } })
+      );
     });
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));

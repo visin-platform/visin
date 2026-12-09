@@ -30,21 +30,23 @@ export const StorageEditor: React.FC<StorageEditorProps> = ({ value, onChange, d
           size="small"
           label="Storage"
           value={value.provider}
-          onChange={event => onChange(switchProvider(event.target.value as StorageProvider, value))}
+          onChange={(event) => onChange(switchProvider(event.target.value as StorageProvider, value))}
           disabled={disabled}
           sx={{ flex: '1 1 200px' }}
         >
           {storageChoices.map(({ provider, view }) => (
-            <MenuItem key={provider} value={provider}>{view.label}</MenuItem>
+            <MenuItem key={provider} value={provider}>
+              {view.label}
+            </MenuItem>
           ))}
         </TextField>
-        {settings.map(setting => (
+        {settings.map((setting) => (
           <TextField
             key={setting.key}
             size="small"
             label={setting.label}
             value={value.settings?.[setting.key] ?? ''}
-            onChange={event => onChange(withSetting(value, setting.key, event.target.value))}
+            onChange={(event) => onChange(withSetting(value, setting.key, event.target.value))}
             disabled={disabled}
             placeholder={setting.placeholder}
             helperText={setting.helperText}

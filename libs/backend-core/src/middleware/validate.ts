@@ -11,11 +11,17 @@ export interface RequestSchemas {
 /** A `validateRequest` middleware, which still carries the schemas it checks against. */
 export type ValidateRequestHandler = RequestHandler & { readonly requestSchemas: RequestSchemas };
 
-function formatZodError(error: ZodError): string {
+export function formatZodError(error: ZodError): string {
   return error.issues
-    .map(issue => `${issue.path.length ? issue.path.join('.') + ': ' : ''}${issue.message}`)
+    .map((issue) => `${issue.path.length ? issue.path.join('.') + ': ' : ''}${issue.message}`)
     .join('; ');
 }
+
+/** Which schema each part of a request was parsed with, so a `handler` after the route does not parse it again. */
+const validated = new WeakMap<Request, Partial<Record<keyof RequestSchemas, ZodType>>>();
+
+export const validatedWith = (req: Request, part: keyof RequestSchemas, schema: ZodType): boolean =>
+  validated.get(req)?.[part] === schema;
 
 /**
  * Validates (and coerces/defaults) `req.body`/`req.query`/`req.params` against
@@ -47,6 +53,7 @@ export function validateRequest(schemas: RequestSchemas): ValidateRequestHandler
         const parsed = schemas.params.parse(req.params);
         Object.defineProperty(req, 'params', { value: parsed, writable: true, configurable: true, enumerable: true });
       }
+      validated.set(req, { ...validated.get(req), ...schemas });
       next();
     } catch (error) {
       if (error instanceof ZodError) {

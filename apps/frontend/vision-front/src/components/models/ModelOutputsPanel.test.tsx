@@ -12,7 +12,14 @@ const get = vi.mocked(modelOutputsService.get);
 const onShowTab = vi.fn();
 
 const outputs = (overrides: Partial<ModelOutputs> = {}): ModelOutputs => ({
-  run: { id: 't1', uuid: 'u1', name: 'ISEAUTO CLFT Large', project: { id: 'p1', name: 'Team project' }, epoch: 99, epochUuid: 'e99' },
+  run: {
+    id: 't1',
+    uuid: 'u1',
+    name: 'ISEAUTO CLFT Large',
+    project: { id: 'p1', name: 'Team project' },
+    epoch: 99,
+    epochUuid: 'e99'
+  },
   model: {
     id: 'm1',
     format: 'pth',
@@ -22,11 +29,20 @@ const outputs = (overrides: Partial<ModelOutputs> = {}): ModelOutputs => ({
     epoch: 99,
     license: { id: 'cc-by-4.0', name: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' },
     credit: 'TalTech',
-    modelInfo: { backbone: 'clft', train_classes: [{ name: 'road', index: 0 }, { name: 'car', index: 1 }], transforms: { resize: 384 } },
+    modelInfo: {
+      backbone: 'clft',
+      train_classes: [
+        { name: 'road', index: 0 },
+        { name: 'car', index: 1 }
+      ],
+      transforms: { resize: 384 }
+    },
     parity: { maxAbsDiff: 0.00012, argmaxMismatchFraction: 0.0005, frames: 8 },
     file: '/api/trainings/t1/models/m1/file'
   },
-  sameCheckpoint: [{ id: 'm2', format: 'onnx', size: 2048, sha256: 'b'.repeat(64), file: '/api/trainings/t1/models/m2/file' }],
+  sameCheckpoint: [
+    { id: 'm2', format: 'onnx', size: 2048, sha256: 'b'.repeat(64), file: '/api/trainings/t1/models/m2/file' }
+  ],
   trainedOn: { source: 'visin', id: 'iseauto', name: 'Iseauto', revision: '2026-02-17' },
   checkpoint: { epoch: 99, sha256: 'a'.repeat(64) },
   predictedOn: [
@@ -41,7 +57,13 @@ const outputs = (overrides: Partial<ModelOutputs> = {}): ModelOutputs => ({
     epoch: 99,
     results: { val: { mean_iou: 0.8123456789, loss_ms: 12.5 }, lr: 0.00001, note: 'kept out' },
     evaluations: [
-      { id: 'ev1', suite: { slug: 'road-test', version: 2 }, executedAt: '2026-10-11T00:00:00.000Z', sampleCounts: { day: 100, night: 50 }, results: {} },
+      {
+        id: 'ev1',
+        suite: { slug: 'road-test', version: 2 },
+        executedAt: '2026-10-11T00:00:00.000Z',
+        sampleCounts: { day: 100, night: 50 },
+        results: {}
+      },
       { id: 'ev2' }
     ]
   },
@@ -65,16 +87,34 @@ describe('ModelOutputsPanel', () => {
     expect(await screen.findByRole('heading', { name: 'clft-epoch99.pth' })).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith('t1', 'm1');
 
-    expect(screen.getByRole('link', { name: 'View frames' })).toHaveAttribute('href', '/visualizations?training=u1&view=outputs&epoch=99');
-    expect(screen.getByRole('link', { name: 'Download weights (1.0 KB)' })).toHaveAttribute('href', 'http://localhost:4010/api/trainings/t1/models/m1/file');
-    expect(screen.getByText(/The checkpoint from epoch 99/)).toHaveTextContent('The checkpoint from epoch 99, and what it predicted on 3 frames.');
+    expect(screen.getByRole('link', { name: 'View frames' })).toHaveAttribute(
+      'href',
+      '/visualizations?training=u1&view=outputs&epoch=99'
+    );
+    expect(screen.getByRole('link', { name: 'Download weights (1.0 KB)' })).toHaveAttribute(
+      'href',
+      'http://localhost:4010/api/trainings/t1/models/m1/file'
+    );
+    expect(screen.getByText(/The checkpoint from epoch 99/)).toHaveTextContent(
+      'The checkpoint from epoch 99, and what it predicted on 3 frames.'
+    );
 
     const checkpoint = within(screen.getByRole('region', { name: 'Checkpoint' }));
     expect(checkpoint.getByText('PyTorch (.pth)')).toBeInTheDocument();
-    expect(checkpoint.getByRole('link', { name: 'CC BY 4.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/');
+    expect(checkpoint.getByRole('link', { name: 'CC BY 4.0' })).toHaveAttribute(
+      'href',
+      'https://creativecommons.org/licenses/by/4.0/'
+    );
     expect(checkpoint.getByText('TalTech')).toBeInTheDocument();
-    expect(checkpoint.getByRole('link', { name: /ONNX \(\.onnx\)/ })).toHaveAttribute('href', 'http://localhost:4010/api/trainings/t1/models/m2/file');
-    expect(checkpoint.getByText('0.05% of pixels get a different class; the largest difference in output is 0.00012 (checked on 8 frames)')).toBeInTheDocument();
+    expect(checkpoint.getByRole('link', { name: /ONNX \(\.onnx\)/ })).toHaveAttribute(
+      'href',
+      'http://localhost:4010/api/trainings/t1/models/m2/file'
+    );
+    expect(
+      checkpoint.getByText(
+        '0.05% of pixels get a different class; the largest difference in output is 0.00012 (checked on 8 frames)'
+      )
+    ).toBeInTheDocument();
     expect(checkpoint.getByTitle('a'.repeat(64))).toHaveTextContent(`${'a'.repeat(12)}…aaaa`);
 
     const model = within(screen.getByRole('region', { name: 'Model' }));
@@ -131,7 +171,10 @@ describe('ModelOutputsPanel', () => {
   });
 
   it('says when the browser will not copy', async () => {
-    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: vi.fn(async () => Promise.reject(new Error('denied'))) } });
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      clipboard: { writeText: vi.fn(async () => Promise.reject(new Error('denied'))) }
+    });
     get.mockResolvedValue(outputs());
     renderPage();
     fireEvent.click(await screen.findByText('All of this as JSON'));

@@ -32,10 +32,10 @@ vi.mock('../../clients/fileServiceClient', async () => {
     getSignedUrl: vi.fn(async function (fileId: string) {
       return { signedUrl: `https://files.invalid/${fileId}` };
     }),
-    getUploadSignedUrl: vi.fn(async function () {
-      return 'https://files.invalid/upload';
+    getUploadUrl: vi.fn(async function () {
+      return { url: 'https://files.invalid/upload', expiresMs: 0 };
     }),
-    getFileMetadata: vi.fn(async function () {
+    getMetadata: vi.fn(async function () {
       return { size: 1 };
     })
   }))();
@@ -290,8 +290,11 @@ describe('project-limited key isolation through HTTP and in-memory MongoDB', () 
     if (row.project)
       paths.push(`projects/${row.project}`, `projects/${row.project}/dashboard-stats`, `findings/${row.finding}`);
     for (const path of paths) {
-      const hiddenRead = (key === 'other' || key === 'orphan') &&
-        (path === `trainings/${row.training}` || path === `trainings/${row.training}/configs` || path === `projects/${row.project}`);
+      const hiddenRead =
+        (key === 'other' || key === 'orphan') &&
+        (path === `trainings/${row.training}` ||
+          path === `trainings/${row.training}/configs` ||
+          path === `projects/${row.project}`);
       expect({ path, status: (await request(path)).status }).toEqual({ path, status: hiddenRead ? 404 : 403 });
     }
     for (const [path, body] of [

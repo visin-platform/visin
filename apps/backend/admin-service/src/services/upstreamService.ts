@@ -1,4 +1,3 @@
-import type { Request } from 'express';
 import { BadGatewayError, fetchWithTimeout, GatewayTimeoutError } from '@visin/backend-core';
 
 /**
@@ -19,6 +18,18 @@ export type UpstreamName = keyof typeof UPSTREAMS;
 /** Long enough for a provider price refresh; anything slower is reported as unconfirmed. */
 export const UPSTREAM_TIMEOUT_MS = 30_000;
 
+/** What of an administrator's request is passed on. */
+export interface Forwarded {
+  method: string;
+  /** The matched admin route's path. */
+  path: string;
+  /** The incoming query string with its `?`, or empty. */
+  search: string;
+  /** The caller's own credential and origin. */
+  headers: Record<string, string>;
+  body?: unknown;
+}
+
 export interface UpstreamReply {
   status: number;
   contentType: string;
@@ -30,26 +41,21 @@ export interface UpstreamReply {
  * The owner's URL for this request: its path is the matched admin route's, and only the incoming query string is
  * carried over, never a client-supplied host. Read per call, so a misconfigured owner fails one area, not startup.
  */
-export function upstreamUrl(name: UpstreamName, req: Request): URL {
+export function upstreamUrl(name: UpstreamName, request: Forwarded): URL {
   const { urlEnv, path, serviceName } = UPSTREAMS[name];
   const base = process.env[urlEnv];
   if (!base) throw new BadGatewayError(`${serviceName} is not configured for administration`);
-  const url = new URL(path(req.path), base);
-  url.search = new URL(req.originalUrl, 'http://localhost').search;
+  const url = new URL(path(request.path), base);
+  url.search = request.search;
   return url;
 }
 
 /** Forwards the caller's own credential and origin, and the JSON body of a write. */
-export async function callUpstream(name: UpstreamName, url: URL, req: Request): Promise<UpstreamReply> {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (req.headers.cookie) headers.Cookie = req.headers.cookie;
-  if (req.headers.authorization) headers.Authorization = req.headers.authorization;
-  const origin = req.get('origin');
-  if (origin) headers.Origin = origin;
+export async function callUpstream(name: UpstreamName, url: URL, request: Forwarded): Promise<UpstreamReply> {
   const response = await fetchWithTimeout(url, {
-    method: req.method,
-    headers,
-    ...(isWrite(req.method) ? { body: JSON.stringify(req.body ?? {}) } : {}),
+    method: request.method,
+    headers: { 'Content-Type': 'application/json', ...request.headers },
+    ...(isWrite(request.method) ? { body: JSON.stringify(request.body ?? {}) } : {}),
     redirect: 'error',
     timeoutMs: UPSTREAM_TIMEOUT_MS,
     serviceName: UPSTREAMS[name].serviceName

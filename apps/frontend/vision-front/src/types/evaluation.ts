@@ -42,7 +42,13 @@ export type EvaluationEvidence =
       evaluator?: { package: string; version: string };
       classes?: { scored: string[]; ignored: string[] };
     }
-  | { kind: 'attested'; by: string; at: string; evaluationId: string; claims: { checkpoint?: Checkpoint; sampleCounts?: Record<string, number> } };
+  | {
+      kind: 'attested';
+      by: string;
+      at: string;
+      evaluationId: string;
+      claims: { checkpoint?: Checkpoint; sampleCounts?: Record<string, number> };
+    };
 
 export interface Evaluation {
   _id: string;
@@ -111,9 +117,21 @@ export interface SuiteProtocol {
   conditions: { name: string; sampleCount: number }[];
   classes: { id: string; name?: string }[];
   ignoredClasses: string[];
-  metrics: { key: string; direction: 'max' | 'min'; unit?: string; range?: { min: number; max: number }; headline?: boolean }[];
+  metrics: {
+    key: string;
+    direction: 'max' | 'min';
+    unit?: string;
+    range?: { min: number; max: number };
+    headline?: boolean;
+  }[];
   aggregation: 'equal-mean-of-conditions' | 'sample-weighted-mean' | 'pooled';
-  input: { sensors?: string[]; resolution?: string; preprocessing?: string; postprocessing?: string; calibration?: string };
+  input: {
+    sensors?: string[];
+    resolution?: string;
+    preprocessing?: string;
+    postprocessing?: string;
+    calibration?: string;
+  };
   evaluator: { package: string; minVersion?: string };
   samples?: {
     attrs: { key: string; values?: string[] }[];
@@ -133,9 +151,18 @@ export interface JudgePairGroup {
   weightedDivergence: number | null;
   matrix: { a: string; b: string; count: number; weight: number }[];
   reference?: {
-    total: number; errorA: number; errorB: number; flips: number; correctA: number; correctB: number;
-    keepUnlessBothDeleteErrors: number; reviewedErrors: number;
-    errorRateA: number; errorRateB: number; keepUnlessBothDeleteErrorRate: number; reviewedErrorRate: number;
+    total: number;
+    errorA: number;
+    errorB: number;
+    flips: number;
+    correctA: number;
+    correctB: number;
+    keepUnlessBothDeleteErrors: number;
+    reviewedErrors: number;
+    errorRateA: number;
+    errorRateB: number;
+    keepUnlessBothDeleteErrorRate: number;
+    reviewedErrorRate: number;
   };
 }
 
@@ -246,7 +273,13 @@ export interface UnrankedEntry {
 }
 
 export interface Leaderboard {
-  suite: { slug: string; version: number; name: string; digest: string; headline: { key: string; direction: 'max' | 'min'; unit?: string } };
+  suite: {
+    slug: string;
+    version: number;
+    name: string;
+    digest: string;
+    headline: { key: string; direction: 'max' | 'min'; unit?: string };
+  };
   selection: 'latest-eligible-completed';
   scope: { candidates: number; truncated: boolean };
   entries: LeaderboardEntry[];

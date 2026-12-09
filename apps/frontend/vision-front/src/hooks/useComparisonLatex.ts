@@ -3,7 +3,11 @@ import type { ProjectTaxonomy } from '../types/taxonomy';
 import { discoverAggregateVocabulary } from '../components/result-tables/aggregateVocabulary';
 import { DEFAULT_CLASS_METRICS } from '../components/result-tables/performanceMetricsUtils';
 import { resolveTaxonomy } from '../taxonomy/resolveTaxonomy';
-import { generateBenchmarkingLatex, generateTestingLatex, generateTrainingLatex } from '../utils/latex/comparisonExportLatex';
+import {
+  generateBenchmarkingLatex,
+  generateTestingLatex,
+  generateTrainingLatex
+} from '../utils/latex/comparisonExportLatex';
 
 type TrainingRows = Parameters<typeof generateTrainingLatex>[0];
 type EvaluationRows = Parameters<typeof generateTestingLatex>[0];
@@ -18,7 +22,10 @@ export const useComparisonLatex = (
   decimals: number,
   multiplier: number
 ) => {
-  const trainingLatex = useMemo(() => generateTrainingLatex(trainings, decimals, multiplier), [trainings, decimals, multiplier]);
+  const trainingLatex = useMemo(
+    () => generateTrainingLatex(trainings, decimals, multiplier),
+    [trainings, decimals, multiplier]
+  );
 
   // The export runs outside the provider's subtree, so resolve the same taxonomy
   // here: the project's labels merged with what these comparisons actually contain.

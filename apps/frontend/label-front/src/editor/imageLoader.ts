@@ -31,9 +31,7 @@ export const decodeImage = async (url: string, what: string): Promise<DecodedIma
  * A stored mask as one class index per pixel. A mask PNG is 8-bit grayscale, so
  * the red channel of the decoded image is the value.
  */
-export const loadMask = async (
-  url: string
-): Promise<{ width: number; height: number; data: Uint8Array }> => {
+export const loadMask = async (url: string): Promise<{ width: number; height: number; data: Uint8Array }> => {
   const { rgba, width, height } = await decodeImage(url, 'mask');
   const data = new Uint8Array(width * height);
   for (let i = 0; i < data.length; i++) data[i] = rgba[i * 4];

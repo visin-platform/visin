@@ -16,7 +16,7 @@ export const authState = {
   isLoading: false,
   user: { email: 'w@x.com' },
   login: vi.fn(),
-  logout: vi.fn(),
+  logout: vi.fn()
 };
 
 export const queueState = {
@@ -28,7 +28,7 @@ export const queueState = {
   navigating: false,
   finish: vi.fn(),
   goTo: vi.fn(),
-  resumeQueue: vi.fn(),
+  resumeQueue: vi.fn()
 };
 
 export const frameState: Record<string, unknown> = {};
@@ -44,7 +44,7 @@ export const modelState = {
   disconnect: vi.fn(),
   update: vi.fn(),
   detect: vi.fn(),
-  segment: vi.fn(),
+  segment: vi.fn()
 };
 
 export const mockedGetJob = getJob as ReturnType<typeof vi.fn>;
@@ -55,11 +55,11 @@ export const lidarItem = (overrides: Record<string, unknown> = {}) =>
       frame: { url: 'https://files.example.test/t1.jpg', width: 200, height: 100, stem: 'frame_000012' },
       sensors: [
         { key: 'lidar', kind: 'image', url: 'https://files.example.test/l.png' },
-        { key: 'radar', kind: 'points', points: [{ u: 1, v: 1 }] },
-      ],
+        { key: 'radar', kind: 'points', points: [{ u: 1, v: 1 }] }
+      ]
     },
     position: { index: 3, total: 10 },
-    ...overrides,
+    ...overrides
   });
 
 export let doc: EditorDocument;
@@ -87,7 +87,7 @@ export const setFrame = (overrides: Record<string, unknown> = {}) => {
     setModelSuggestions,
     elapsedMs: () => 4200,
     adoptCopy,
-    ...overrides,
+    ...overrides
   });
 };
 
@@ -104,7 +104,7 @@ export function installWorkbenchHarness(): void {
       error: null,
       sessionDone: 2,
       browsing: false,
-      navigating: false,
+      navigating: false
     });
     queueState.finish.mockResolvedValue(undefined);
     queueState.goTo.mockResolvedValue(undefined);
@@ -116,9 +116,12 @@ export function installWorkbenchHarness(): void {
       info: null,
       error: null,
       canDetect: false,
-      canSegment: false,
+      canSegment: false
     });
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, blob: async () => new Blob(['frame'], { type: 'image/jpeg' }) })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, status: 200, blob: async () => new Blob(['frame'], { type: 'image/jpeg' }) }))
+    );
     setFrame();
   });
 

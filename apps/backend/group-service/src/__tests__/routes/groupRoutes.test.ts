@@ -1,7 +1,11 @@
 import router from '../../routes/groupRoutes';
 
 type Layer = {
-  route?: { path: string; methods: Record<string, boolean>; stack: unknown[] };
+  route?: {
+    path: string;
+    methods: Record<string, boolean>;
+    stack: { handle: { requestSchemas?: { body?: unknown } } }[];
+  };
   name?: string;
 };
 
@@ -12,10 +16,10 @@ const routes = layers
     path: layer.route!.path,
     methods: Object.keys(layer.route!.methods),
     handlerCount: layer.route!.stack.length,
+    schemas: layer.route!.stack.at(-1)!.handle.requestSchemas
   }));
 
-const find = (method: string, path: string) =>
-  routes.find((r) => r.path === path && r.methods.includes(method));
+const find = (method: string, path: string) => routes.find((r) => r.path === path && r.methods.includes(method));
 
 describe('groupRoutes', () => {
   it('mounts validateInternalServiceToken globally before any route', () => {
@@ -49,15 +53,15 @@ describe('groupRoutes', () => {
 
   it('gates every route behind allowUserOrInternalService', () => {
     for (const route of routes) {
-      // allowUserOrInternalService (+ optional validateRequest) + controller
+      // allowUserOrInternalService + controller
       expect(route.handlerCount).toBeGreaterThanOrEqual(2);
     }
   });
 
   it('validates bodies on mutating routes', () => {
-    expect(find('post', '/')!.handlerCount).toBe(3);
-    expect(find('patch', '/:id')!.handlerCount).toBe(3);
-    expect(find('post', '/:id/invitations')!.handlerCount).toBe(3);
-    expect(find('patch', '/:id/members/:memberId')!.handlerCount).toBe(3);
+    expect(find('post', '/')!.schemas?.body).toBeDefined();
+    expect(find('patch', '/:id')!.schemas?.body).toBeDefined();
+    expect(find('post', '/:id/invitations')!.schemas?.body).toBeDefined();
+    expect(find('patch', '/:id/members/:memberId')!.schemas?.body).toBeDefined();
   });
 });

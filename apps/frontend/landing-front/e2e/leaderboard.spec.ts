@@ -8,10 +8,27 @@ import AxeBuilder from '@axe-core/playwright';
  */
 
 const BOARD = {
-  metric: 'overall.mIoU_foreground', direction: 'max',
+  metric: 'overall.mIoU_foreground',
+  direction: 'max',
   entries: [
-    { rank: 1, evaluationId: 'e1', run: { name: 'clftv2-base-fusion-epoch-152' }, project: { name: 'CLFTv2 (final)' }, dataset: 'ZOD test', epoch: 0, value: 0.5844, verified: false },
-    { rank: 2, evaluationId: 'e2', checkpoint: { kind: 'local', label: 'mask2former-large-fusion-epoch-73' }, project: { name: 'CLFTv2 (final)' }, value: 0.5793, verified: true }
+    {
+      rank: 1,
+      evaluationId: 'e1',
+      run: { name: 'clftv2-base-fusion-epoch-152' },
+      project: { name: 'CLFTv2 (final)' },
+      dataset: 'ZOD test',
+      epoch: 0,
+      value: 0.5844,
+      verified: false
+    },
+    {
+      rank: 2,
+      evaluationId: 'e2',
+      checkpoint: { kind: 'local', label: 'mask2former-large-fusion-epoch-73' },
+      project: { name: 'CLFTv2 (final)' },
+      value: 0.5793,
+      verified: true
+    }
   ]
 };
 
@@ -28,15 +45,25 @@ async function mockApi(page: Page, mode: Mode) {
     if (mode === 'down') return route.abort('connectionrefused');
     expect(new URL(request.url()).pathname).toBe('/api/evaluations/leaderboard');
     const filter = new URL(request.url()).searchParams.get('verification');
-    const entries = mode === 'empty' ? [] : BOARD.entries.filter(row => filter === 'all' || row.verified === (filter === 'verified'));
-    return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ success: true, data: { ...BOARD, entries } }) });
+    const entries =
+      mode === 'empty'
+        ? []
+        : BOARD.entries.filter((row) => filter === 'all' || row.verified === (filter === 'verified'));
+    return route.fulfill({
+      status: 200,
+      headers: cors,
+      contentType: 'application/json',
+      body: JSON.stringify({ success: true, data: { ...BOARD, entries } })
+    });
   });
 }
 
 const SECTION = { name: 'See which model holds up' };
 
 for (const mode of ['results', 'empty', 'down'] as const) {
-  test(`${mode}: the section reads well, has no serious accessibility problems and fits a phone`, async ({ page }, testInfo) => {
+  test(`${mode}: the section reads well, has no serious accessibility problems and fits a phone`, async ({
+    page
+  }, testInfo) => {
     const pageErrors: string[] = [];
     page.on('pageerror', (error) => pageErrors.push(error.message));
     await mockApi(page, mode);
@@ -67,14 +94,18 @@ for (const mode of ['results', 'empty', 'down'] as const) {
     await section.screenshot({ path: testInfo.outputPath(`${mode}-desktop.png`) });
 
     const scan = await new AxeBuilder({ page }).include('#leaderboards').analyze();
-    const serious = scan.violations.filter((violation) => violation.impact === 'serious' || violation.impact === 'critical');
+    const serious = scan.violations.filter(
+      (violation) => violation.impact === 'serious' || violation.impact === 'critical'
+    );
     expect(serious.map((violation) => `${violation.id}: ${violation.nodes[0]?.target}`)).toEqual([]);
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(150);
     await section.scrollIntoViewIfNeeded();
     await section.screenshot({ path: testInfo.outputPath(`${mode}-phone.png`) });
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+    );
     expect(overflow, 'the page scrolls sideways on a phone').toBeLessThanOrEqual(1);
 
     expect(pageErrors, `Uncaught exceptions: ${pageErrors.join(', ')}`).toEqual([]);

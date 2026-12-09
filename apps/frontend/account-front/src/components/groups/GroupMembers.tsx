@@ -68,7 +68,7 @@ const GroupMembers: React.FC<GroupMembersProps> = ({
         </TableRow>
       </TableHead>
       <TableBody>
-        {group.members.map(member => {
+        {group.members.map((member) => {
           const roleBlocked = roleBlockedReason(member.userId, member.role);
           const removeBlocked = removeBlockedReason(member.userId, member.role);
           const canEditRole = permissions.canManageMembers && !roleBlocked;
@@ -78,7 +78,13 @@ const GroupMembers: React.FC<GroupMembersProps> = ({
               <TableCell>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <Typography variant="body2">{member.email || member.userId}</Typography>
-                  {me && member.userId !== me && <OpenChatButton label="Message" request={{ kind: 'direct', userId: member.userId, name: member.email || member.userId }} disabled={busy} />}
+                  {me && member.userId !== me && (
+                    <OpenChatButton
+                      label="Message"
+                      request={{ kind: 'direct', userId: member.userId, name: member.email || member.userId }}
+                      disabled={busy}
+                    />
+                  )}
                   {member.userId === me && <Chip label="You" size="small" variant="outlined" />}
                 </Box>
               </TableCell>
@@ -90,9 +96,9 @@ const GroupMembers: React.FC<GroupMembersProps> = ({
                     value={member.role}
                     disabled={busy}
                     inputProps={{ 'aria-label': `Role for ${member.email || member.userId}` }}
-                    onChange={event => onChangeRole(member.userId, event.target.value as GroupRole)}
+                    onChange={(event) => onChangeRole(member.userId, event.target.value as GroupRole)}
                   >
-                    {ROLES.filter(role => permissions.canManageOwners || role !== 'owner').map(role => (
+                    {ROLES.filter((role) => permissions.canManageOwners || role !== 'owner').map((role) => (
                       <MenuItem key={role} value={role}>
                         {role}
                       </MenuItem>

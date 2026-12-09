@@ -38,7 +38,13 @@ afterEach(() => vi.restoreAllMocks());
 it('checks the account identity/version and the unexpired session on the primary, reading ids (and last activity) only', async () => {
   expect(await isCurrentSession(claims)).toBe(true);
   expect(users.findOne).toHaveBeenCalledWith(
-    { _id: new mongoose.Types.ObjectId(claims.id), email: 'user@example.test', kind: { $ne: 'assistant' }, status: { $nin: ['suspended', 'deleted'] }, tokenVersion: 3 },
+    {
+      _id: new mongoose.Types.ObjectId(claims.id),
+      email: 'user@example.test',
+      kind: { $ne: 'assistant' },
+      status: { $nin: ['suspended', 'deleted'] },
+      tokenVersion: 3
+    },
     { ...options, projection: { _id: 1, lastActiveAt: 1 } }
   );
   expect(mongoose.connection.collection).toHaveBeenCalledWith(USER_SESSIONS_COLLECTION);
@@ -108,7 +114,10 @@ it('propagates database failures to the fail-closed middleware', async () => {
 });
 
 it('stamps the account active when its last activity is stale, and only then', async () => {
-  users.findOne.mockResolvedValue({ _id: new mongoose.Types.ObjectId(claims.id), lastActiveAt: new Date(Date.now() - 60 * 60_000) });
+  users.findOne.mockResolvedValue({
+    _id: new mongoose.Types.ObjectId(claims.id),
+    lastActiveAt: new Date(Date.now() - 60 * 60_000)
+  });
   expect(await isCurrentSession(claims)).toBe(true);
   expect(users.updateOne).toHaveBeenCalledTimes(1);
   const [filter, update] = users.updateOne.mock.calls[0];
@@ -123,7 +132,9 @@ it('stamps the account active when its last activity is stale, and only then', a
 it('never lets recording activity fail the check, whether the write rejects or throws', async () => {
   users.updateOne.mockRejectedValueOnce(new Error('write failed'));
   expect(await isCurrentSession(claims)).toBe(true);
-  users.updateOne.mockImplementationOnce(() => { throw new Error('driver threw'); });
+  users.updateOne.mockImplementationOnce(() => {
+    throw new Error('driver threw');
+  });
   expect(await isCurrentSession(claims)).toBe(true);
   sessions.findOne.mockResolvedValue(null);
   users.updateOne.mockClear();

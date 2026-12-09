@@ -1,5 +1,13 @@
 import { lookupOwnerIdentities, type OwnerIdentity } from '../clients/ownerIdentityClient';
-import { atLeast, ForbiddenError, NotFoundError, recordResourceEvent, UnauthorizedError, type Permission, type ResourceOwner } from '@visin/backend-core';
+import {
+  atLeast,
+  ForbiddenError,
+  NotFoundError,
+  recordResourceEvent,
+  UnauthorizedError,
+  type Permission,
+  type ResourceOwner
+} from '@visin/backend-core';
 import { IProject } from '../models/Project';
 import { callerGroups, projectPermission, resolveProject } from './projectAccessService';
 import { coverUrlsFor } from './projectCoverService';
@@ -37,14 +45,22 @@ export async function toProjectView(
   owners?: Map<string, OwnerIdentity>
 ): Promise<ProjectView> {
   const held = permission ?? (await projectPermission(project, userId, { trashed: true }));
-  const { ownerId: _ownerId, isPublic: _isPublic, __v: _v, cover, ...fields } = project.toObject() as Record<string, unknown> & {
+  const {
+    ownerId: _ownerId,
+    isPublic: _isPublic,
+    __v: _v,
+    cover,
+    ...fields
+  } = project.toObject() as Record<string, unknown> & {
     cover?: { visualizationUuid: string };
   };
   // What the owner agreed to show anyone; a group's members also see its name when it has no public page.
-  const { id: _id, ...shown } = (owners ?? (await lookupOwnerIdentities([project.owner]))).get(project.owner.id) ?? { id: '' };
+  const { id: _id, ...shown } = (owners ?? (await lookupOwnerIdentities([project.owner]))).get(project.owner.id) ?? {
+    id: ''
+  };
   let identity: Partial<OwnerIdentity> = shown;
   if (project.owner.kind === 'group' && userId) {
-    const name = (await callerGroups.getMyGroups(userId)).find(group => group.groupId === project.owner.id)?.name;
+    const name = (await callerGroups.getMyGroups(userId)).find((group) => group.groupId === project.owner.id)?.name;
     if (name) identity = { ...shown, name };
   }
   return {
@@ -57,7 +73,11 @@ export async function toProjectView(
 }
 
 /** The views with each card's picture added as `coverUrl`, where there is one. */
-export async function withCovers<T extends ProjectView>(projects: IProject[], views: T[], userId: string | undefined): Promise<T[]> {
+export async function withCovers<T extends ProjectView>(
+  projects: IProject[],
+  views: T[],
+  userId: string | undefined
+): Promise<T[]> {
   const covers = await coverUrlsFor(projects, userId);
   return views.map((view, index) => {
     const url = covers.get(String(projects[index]._id));
@@ -66,7 +86,11 @@ export async function withCovers<T extends ProjectView>(projects: IProject[], vi
 }
 
 /** The project, when the caller may do at least `min` with it: 404 when it does not exist, 403 otherwise. */
-export async function requireProject(identifier: string, userId: string | undefined, min: Permission = 'read'): Promise<IProject> {
+export async function requireProject(
+  identifier: string,
+  userId: string | undefined,
+  min: Permission = 'read'
+): Promise<IProject> {
   const project = await resolveProject(identifier);
   if (!project || project.trashedAt) throw new NotFoundError('Project not found');
   if (!atLeast(await projectPermission(project, userId), min)) {

@@ -48,7 +48,7 @@ const countMaskValues = (bytes: Buffer): { width: number; height: number; counts
   const width = bytes.readUInt32LE(5);
   const height = bytes.readUInt32LE(9);
   const counts: Record<number, number> = {};
-  for (let pos = 13; pos < bytes.length; ) {
+  for (let pos = 13; pos < bytes.length;) {
     const value = bytes[pos++];
     let length = 0;
     let shift = 0;
@@ -64,45 +64,69 @@ const countMaskValues = (bytes: Buffer): { width: number; height: number; counts
 };
 
 const simulateVisin = async (page: Page) => {
-  const saved: { objects?: { classKey: string; source: string; score?: number }[]; mask?: Buffer; done: boolean } = { done: false };
+  const saved: { objects?: { classKey: string; source: string; score?: number }[]; mask?: Buffer; done: boolean } = {
+    done: false
+  };
   const image = readFileSync(IMAGE!);
 
-  await page.route((url) => url.pathname.endsWith('/auth/verify'), (route) =>
-    route.fulfill({ json: { success: true, authenticated: true, user } })
+  await page.route(
+    (url) => url.pathname.endsWith('/auth/verify'),
+    (route) => route.fulfill({ json: { success: true, authenticated: true, user } })
   );
-  await page.route((url) => url.pathname.endsWith('/auth/profile'), (route) => route.fulfill({ json: { success: true, user } }));
-  await page.route((url) => url.pathname.endsWith('/api/jobs'), (route) => route.fulfill({ json: { success: true, data: [job] } }));
-  await page.route((url) => url.pathname.endsWith('/api/jobs/j1'), (route) => route.fulfill({ json: { success: true, data: job } }));
+  await page.route(
+    (url) => url.pathname.endsWith('/auth/profile'),
+    (route) => route.fulfill({ json: { success: true, user } })
+  );
+  await page.route(
+    (url) => url.pathname.endsWith('/api/jobs'),
+    (route) => route.fulfill({ json: { success: true, data: [job] } })
+  );
+  await page.route(
+    (url) => url.pathname.endsWith('/api/jobs/j1'),
+    (route) => route.fulfill({ json: { success: true, data: job } })
+  );
   let served = false;
-  await page.route((url) => url.pathname.endsWith('/api/jobs/j1/next'), (route) => {
-    const data = served
-      ? null
-      : {
-          task: { _id: 't1', jobId: 'j1', order: 0 },
-          images: { frame: { url: FRAME_URL, ...FRAME, stem: 'bus' }, sensors: [] },
-          position: { index: 0, total: 1 },
-          annotation: { count: 0, mine: null, latest: null },
-          suggestions: null
-        };
-    served = true;
-    route.fulfill({ json: { success: true, data } });
-  });
+  await page.route(
+    (url) => url.pathname.endsWith('/api/jobs/j1/next'),
+    (route) => {
+      const data = served
+        ? null
+        : {
+            task: { _id: 't1', jobId: 'j1', order: 0 },
+            images: { frame: { url: FRAME_URL, ...FRAME, stem: 'bus' }, sensors: [] },
+            position: { index: 0, total: 1 },
+            annotation: { count: 0, mine: null, latest: null },
+            suggestions: null
+          };
+      served = true;
+      route.fulfill({ json: { success: true, data } });
+    }
+  );
   // The frame, as file-service would serve it: readable cross-origin, for the model.
   await page.route(FRAME_URL, (route) =>
     route.fulfill({ body: image, contentType: 'image/jpeg', headers: { 'Access-Control-Allow-Origin': '*' } })
   );
-  await page.route((url) => url.pathname.endsWith('/api/tasks/t1/annotation'), (route) => {
-    saved.objects = (route.request().postDataJSON() as { objects: typeof saved.objects }).objects;
-    route.fulfill({ json: { success: true, data: { status: 'draft', objects: saved.objects } } });
-  });
-  await page.route((url) => url.pathname.endsWith('/api/tasks/t1/annotation/mask'), (route) => {
-    saved.mask = route.request().postDataBuffer() ?? undefined;
-    route.fulfill({ json: { success: true, data: { status: 'draft', objects: [], mask: FRAME } } });
-  });
-  await page.route((url) => url.pathname.endsWith('/api/tasks/t1/annotation/done'), (route) => {
-    saved.done = true;
-    route.fulfill({ json: { success: true, data: { status: 'done', objects: [] } } });
-  });
+  await page.route(
+    (url) => url.pathname.endsWith('/api/tasks/t1/annotation'),
+    (route) => {
+      saved.objects = (route.request().postDataJSON() as { objects: typeof saved.objects }).objects;
+      route.fulfill({ json: { success: true, data: { status: 'draft', objects: saved.objects } } });
+    }
+  );
+  await page.route(
+    (url) => url.pathname.endsWith('/api/tasks/t1/annotation/mask'),
+    (route) => {
+      saved.mask = route.request().postDataBuffer() ?? undefined;
+      route.fulfill({ json: { success: true, data: { status: 'draft', objects: [], mask: FRAME } } });
+    }
+  );
+  await page.route(
+    (url) => url.pathname.endsWith('/api/tasks/t1/annotation/done'),
+    (route) => {
+      saved.done = true;
+      route.fulfill({ json: { success: true, data: { status: 'done', objects: [] } } });
+    }
+  );
   return saved;
 };
 
@@ -118,7 +142,9 @@ test('a model on this computer suggests boxes and segments with a click', async 
   await expect(page.getByTestId('model-command')).toContainText('--allow-origin http://localhost:3008');
   await page.getByLabel('Address').fill(MODEL_URL!);
   await page.getByRole('button', { name: 'Connect' }).click();
-  await expect(page.getByText(/^Connected · .+ · detects 80 classes · click-to-segment on$/)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/^Connected · .+ · detects 80 classes · click-to-segment on$/)).toBeVisible({
+    timeout: 15_000
+  });
   await page.getByRole('button', { name: 'Close' }).click();
 
   // The open frame had nothing on it, so the model's boxes are suggested at once:

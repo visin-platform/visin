@@ -1,3 +1,4 @@
+import { errorMessage } from '../errors/errorMessage';
 import mongoose from 'mongoose';
 import { NextFunction, Request, RequestHandler, Response } from 'express';
 import { logger } from '../logging/logger';
@@ -8,6 +9,7 @@ import { looksLikeAccessToken, verifyAccessToken } from '../oauth/tokens';
 import { readScope, writeScope, type ApiKeyDomain, type ApiKeyScope } from './types';
 import { activityIsStale, recordActivity } from '../activity/lastActive';
 import { bearerToken } from '../auth/bearer';
+import { usersCollection } from '../db/sharedCollections';
 
 /**
  * Request-scoped facts about the key a request arrived on.
@@ -187,14 +189,16 @@ export function apiKeyAuth(domain: ApiKeyDomain, options: ApiKeyAuthOptions = {}
       }
       let account;
       try {
-        account = await mongoose.connection
-          .collection('users')
-          .findOne(
-            { _id: new mongoose.Types.ObjectId(verification.userId) },
-            { projection: { status: 1, credentialsRevokedAt: 1, lastActiveAt: 1 }, readPreference: 'primary', maxTimeMS: 3000 }
-          );
+        account = await usersCollection().findOne(
+          { _id: new mongoose.Types.ObjectId(verification.userId) },
+          {
+            projection: { status: 1, credentialsRevokedAt: 1, lastActiveAt: 1 },
+            readPreference: 'primary',
+            maxTimeMS: 3000
+          }
+        );
       } catch (error) {
-        logger.error('Account state lookup failed', { error: (error as Error).message });
+        logger.error('Account state lookup failed', { error: errorMessage(error) });
         next(new ServiceUnavailableError('Account state is unavailable'));
         return;
       }
@@ -205,7 +209,7 @@ export function apiKeyAuth(domain: ApiKeyDomain, options: ApiKeyAuthOptions = {}
           : undefined;
       if (
         !account ||
-        ['suspended', 'deleted'].includes(account.status) ||
+        ['suspended', 'deleted'].includes(account.status ?? 'active') ||
         (account.credentialsRevokedAt &&
           (issuedAt === undefined || issuedAt <= new Date(account.credentialsRevokedAt).getTime()))
       ) {

@@ -24,7 +24,15 @@ const ObjectList: React.FC<ObjectListProps> = ({ doc, classes, colorOf, onClose,
   return (
     <Box
       data-testid="object-list"
-      sx={{ width: 240, flexShrink: 0, display: 'flex', flexDirection: 'column', borderLeft: 1, borderColor: 'divider', minHeight: 0 }}
+      sx={{
+        width: 240,
+        flexShrink: 0,
+        display: 'flex',
+        flexDirection: 'column',
+        borderLeft: 1,
+        borderColor: 'divider',
+        minHeight: 0
+      }}
     >
       <Stack direction="row" sx={{ alignItems: 'center', px: 1.5, py: 0.5 }}>
         <Typography variant="subtitle2" sx={{ flexGrow: 1 }}>
@@ -58,7 +66,14 @@ const ObjectList: React.FC<ObjectListProps> = ({ doc, classes, colorOf, onClose,
               >
                 <Box
                   component="span"
-                  sx={{ width: 10, height: 10, borderRadius: '50%', mr: 1, flexShrink: 0, bgcolor: jobClass ? colorOf(jobClass) : 'text.disabled' }}
+                  sx={{
+                    width: 10,
+                    height: 10,
+                    borderRadius: '50%',
+                    mr: 1,
+                    flexShrink: 0,
+                    bgcolor: jobClass ? colorOf(jobClass) : 'text.disabled'
+                  }}
                 />
                 <ListItemText
                   primary={jobClass?.name ?? box.classKey}

@@ -8,8 +8,16 @@ import ModelTryDialog from './ModelTryDialog';
 import { renderWithClient } from '../../test/renderWithClient';
 
 const COMMIT = '3f2a1c9d8e7b6a5f4e3d2c1b0a99887766554433';
-const model = { _id: 'm1', provider: 'hf' as const, kind: 'model' as const, repo: 'acme/clftv2-zod', revision: COMMIT, addedAt: '2026-01-01T00:00:00.000Z' };
-const open = (overrides = {}, onClose = vi.fn()) => renderWithClient(<ModelTryDialog trainingId="t1" model={{ ...model, ...overrides }} onClose={onClose} />);
+const model = {
+  _id: 'm1',
+  provider: 'hf' as const,
+  kind: 'model' as const,
+  repo: 'acme/clftv2-zod',
+  revision: COMMIT,
+  addedAt: '2026-01-01T00:00:00.000Z'
+};
+const open = (overrides = {}, onClose = vi.fn()) =>
+  renderWithClient(<ModelTryDialog trainingId="t1" model={{ ...model, ...overrides }} onClose={onClose} />);
 
 describe('ModelTryDialog', () => {
   beforeEach(() => vi.resetAllMocks());
@@ -18,9 +26,17 @@ describe('ModelTryDialog', () => {
     open();
     expect(screen.getByRole('dialog', { name: 'Try acme/clftv2-zod' })).toBeInTheDocument();
     expect(screen.getByText(/Visin does not run models itself/)).toBeInTheDocument();
-    expect(screen.getByText(new RegExp(`Predictor.from_pretrained\\("hf://acme/clftv2-zod@${COMMIT}"\\)`))).toBeInTheDocument();
-    expect(screen.getByText(`visin-fusion predict --checkpoint hf://acme/clftv2-zod@${COMMIT} --input camera/ --output predictions/`)).toBeInTheDocument();
-    expect(screen.getByText(`visin-fusion space --model hf://acme/clftv2-zod@${COMMIT} --space acme/clftv2-zod-demo`)).toBeInTheDocument();
+    expect(
+      screen.getByText(new RegExp(`Predictor.from_pretrained\\("hf://acme/clftv2-zod@${COMMIT}"\\)`))
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        `visin-fusion predict --checkpoint hf://acme/clftv2-zod@${COMMIT} --input camera/ --output predictions/`
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(`visin-fusion space --model hf://acme/clftv2-zod@${COMMIT} --space acme/clftv2-zod-demo`)
+    ).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Open demo' })).not.toBeInTheDocument();
   });
 
@@ -34,11 +50,16 @@ describe('ModelTryDialog', () => {
   it('links a demo Space, pasted as its id or its address, and then offers to open it', async () => {
     service.setDemo.mockResolvedValue([]);
     open();
-    fireEvent.change(screen.getByLabelText('Demo Space'), { target: { value: 'https://huggingface.co/spaces/acme/clftv2-zod-demo' } });
+    fireEvent.change(screen.getByLabelText('Demo Space'), {
+      target: { value: 'https://huggingface.co/spaces/acme/clftv2-zod-demo' }
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Link demo' }));
     await waitFor(() => expect(service.setDemo).toHaveBeenCalledWith('t1', 'm1', 'acme/clftv2-zod-demo'));
     expect(await screen.findByText(/running at acme\/clftv2-zod-demo/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open demo' })).toHaveAttribute('href', 'https://huggingface.co/spaces/acme/clftv2-zod-demo');
+    expect(screen.getByRole('link', { name: 'Open demo' })).toHaveAttribute(
+      'href',
+      'https://huggingface.co/spaces/acme/clftv2-zod-demo'
+    );
     expect(screen.getByLabelText('Demo Space')).toHaveValue('acme/clftv2-zod-demo');
   });
 
@@ -59,9 +80,14 @@ describe('ModelTryDialog', () => {
   });
 
   it('shows the linked demo, unlinks it, and says why a refusal happened', async () => {
-    service.setDemo.mockRejectedValueOnce(new Error('Write permission is required for this resource')).mockResolvedValueOnce([]);
+    service.setDemo
+      .mockRejectedValueOnce(new Error('Write permission is required for this resource'))
+      .mockResolvedValueOnce([]);
     open({ space: 'acme/old-demo' });
-    expect(screen.getByRole('link', { name: 'Open demo' })).toHaveAttribute('href', 'https://huggingface.co/spaces/acme/old-demo');
+    expect(screen.getByRole('link', { name: 'Open demo' })).toHaveAttribute(
+      'href',
+      'https://huggingface.co/spaces/acme/old-demo'
+    );
     expect(screen.getByRole('button', { name: 'Link demo' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Unlink' }));
     expect(await screen.findByText('Write permission is required for this resource')).toBeInTheDocument();

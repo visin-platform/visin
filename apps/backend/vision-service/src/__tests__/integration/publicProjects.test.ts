@@ -107,7 +107,7 @@ describe('the public project catalogue, with in-memory MongoDB', () => {
   });
 
   beforeEach(async () => {
-    await Promise.all([Project, Training, Finding, Suite].map((model) => model.deleteMany({})));
+    await Promise.all([Project.deleteMany({}), Training.deleteMany({}), Finding.deleteMany({}), Suite.deleteMany({})]);
     vi.mocked(fetchDatasetCovers).mockReset().mockResolvedValue({});
     vi.mocked(getSignedUrl).mockReset().mockResolvedValue(null);
     vi.mocked(lookupOwnerIdentities).mockReset();

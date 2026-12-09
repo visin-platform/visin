@@ -18,13 +18,18 @@ const mocks = vi.hoisted(() => ({
     endCall: vi.fn(),
     sendSignal: vi.fn()
   },
-  stream: { args: undefined as undefined | { enabled: boolean; deviceId: string; onEvent: (e: unknown) => void; onOpen?: () => void } },
+  stream: {
+    args: undefined as
+      undefined | { enabled: boolean; deviceId: string; onEvent: (e: unknown) => void; onOpen?: () => void }
+  },
   stopTone: vi.fn(),
   playTone: vi.fn()
 }));
 vi.mock('../services/callApi', () => ({ callApi: mocks.api, callsConfig: mocks.callsConfig }));
-vi.mock('../hooks/useUserStream', () => ({ useUserStream: (args: NonNullable<typeof mocks.stream.args>) => (mocks.stream.args = args) }));
-vi.mock('../services/ringtone', () => ({ playTone: mocks.playTone }));
+vi.mock('../hooks/useUserStream', () => ({
+  useUserStream: (args: NonNullable<typeof mocks.stream.args>) => (mocks.stream.args = args)
+}));
+vi.mock('../calls/ringtone', () => ({ playTone: mocks.playTone }));
 vi.mock('../components/call/CallScreen', () => ({
   CallScreen: (props: {
     state: { phase: string; peer: { name: string } | null };
@@ -211,12 +216,24 @@ describe('CallHost (calls)', () => {
   });
 
   it('places a call when a thread asks for one', async () => {
-    const stream = { getTracks: () => [{ stop: vi.fn(), enabled: true, kind: 'audio', getSettings: () => ({}) }], getAudioTracks: () => [] };
-    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: vi.fn(async () => stream) } });
-    mocks.api.startCall.mockResolvedValue({ ...RINGING, caller: { userId: 'u1', name: 'Tom', picture: null }, callees: [IRJA] });
+    const stream = {
+      getTracks: () => [{ stop: vi.fn(), enabled: true, kind: 'audio', getSettings: () => ({}) }],
+      getAudioTracks: () => []
+    };
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: vi.fn(async () => stream) }
+    });
+    mocks.api.startCall.mockResolvedValue({
+      ...RINGING,
+      caller: { userId: 'u1', name: 'Tom', picture: null },
+      callees: [IRJA]
+    });
     render(<CallHost />);
     await waitFor(() => expect(window.__visinCalls).toBe(true));
-    window.dispatchEvent(new CustomEvent('visin:call', { detail: { conversationId: 'c1', peer: IRJA, camera: false } }));
+    window.dispatchEvent(
+      new CustomEvent('visin:call', { detail: { conversationId: 'c1', peer: IRJA, camera: false } })
+    );
     await waitFor(() => expect(mocks.api.startCall).toHaveBeenCalledWith('c1', mocks.stream.args?.deviceId));
     expect(await screen.findByText('outgoing Irja')).toBeInTheDocument();
     expect(mocks.playTone).toHaveBeenCalledWith('ringback');
@@ -299,7 +316,12 @@ describe('CallHost (what the screen can do)', () => {
     }
     vi.stubGlobal('RTCPeerConnection', Peer);
     mocks.api.iceServers.mockResolvedValue({ iceServers: [], relay: false, mode: 'local', expiresAt: null });
-    mocks.api.acceptCall.mockResolvedValue({ ...RINGING, status: 'active', answeredBy: 'u1', answeredDeviceId: mocks.stream.args?.deviceId });
+    mocks.api.acceptCall.mockResolvedValue({
+      ...RINGING,
+      status: 'active',
+      answeredBy: 'u1',
+      answeredDeviceId: mocks.stream.args?.deviceId
+    });
     await up();
     ring();
     await userEvent.click(await screen.findByRole('button', { name: 'accept' }));
@@ -327,7 +349,12 @@ describe('CallHost (what the screen can do)', () => {
     await up();
     ring();
     act(() =>
-      mocks.stream.args?.onEvent({ type: 'call.ended', conversationId: 'c1', at: 2, payload: { ...RINGING, status: 'ended', endReason: 'cancelled' } })
+      mocks.stream.args?.onEvent({
+        type: 'call.ended',
+        conversationId: 'c1',
+        at: 2,
+        payload: { ...RINGING, status: 'ended', endReason: 'cancelled' }
+      })
     );
     expect(await screen.findByText('ended Irja')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'dismiss' }));
@@ -354,7 +381,11 @@ describe('CallHost (what the screen can do)', () => {
     const release = vi.fn(async () => undefined);
     const request = vi.fn(async () => ({ release }));
     Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request } });
-    mocks.api.startCall.mockResolvedValue({ ...RINGING, caller: { userId: 'u1', name: 'Tom', picture: null }, callees: [IRJA] });
+    mocks.api.startCall.mockResolvedValue({
+      ...RINGING,
+      caller: { userId: 'u1', name: 'Tom', picture: null },
+      callees: [IRJA]
+    });
     await up();
     window.dispatchEvent(new CustomEvent('visin:call', { detail: { conversationId: 'c1', peer: IRJA } }));
     await waitFor(() => expect(request).toHaveBeenCalledWith('screen'));
@@ -373,7 +404,12 @@ describe('CallHost (what the screen can do)', () => {
     ring();
     await screen.findByText('incoming Irja');
     act(() =>
-      mocks.stream.args?.onEvent({ type: 'call.ended', conversationId: 'c1', at: 2, payload: { ...RINGING, status: 'ended', endReason: 'cancelled' } })
+      mocks.stream.args?.onEvent({
+        type: 'call.ended',
+        conversationId: 'c1',
+        at: 2,
+        payload: { ...RINGING, status: 'ended', endReason: 'cancelled' }
+      })
     );
     await waitFor(() => expect(getNotifications).toHaveBeenCalledWith({ tag: 'call-k1' }));
     await waitFor(() => expect(close).toHaveBeenCalled());

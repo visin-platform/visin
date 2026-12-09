@@ -9,4 +9,4 @@ import type { AuthUser } from '@visin/frontend-core';
  * matches an id, never a role, so it is always false.
  */
 export const isGroupAdmin = (user: AuthUser | null | undefined): boolean =>
-  user?.groupRoles?.some(role => role === 'owner' || role === 'admin') ?? false;
+  user?.groupRoles?.some((role) => role === 'owner' || role === 'admin') ?? false;

@@ -4,7 +4,7 @@ import type { Types } from 'mongoose';
 import Project from '../models/Project';
 import Training from '../models/Training';
 import type { ModelLinkInput } from '../validation/artifactSchemas';
-import { getUploadSignedUrl } from '../clients/fileServiceClient';
+import { getUploadUrl } from '../clients/fileServiceClient';
 import {
   adoptModelLink,
   modelLinkIdentity,
@@ -53,7 +53,11 @@ export async function createModelUpload(trainingId: string, userId: string | und
   const mimetype = 'application/octet-stream';
   // The file id is its own allocation, so a claim and a later unlink name the same reservation.
   await reserveUpload(fileId, 'checkpoint', String(training._id), mimetype, userId, fileId, limit);
-  const uploadUrl = await getUploadSignedUrl(fileId, mimetype, UPLOAD_URL_MINUTES, limit);
+  const { url: uploadUrl } = await getUploadUrl(fileId, {
+    mimetype,
+    expiresInMinutes: UPLOAD_URL_MINUTES,
+    maxBytes: limit
+  });
   return { uploadUrl, fileId, maxBytes: limit, expiresInMinutes: UPLOAD_URL_MINUTES };
 }
 

@@ -29,7 +29,12 @@ const CodeSnippet: React.FC<CodeSnippetProps> = ({ code, label }) => {
         </Typography>
       </Box>
       <Tooltip title={copied ? 'Copied' : 'Copy'}>
-        <IconButton onClick={copy} aria-label={`Copy ${label}`} size="small" sx={{ position: 'absolute', top: 8, right: 8 }}>
+        <IconButton
+          onClick={copy}
+          aria-label={`Copy ${label}`}
+          size="small"
+          sx={{ position: 'absolute', top: 8, right: 8 }}
+        >
           {copied ? <CheckIcon fontSize="small" /> : <ContentCopyIcon fontSize="small" />}
         </IconButton>
       </Tooltip>

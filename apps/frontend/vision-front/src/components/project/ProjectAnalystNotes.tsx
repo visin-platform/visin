@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, Box, Button, Paper, TextField, Typography } from '@mui/material';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { ApiError } from '@visin/frontend-core';
-import { projectService } from '../../services/projectService';
 import type { Project } from '../../types/Project';
+import { useUpdateProject } from '../../queries/useProjects';
 
 /** What the service accepts. */
 const MAX_ANALYST_NOTES = 1500;
@@ -15,24 +13,24 @@ const MAX_ANALYST_NOTES = 1500;
  * project's notes are public.
  */
 const ProjectAnalystNotes: React.FC<{ project: Project }> = ({ project }) => {
-  const queryClient = useQueryClient();
   const saved = project.analystNotes ?? '';
   const [draft, setDraft] = useState(saved);
   const [error, setError] = useState<string | null>(null);
   // A save elsewhere (or this one) changes what "unchanged" means.
   useEffect(() => setDraft(saved), [saved]);
 
-  const save = useMutation({
-    mutationFn: (analystNotes: string) => projectService.updateProject(project._id, { analystNotes }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['project'] });
-      setError(null);
-    },
-    onError: (failure: ApiError | Error) => setError(failure.message || 'Could not save the notes')
+  const save = useUpdateProject(project._id, {
+    onSuccess: () => setError(null),
+    onError: (failure) => setError(failure.message || 'Could not save the notes')
   });
 
   return (
-    <Paper elevation={0} component="section" aria-label="Notes for the analyst" sx={{ border: '1px solid', borderColor: 'divider', p: { xs: 2, sm: 3 }, mt: 3 }}>
+    <Paper
+      elevation={0}
+      component="section"
+      aria-label="Notes for the analyst"
+      sx={{ border: '1px solid', borderColor: 'divider', p: { xs: 2, sm: 3 }, mt: 3 }}
+    >
       <Typography variant="h6" component="h2" sx={{ fontWeight: 700 }}>
         Notes for the analyst
       </Typography>
@@ -63,7 +61,11 @@ const ProjectAnalystNotes: React.FC<{ project: Project }> = ({ project }) => {
             Saved. The analyst reads them from the next question.
           </Typography>
         )}
-        <Button variant="contained" disabled={save.isPending || draft.trim() === saved.trim()} onClick={() => save.mutate(draft)}>
+        <Button
+          variant="contained"
+          disabled={save.isPending || draft.trim() === saved.trim()}
+          onClick={() => save.mutate({ analystNotes: draft })}
+        >
           {save.isPending ? 'Saving…' : 'Save notes'}
         </Button>
       </Box>

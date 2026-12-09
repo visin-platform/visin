@@ -32,7 +32,7 @@ import { useChatWorkspaceContext } from '../../hooks/useChatWorkspaceContext';
 import type { Conversation } from '../../types/chat';
 import { analystSettingsHref } from '../../utils/analystSettingsLink';
 import { KIND_LABEL, aboutLabel, displayTitle } from '../../utils/chatContext';
-import { lastActiveLabel } from '../../utils/activity';
+import { lastActiveLabel } from '../../utils/lastActive';
 import { plainPreview } from '../../utils/preview';
 import { unreadCount } from '../../utils/unread';
 import { useConversationMenuItems } from './conversationMenuItems';
@@ -80,7 +80,15 @@ function RowMenu({ conversation, title }: { conversation: Conversation; title: s
 }
 
 /** Built only while open: a list of a hundred rows does not make a hundred menus on every update. */
-function RowMenuItems({ conversation, anchor, close }: { conversation: Conversation; anchor: HTMLElement; close: () => void }) {
+function RowMenuItems({
+  conversation,
+  anchor,
+  close
+}: {
+  conversation: Conversation;
+  anchor: HTMLElement;
+  close: () => void;
+}) {
   const items = useConversationMenuItems(conversation, close);
   return (
     <Menu anchorEl={anchor} open onClose={close}>
@@ -225,60 +233,60 @@ export function ConversationList({ panel }: { panel: boolean }) {
               sx={rowSx}
               secondaryAction={<RowMenu conversation={item} title={displayTitle(item, user?.id)} />}
             >
-            <ListItemButton
-              selected={selected === item._id}
-              onClick={() => show(item._id)}
-              sx={{ borderRadius: 1.5, gap: 1.5, py: 1.5, pr: 6, borderBottom: 1, borderColor: 'divider' }}
-            >
-              <Avatar src={item.profile?.picture} alt="" sx={{ width: 40, height: 40 }}>
-                {item.kind === 'direct' || item.kind === 'assistant' ? (
-                  (item.profile?.name || displayTitle(item, user?.id)).charAt(0).toUpperCase()
-                ) : (
-                  <Icon fontSize="small" />
-                )}
-              </Avatar>
-              <ListItemText
-                primary={
-                  <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', justifyContent: 'space-between' }}>
-                    <Typography noWrap sx={{ fontWeight: unread ? 700 : 600, minWidth: 0 }}>
-                      {displayTitle(item, user?.id)}
-                    </Typography>
-                    {item.latestMessage && (
-                      <Typography variant="caption" sx={{ flexShrink: 0, color: 'text.secondary' }}>
-                        {conversationDate(item.latestMessage.createdAt)}
+              <ListItemButton
+                selected={selected === item._id}
+                onClick={() => show(item._id)}
+                sx={{ borderRadius: 1.5, gap: 1.5, py: 1.5, pr: 6, borderBottom: 1, borderColor: 'divider' }}
+              >
+                <Avatar src={item.profile?.picture} alt="" sx={{ width: 40, height: 40 }}>
+                  {item.kind === 'direct' || item.kind === 'assistant' ? (
+                    (item.profile?.name || displayTitle(item, user?.id)).charAt(0).toUpperCase()
+                  ) : (
+                    <Icon fontSize="small" />
+                  )}
+                </Avatar>
+                <ListItemText
+                  primary={
+                    <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', justifyContent: 'space-between' }}>
+                      <Typography noWrap sx={{ fontWeight: unread ? 700 : 600, minWidth: 0 }}>
+                        {displayTitle(item, user?.id)}
                       </Typography>
-                    )}
-                  </Stack>
-                }
-                secondary={
-                  <>
-                    <Typography component="span" variant="caption" noWrap sx={{ display: 'block' }}>
-                      {member?.state === 'invited' ? 'Wants to talk · accept or decline' : KIND_LABEL[item.kind]}
-                      {member?.state !== 'invited' &&
-                        item.kind === 'direct' &&
-                        lastActiveLabel(item.profile?.lastActiveAt) &&
-                        ` · ${lastActiveLabel(item.profile?.lastActiveAt)}`}
-                    </Typography>
-                    {item.latestMessage && (
-                      <Typography component="span" variant="body2" noWrap sx={{ display: 'block' }}>
-                        {plainPreview(item.latestMessage.body)}
+                      {item.latestMessage && (
+                        <Typography variant="caption" sx={{ flexShrink: 0, color: 'text.secondary' }}>
+                          {conversationDate(item.latestMessage.createdAt)}
+                        </Typography>
+                      )}
+                    </Stack>
+                  }
+                  secondary={
+                    <>
+                      <Typography component="span" variant="caption" noWrap sx={{ display: 'block' }}>
+                        {member?.state === 'invited' ? 'Wants to talk · accept or decline' : KIND_LABEL[item.kind]}
+                        {member?.state !== 'invited' &&
+                          item.kind === 'direct' &&
+                          lastActiveLabel(item.profile?.lastActiveAt) &&
+                          ` · ${lastActiveLabel(item.profile?.lastActiveAt)}`}
                       </Typography>
-                    )}
-                  </>
-                }
-                slotProps={{ primary: { component: 'div' }, secondary: { component: 'div' } }}
-                sx={{ minWidth: 0, my: 0 }}
-              />
-              {unread > 0 && (
-                <Badge
-                  color="primary"
-                  badgeContent={unread}
-                  max={99}
-                  aria-label={`${unread} unread`}
-                  sx={{ mr: 1.5 }}
+                      {item.latestMessage && (
+                        <Typography component="span" variant="body2" noWrap sx={{ display: 'block' }}>
+                          {plainPreview(item.latestMessage.body)}
+                        </Typography>
+                      )}
+                    </>
+                  }
+                  slotProps={{ primary: { component: 'div' }, secondary: { component: 'div' } }}
+                  sx={{ minWidth: 0, my: 0 }}
                 />
-              )}
-            </ListItemButton>
+                {unread > 0 && (
+                  <Badge
+                    color="primary"
+                    badgeContent={unread}
+                    max={99}
+                    aria-label={`${unread} unread`}
+                    sx={{ mr: 1.5 }}
+                  />
+                )}
+              </ListItemButton>
             </ListItem>
           );
         })}

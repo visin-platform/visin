@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Box, Button, CircularProgress, Divider, Paper, Typography } from '@mui/material';
-import { createAuthService, type AuthUser } from '@visin/frontend-core';
-import { initializeGoogleSignIn } from '../authFlow';
+import { createAuthService, type AuthUser, errorMessage } from '@visin/frontend-core';
+import { initializeGoogleSignIn } from '../utils/authFlow';
 import LoggedInUser from '../components/LoggedInUser';
 import GoogleLinkForm from '../components/GoogleLinkForm';
 import CredentialsForm, { type CredentialsValues, type CredentialsMode } from '../components/CredentialsForm';
@@ -30,14 +30,11 @@ const LoginPage: React.FC = () => {
   const config = useConfig();
   // auth-front never redirects to itself, so authFrontUrl is unused here.
   const authService = useMemo(
-    () => createAuthService({ authServiceUrl: () => config.AUTH_SERVICE_URL || '', authFrontUrl: () => '' }),
-    [config.AUTH_SERVICE_URL]
+    () => createAuthService({ authServiceUrl: () => config.AUTH_PUBLIC_URL || '', authFrontUrl: () => '' }),
+    [config.AUTH_PUBLIC_URL]
   );
 
-  const redirectUri = useCallback(
-    () => new URLSearchParams(window.location.search).get('redirect_uri') || '/',
-    []
-  );
+  const redirectUri = useCallback(() => new URLSearchParams(window.location.search).get('redirect_uri') || '/', []);
 
   useEffect(() => {
     const start = async () => {
@@ -84,7 +81,7 @@ const LoginPage: React.FC = () => {
     try {
       initializeGoogleSignIn(config.GOOGLE_CLIENT_ID, redirectUri());
     } catch (err) {
-      setError('Failed to initialize Google Sign-In: ' + (err as Error).message);
+      setError('Failed to initialize Google Sign-In: ' + errorMessage(err));
     }
   }, [phase, mode, googleEnabled, config.GOOGLE_CLIENT_ID, redirectUri]);
 
@@ -112,7 +109,7 @@ const LoginPage: React.FC = () => {
       await authApi.register(values);
       window.location.href = redirectUri();
     } catch (err) {
-      setError((err as Error).message);
+      setError(errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -128,80 +125,92 @@ const LoginPage: React.FC = () => {
   const heading = HEADINGS[mode];
 
   return (
-    <Box component="main" sx={{ minHeight: '100vh', bgcolor: 'background.default', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', px: 2, py: 5 }}>
+    <Box
+      component="main"
+      sx={{
+        minHeight: '100vh',
+        bgcolor: 'background.default',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        px: 2,
+        py: 5
+      }}
+    >
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 4 }}>
         <Box component="img" src="/logo.svg" alt="" sx={{ width: 36, height: 36 }} />
         <Typography sx={{ fontWeight: 700, fontSize: '1.5rem' }}>Visin</Typography>
       </Box>
       <Paper variant="outlined" sx={{ width: '100%', maxWidth: 440, borderRadius: 3, p: { xs: 3, sm: 4 } }}>
-          {phase === 'checking' && (
-            <Box sx={{ py: 8, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-              <CircularProgress size={36} />
-              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                Checking your session…
-              </Typography>
-            </Box>
-          )}
-
-          {phase === 'authenticated' && user && (
-            <>
-              <Typography component="h1" variant="h4" gutterBottom sx={{ fontWeight: 800 }}>
-                Welcome back
-              </Typography>
-              <Typography variant="body1" sx={{ color: 'text.secondary', mb: 5 }}>
-                You are currently signed in
-              </Typography>
-              <LoggedInUser
-                user={user}
-                onContinue={() => {
-                  window.location.href = redirectUri();
-                }}
-                onLogout={handleLogout}
-              />
-              {config.GOOGLE_CLIENT_ID && <GoogleLinkForm clientId={config.GOOGLE_CLIENT_ID} />}
-            </>
-          )}
-
-          {phase === 'form' && (
-            <>
-              <Typography component="h1" variant="h4" gutterBottom sx={{ fontWeight: 800 }}>
-                {heading.title}
-              </Typography>
-              <Typography variant="body1" sx={{ color: 'text.secondary', mb: 4 }}>
-                {heading.subtitle}
-              </Typography>
-
-              <CredentialsForm mode={mode} busy={busy} error={error} onSubmit={handleSubmit} />
-
-              {mode !== 'setup' && googleEnabled && (
-                <>
-                  <Divider sx={{ my: 3, color: 'text.secondary', fontSize: '0.8rem' }}>OR</Divider>
-                  <Box id="google-signin-button" sx={{ display: 'flex', justifyContent: 'center', minHeight: 44 }} />
-                </>
-              )}
-
-              {mode !== 'setup' && (
-                <Box sx={{ mt: 4, textAlign: 'center' }}>
-                  <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                    {mode === 'login' ? "Don't have an account?" : 'Already have an account?'}{' '}
-                    <Button
-                      size="small"
-                      onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}
-                      sx={{ textTransform: 'none' }}
-                    >
-                      {mode === 'login' ? 'Create one' : 'Sign in'}
-                    </Button>
-                  </Typography>
-                </Box>
-              )}
-            </>
-          )}
-
-          <Box sx={{ mt: 4, textAlign: 'center' }}>
-            <Typography variant="caption" sx={{ color: 'text.disabled' }}>
-              © {new Date().getFullYear()} Visin
+        {phase === 'checking' && (
+          <Box sx={{ py: 8, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+            <CircularProgress size={36} />
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              Checking your session…
             </Typography>
           </Box>
+        )}
+
+        {phase === 'authenticated' && user && (
+          <>
+            <Typography component="h1" variant="h4" gutterBottom sx={{ fontWeight: 800 }}>
+              Welcome back
+            </Typography>
+            <Typography variant="body1" sx={{ color: 'text.secondary', mb: 5 }}>
+              You are currently signed in
+            </Typography>
+            <LoggedInUser
+              user={user}
+              onContinue={() => {
+                window.location.href = redirectUri();
+              }}
+              onLogout={handleLogout}
+            />
+            {config.GOOGLE_CLIENT_ID && <GoogleLinkForm clientId={config.GOOGLE_CLIENT_ID} />}
+          </>
+        )}
+
+        {phase === 'form' && (
+          <>
+            <Typography component="h1" variant="h4" gutterBottom sx={{ fontWeight: 800 }}>
+              {heading.title}
+            </Typography>
+            <Typography variant="body1" sx={{ color: 'text.secondary', mb: 4 }}>
+              {heading.subtitle}
+            </Typography>
+
+            <CredentialsForm mode={mode} busy={busy} error={error} onSubmit={handleSubmit} />
+
+            {mode !== 'setup' && googleEnabled && (
+              <>
+                <Divider sx={{ my: 3, color: 'text.secondary', fontSize: '0.8rem' }}>OR</Divider>
+                <Box id="google-signin-button" sx={{ display: 'flex', justifyContent: 'center', minHeight: 44 }} />
+              </>
+            )}
+
+            {mode !== 'setup' && (
+              <Box sx={{ mt: 4, textAlign: 'center' }}>
+                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                  {mode === 'login' ? "Don't have an account?" : 'Already have an account?'}{' '}
+                  <Button
+                    size="small"
+                    onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}
+                    sx={{ textTransform: 'none' }}
+                  >
+                    {mode === 'login' ? 'Create one' : 'Sign in'}
+                  </Button>
+                </Typography>
+              </Box>
+            )}
+          </>
+        )}
+
+        <Box sx={{ mt: 4, textAlign: 'center' }}>
+          <Typography variant="caption" sx={{ color: 'text.disabled' }}>
+            © {new Date().getFullYear()} Visin
+          </Typography>
+        </Box>
       </Paper>
     </Box>
   );

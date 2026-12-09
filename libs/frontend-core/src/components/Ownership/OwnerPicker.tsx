@@ -15,8 +15,19 @@ export interface OwnerPickerProps {
 const keyOf = (owner: OwnerRef) => `${owner.kind}:${owner.id}`;
 
 /** Who a new project or dataset belongs to: the user, or one of their groups. */
-export function OwnerPicker({ value, onChange, userId, groups, disabled, label = 'Owner', helperText }: OwnerPickerProps) {
-  const options: OwnerRef[] = [{ kind: 'user', id: userId }, ...groups.map((group): OwnerRef => ({ kind: 'group', id: group.id }))];
+export function OwnerPicker({
+  value,
+  onChange,
+  userId,
+  groups,
+  disabled,
+  label = 'Owner',
+  helperText
+}: OwnerPickerProps) {
+  const options: OwnerRef[] = [
+    { kind: 'user', id: userId },
+    ...groups.map((group): OwnerRef => ({ kind: 'group', id: group.id }))
+  ];
   return (
     <TextField
       select
@@ -24,7 +35,12 @@ export function OwnerPicker({ value, onChange, userId, groups, disabled, label =
       label={label}
       value={keyOf(value)}
       disabled={disabled}
-      helperText={helperText ?? (value.kind === 'group' ? "The group's roles decide who can do what with it." : 'Only you can see and change it, unless you make it public.')}
+      helperText={
+        helperText ??
+        (value.kind === 'group'
+          ? "The group's roles decide who can do what with it."
+          : 'Only you can see and change it, unless you make it public.')
+      }
       onChange={(event) => {
         const chosen = options.find((option) => keyOf(option) === event.target.value);
         if (chosen) onChange(chosen);

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Box, CssBaseline, Link, ThemeProvider } from '@mui/material';
 import { useConfig } from '../config/ConfigProvider';
-import { theme } from '../theme';
+import { theme } from '../config/theme';
 import Nav from './Nav';
 import Footer from './Footer';
 

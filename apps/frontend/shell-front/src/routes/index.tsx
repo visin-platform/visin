@@ -11,8 +11,8 @@ import { GroupProfilePage } from '../pages/GroupProfilePage';
 import { PeoplePage } from '../pages/PeoplePage';
 import { ProfilePage } from '../pages/ProfilePage';
 import { SearchPage } from '../pages/SearchPage';
-import { APPS, appForPath } from '../apps';
-import { forgetRemote, remoteComponent } from '../remotes';
+import { APPS, appForPath } from '../config/apps';
+import { forgetRemote, remoteComponent } from '../federation/remotes';
 
 /**
  * A signed-in session opens on its own home page; a visitor has none, so the

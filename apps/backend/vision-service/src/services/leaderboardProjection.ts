@@ -38,30 +38,44 @@ export interface Leaderboard {
   /** ranked entries, best first by score, then evaluation id; ties share a rank */
   entries: RankedEntry[];
   /** checkpoints with attempts but none eligible, with their latest attempt's state, so nothing vanishes silently */
-  unranked: { checkpointKey: string; projectId?: string; evaluationId: string; state: ValidationState; attempts: number }[];
+  unranked: {
+    checkpointKey: string;
+    projectId?: string;
+    evaluationId: string;
+    state: ValidationState;
+    attempts: number;
+  }[];
   selection: 'latest-eligible-completed';
 }
 
 /** What one row stands for: a checkpoint as one project recorded it. Results from other projects are other rows. */
-const rowOf = (candidate: Pick<Candidate, 'checkpointKey' | 'projectId'>): string => `${candidate.projectId ?? ''}\u0000${candidate.checkpointKey}`;
+const rowOf = (candidate: Pick<Candidate, 'checkpointKey' | 'projectId'>): string =>
+  `${candidate.projectId ?? ''}\u0000${candidate.checkpointKey}`;
 
-const headlineMetric = (protocol: SuiteProtocol) => protocol.metrics.find(metric => metric.headline)!;
+const headlineMetric = (protocol: SuiteProtocol) => protocol.metrics.find((metric) => metric.headline)!;
 
 /** The headline, worst condition and gap of a set of scores. Missing slices never reach here: a result without them is not eligible. */
 export function summarize(protocol: SuiteProtocol, scores: Scores): Summary | undefined {
   const metric = headlineMetric(protocol);
   const overall = scores.overall[metric.key];
   if (overall === undefined) return undefined;
-  const values = protocol.conditions.flatMap(condition => {
+  const values = protocol.conditions.flatMap((condition) => {
     const value = scores.conditions[condition.name]?.[metric.key];
     return value === undefined ? [] : [{ condition: condition.name, value }];
   });
   if (values.length !== protocol.conditions.length) return undefined;
-  const worst = values.reduce((held, next) => (metric.direction === 'max' ? (next.value < held.value ? next : held) : next.value > held.value ? next : held));
+  const worst = values.reduce((held, next) =>
+    metric.direction === 'max' ? (next.value < held.value ? next : held) : next.value > held.value ? next : held
+  );
   // `pooled` overall is not the mean of its conditions, so the gap can come out on the wrong side of zero: cap it.
   const gap = Math.max(0, metric.direction === 'max' ? overall - worst.value : worst.value - overall);
   return {
-    headline: { key: metric.key, value: overall, direction: metric.direction, ...(metric.unit ? { unit: metric.unit } : {}) },
+    headline: {
+      key: metric.key,
+      value: overall,
+      direction: metric.direction,
+      ...(metric.unit ? { unit: metric.unit } : {})
+    },
     worst,
     gap
   };
@@ -92,10 +106,11 @@ export function selectEvaluations(candidates: Candidate[]): Map<string, Candidat
 export function buildLeaderboard(protocol: SuiteProtocol, candidates: Candidate[]): Leaderboard {
   const chosen = selectEvaluations(candidates);
   const attempts = new Map<string, number>();
-  for (const candidate of candidates) attempts.set(rowOf(candidate), (attempts.get(rowOf(candidate)) ?? 0) + (candidate.attempts ?? 1));
+  for (const candidate of candidates)
+    attempts.set(rowOf(candidate), (attempts.get(rowOf(candidate)) ?? 0) + (candidate.attempts ?? 1));
 
   const direction = headlineMetric(protocol).direction;
-  const rows = [...chosen.values()].flatMap(candidate => {
+  const rows = [...chosen.values()].flatMap((candidate) => {
     const summary = summarize(protocol, candidate.scores!);
     return summary ? [{ candidate, summary }] : [];
   });
@@ -103,7 +118,11 @@ export function buildLeaderboard(protocol: SuiteProtocol, candidates: Candidate[
   // (best) row, so it is a function of the sorted values: pairwise epsilon comparison is not transitive, and
   // chaining it would tie endpoints farther apart than the epsilon.
   const value = (row: (typeof rows)[number]) => row.summary.headline.value;
-  rows.sort((a, b) => (direction === 'max' ? value(b) - value(a) : value(a) - value(b)) || (a.candidate.id < b.candidate.id ? -1 : a.candidate.id > b.candidate.id ? 1 : 0));
+  rows.sort(
+    (a, b) =>
+      (direction === 'max' ? value(b) - value(a) : value(a) - value(b)) ||
+      (a.candidate.id < b.candidate.id ? -1 : a.candidate.id > b.candidate.id ? 1 : 0)
+  );
 
   const entries: RankedEntry[] = [];
   let leader: { value: number; rank: number } | undefined;
@@ -119,12 +138,13 @@ export function buildLeaderboard(protocol: SuiteProtocol, candidates: Candidate[
     });
   });
 
-  const ranked = new Set(entries.map(entry => rowOf(entry)));
+  const ranked = new Set(entries.map((entry) => rowOf(entry)));
   const latestByRow = new Map<string, Candidate>();
   for (const candidate of [...candidates].sort(newestFirst)) {
-    if (!ranked.has(rowOf(candidate)) && !latestByRow.has(rowOf(candidate))) latestByRow.set(rowOf(candidate), candidate);
+    if (!ranked.has(rowOf(candidate)) && !latestByRow.has(rowOf(candidate)))
+      latestByRow.set(rowOf(candidate), candidate);
   }
-  const unranked = [...latestByRow.values()].map(candidate => ({
+  const unranked = [...latestByRow.values()].map((candidate) => ({
     checkpointKey: candidate.checkpointKey,
     ...(candidate.projectId ? { projectId: candidate.projectId } : {}),
     evaluationId: candidate.id,

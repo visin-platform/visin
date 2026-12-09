@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Alert, Box, Button, Stack, TextField } from '@mui/material';
-import { MIN_PASSWORD_LENGTH } from '../passwordPolicy';
+import { MIN_PASSWORD_LENGTH } from '../utils/passwordPolicy';
 
 export type CredentialsMode = 'login' | 'register' | 'setup';
 
@@ -98,9 +98,7 @@ const CredentialsForm: React.FC<CredentialsFormProps> = ({ mode, busy, error, on
           fullWidth
           autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
           error={tooShort}
-          helperText={
-            enforcesLength ? `At least ${MIN_PASSWORD_LENGTH} characters` : undefined
-          }
+          helperText={enforcesLength ? `At least ${MIN_PASSWORD_LENGTH} characters` : undefined}
         />
 
         <Button type="submit" variant="contained" size="large" disabled={!canSubmit} sx={{ borderRadius: 2 }}>

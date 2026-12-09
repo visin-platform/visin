@@ -22,7 +22,10 @@ const suite = (overrides: Partial<PublicSuite> = {}): PublicSuite => ({
   task: 'semantic-segmentation',
   split: 'test',
   data: { kind: 'external', label: 'Road test frames' },
-  conditions: [{ name: 'day', sampleCount: 120 }, { name: 'night', sampleCount: 100 }],
+  conditions: [
+    { name: 'day', sampleCount: 120 },
+    { name: 'night', sampleCount: 100 }
+  ],
   headline: { key: 'mIoU_foreground', direction: 'max', unit: 'ratio' },
   aggregation: 'equal-mean-of-conditions',
   evaluator: { package: 'visin-fusion', minVersion: '1.0.0' },
@@ -38,26 +41,56 @@ const board = (overrides: Partial<PublicLeaderboard> = {}): PublicLeaderboard =>
   generatedAt: '2026-10-03T12:00:00.000Z',
   entries: [
     {
-      rank: 1, evaluationId: 'e1', attempts: 1, evidenceLevel: 'observed', publishedAt: '2026-10-02T09:00:00.000Z', headline: 0.74,
+      rank: 1,
+      evaluationId: 'e1',
+      attempts: 1,
+      evidenceLevel: 'observed',
+      publishedAt: '2026-10-02T09:00:00.000Z',
+      headline: 0.74,
       checkpoint: { kind: 'local', label: 'Model B', sha256: 'a'.repeat(64) },
-      worst: { condition: 'night', value: 0.7 }, gap: 0.04, conditions: { day: 0.78, night: 0.7 }, project: { name: 'Road team' }
+      worst: { condition: 'night', value: 0.7 },
+      gap: 0.04,
+      conditions: { day: 0.78, night: 0.7 },
+      project: { name: 'Road team' }
     },
     {
-      rank: 2, evaluationId: 'e2', attempts: 2, evidenceLevel: 'attested', publishedAt: '2026-10-01T09:00:00.000Z', headline: 0.7,
+      rank: 2,
+      evaluationId: 'e2',
+      attempts: 2,
+      evidenceLevel: 'attested',
+      publishedAt: '2026-10-01T09:00:00.000Z',
+      headline: 0.7,
       checkpoint: { kind: 'hf', repo: 'acme/clft', commit: COMMIT },
-      worst: { condition: 'night', value: 0.6 }, gap: 0.1, conditions: { day: 0.8 }
+      worst: { condition: 'night', value: 0.6 },
+      gap: 0.1,
+      conditions: { day: 0.8 }
     }
   ],
   ...overrides
 });
 
 describe('PublicLeaderboardsPage', () => {
-  beforeEach(() => { vi.resetAllMocks(); recorded.leaderboard.mockResolvedValue({ metrics: [], entries: [], direction: 'max', verification: 'all', pagination: { page: 1, limit: 100, total: 0, pages: 0 } }); });
+  beforeEach(() => {
+    vi.resetAllMocks();
+    recorded.leaderboard.mockResolvedValue({
+      metrics: [],
+      entries: [],
+      direction: 'max',
+      verification: 'all',
+      pagination: { page: 1, limit: 100, total: 0, pages: 0 }
+    });
+  });
 
   it('lists the leaderboards that have something published, each leading to its page', async () => {
-    service.listPage.mockResolvedValue({ leaderboards: [{ ...suite(), checkpoints: 3, lastPublishedAt: '2026-10-02T09:00:00.000Z' }], pagination: { page: 1, limit: 100, total: 1, pages: 1 } });
+    service.listPage.mockResolvedValue({
+      leaderboards: [{ ...suite(), checkpoints: 3, lastPublishedAt: '2026-10-02T09:00:00.000Z' }],
+      pagination: { page: 1, limit: 100, total: 1, pages: 1 }
+    });
     renderWithClient(<PublicLeaderboardsPage />);
-    expect(await screen.findByRole('link', { name: 'Road scenes' })).toHaveAttribute('href', '/leaderboards/road-test/1');
+    expect(await screen.findByRole('link', { name: 'Road scenes' })).toHaveAttribute(
+      'href',
+      '/leaderboards/road-test/1'
+    );
     expect(screen.getByText('semantic-segmentation')).toBeInTheDocument();
     expect(screen.getByText('3')).toBeInTheDocument();
     expect(document.title).toContain('Leaderboards');
@@ -97,12 +130,16 @@ describe('PublicLeaderboardsPage', () => {
 });
 
 const layout = vi.hoisted(() => ({ compact: false }));
-vi.mock('@visin/frontend-core', async importOriginal => ({
+vi.mock('@visin/frontend-core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@visin/frontend-core')>()),
   useCompactLayout: () => layout.compact
 }));
 
-const renderBoard = () => renderWithClient(<PublicLeaderboardPage />, { path: '/leaderboards/road-test/1', route: '/leaderboards/:slug/:version' });
+const renderBoard = () =>
+  renderWithClient(<PublicLeaderboardPage />, {
+    path: '/leaderboards/road-test/1',
+    route: '/leaderboards/:slug/:version'
+  });
 
 describe('PublicLeaderboardPage', () => {
   beforeEach(() => {
@@ -121,7 +158,12 @@ describe('PublicLeaderboardPage', () => {
       board({
         suite: suite({
           dataTerms: {
-            license: { id: 'cc-by-nc-4.0', name: 'CC BY-NC 4.0', url: 'https://creativecommons.org/licenses/by-nc/4.0/', commercial: false },
+            license: {
+              id: 'cc-by-nc-4.0',
+              name: 'CC BY-NC 4.0',
+              url: 'https://creativecommons.org/licenses/by-nc/4.0/',
+              commercial: false
+            },
             sourceUrl: 'https://data.example.test/roads',
             credit: 'Road Lab, 2025'
           }
@@ -131,14 +173,20 @@ describe('PublicLeaderboardPage', () => {
     renderBoard();
     const terms = await screen.findByLabelText('Terms of the evaluated data');
     expect(within(terms).getByRole('link', { name: 'CC BY-NC 4.0 · non-commercial' })).toBeInTheDocument();
-    expect(within(terms).getByRole('link', { name: 'Where to get the data' })).toHaveAttribute('href', 'https://data.example.test/roads');
+    expect(within(terms).getByRole('link', { name: 'Where to get the data' })).toHaveAttribute(
+      'href',
+      'https://data.example.test/roads'
+    );
     expect(terms).toHaveTextContent('Credit: Road Lab, 2025');
   });
 
   it('is a list on a phone, each model with its headline, worst condition and gap, leading to its evidence', async () => {
     layout.compact = true;
     renderBoard();
-    expect(await screen.findByRole('link', { name: /1\. Model B/ })).toHaveAttribute('href', '/leaderboards/road-test/1/e1');
+    expect(await screen.findByRole('link', { name: /1\. Model B/ })).toHaveAttribute(
+      'href',
+      '/leaderboards/road-test/1/e1'
+    );
     expect(screen.getByText('night 0.7000')).toBeInTheDocument();
     expect(screen.getByText('0.0400')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /2\. acme\/clft @ 3f2a1c9/ })).toBeInTheDocument();
@@ -146,10 +194,12 @@ describe('PublicLeaderboardPage', () => {
   });
 
   it('retains global ranks while navigating model pages', async () => {
-    service.get.mockImplementation(async (_slug, _version, { page }) => board({
-      entries: [{ ...board().entries[0], rank: (page - 1) * 100 + 1 }],
-      pagination: { page, limit: 100, total: 101, pages: 2 }
-    }));
+    service.get.mockImplementation(async (_slug, _version, { page }) =>
+      board({
+        entries: [{ ...board().entries[0], rank: (page - 1) * 100 + 1 }],
+        pagination: { page, limit: 100, total: 101, pages: 2 }
+      })
+    );
     renderBoard();
     await screen.findByRole('table', { name: 'Leaderboard' });
     await userEvent.click(screen.getByRole('button', { name: 'Go to page 2' }));
@@ -158,10 +208,15 @@ describe('PublicLeaderboardPage', () => {
   });
 
   it('shows only observed results when the switch is on, from the first page, and keeps it in the URL', async () => {
-    renderWithClient(<PublicLeaderboardPage />, { path: '/leaderboards/road-test/1?page=2', route: '/leaderboards/:slug/:version' });
+    renderWithClient(<PublicLeaderboardPage />, {
+      path: '/leaderboards/road-test/1?page=2',
+      route: '/leaderboards/:slug/:version'
+    });
     await screen.findByRole('table', { name: 'Leaderboard' });
     await userEvent.click(screen.getByRole('switch', { name: 'Observed evidence only' }));
-    await waitFor(() => expect(service.get).toHaveBeenLastCalledWith('road-test', '1', { page: 1, evidence: 'observed' }));
+    await waitFor(() =>
+      expect(service.get).toHaveBeenLastCalledWith('road-test', '1', { page: 1, evidence: 'observed' })
+    );
     expect(screen.getByRole('switch', { name: 'Observed evidence only' })).toBeChecked();
   });
 
@@ -176,14 +231,20 @@ describe('PublicLeaderboardPage', () => {
 
   it('says so, and keeps the switch, when no published result has observed evidence', async () => {
     service.get.mockResolvedValue(board({ entries: [], pagination: { page: 1, limit: 100, total: 0, pages: 0 } }));
-    renderWithClient(<PublicLeaderboardPage />, { path: '/leaderboards/road-test/1?evidence=observed', route: '/leaderboards/:slug/:version' });
+    renderWithClient(<PublicLeaderboardPage />, {
+      path: '/leaderboards/road-test/1?evidence=observed',
+      route: '/leaderboards/:slug/:version'
+    });
     expect(await screen.findByText(/No published result here has complete observed evidence/)).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: 'Observed evidence only' })).toBeChecked();
   });
 
   it('distinguishes an empty later page from a suite with no published results', async () => {
     service.get.mockResolvedValue(board({ entries: [], pagination: { page: 3, limit: 100, total: 101, pages: 2 } }));
-    renderWithClient(<PublicLeaderboardPage />, { path: '/leaderboards/road-test/1?page=3', route: '/leaderboards/:slug/:version' });
+    renderWithClient(<PublicLeaderboardPage />, {
+      path: '/leaderboards/road-test/1?page=3',
+      route: '/leaderboards/:slug/:version'
+    });
     expect(await screen.findByText('No models on this page.')).toBeInTheDocument();
   });
 
@@ -193,7 +254,10 @@ describe('PublicLeaderboardPage', () => {
     expect(table.getByRole('columnheader', { name: 'mIoU_foreground (ratio)' })).toBeInTheDocument();
     expect(table.getByRole('columnheader', { name: 'day' })).toBeInTheDocument();
     const rows = table.getAllByRole('row').slice(1);
-    expect(within(rows[0]).getByRole('link', { name: 'Model B' })).toHaveAttribute('href', '/leaderboards/road-test/1/e1');
+    expect(within(rows[0]).getByRole('link', { name: 'Model B' })).toHaveAttribute(
+      'href',
+      '/leaderboards/road-test/1/e1'
+    );
     expect(within(rows[0]).getByText('0.7400')).toBeInTheDocument();
     expect(within(rows[0]).getByText('Road team · 02.10.2026')).toBeInTheDocument();
     expect(within(rows[1]).getByRole('link', { name: 'acme/clft @ 3f2a1c9' })).toBeInTheDocument();
@@ -204,28 +268,46 @@ describe('PublicLeaderboardPage', () => {
     expect(service.get).toHaveBeenCalledWith('road-test', '1', { page: 1 });
   });
 
-  it('says the results are the submitters\' own, how the ranking was formed, and when it was computed', async () => {
+  it("says the results are the submitters' own, how the ranking was formed, and when it was computed", async () => {
     renderBoard();
     expect(await screen.findByText(/reported by whoever submitted them/)).toBeInTheDocument();
-    expect(screen.getByText(/Higher mIoU_foreground is better, formed as the mean of the condition scores/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Higher mIoU_foreground is better, formed as the mean of the condition scores/)
+    ).toBeInTheDocument();
     expect(screen.getByText(/never its best/)).toBeInTheDocument();
     expect(screen.getByText(/Data: Road test frames, split test/)).toBeInTheDocument();
     expect(screen.getByText(/Protocol abababababab · evaluated with visin-fusion ≥ 1.0.0/)).toBeInTheDocument();
   });
 
   it.each([
-    [{ kind: 'hf' as const, repo: 'acme/frames', commit: COMMIT }, /Hub dataset acme\/frames @ 3f2a1c9/, 'pooled' as const, /counted across every sample/],
+    [
+      { kind: 'hf' as const, repo: 'acme/frames', commit: COMMIT },
+      /Hub dataset acme\/frames @ 3f2a1c9/,
+      'pooled' as const,
+      /counted across every sample/
+    ],
     [{ kind: 'visin' as const }, /A Visin dataset/, 'sample-weighted-mean' as const, /weighted by sample count/]
-  ])('describes %j data and a %s overall without naming anything private', async (data, dataPattern, aggregation, aggregationPattern) => {
-    service.get.mockResolvedValue(board({ suite: suite({ data, aggregation, headline: { key: 'loss', direction: 'min' } }) }));
-    renderBoard();
-    expect(await screen.findByText(dataPattern)).toBeInTheDocument();
-    expect(screen.getByText(aggregationPattern)).toBeInTheDocument();
-    expect(screen.getByText(/Lower loss is better/)).toBeInTheDocument();
-  });
+  ])(
+    'describes %j data and a %s overall without naming anything private',
+    async (data, dataPattern, aggregation, aggregationPattern) => {
+      service.get.mockResolvedValue(
+        board({ suite: suite({ data, aggregation, headline: { key: 'loss', direction: 'min' } }) })
+      );
+      renderBoard();
+      expect(await screen.findByText(dataPattern)).toBeInTheDocument();
+      expect(screen.getByText(aggregationPattern)).toBeInTheDocument();
+      expect(screen.getByText(/Lower loss is better/)).toBeInTheDocument();
+    }
+  );
 
   it('marks an archived suite, and says when nothing is published instead of drawing an empty table', async () => {
-    service.get.mockResolvedValue(board({ entries: [], pagination: { page: 1, limit: 100, total: 0, pages: 0 }, suite: suite({ archived: true, description: 'Held-out frames.' }) }));
+    service.get.mockResolvedValue(
+      board({
+        entries: [],
+        pagination: { page: 1, limit: 100, total: 0, pages: 0 },
+        suite: suite({ archived: true, description: 'Held-out frames.' })
+      })
+    );
     renderBoard();
     expect(await screen.findByText('Nothing is published on this suite right now.')).toBeInTheDocument();
     expect(screen.getByText('Archived suite')).toBeInTheDocument();
@@ -233,7 +315,7 @@ describe('PublicLeaderboardPage', () => {
     expect(screen.queryByRole('table', { name: 'Leaderboard' })).not.toBeInTheDocument();
   });
 
-  it('shows the server\'s answer when there is no such leaderboard, and a plain message otherwise', async () => {
+  it("shows the server's answer when there is no such leaderboard, and a plain message otherwise", async () => {
     service.get.mockRejectedValue(new Error('Leaderboard not found'));
     renderBoard();
     expect(await screen.findByText('Leaderboard not found')).toBeInTheDocument();
@@ -261,7 +343,10 @@ const evaluation = (overrides: Partial<PublicEvaluation> = {}): PublicEvaluation
   ...overrides
 });
 const renderEvidence = () =>
-  renderWithClient(<PublicEvaluationPage />, { path: '/leaderboards/road-test/1/e1', route: '/leaderboards/:slug/:version/:id' });
+  renderWithClient(<PublicEvaluationPage />, {
+    path: '/leaderboards/road-test/1/e1',
+    route: '/leaderboards/:slug/:version/:id'
+  });
 
 describe('PublicEvaluationPage', () => {
   beforeEach(() => {
@@ -278,7 +363,10 @@ describe('PublicEvaluationPage', () => {
     expect(screen.getByText('visin-fusion 1.4.2 (9d1c2ab)')).toBeInTheDocument();
     expect(screen.getByText('Road team')).toBeInTheDocument();
     expect(screen.getByText(/clftv2-epoch-40 · sha256 a{64}/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Road scenes · road-test@1/ })).toHaveAttribute('href', '/leaderboards/road-test/1');
+    expect(screen.getByRole('link', { name: /Road scenes · road-test@1/ })).toHaveAttribute(
+      'href',
+      '/leaderboards/road-test/1'
+    );
     expect(service.evaluation).toHaveBeenCalledWith('e1');
   });
 
@@ -296,10 +384,16 @@ describe('PublicEvaluationPage', () => {
   });
 
   it('links a Hub checkpoint to its commit, and leaves out what was not reported', async () => {
-    service.evaluation.mockResolvedValue(evaluation({
-      checkpoint: { kind: 'hf', repo: 'acme/clft', commit: COMMIT, path: 'best.safetensors' },
-      evaluator: undefined, project: undefined, sampleCounts: undefined, executedAt: undefined, scores: undefined
-    }));
+    service.evaluation.mockResolvedValue(
+      evaluation({
+        checkpoint: { kind: 'hf', repo: 'acme/clft', commit: COMMIT, path: 'best.safetensors' },
+        evaluator: undefined,
+        project: undefined,
+        sampleCounts: undefined,
+        executedAt: undefined,
+        scores: undefined
+      })
+    );
     renderEvidence();
     const link = await screen.findByRole('link', { name: /acme\/clft @ 3f2a1c9 · best.safetensors/ });
     expect(link).toHaveAttribute('href', `https://huggingface.co/acme/clft/blob/${COMMIT}/best.safetensors`);

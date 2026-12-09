@@ -2,7 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const service = vi.hoisted(() => ({ listMyInvitations: vi.fn(), acceptMyInvitation: vi.fn(), declineMyInvitation: vi.fn() }));
+const service = vi.hoisted(() => ({
+  listMyInvitations: vi.fn(),
+  acceptMyInvitation: vi.fn(),
+  declineMyInvitation: vi.fn()
+}));
 vi.mock('../../services/groupService', () => ({ groupService: service }));
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 
@@ -15,7 +19,14 @@ const renderList = () =>
     </QueryClientProvider>
   );
 
-const invitation = { id: 'i1', groupId: 'g1', groupName: 'Road team', role: 'admin', invitedBy: 'owner@example.test', expiresAt: '2026-10-01T00:00:00.000Z' };
+const invitation = {
+  id: 'i1',
+  groupId: 'g1',
+  groupName: 'Road team',
+  role: 'admin',
+  invitedBy: 'owner@example.test',
+  expiresAt: '2026-10-01T00:00:00.000Z'
+};
 
 describe('MyInvitations', () => {
   beforeEach(() => {

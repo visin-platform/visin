@@ -16,9 +16,6 @@ import {
   ToggleButton,
   ToggleButtonGroup
 } from '@mui/material';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { evaluationService, suiteService } from '../../services/evaluationService';
-import { trainingService } from '../../services/trainingService';
 import type { Checkpoint, Evaluation, Suite } from '../../types/evaluation';
 import {
   checkpointFormComplete,
@@ -28,6 +25,9 @@ import {
   linkCheckpointKind
 } from './checkpointForms';
 import { checkpointLabel } from './sources';
+import { usePromoteEvaluation } from '../../queries/useEvaluations';
+import { usePromotableSuites } from '../../queries/useSuites';
+import { useCheckpointRun } from '../../queries/useTrainingRecords';
 
 interface PromoteDialogProps {
   /** the evaluation to copy onto the suite: it is not changed */
@@ -46,7 +46,6 @@ const suiteRef = (suite: Suite) => `${suite.slug}@${suite.version}`;
  * guessing: the suite's own counts are shown as the expectation, never filled in.
  */
 const PromoteDialog: React.FC<PromoteDialogProps> = ({ evaluationId, source, onClose, onPromoted }) => {
-  const queryClient = useQueryClient();
   const [suite, setSuite] = useState('');
   const [kind, setKind] = useState<Checkpoint['kind']>('local');
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -55,11 +54,7 @@ const PromoteDialog: React.FC<PromoteDialogProps> = ({ evaluationId, source, onC
   const [linkId, setLinkId] = useState('');
   const prefilled = useRef(false);
 
-  const run = useQuery({
-    queryKey: ['training', source?.trainingId],
-    queryFn: async () => (await trainingService.getTrainingById(source!.trainingId!)).data,
-    enabled: Boolean(source?.trainingId) && source?.epoch !== undefined
-  });
+  const run = useCheckpointRun(source?.trainingId, Boolean(source?.trainingId) && source?.epoch !== undefined);
   // Only the links the run made at this very epoch are evidence for this result's checkpoint: never the run's best
   // or its latest, and never one that names no epoch.
   const evidenced = (run.data?.models ?? []).filter((link) => link.epoch === source?.epoch);
@@ -76,7 +71,7 @@ const PromoteDialog: React.FC<PromoteDialogProps> = ({ evaluationId, source, onC
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, when the run's links first arrive
   }, [evidenced.length]);
 
-  const suites = useQuery({ queryKey: ['suites', 'promote'], queryFn: () => suiteService.list({ limit: 100 }) });
+  const suites = usePromotableSuites();
   const chosen = suites.data?.suites.find((item) => suiteRef(item) === suite);
 
   const checkpoint: Checkpoint = checkpointForms[kind].build(answers);
@@ -86,14 +81,7 @@ const PromoteDialog: React.FC<PromoteDialogProps> = ({ evaluationId, source, onC
     )
   );
 
-  const promote = useMutation({
-    mutationFn: () => evaluationService.promote({ evaluationId, suite, checkpoint, sampleCounts }),
-    onSuccess: (evaluation) => {
-      queryClient.invalidateQueries({ queryKey: ['evaluations'] });
-      queryClient.invalidateQueries({ queryKey: ['leaderboard'] });
-      onPromoted(evaluation);
-    }
-  });
+  const promote = usePromoteEvaluation(onPromoted);
 
   const complete =
     Boolean(chosen) &&
@@ -161,11 +149,13 @@ const PromoteDialog: React.FC<PromoteDialogProps> = ({ evaluationId, source, onC
             onChange={(_event, next) => next && setKind(next)}
             aria-label="Where the checkpoint is"
           >
-            {Object.entries(checkpointForms).filter(([value]) => value !== 'human').map(([value, form]) => (
-              <ToggleButton key={value} value={value}>
-                {form.choice}
-              </ToggleButton>
-            ))}
+            {Object.entries(checkpointForms)
+              .filter(([value]) => value !== 'human')
+              .map(([value, form]) => (
+                <ToggleButton key={value} value={value}>
+                  {form.choice}
+                </ToggleButton>
+              ))}
           </ToggleButtonGroup>
           {checkpointForms[kind].fields.map((field) => (
             <TextField
@@ -201,7 +191,11 @@ const PromoteDialog: React.FC<PromoteDialogProps> = ({ evaluationId, source, onC
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
-        <Button variant="contained" onClick={() => promote.mutate()} disabled={!complete || promote.isPending}>
+        <Button
+          variant="contained"
+          onClick={() => promote.mutate({ evaluationId, suite, checkpoint, sampleCounts })}
+          disabled={!complete || promote.isPending}
+        >
           Rank it
         </Button>
       </DialogActions>

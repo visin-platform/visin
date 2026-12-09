@@ -22,7 +22,9 @@ vi.mock('../../clients/projectGroupsClient', async () => {
   return Object.assign({ default: module }, module);
 });
 // Making a paper starts reading its PDF in the background; these tests are about who may see a paper, not about that.
-vi.mock('../../services/paperPdfFetch', () => ({ fetchPdf: vi.fn(async () => Promise.reject(new Error('no network in tests'))) }));
+vi.mock('../../services/paperPdfFetch', () => ({
+  fetchPdf: vi.fn(async () => Promise.reject(new Error('no network in tests')))
+}));
 vi.mock('../../clients/ownerIdentityClient', async () => {
   const module = await (() => ({ lookupOwnerIdentities: vi.fn() }))();
   return Object.assign({ default: module }, module);
@@ -170,7 +172,7 @@ describe('papers, with in-memory MongoDB', () => {
     });
   const catalogue = async (query = '') =>
     (await call(`/public/papers${query ? `?${query}` : ''}`, { user: '' })).body.data as {
-      papers: { id: string; title: string }[];
+      papers: { id: string; title: string; results?: { cited: number; available: number } }[];
       pagination: { total: number };
     };
   const titles = async (query = '') => (await catalogue(query)).papers.map((card) => card.title).sort();
@@ -195,6 +197,14 @@ describe('papers, with in-memory MongoDB', () => {
     it('needs a signed-in person to write', async () => {
       expect((await call('/papers', { method: 'POST', user: '', body: paper() })).status).toBe(401);
       expect((await call('/papers', { user: '' })).status).toBe(401);
+    });
+
+    it('refuses a paper put under another person’s account', async () => {
+      const refused = await call('/papers', {
+        method: 'POST',
+        body: paper({ owner: { kind: 'user', id: BEN } })
+      });
+      expect(refused.status).toBe(403);
     });
 
     it('keeps one spelling of each identifier, and refuses what is not one', async () => {

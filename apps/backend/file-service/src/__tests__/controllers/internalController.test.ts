@@ -262,7 +262,10 @@ describe('internalList shallow mode', () => {
   it("passes recursive=false through, so a caller can list just a folder's own files", async () => {
     mockedStorage.listFiles.mockReturnValue([]);
 
-    await internalList(makeReq({ query: { prefix: 'label-bundles/b1', maxKeys: 1000, recursive: false } }), makeRes());
+    await internalList(
+      makeReq({ query: { prefix: 'label-bundles/b1', maxKeys: '1000', recursive: 'false' } }),
+      makeRes()
+    );
 
     expect(mockedStorage.listFiles).toHaveBeenCalledWith('label-bundles/b1', 1000, false);
   });
@@ -306,7 +309,7 @@ describe('internalList', () => {
     mockedStorage.listFiles.mockReturnValue(files);
     const res = makeRes();
 
-    await internalList(makeReq({ query: { prefix: 'grp', maxKeys: 10, recursive: true } }), res);
+    await internalList(makeReq({ query: { prefix: 'grp', maxKeys: '10', recursive: 'true' } }), res);
 
     expect(mockedStorage.listFiles).toHaveBeenCalledWith('grp', 10, true);
     expect(res.json).toHaveBeenCalledWith({ success: true, data: files });

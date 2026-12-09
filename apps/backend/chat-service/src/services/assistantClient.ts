@@ -6,7 +6,8 @@ import {
   NotFoundError,
   fetchWithTimeout,
   logger,
-  requireEnv
+  requireEnv,
+  errorMessage
 } from '@visin/backend-core';
 
 /**
@@ -21,7 +22,7 @@ import {
  */
 const TIMEOUT_MS = 10_000;
 
-const endpoint = () => requireEnv('ASSISTANT_INTERNAL_URL').replace(/\/$/, '');
+const endpoint = () => requireEnv('ASSISTANT_SERVICE_URL').replace(/\/$/, '');
 
 function refused(status: number, message: string) {
   if (status === 400) return new BadRequestError(message);
@@ -74,12 +75,13 @@ export interface PreparedQuestion {
 }
 
 /** Whether a message may be put to an assistant, which one, and the hidden request to save it with. Throws if not. */
-export const prepare = (input: QuestionInput): Promise<PreparedQuestion> =>
-  call('POST', '/questions/prepare', input);
+export const prepare = (input: QuestionInput): Promise<PreparedQuestion> => call('POST', '/questions/prepare', input);
 
 /** The assistant a person means, or null: the named one if they may use it, else their default. */
-export const resolve = (input: { userId: string; assistantId?: string }): Promise<{ id: string; name: string } | null> =>
-  call('POST', '/assistants/resolve', input);
+export const resolve = (input: {
+  userId: string;
+  assistantId?: string;
+}): Promise<{ id: string; name: string } | null> => call('POST', '/assistants/resolve', input);
 
 /** A person's open questions in a conversation are cancelled (it is being put away). */
 export const cancelRuns = (input: { conversationId: string; userId: string }): Promise<void> =>
@@ -101,7 +103,7 @@ export async function capabilities(userId: string): Promise<AssistantCapabilitie
     return await call('GET', `/capabilities?userId=${encodeURIComponent(userId)}`);
   } catch (error) {
     logger.warn('Could not read the assistant capabilities', {
-      error: error instanceof Error ? error.message : 'unknown'
+      error: errorMessage(error, 'unknown')
     });
     return { assistant: false, assistantModel: { provider: '', model: '', ready: false }, canConfigure: false };
   }

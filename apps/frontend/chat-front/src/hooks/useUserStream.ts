@@ -28,7 +28,7 @@ export function useUserStream({
   handlers.current = { onEvent, onOpen };
 
   useEffect(() => {
-    const base = getGlobalConfig().CHAT_SERVICE_URL?.replace(/\/$/, '');
+    const base = getGlobalConfig().CHAT_PUBLIC_URL?.replace(/\/$/, '');
     if (!enabled || !base || typeof EventSource === 'undefined') return;
     let source: EventSource | undefined;
     let retry: ReturnType<typeof setTimeout> | undefined;

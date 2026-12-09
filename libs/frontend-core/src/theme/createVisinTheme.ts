@@ -251,7 +251,9 @@ export function createVisinTheme(overrides: ThemeOptions = {}): Theme {
           defaultProps: { variant: 'scrollable', scrollButtons: 'auto', allowScrollButtonsMobile: true }
         },
         MuiTab: {
-          styleOverrides: { root: { textTransform: 'none', fontWeight: 600, [HANDHELD]: { minWidth: 'auto', paddingInline: 12 } } }
+          styleOverrides: {
+            root: { textTransform: 'none', fontWeight: 600, [HANDHELD]: { minWidth: 'auto', paddingInline: 12 } }
+          }
         },
         MuiTableCell: {
           styleOverrides: {

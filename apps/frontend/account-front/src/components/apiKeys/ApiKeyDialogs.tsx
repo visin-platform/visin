@@ -35,12 +35,7 @@ const EXPIRY_OPTIONS = [
   { value: 365, label: 'A year' }
 ];
 
-export const CreateApiKeyDialog: React.FC<CreateApiKeyDialogProps> = ({
-  open,
-  busy,
-  onClose,
-  onCreate
-}) => {
+export const CreateApiKeyDialog: React.FC<CreateApiKeyDialogProps> = ({ open, busy, onClose, onCreate }) => {
   const [name, setName] = useState('');
   // Read-only by default: it is the grant most people want, and the one that
   // stays safe if the key leaks.
@@ -58,9 +53,7 @@ export const CreateApiKeyDialog: React.FC<CreateApiKeyDialogProps> = ({
   };
 
   const toggle = (scope: ApiKeyScope) =>
-    setScopes(current =>
-      current.includes(scope) ? current.filter(held => held !== scope) : [...current, scope]
-    );
+    setScopes((current) => (current.includes(scope) ? current.filter((held) => held !== scope) : [...current, scope]));
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -74,8 +67,8 @@ export const CreateApiKeyDialog: React.FC<CreateApiKeyDialogProps> = ({
         <DialogTitle>New API key</DialogTitle>
         <DialogContent>
           <DialogContentText sx={{ mb: 3 }}>
-            A key lets software act as you — an assistant connected over MCP, a script, a CI job. It
-            can only reach what you can already see, and only what you tick below.
+            A key lets software act as you — an assistant connected over MCP, a script, a CI job. It can only reach what
+            you can already see, and only what you tick below.
           </DialogContentText>
 
           <TextField
@@ -86,7 +79,7 @@ export const CreateApiKeyDialog: React.FC<CreateApiKeyDialogProps> = ({
             placeholder="My assistant"
             value={name}
             disabled={busy}
-            onChange={event => setName(event.target.value)}
+            onChange={(event) => setName(event.target.value)}
             sx={{ mb: 3 }}
           />
 
@@ -94,7 +87,7 @@ export const CreateApiKeyDialog: React.FC<CreateApiKeyDialogProps> = ({
             Permissions
           </Typography>
           <Box sx={{ mb: 3 }}>
-            {API_KEY_SCOPES.map(scope => (
+            {API_KEY_SCOPES.map((scope) => (
               <FormControlLabel
                 key={scope}
                 sx={{ display: 'flex', alignItems: 'flex-start', mb: 1, ml: 0 }}
@@ -127,10 +120,10 @@ export const CreateApiKeyDialog: React.FC<CreateApiKeyDialogProps> = ({
             label="Expires"
             value={expiresInDays}
             disabled={busy}
-            onChange={event => setExpiresInDays(Number(event.target.value))}
+            onChange={(event) => setExpiresInDays(Number(event.target.value))}
             sx={{ minWidth: 160 }}
           >
-            {EXPIRY_OPTIONS.map(option => (
+            {EXPIRY_OPTIONS.map((option) => (
               <MenuItem key={option.value} value={option.value}>
                 {option.label}
               </MenuItem>
@@ -191,8 +184,7 @@ export const ShowTokenDialog: React.FC<ShowTokenDialogProps> = ({ open, token, i
       <DialogContent>
         {isNew && (
           <Alert severity="info" sx={{ mb: 2, borderRadius: 2 }}>
-            Copy this now. You can read it back later from this page, but it is never shown in the
-            list.
+            Copy this now. You can read it back later from this page, but it is never shown in the list.
           </Alert>
         )}
         <TextField
@@ -218,9 +210,8 @@ export const ShowTokenDialog: React.FC<ShowTokenDialogProps> = ({ open, token, i
           </Typography>
         )}
         <Typography variant="body2" sx={{ color: 'text.secondary', mt: 3 }}>
-          Send it as a bearer token: <code>Authorization: Bearer &lt;key&gt;</code>. To connect an
-          assistant over MCP, point it at{' '}
-          {mcpEndpoint ? <code>{mcpEndpoint}</code> : "this deployment's MCP endpoint"} with this key.
+          Send it as a bearer token: <code>Authorization: Bearer &lt;key&gt;</code>. To connect an assistant over MCP,
+          point it at {mcpEndpoint ? <code>{mcpEndpoint}</code> : "this deployment's MCP endpoint"} with this key.
         </Typography>
       </DialogContent>
       <DialogActions>

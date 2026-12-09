@@ -19,7 +19,7 @@ interface Entry {
 const entries = new Map<string, Entry>();
 
 /** Ordinary tests write fixtures directly; cache-specific tests exercise the production lifetime. */
-const ttlMs = (): number => process.env.NODE_ENV === 'test' ? 0 : CACHE_TTL_MS;
+const ttlMs = (): number => (process.env.NODE_ENV === 'test' ? 0 : CACHE_TTL_MS);
 
 /** Forget everything: the next request of each view is computed afresh. */
 export function invalidatePublic(): void {

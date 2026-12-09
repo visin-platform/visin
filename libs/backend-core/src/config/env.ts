@@ -30,9 +30,8 @@ export function assertRequiredEnv(names: string[]): void {
   // The root compose.yml boots with `dev-only-…` secrets so a fresh clone runs
   // as-is, and each .env.example ships `<change-me>`. Either one in production
   // is a secret anyone can read in this repository.
-  const placeholders = process.env.NODE_ENV === 'production'
-    ? names.filter((name) => isPlaceholderSecret(process.env[name]))
-    : [];
+  const placeholders =
+    process.env.NODE_ENV === 'production' ? names.filter((name) => isPlaceholderSecret(process.env[name])) : [];
   if (missing.length === 0 && placeholders.length === 0) return;
 
   if (missing.length > 0) {

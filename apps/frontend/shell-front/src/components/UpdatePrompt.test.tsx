@@ -1,11 +1,11 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { newVersionDeployed } from '../services/updateCheck';
+import { newVersionDeployed } from '../utils/updateCheck';
 import { CHECK_AT_LEAST_MS, CHECK_EVERY_MS } from '../hooks/useNewVersion';
 import { UpdatePrompt } from './UpdatePrompt';
 
-vi.mock('../services/updateCheck', () => ({ newVersionDeployed: vi.fn() }));
+vi.mock('../utils/updateCheck', () => ({ newVersionDeployed: vi.fn() }));
 
 const visibility = (state: 'visible' | 'hidden') => {
   Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
@@ -64,9 +64,13 @@ describe('UpdatePrompt', () => {
     await act(() => vi.advanceTimersByTimeAsync(CHECK_EVERY_MS * 3));
     expect(newVersionDeployed).toHaveBeenCalledTimes(1);
 
-    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(screen.getByRole('button', { name: 'Reload' }));
+    await userEvent
+      .setup({ advanceTimers: vi.advanceTimersByTime })
+      .click(screen.getByRole('button', { name: 'Reload' }));
     expect(reload).toHaveBeenCalled();
-    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(screen.getByRole('button', { name: 'Later' }));
+    await userEvent
+      .setup({ advanceTimers: vi.advanceTimersByTime })
+      .click(screen.getByRole('button', { name: 'Later' }));
     await vi.waitFor(() => expect(screen.queryByText(/new version/i)).not.toBeInTheDocument());
     vi.unstubAllGlobals();
   });

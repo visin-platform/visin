@@ -17,10 +17,10 @@ const api = vi.hoisted(() => ({
 vi.mock('../services/authApi', () => api);
 
 const initializeGoogleSignIn = vi.hoisted(() => vi.fn());
-vi.mock('../authFlow', () => ({ initializeGoogleSignIn }));
+vi.mock('../utils/authFlow', () => ({ initializeGoogleSignIn }));
 
 const config = vi.hoisted(() => ({
-  value: { AUTH_SERVICE_URL: 'http://auth.test', GOOGLE_CLIENT_ID: 'gid' } as Record<string, string | undefined>
+  value: { AUTH_PUBLIC_URL: 'http://auth.test', GOOGLE_CLIENT_ID: 'gid' } as Record<string, string | undefined>
 }));
 vi.mock('../config/useConfig', () => ({ useConfig: () => config.value }));
 
@@ -39,7 +39,7 @@ const fill = (values: Record<string, string>) => {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  config.value = { AUTH_SERVICE_URL: 'http://auth.test', GOOGLE_CLIENT_ID: 'gid' };
+  config.value = { AUTH_PUBLIC_URL: 'http://auth.test', GOOGLE_CLIENT_ID: 'gid' };
   authService.checkAuth.mockResolvedValue({ authenticated: false, user: null });
   api.getSetupStatus.mockResolvedValue({ needsSetup: false, googleEnabled: true });
   setLocation();
@@ -200,9 +200,7 @@ describe('LoginPage registration', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
 
     await waitFor(() =>
-      expect(api.register).toHaveBeenCalledWith(
-        expect.objectContaining({ firstName: 'Ada', lastName: 'Lovelace' })
-      )
+      expect(api.register).toHaveBeenCalledWith(expect.objectContaining({ firstName: 'Ada', lastName: 'Lovelace' }))
     );
   });
 
@@ -258,7 +256,7 @@ describe('LoginPage Google availability', () => {
   });
 
   it('hides Google when the front has no client id, even if the server allows it', async () => {
-    config.value = { AUTH_SERVICE_URL: 'http://auth.test', GOOGLE_CLIENT_ID: '' };
+    config.value = { AUTH_PUBLIC_URL: 'http://auth.test', GOOGLE_CLIENT_ID: '' };
     render(<LoginPage />);
     await screen.findByRole('heading', { name: /^sign in$/i });
 

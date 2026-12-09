@@ -17,7 +17,11 @@ describe('createApiKeyService', () => {
     await expect(keys.list()).resolves.toEqual([{ id: 'k1' }]);
     await keys.create({ name: 'ci', scopes: ['vision:read'], projectId: 'p1' });
     expect(fetchMock.mock.calls[1][0]).toBe('https://auth.example.test/auth/api-keys');
-    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ name: 'ci', scopes: ['vision:read'], projectId: 'p1' });
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({
+      name: 'ci',
+      scopes: ['vision:read'],
+      projectId: 'p1'
+    });
   });
 
   it('reveals with a POST, and revokes and removes one key', async () => {
@@ -25,10 +29,8 @@ describe('createApiKeyService', () => {
     await expect(keys.reveal('k1')).resolves.toBe('vsn_x');
     await keys.revoke('k1');
     await keys.remove('k1');
-    expect(fetchMock.mock.calls.map(([url, init]) => `${init.method} ${url.replace('https://auth.example.test', '')}`)).toEqual([
-      'POST /auth/api-keys/k1/reveal',
-      'POST /auth/api-keys/k1/revoke',
-      'DELETE /auth/api-keys/k1'
-    ]);
+    expect(
+      fetchMock.mock.calls.map(([url, init]) => `${init.method} ${url.replace('https://auth.example.test', '')}`)
+    ).toEqual(['POST /auth/api-keys/k1/reveal', 'POST /auth/api-keys/k1/revoke', 'DELETE /auth/api-keys/k1']);
   });
 });

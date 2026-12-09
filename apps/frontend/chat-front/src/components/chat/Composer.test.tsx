@@ -173,7 +173,17 @@ it('has Send, and an Escape that does nothing, when there is nothing to stop', (
 
 it('lets Escape close an open mention list before it stops anything', () => {
   const onStop = vi.fn();
-  render(<Composer label="Ask" value="@re" onChange={() => undefined} onSend={() => undefined} assistants={bots} onMention={() => undefined} onStop={onStop} />);
+  render(
+    <Composer
+      label="Ask"
+      value="@re"
+      onChange={() => undefined}
+      onSend={() => undefined}
+      assistants={bots}
+      onMention={() => undefined}
+      onStop={onStop}
+    />
+  );
   fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });
   expect(onStop).not.toHaveBeenCalled();
 });

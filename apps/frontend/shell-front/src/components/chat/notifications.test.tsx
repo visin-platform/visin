@@ -47,7 +47,8 @@ describe('beforeLogout', () => {
     const hang = () =>
       window.addEventListener(
         LOGOUT_EVENT,
-        (event) => (event as CustomEvent<{ tasks: Promise<unknown>[] }>).detail.tasks.push(new Promise(() => undefined)),
+        (event) =>
+          (event as CustomEvent<{ tasks: Promise<unknown>[] }>).detail.tasks.push(new Promise(() => undefined)),
         { once: true }
       );
     hang();
@@ -61,7 +62,8 @@ describe('beforeLogout', () => {
 
     window.addEventListener(
       LOGOUT_EVENT,
-      (event) => (event as CustomEvent<{ tasks: Promise<unknown>[] }>).detail.tasks.push(Promise.reject(new Error('x'))),
+      (event) =>
+        (event as CustomEvent<{ tasks: Promise<unknown>[] }>).detail.tasks.push(Promise.reject(new Error('x'))),
       { once: true }
     );
     await expect(beforeLogout()).resolves.toBeUndefined();

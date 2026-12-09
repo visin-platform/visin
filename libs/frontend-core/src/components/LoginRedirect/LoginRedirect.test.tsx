@@ -36,7 +36,7 @@ describe('createLoginRedirect', () => {
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/jobs', { replace: true }));
   });
 
-  it('honours each app\'s own redirectTo rather than a shared default', async () => {
+  it("honours each app's own redirectTo rather than a shared default", async () => {
     refresh.mockResolvedValue({ authenticated: true, user: { id: 'u1' } });
     const AccountRedirect = createLoginRedirect(() => ({ refresh, login }), { redirectTo: '/account' });
 

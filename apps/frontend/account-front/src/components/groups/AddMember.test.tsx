@@ -70,7 +70,10 @@ describe('AddMember', () => {
   it('leaves the link on screen to copy by hand when the clipboard is refused', async () => {
     service.searchCandidates.mockResolvedValue([]);
     service.createInvitation.mockResolvedValue({ token: 'c'.repeat(64) });
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) } });
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) }
+    });
     renderAddMember();
 
     await userEvent.type(screen.getByLabelText('Name or email'), 'someone');

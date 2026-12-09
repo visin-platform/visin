@@ -26,4 +26,3 @@ export const SAMPLE_TOUR: TourStep[] = [
     deletes: true
   }
 ];
-

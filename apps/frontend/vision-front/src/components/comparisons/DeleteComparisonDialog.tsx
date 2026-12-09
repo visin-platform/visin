@@ -10,7 +10,13 @@ interface DeleteComparisonDialogProps {
   deleting?: boolean;
 }
 
-const DeleteComparisonDialog: React.FC<DeleteComparisonDialogProps> = ({ open, onClose, onConfirm, error, deleting = false }) => (
+const DeleteComparisonDialog: React.FC<DeleteComparisonDialogProps> = ({
+  open,
+  onClose,
+  onConfirm,
+  error,
+  deleting = false
+}) => (
   <ConfirmDialog
     open={open}
     title="Delete Comparison"

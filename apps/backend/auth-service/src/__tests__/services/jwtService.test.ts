@@ -8,7 +8,7 @@ const payload = {
   id: 'user-123',
   email: 'test@example.com',
   name: 'Test User',
-  tokenVersion: 1,
+  tokenVersion: 1
 };
 
 beforeAll(() => {
@@ -43,13 +43,18 @@ describe('jwtService', () => {
     });
 
     it('never signs an already-expired lifetime', () => {
-      const decoded = decodeJWT(sign(payload, new Date(Date.now() - HOUR_MS))) as unknown as { iat: number; exp: number };
+      const decoded = decodeJWT(sign(payload, new Date(Date.now() - HOUR_MS))) as unknown as {
+        iat: number;
+        exp: number;
+      };
 
       expect(decoded.exp - decoded.iat).toBe(1);
     });
 
     it('throws for an invalid token', () => {
-      expect(() => verifyJWT('not.a.valid.token')).toThrow(expect.objectContaining({ statusCode: 401, message: 'Invalid or expired token' }));
+      expect(() => verifyJWT('not.a.valid.token')).toThrow(
+        expect.objectContaining({ statusCode: 401, message: 'Invalid or expired token' })
+      );
     });
 
     it('throws for a token signed with a different secret', () => {

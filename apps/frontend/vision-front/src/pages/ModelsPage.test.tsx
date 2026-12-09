@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 
-vi.mock('../components/models/ModelRegistry', () => ({ default: ({ projectId }: { projectId?: string }) => <div>registry:{projectId ?? 'all'}</div> }));
+vi.mock('../components/models/ModelRegistry', () => ({
+  default: ({ projectId }: { projectId?: string }) => <div>registry:{projectId ?? 'all'}</div>
+}));
 
 import ModelsPage from './ModelsPage';
 import { renderWithClient } from '../test/renderWithClient';

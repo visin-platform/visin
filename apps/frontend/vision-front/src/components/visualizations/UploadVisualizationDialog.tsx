@@ -59,26 +59,19 @@ const UploadVisualizationDialog: React.FC<UploadVisualizationDialogProps> = ({
   };
 
   return (
-    <Dialog 
-      open={open} 
-      onClose={onClose} 
-      maxWidth="sm" 
-      fullWidth
-      slotProps={{ paper: { sx: { borderRadius: 2 } } }}
-    >
+    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth slotProps={{ paper: { sx: { borderRadius: 2 } } }}>
       <DialogTitle>Upload Visualization</DialogTitle>
       <DialogContent>
-        <Stack spacing={3} sx={{
-          mt: 1
-        }}>
+        <Stack
+          spacing={3}
+          sx={{
+            mt: 1
+          }}
+        >
           <FormControl fullWidth>
             <InputLabel>Epoch</InputLabel>
-            <Select
-              value={selectedEpoch}
-              onChange={(e) => setSelectedEpoch(e.target.value)}
-              label="Epoch"
-            >
-              {epochs.map(epoch => (
+            <Select value={selectedEpoch} onChange={(e) => setSelectedEpoch(e.target.value)} label="Epoch">
+              {epochs.map((epoch) => (
                 <MenuItem key={epoch.epoch_uuid} value={epoch.epoch_uuid}>
                   Epoch {epoch.epoch}
                 </MenuItem>
@@ -95,8 +88,8 @@ const UploadVisualizationDialog: React.FC<UploadVisualizationDialogProps> = ({
             helperText="Categorize this visualization (e.g., segment, overlay)"
           />
 
-          <Box 
-            sx={{ 
+          <Box
+            sx={{
               border: `2px dashed ${livePalette(theme).divider}`,
               borderRadius: 2,
               p: 4,
@@ -117,21 +110,30 @@ const UploadVisualizationDialog: React.FC<UploadVisualizationDialogProps> = ({
               onChange={handleFileSelect}
             />
             <CloudUploadIcon sx={{ fontSize: 40, color: 'text.secondary', mb: 1 }} />
-            <Typography variant="body1" gutterBottom sx={{
-              fontWeight: 500
-            }}>
+            <Typography
+              variant="body1"
+              gutterBottom
+              sx={{
+                fontWeight: 500
+              }}
+            >
               {selectedFile ? selectedFile.name : 'Click to Select Image'}
             </Typography>
-            <Typography variant="caption" sx={{
-              color: "text.secondary"
-            }}>
+            <Typography
+              variant="caption"
+              sx={{
+                color: 'text.secondary'
+              }}
+            >
               Supports PNG, JPG, JPEG
             </Typography>
           </Box>
         </Stack>
       </DialogContent>
       <DialogActions sx={{ p: 2.5 }}>
-        <Button onClick={onClose} color="inherit">Cancel</Button>
+        <Button onClick={onClose} color="inherit">
+          Cancel
+        </Button>
         <Button
           onClick={handleUploadClick}
           variant="contained"

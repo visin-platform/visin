@@ -22,7 +22,12 @@ const call = async (args: Record<string, unknown>) => {
   return { text: result.content[0].text, isError: result.isError === true };
 };
 
-const project = (id: string, name: string, description?: string) => ({ _id: id, name, description, visibility: 'public' });
+const project = (id: string, name: string, description?: string) => ({
+  _id: id,
+  name,
+  description,
+  visibility: 'public'
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -58,7 +63,9 @@ describe('search_visin', () => {
         ? [{ _id: 'd1', name: 'KITTI', description: 'Road scenes', imageCount: 14999 }]
         : []
     }));
-    v.listPapers.mockResolvedValue({ papers: [{ id: 'a1', title: 'LiDAR fusion', year: 2026, authors: [], tags: [], visibility: 'public' }] });
+    v.listPapers.mockResolvedValue({
+      papers: [{ id: 'a1', title: 'LiDAR fusion', year: 2026, authors: [], tags: [], visibility: 'public' }]
+    });
 
     const { text, isError } = await call({ terms: ['autonomous vehicles', 'driving'] });
     expect(isError).toBe(false);
@@ -69,7 +76,10 @@ describe('search_visin', () => {
     expect(v.listTrainings).toHaveBeenCalledWith('k', { search: 'autonomous vehicles driving', limit: 8 });
     // Dataset substrings are batched; papers by identifier still take one term each.
     expect(d.list).toHaveBeenCalledTimes(1);
-    expect(d.list).toHaveBeenCalledWith('k', { searchTerms: JSON.stringify(['autonomous vehicles', 'driving']), limit: 8 });
+    expect(d.list).toHaveBeenCalledWith('k', {
+      searchTerms: JSON.stringify(['autonomous vehicles', 'driving']),
+      limit: 8
+    });
     expect(v.listPapers).toHaveBeenCalledTimes(2);
     expect(text.match(/KITTI/g)).toHaveLength(1);
     expect(text).toContain('Searched for: “autonomous vehicles”, “driving”.');
@@ -101,7 +111,7 @@ describe('search_visin', () => {
   });
 
   it('names a kind it could not search instead of leaving it out, and still returns the others', async () => {
-    d.list.mockRejectedValue(new VisinError(503, 'dataset-service is unavailable'));
+    d.list.mockRejectedValue(new VisinError('dataset-service is unavailable', 503));
     v.listProjects.mockResolvedValue([project('p1', 'Urban driving')]);
     const { text, isError } = await call({ terms: ['driving'] });
     expect(isError).toBe(false);

@@ -79,7 +79,7 @@ describe('the project list, with run counts and activity', () => {
   });
 
   beforeEach(async () => {
-    await Promise.all([Project, Training].map((model) => model.deleteMany({})));
+    await Promise.all([Project.deleteMany({}), Training.deleteMany({})]);
     vi.mocked(fetchDatasetCovers).mockReset().mockResolvedValue({});
     vi.mocked(getSignedUrl).mockReset().mockResolvedValue(null);
     vi.mocked(lookupOwnerIdentities).mockReset().mockResolvedValue(new Map());

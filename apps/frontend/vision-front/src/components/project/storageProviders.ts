@@ -23,12 +23,14 @@ export const storageProviders: { [K in StorageProvider]: StorageProviderView } =
 };
 
 /** The providers to choose from, in the order the API lists them. */
-export const storageChoices = STORAGE_PROVIDERS.map(provider => ({ provider, view: storageProviders[provider] }));
+export const storageChoices = STORAGE_PROVIDERS.map((provider) => ({ provider, view: storageProviders[provider] }));
 
 /** The storage after choosing `provider`: a setting is kept only where the new provider has it, since it means nothing elsewhere. */
 export const switchProvider = (provider: StorageProvider, current: ProjectStorage): ProjectStorage => {
   const kept = Object.fromEntries(
-    (storageProviders[provider].settings ?? []).flatMap(({ key }) => (current.settings?.[key] ? [[key, current.settings[key]]] : []))
+    (storageProviders[provider].settings ?? []).flatMap(({ key }) =>
+      current.settings?.[key] ? [[key, current.settings[key]]] : []
+    )
   );
   return Object.keys(kept).length > 0 ? { provider, settings: kept } : { provider };
 };

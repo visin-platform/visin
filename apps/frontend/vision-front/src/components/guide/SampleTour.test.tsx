@@ -8,7 +8,10 @@ function Location() {
   return <div data-testid="location">{location.search}</div>;
 }
 
-const renderTour = ({ anchors = ['metric-loss', 'metric-mean_iou', 'training-actions'], search = '?guide=sample&tab=overview' } = {}) => {
+const renderTour = ({
+  anchors = ['metric-loss', 'metric-mean_iou', 'training-actions'],
+  search = '?guide=sample&tab=overview'
+} = {}) => {
   const onDeleteSample = vi.fn();
   render(
     <MemoryRouter initialEntries={[`/trainings/t1${search}`]}>

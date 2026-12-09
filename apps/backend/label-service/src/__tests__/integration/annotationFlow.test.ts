@@ -47,7 +47,7 @@ vi.mock('../../clients/fileServiceClient', async () => {
       stored,
       jobFolder: (jobId: string) => `label/${jobId}/`,
       getDownloadUrls: vi.fn(async function (ids: string[]) {
-        return Object.fromEntries(ids.map((id) => [id, `https://files.example.test/${id}`]));
+        return { urls: Object.fromEntries(ids.map((id) => [id, `https://files.example.test/${id}`])), expiresMs: 0 };
       }),
       putFile: vi.fn(async function (id: string, data: Buffer) {
         return void stored.set(id, data);
@@ -179,7 +179,8 @@ describe('annotation lifecycle with in-memory MongoDB', () => {
     } catch {
       json = undefined;
     }
-    if (json !== undefined) problems.push(...responseProblems({ method, url: path, status: response.status, body: json }));
+    if (json !== undefined)
+      problems.push(...responseProblems({ method, url: path, status: response.status, body: json }));
     return { status: response.status, json, raw: text };
   };
 
@@ -416,7 +417,8 @@ describe('annotation lifecycle with in-memory MongoDB', () => {
     const { job, tasks } = await fixture(2, 2);
     const [first, second] = tasks.map((task) => task._id.toString());
     const next = async (who: Parameters<typeof request>[1]) =>
-      ((await request(`/jobs/${job.id}/next`, who, 'POST', {})).json!.data as { task: { _id: string } } | null)?.task._id;
+      ((await request(`/jobs/${job.id}/next`, who, 'POST', {})).json!.data as { task: { _id: string } } | null)?.task
+        ._id;
     const holders = async (id: string) => (await LabelTask.findById(id))!.leases.map((lease) => lease.userId).sort();
 
     // Two answers wanted, so two annotators share the first frame and the third moves on.
@@ -441,7 +443,9 @@ describe('annotation lifecycle with in-memory MongoDB', () => {
   it('never leases more slots than are free to pulls that arrive together', async () => {
     const { job, tasks } = await fixture(1, 2);
 
-    await Promise.all((['ann', 'bea', 'owner'] as const).map((who) => request(`/jobs/${job.id}/next`, who, 'POST', {})));
+    await Promise.all(
+      (['ann', 'bea', 'owner'] as const).map((who) => request(`/jobs/${job.id}/next`, who, 'POST', {}))
+    );
 
     expect((await LabelTask.findById(tasks[0]._id))!.leases).toHaveLength(2);
   });

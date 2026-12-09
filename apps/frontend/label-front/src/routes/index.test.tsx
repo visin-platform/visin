@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import AppRoutes from './index';
 
 vi.mock('../components/ProtectedRoute', () => ({
-  ProtectedRoute: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  ProtectedRoute: ({ children }: { children: React.ReactNode }) => <div>{children}</div>
 }));
 vi.mock('../pages/JobsPage', () => ({ default: () => <div>jobs-page</div> }));
 vi.mock('../pages/JobDetailPage', () => ({ default: () => <div>job-detail-page</div> }));
@@ -42,6 +42,5 @@ describe('AppRoutes', () => {
 
     renderAt('/jobs/abc/work');
     expect(screen.getByText('workbench-page')).toBeInTheDocument();
-
   });
 });

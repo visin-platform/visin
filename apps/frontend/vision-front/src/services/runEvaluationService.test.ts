@@ -32,7 +32,13 @@ describe('runEvaluationService', () => {
 
   it('reads what runs reported from the evaluations list, with the results, in the shape the pages know', async () => {
     mockedApi.get.mockResolvedValue({ success: true, data: { evaluations: [evaluation()], pagination: page } });
-    const response = await runEvaluationService.list({ page: 1, limit: 30, training_uuid: 'u1', epoch_uuids: 'a,b', projectId: 'p1' });
+    const response = await runEvaluationService.list({
+      page: 1,
+      limit: 30,
+      training_uuid: 'u1',
+      epoch_uuids: 'a,b',
+      projectId: 'p1'
+    });
     expect(mockedApi.get).toHaveBeenCalledWith('/evaluations', {
       params: { page: 1, limit: 30, projectId: 'p1', trainingUuid: 'u1', epochUuids: 'a,b', include: 'results' }
     });
@@ -56,7 +62,10 @@ describe('runEvaluationService', () => {
   it('marks a result that scored a whole run, with no epoch behind it, and no other', async () => {
     const whole = evaluation({ _id: 'w', source: { trainingId: 'r1' }, epochInfo: undefined });
     const unsourced = evaluation({ _id: 'u', source: undefined, epochInfo: undefined });
-    mockedApi.get.mockResolvedValue({ success: true, data: { evaluations: [evaluation(), whole, unsourced], pagination: page } });
+    mockedApi.get.mockResolvedValue({
+      success: true,
+      data: { evaluations: [evaluation(), whole, unsourced], pagination: page }
+    });
     const rows = (await runEvaluationService.list({ projectId: 'p1' })).data.evaluations;
     expect(rows.map((row) => row.wholeRun)).toEqual([undefined, true, undefined]);
   });
@@ -66,7 +75,9 @@ describe('runEvaluationService', () => {
     await runEvaluationService.list();
     expect(mockedApi.get).toHaveBeenLastCalledWith('/evaluations', { params: { include: 'results' } });
     await runEvaluationService.list({ sortBy: 'timestamp', order: 'asc' });
-    expect(mockedApi.get).toHaveBeenLastCalledWith('/evaluations', { params: { order: 'asc', sortBy: 'executedAt', include: 'results' } });
+    expect(mockedApi.get).toHaveBeenLastCalledWith('/evaluations', {
+      params: { order: 'asc', sortBy: 'executedAt', include: 'results' }
+    });
     await runEvaluationService.list({ sortBy: 'epoch' });
     expect(mockedApi.get).toHaveBeenLastCalledWith('/evaluations', { params: { sortBy: 'epoch', include: 'results' } });
     await runEvaluationService.list({ sortBy: 'createdAt' });
@@ -74,7 +85,21 @@ describe('runEvaluationService', () => {
   });
 
   it('falls back to when it was stored, to its epoch info, and to no run, for a result that lacks them', async () => {
-    mockedApi.get.mockResolvedValue({ success: true, data: { evaluations: [evaluation({ source: undefined, executedAt: undefined, run: undefined, epochInfo: undefined, results: undefined })], pagination: page } });
+    mockedApi.get.mockResolvedValue({
+      success: true,
+      data: {
+        evaluations: [
+          evaluation({
+            source: undefined,
+            executedAt: undefined,
+            run: undefined,
+            epochInfo: undefined,
+            results: undefined
+          })
+        ],
+        pagination: page
+      }
+    });
     const [result] = (await runEvaluationService.list()).data.evaluations;
     expect(result).toMatchObject({ epoch: 0, epoch_uuid: '', timestamp: '2026-10-01T09:00:00.000Z', test_results: {} });
     expect(result).not.toHaveProperty('training');
@@ -83,7 +108,13 @@ describe('runEvaluationService', () => {
 
   it('records an uploaded result file as an evaluation of its epoch, under its own uuid', async () => {
     mockedApi.post.mockResolvedValue({ success: true, data: { _id: 'e1' } });
-    const data: CreateRunEvaluationData = { epoch: 3, epoch_uuid: 'ep-3', test_uuid: 't-3', timestamp: '2026-10-01T00:00:00Z', test_results: { overall: { iou: 0.5 } } };
+    const data: CreateRunEvaluationData = {
+      epoch: 3,
+      epoch_uuid: 'ep-3',
+      test_uuid: 't-3',
+      timestamp: '2026-10-01T00:00:00Z',
+      test_results: { overall: { iou: 0.5 } }
+    };
     const result = await runEvaluationService.upload(data);
     expect(mockedApi.post).toHaveBeenCalledWith('/evaluations', {
       uuid: 't-3',
@@ -97,7 +128,10 @@ describe('runEvaluationService', () => {
   it('leaves out the uuid and time a file did not carry, so the server supplies them', async () => {
     mockedApi.post.mockResolvedValue({ success: true, data: { _id: 'e1' } });
     await runEvaluationService.upload({ epoch: 3, epoch_uuid: 'ep-3', test_results: { overall: {} } });
-    expect(mockedApi.post).toHaveBeenCalledWith('/evaluations', { results: { overall: {} }, source: { epochUuid: 'ep-3', epoch: 3 } });
+    expect(mockedApi.post).toHaveBeenCalledWith('/evaluations', {
+      results: { overall: {} },
+      source: { epochUuid: 'ep-3', epoch: 3 }
+    });
   });
 
   it('moves a result to the trash', async () => {

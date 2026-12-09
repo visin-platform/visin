@@ -38,10 +38,10 @@ vi.mock('../../clients/projectGroupsClient', async () => {
 });
 vi.mock('../../clients/fileServiceClient', async () => {
   const module = await (() => ({
-    getUploadSignedUrl: vi.fn(async function () {
-      return 'https://files.example.test/upload';
+    getUploadUrl: vi.fn(async function () {
+      return { url: 'https://files.example.test/upload', expiresMs: 0 };
     }),
-    getFileMetadata: vi.fn(async function () {
+    getMetadata: vi.fn(async function () {
       return { size: 1 };
     }),
     getSignedUrl: vi.fn(async function () {
@@ -144,7 +144,11 @@ const call = async (method: string, path: string, body?: unknown, auth = token) 
   });
   return {
     status: response.status,
-    body: (await response.json()) as { data: Record<string, unknown>; existing?: string[] }
+    body: (await response.json()) as {
+      data: Record<string, unknown> & { evaluations: { uuid: string }[] };
+      existing?: string[];
+      message?: string;
+    }
   };
 };
 
@@ -199,7 +203,7 @@ it('does not enrich an evaluation with an epoch from another project or run', as
       })
     ).status
   ).toBe(201);
-  const listed = (await call('GET', `/evaluations?projectId=${projectId}`)).body.data.evaluations;
+  const listed = (await call('GET', `/evaluations?projectId=${projectId}`)).body.data.evaluations as object[];
   expect(listed).toHaveLength(2);
   for (const row of listed) expect(row).not.toHaveProperty('epochInfo');
   const sibling = await Training.create({ uuid: 'sibling-run', name: 'Sibling', ownerId: OWNER, projectId });
@@ -224,7 +228,7 @@ it('does not enrich an evaluation with an epoch from another project or run', as
       ).status
     ).toBe(201);
   }
-  const page = (await call('GET', `/evaluations?projectId=${projectId}`)).body.data.evaluations;
+  const page = (await call('GET', `/evaluations?projectId=${projectId}`)).body.data.evaluations as { uuid: string }[];
   expect(page.find((row: { uuid: string }) => row.uuid === 'run')).not.toHaveProperty('epochInfo');
   expect(page.find((row: { uuid: string }) => row.uuid === 'sibling-run')).toMatchObject({
     epochInfo: { epoch: 5, epoch_time: 10 }
@@ -276,16 +280,16 @@ it('makes configs and visualization allocations safe to replay', async () => {
   expect(first.status).toBe(200);
   expect(repeated.body.data.fileId).toBe(first.body.data.fileId);
   expect(await UploadReservation.countDocuments()).toBe(1);
-  await UploadReservation.updateOne({ fileId: first.body.data.fileId }, { expiresAt: new Date(0) });
+  await UploadReservation.updateOne({ fileId: String(first.body.data.fileId) }, { expiresAt: new Date(0) });
   expect((await call('POST', '/visualizations/upload-url', body)).status).toBe(200);
   await UploadReservation.updateOne(
-    { fileId: first.body.data.fileId },
+    { fileId: String(first.body.data.fileId) },
     { resourceId: 'frame', resourceKind: 'visualization' }
   );
   expect((await call('POST', '/visualizations/upload-url', body)).status).toBe(200);
-  await UploadReservation.updateOne({ fileId: first.body.data.fileId }, { resourceId: 'different-frame' });
+  await UploadReservation.updateOne({ fileId: String(first.body.data.fileId) }, { resourceId: 'different-frame' });
   expect((await call('POST', '/visualizations/upload-url', body)).status).toBe(403);
-  await UploadReservation.updateOne({ fileId: first.body.data.fileId }, { resourceId: 'frame' });
+  await UploadReservation.updateOne({ fileId: String(first.body.data.fileId) }, { resourceId: 'frame' });
   expect((await call('POST', '/visualizations', { ...body, fileId: first.body.data.fileId, size: 1 })).status).toBe(
     201
   );
@@ -328,7 +332,10 @@ it('refuses a repeated epoch that names no id, by every way of posting one', asy
 
 it.each([
   ['/epochs', (body: Record<string, unknown>) => body],
-  ['/epochs/upload', (body: Record<string, unknown>) => ({ training_uuid: 'run', epoch: body.epoch, results: body.results })],
+  [
+    '/epochs/upload',
+    (body: Record<string, unknown>) => ({ training_uuid: 'run', epoch: body.epoch, results: body.results })
+  ],
   ['/epochs/batch', (body: Record<string, unknown>) => ({ epochs: [body] })]
 ])('takes a deleted epoch again by %s, once, and keeps its old id reserved', async (path, shape) => {
   const training = await Training.findOne({ uuid: 'run' });

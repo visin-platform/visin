@@ -11,9 +11,9 @@ import {
   Typography
 } from '@mui/material';
 import { Edit } from '@mui/icons-material';
-import { useQuery } from '@tanstack/react-query';
-import { resizeToAvatar } from '@visin/frontend-core';
+import { resizeToAvatar, errorMessage } from '@visin/frontend-core';
 import { assistantProfileApi, type ManagedAssistant } from '../../services/assistantProfileApi';
+import { useManagedAssistants } from '../../queries/useProfile';
 
 export function AssistantProfileEditor({
   assistantId,
@@ -30,11 +30,7 @@ export function AssistantProfileEditor({
   bio?: string;
   onSaved: (handle?: string) => Promise<unknown>;
 }) {
-  const managed = useQuery({
-    queryKey: ['managed-assistants', viewerId],
-    queryFn: () => assistantProfileApi.list(),
-    retry: false
-  });
+  const managed = useManagedAssistants(viewerId);
   const assistant = managed.data?.find((item) => item._id === assistantId);
   const [editing, setEditing] = useState<ManagedAssistant>();
   const [name, setName] = useState('');
@@ -49,7 +45,7 @@ export function AssistantProfileEditor({
       const savedHandle = await action();
       await onSaved(savedHandle || undefined);
     } catch (cause) {
-      setError((cause as Error).message);
+      setError(errorMessage(cause));
     } finally {
       setBusy(false);
     }

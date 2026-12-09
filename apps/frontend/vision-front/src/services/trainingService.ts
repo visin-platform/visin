@@ -76,10 +76,13 @@ export const trainingService = {
   },
 
   // Get training with all epochs
-  async getTrainingWithEpochs(id: string, params?: {
-    sortBy?: string;
-    order?: 'asc' | 'desc';
-  }): Promise<ApiResponse<TrainingWithEpochs>> {
+  async getTrainingWithEpochs(
+    id: string,
+    params?: {
+      sortBy?: string;
+      order?: 'asc' | 'desc';
+    }
+  ): Promise<ApiResponse<TrainingWithEpochs>> {
     return visionApi.get<ApiResponse<TrainingWithEpochs>>(`/trainings/${id}/epochs`, { params });
   },
 

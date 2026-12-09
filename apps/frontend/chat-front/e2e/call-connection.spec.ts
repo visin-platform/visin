@@ -48,7 +48,9 @@ test('two browsers connect, and a camera and a shared screen arrive as live vide
   const outcome = await page.evaluate(async () => {
     // Through a variable, so neither TypeScript nor the bundler tries to resolve a path only the dev server serves.
     const module = '/src/services/callEngine.ts';
-    const { CallEngine } = (await import(/* @vite-ignore */ module)) as { CallEngine: new (options: unknown) => Engine };
+    const { CallEngine } = (await import(/* @vite-ignore */ module)) as {
+      CallEngine: new (options: unknown) => Engine;
+    };
 
     const ANN = { userId: 'ann', name: 'Ann', picture: null };
     const BO = { userId: 'bo', name: 'Bo', picture: null };
@@ -82,7 +84,12 @@ test('two browsers connect, and a camera and a shared screen arrive as live vide
           return { ...call };
         },
         acceptCall: async (_id: string, deviceId: string) => {
-          Object.assign(call, { status: 'active', answeredBy: 'bo', answeredDeviceId: deviceId, answeredAt: new Date().toISOString() });
+          Object.assign(call, {
+            status: 'active',
+            answeredBy: 'bo',
+            answeredDeviceId: deviceId,
+            answeredAt: new Date().toISOString()
+          });
           tell('ann', 'call.accepted', { ...call });
           return { ...call };
         },
@@ -119,7 +126,10 @@ test('two browsers connect, and a camera and a shared screen arrive as live vide
       return canvas.captureStream(15);
     };
 
-    for (const [who, device, peer] of [['ann', 'dev-ann', BO], ['bo', 'dev-bo', ANN]] as const) {
+    for (const [who, device, peer] of [
+      ['ann', 'dev-ann', BO],
+      ['bo', 'dev-bo', ANN]
+    ] as const) {
       engines[who] = new CallEngine({
         api: api(who),
         userId: who,
@@ -133,7 +143,8 @@ test('two browsers connect, and a camera and a shared screen arrive as live vide
     const until = async (what: string, test: () => boolean, ms = 20_000) => {
       const deadline = Date.now() + ms;
       while (!test()) {
-        if (Date.now() > deadline) throw new Error(`Timed out waiting for ${what}. ann=${states.ann?.phase} bo=${states.bo?.phase}`);
+        if (Date.now() > deadline)
+          throw new Error(`Timed out waiting for ${what}. ann=${states.ann?.phase} bo=${states.bo?.phase}`);
         await new Promise((resolve) => setTimeout(resolve, 50));
       }
     };
@@ -148,9 +159,13 @@ test('two browsers connect, and a camera and a shared screen arrive as live vide
       document.body.append(video);
       await video.play().catch(() => undefined);
       await until('video size', () => video.videoWidth > 0);
-      const first = (video as HTMLVideoElement & { getVideoPlaybackQuality(): { totalVideoFrames: number } }).getVideoPlaybackQuality().totalVideoFrames;
+      const first = (
+        video as HTMLVideoElement & { getVideoPlaybackQuality(): { totalVideoFrames: number } }
+      ).getVideoPlaybackQuality().totalVideoFrames;
       await new Promise((resolve) => setTimeout(resolve, 600));
-      const later = (video as HTMLVideoElement & { getVideoPlaybackQuality(): { totalVideoFrames: number } }).getVideoPlaybackQuality().totalVideoFrames;
+      const later = (
+        video as HTMLVideoElement & { getVideoPlaybackQuality(): { totalVideoFrames: number } }
+      ).getVideoPlaybackQuality().totalVideoFrames;
       video.remove();
       return later > first;
     };
@@ -176,7 +191,10 @@ test('two browsers connect, and a camera and a shared screen arrive as live vide
 
     // Stopping a screen share is signaled to the other browser and releases local capture.
     await engines.bo!.toggleScreen();
-    await until('Ann to be told sharing stopped', () => states.ann?.remoteSharing === false && !states.bo?.sharingScreen);
+    await until(
+      'Ann to be told sharing stopped',
+      () => states.ann?.remoteSharing === false && !states.bo?.sharingScreen
+    );
     const sharingStopped = !states.bo?.sharingScreen && !states.ann?.remoteSharing;
 
     // Ann stops her camera; Bo is told.
@@ -185,7 +203,16 @@ test('two browsers connect, and a camera and a shared screen arrive as live vide
 
     engines.ann!.hangUp();
     await until('both to be over', () => states.ann?.phase === 'ended' && states.bo?.phase === 'ended');
-    return { heardBo, heardAnn, cameraMoves, screenMoves, cameraStillOn, sharingStopped, endedAnn: states.ann?.message, endedBo: states.bo?.message };
+    return {
+      heardBo,
+      heardAnn,
+      cameraMoves,
+      screenMoves,
+      cameraStillOn,
+      sharingStopped,
+      endedAnn: states.ann?.message,
+      endedBo: states.bo?.message
+    };
   });
 
   expect(outcome).toEqual({

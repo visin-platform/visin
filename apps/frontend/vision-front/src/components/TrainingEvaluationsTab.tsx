@@ -1,9 +1,5 @@
 import React from 'react';
-import {
-  Box,
-  Alert,
-  Button
-} from '@mui/material';
+import { Box, Alert, Button } from '@mui/material';
 import { RunEvaluation } from '../types';
 import UploadResultsDialog from './training/UploadResultsDialog';
 import LatexExportDialog from './training/LatexExportDialog';
@@ -54,7 +50,6 @@ const TrainingEvaluationsTab: React.FC<TrainingEvaluationsTabProps> = ({
   isAuthenticated,
   run
 }) => {
-
   return (
     <Box>
       <RunEvaluationsHeader
@@ -110,11 +105,7 @@ const TrainingEvaluationsTab: React.FC<TrainingEvaluationsTabProps> = ({
       />
 
       {/* LaTeX Export Dialog */}
-      <LatexExportDialog
-        open={latexModalOpen}
-        onClose={() => onSetLatexModalOpen(false)}
-        latexCode={latexCode}
-      />
+      <LatexExportDialog open={latexModalOpen} onClose={() => onSetLatexModalOpen(false)} latexCode={latexCode} />
     </Box>
   );
 };

@@ -1,5 +1,5 @@
 import { z } from '@visin/backend-core';
-import { paginationSchema, sortOrderSchema } from './common';
+import { paginationSchema, sortOrderSchema, freeform } from './common';
 
 const EPOCH_SORT_FIELDS = ['epoch', 'createdAt', 'updatedAt', 'timestamp'] as const;
 
@@ -13,10 +13,10 @@ export type GetEpochsByTrainingQuery = z.infer<typeof getEpochsByTrainingQuerySc
 const epochCore = {
   epoch: z.coerce.number(),
   timestamp: z.coerce.date().optional(),
-  results: z.unknown().refine(v => v !== undefined && v !== null, 'Results are required'),
+  results: freeform.refine((v) => v !== undefined && v !== null, 'Results are required'),
   learning_rate: z.coerce.number().optional(),
   epoch_time: z.coerce.number().optional(),
-  metadata: z.unknown().optional()
+  metadata: freeform.optional()
 };
 
 export const createEpochBodySchema = z.object({
@@ -29,10 +29,10 @@ export const createEpochBodySchema = z.object({
 
 export const updateEpochBodySchema = z.object({
   timestamp: z.coerce.date().optional(),
-  results: z.unknown().optional(),
+  results: freeform.optional(),
   learning_rate: z.coerce.number().optional(),
   epoch_time: z.coerce.number().optional(),
-  metadata: z.unknown().optional()
+  metadata: freeform.optional()
 });
 
 export const createEpochFromJsonBodySchema = z
@@ -42,7 +42,7 @@ export const createEpochFromJsonBodySchema = z
     epoch_uuid: z.string().optional(),
     ...epochCore
   })
-  .refine(data => Boolean(data.trainingId || data.training_uuid), {
+  .refine((data) => Boolean(data.trainingId || data.training_uuid), {
     message: 'Either trainingId or training_uuid is required',
     path: ['trainingId']
   });

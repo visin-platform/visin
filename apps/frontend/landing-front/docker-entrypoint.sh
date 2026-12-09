@@ -1,32 +1,37 @@
 #!/bin/sh
+# Identical in every front: change it in scripts/front-runtime/ and copy it over (`npm run front-runtime`).
+# Writes config.json from the environment, one entry for each name in config.keys, and the health check nginx
+# answers with. A front's own steps go in entrypoint.extras.sh.
+set -eu
 
 HTML=/usr/share/nginx/html
+VISIN=/etc/nginx/visin
 
-cat > $HTML/config.json << EOF
-{
-  "SHELL_FRONT_URL": "${SHELL_FRONT_URL}",
-  "MCP_PUBLIC_URL": "${MCP_PUBLIC_URL}",
-  "DATASET_API_URL": "${DATASET_API_URL}",
-  "VISION_API_URL": "${VISION_API_URL}",
-  "AUTH_SERVICE_URL": "${AUTH_SERVICE_URL}"
+# A value as it goes between the quotes of a JSON string.
+json_string() {
+  printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'
 }
-EOF
 
-echo "Generated config.json with runtime environment variables:"
-cat $HTML/config.json
+{
+  printf '{'
+  separator=''
+  while IFS= read -r key || [ -n "$key" ]; do
+    case "$key" in '' | '#'*) continue ;; esac
+    printf '%s\n  "%s": "%s"' "$separator" "$key" "$(json_string "$(printenv "$key" || true)")"
+    separator=','
+  done < "$VISIN/config.keys"
+  printf '\n}\n'
+} > "$HTML/config.json"
 
-# The page's own public address, for what has to name it absolutely: the
-# canonical link, the Open Graph and Twitter image URLs, the sitemap and
-# llms.txt. Visin is self-hosted on its operator's domain, so nothing can
-# default here; unset, those tags and the sitemap are dropped rather than left
-# pointing elsewhere, and llms.txt keeps its links relative to this site.
-SITE_URL="${LANDING_FRONT_URL%/}"
-if [ -n "$SITE_URL" ]; then
-  sed -i "s#__LANDING_FRONT_URL__#${SITE_URL}#g" $HTML/index.html $HTML/robots.txt $HTML/sitemap.xml $HTML/llms.txt
-else
-  sed -i '/__LANDING_FRONT_URL__/d' $HTML/index.html $HTML/robots.txt
-  rm -f $HTML/sitemap.xml
-  sed -i 's#__LANDING_FRONT_URL__##g' $HTML/llms.txt
+cat > "$VISIN/health.conf" << HEALTH
+location = /health {
+  default_type application/json;
+  return 200 '{"status":"ok","service":"$FRONT_NAME","type":"frontend","timestamp":"\$time_iso8601","version":"$APP_VERSION"}';
+}
+HEALTH
+
+if [ -f /etc/nginx/visin/entrypoint.extras.sh ]; then
+  . /etc/nginx/visin/entrypoint.extras.sh
 fi
 
 exec "$@"

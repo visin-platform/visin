@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Button, Stack, TextField, Typography } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { getGlobalConfig } from '../config/ConfigProvider';
+import { errorMessage } from '@visin/frontend-core';
 export default function RecoveryPage() {
   const navigate = useNavigate();
   const [token] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('token') || '');
@@ -17,7 +18,7 @@ export default function RecoveryPage() {
     setBusy(true);
     setError('');
     try {
-      const base = getGlobalConfig().AUTH_SERVICE_URL;
+      const base = getGlobalConfig().AUTH_PUBLIC_URL;
       if (!base) throw new Error('Authentication is not configured');
       const response = await fetch(`${base.replace(/\/$/, '')}/auth/recover`, {
         method: 'POST',
@@ -30,7 +31,7 @@ export default function RecoveryPage() {
       setConfirmation('');
       setDone(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Recovery could not be completed');
+      setError(errorMessage(err, 'Recovery could not be completed'));
     } finally {
       setBusy(false);
     }

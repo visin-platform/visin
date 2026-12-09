@@ -36,7 +36,7 @@ const renderAt = (path = '/people') =>
 beforeEach(() => {
   vi.clearAllMocks();
   for (const key of Object.keys(config)) delete config[key];
-  Object.assign(config, { AUTH_SERVICE_URL: 'https://auth.test', GROUP_SERVICE_URL: 'https://group.test' });
+  Object.assign(config, { AUTH_PUBLIC_URL: 'https://auth.test', GROUP_PUBLIC_URL: 'https://group.test' });
   api.directoryPeople.mockResolvedValue({ people: [ann, bea], pagination: pagination() });
   api.directoryGroups.mockResolvedValue({ groups: [lab], pagination: pagination(1, 1, 1) });
 });
@@ -74,10 +74,10 @@ describe('PeoplePage', () => {
     expect(api.directoryPeople).not.toHaveBeenCalled();
   });
 
-  it('shows a group\'s picture in its row where it has one', async () => {
+  it("shows a group's picture in its row where it has one", async () => {
     api.directoryGroups.mockResolvedValue({
       groups: [{ ...lab, picture: 'https://group.example.test/api/public/avatars/g1?v=1' }],
-      pagination: pagination(1, 1, 1),
+      pagination: pagination(1, 1, 1)
     });
     renderAt('/people/groups');
 
@@ -139,7 +139,7 @@ describe('PeoplePage', () => {
   });
 
   it('lists only what is configured: with no auth service, the groups are the page', async () => {
-    delete config.AUTH_SERVICE_URL;
+    delete config.AUTH_PUBLIC_URL;
     renderAt();
 
     expect(await screen.findByRole('link', { name: /Road lab/ })).toBeInTheDocument();
@@ -148,8 +148,8 @@ describe('PeoplePage', () => {
   });
 
   it('has nothing to list where neither service is configured', () => {
-    delete config.AUTH_SERVICE_URL;
-    delete config.GROUP_SERVICE_URL;
+    delete config.AUTH_PUBLIC_URL;
+    delete config.GROUP_PUBLIC_URL;
     renderAt();
 
     expect(screen.getByText('Nothing to list here yet.')).toBeInTheDocument();

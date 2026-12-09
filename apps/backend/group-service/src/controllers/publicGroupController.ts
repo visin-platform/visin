@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { appLink, escapeHtml, excerpt, NotFoundError, sendSharePage, ok, routeParam } from '@visin/backend-core';
+import { appLink, escapeHtml, excerpt, handler, NotFoundError, sendSharePage, routeParam } from '@visin/backend-core';
 import {
   getGroupPicture,
   getPublicGroup,
@@ -8,23 +8,23 @@ import {
   lookupPublicGroups,
   searchPublicGroups
 } from '../services/groupService';
+import {
+  directoryQuerySchema,
+  groupsSearchQuerySchema,
+  handleParamsSchema,
+  publicGroupsBodySchema
+} from '../validation/groupSchemas';
 
 /** A group's public page, for anyone. */
-export const getPublic = async (req: Request, res: Response): Promise<void> => {
-  ok(res, await getPublicGroup(routeParam(req, 'handle')));
-};
+export const getPublic = handler({ params: handleParamsSchema }, ({ params }) => getPublicGroup(params.handle));
 
 /** Names and handles for the owners of what other services list. Groups without a public page are left out. */
-export const lookupPublic = async (req: Request, res: Response): Promise<void> => {
-  const { ids } = req.body as { ids: string[] };
-  ok(res, await lookupPublicGroups(ids));
-};
+export const lookupPublic = handler({ body: publicGroupsBodySchema }, ({ body }) => lookupPublicGroups(body.ids));
 
 /** Groups with a public page, found by the start of their handle or name. */
-export const searchPublic = async (req: Request, res: Response): Promise<void> => {
-  const { q, limit } = req.query as unknown as { q: string; limit: number };
-  ok(res, await searchPublicGroups(q, limit));
-};
+export const searchPublic = handler({ query: groupsSearchQuerySchema }, ({ query }) =>
+  searchPublicGroups(query.q, query.limit)
+);
 
 /**
  * The page a link to a group's public page unfurls from, which sends people on to the app. A group whose page is off,
@@ -47,10 +47,10 @@ export const getShare = async (req: Request, res: Response): Promise<void> => {
 };
 
 /** Every group with a public page, a page at a time: the app's directory of groups. */
-export const listPublic = async (req: Request, res: Response): Promise<void> => {
-  const { page, limit } = req.query as unknown as { page: number; limit: number };
-  res.set('Cache-Control', 'no-store').json({ success: true, data: await listPublicGroups(page, limit) });
-};
+export const listPublic = handler({ query: directoryQuerySchema }, async ({ query, res }) => {
+  res.set('Cache-Control', 'no-store');
+  return listPublicGroups(query.page, query.limit);
+});
 
 const SITEMAP_LIMIT = 5000;
 

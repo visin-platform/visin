@@ -18,7 +18,8 @@ const message = (seq: number, body: string): Message =>
     evidence: []
   }) as Message;
 
-const type = (value: string) => fireEvent.change(screen.getByLabelText('Search this conversation'), { target: { value } });
+const type = (value: string) =>
+  fireEvent.change(screen.getByLabelText('Search this conversation'), { target: { value } });
 const settle = () => act(() => vi.advanceTimersByTimeAsync(SEARCH_DELAY_MS + 10));
 
 beforeEach(() => {
@@ -71,7 +72,9 @@ it('says when nothing matches, and when the search fails', async () => {
 
 it('loads older results from the oldest sequence shown, and stops when a page is short', async () => {
   const page = Array.from({ length: 30 }, (_, i) => message(100 - i, `match ${i}`));
-  vi.mocked(chatService.search).mockResolvedValueOnce(page).mockResolvedValueOnce([message(60, 'match older')]);
+  vi.mocked(chatService.search)
+    .mockResolvedValueOnce(page)
+    .mockResolvedValueOnce([message(60, 'match older')]);
   render(<SearchConversationDialog conversationId="c1" onClose={vi.fn()} />);
   type('match');
   await settle();

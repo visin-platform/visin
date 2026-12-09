@@ -19,7 +19,10 @@ export type CallStatus = 'ringing' | 'active' | 'ended';
  */
 export type CallEndReason = 'hangup' | 'declined' | 'cancelled' | 'missed' | 'dropped';
 
-const person = new Schema({ userId: { type: String, required: true }, name: { type: String, default: '' } }, { _id: false });
+const person = new Schema(
+  { userId: { type: String, required: true }, name: { type: String, default: '' } },
+  { _id: false }
+);
 
 const callSchema = new Schema(
   {

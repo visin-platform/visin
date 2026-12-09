@@ -123,7 +123,12 @@ const baseComparison = {
   updatedAt: '2024-01-02T00:00:00.000Z'
 };
 
-const baseProject = { _id: 'p1', name: 'Project One', slug: 'project-one', permissions: { manage: true, contribute: true } };
+const baseProject = {
+  _id: 'p1',
+  name: 'Project One',
+  slug: 'project-one',
+  permissions: { manage: true, contribute: true }
+};
 
 function renderPage() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -146,7 +151,9 @@ describe('ComparisonDetailPage', () => {
 
   it.each([false, true])('hides write actions from a viewer (authenticated: %s)', async (authenticated) => {
     auth.isAuthenticated = authenticated;
-    projectServiceMock.getProjectById.mockResolvedValue({ data: { ...baseProject, permissions: { manage: false, contribute: false } } });
+    projectServiceMock.getProjectById.mockResolvedValue({
+      data: { ...baseProject, permissions: { manage: false, contribute: false } }
+    });
     comparisonServiceMock.getComparisonByUuid.mockResolvedValue({ data: baseComparison });
     trainingServiceMock.compareTrainings.mockResolvedValue({ data: { comparison: [] } });
     renderPage();
@@ -170,9 +177,7 @@ describe('ComparisonDetailPage', () => {
     renderPage();
 
     await waitFor(() => {
-      expect(
-        screen.getByText(/Failed to load comparison\. It may not exist/)
-      ).toBeInTheDocument();
+      expect(screen.getByText(/Failed to load comparison\. It may not exist/)).toBeInTheDocument();
     });
   });
 
@@ -264,7 +269,10 @@ describe('ComparisonDetailPage', () => {
   it('downloads a comparison of trainings as Excel or CSV, and says why when it cannot', async () => {
     comparisonServiceMock.getComparisonByUuid.mockResolvedValue({ data: { ...baseComparison, type: 'trainings' } });
     trainingServiceMock.compareTrainings.mockResolvedValue({ data: { comparison: [] } });
-    comparisonServiceMock.exportTable.mockResolvedValueOnce(undefined).mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('Access denied'));
+    comparisonServiceMock.exportTable
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('Access denied'));
     renderPage();
     await waitFor(() => expect(screen.getByText('My Comparison')).toBeInTheDocument());
 

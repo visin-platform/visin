@@ -40,7 +40,9 @@ export const jobStats = async (job: ILabelJob): Promise<JobStats> => {
   }
 
   const perUserCounts = new Map<string, JobStats['perUser'][number]>();
-  const classes = new Map(job.classes.map((entry) => [entry.key, { classKey: entry.key, name: entry.name, boxes: 0, pixels: 0 }]));
+  const classes = new Map(
+    job.classes.map((entry) => [entry.key, { classKey: entry.key, name: entry.name, boxes: 0, pixels: 0 }])
+  );
   const keyByIndex = new Map(job.classes.map((entry) => [String(entry.maskIndex), entry.key]));
   let done = 0;
   let skipped = 0;

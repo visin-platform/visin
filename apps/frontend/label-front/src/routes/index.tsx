@@ -16,7 +16,14 @@ const AppRoutes = () => {
           one. Answering is gated inside the page rather than at the route,
           since what it shows is public. */}
       <Route path="jobs" element={<JobsPage />} />
-      <Route path="jobs/new" element={<ProtectedRoute><NewJobPage /></ProtectedRoute>} />
+      <Route
+        path="jobs/new"
+        element={
+          <ProtectedRoute>
+            <NewJobPage />
+          </ProtectedRoute>
+        }
+      />
       <Route path="jobs/:id" element={<JobDetailPage />} />
       <Route path="jobs/:id/work" element={<WorkbenchPage />} />
     </Routes>

@@ -1,7 +1,7 @@
 import { useContext, type ComponentProps } from 'react';
 import { Box } from '@mui/material';
 import { InCodeBlockContext } from '../codeLanguage';
-import { MONO } from '../../theme';
+import { MONO } from '../../config/theme';
 
 /** `code` in a sentence. Inside a fenced block it is left as Shiki made it. */
 export default function InlineCode(props: ComponentProps<'code'>) {

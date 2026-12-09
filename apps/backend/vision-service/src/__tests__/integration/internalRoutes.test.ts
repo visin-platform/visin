@@ -128,7 +128,7 @@ describe('internal key-access check for auth-service', () => {
     await Paper.create([
       { ...paper, title: 'Alpha' },
       { ...paper, title: 'Beta', trashedAt: new Date() }
-    ]);
+    ] as never);
     const owned = async (token = 'internal-test-token') =>
       fetch(`${url}/groups/${group}/owned-papers`, { headers: { 'x-internal-token': token } });
     expect((await (await owned()).json()).data).toEqual({ count: 2, names: ['Alpha', 'Beta'] });

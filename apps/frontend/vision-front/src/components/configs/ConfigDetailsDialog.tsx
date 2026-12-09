@@ -1,14 +1,5 @@
 import React from 'react';
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-  Box,
-  Typography,
-  Paper
-} from '@mui/material';
+import { Dialog, DialogTitle, DialogContent, DialogActions, Button, Box, Typography, Paper } from '@mui/material';
 import { Config } from '../../types';
 import ConfigDataView from './ConfigDataView';
 
@@ -18,18 +9,9 @@ interface ConfigDetailsDialogProps {
   config: Config | null;
 }
 
-const ConfigDetailsDialog: React.FC<ConfigDetailsDialogProps> = ({
-  open,
-  onClose,
-  config
-}) => {
+const ConfigDetailsDialog: React.FC<ConfigDetailsDialogProps> = ({ open, onClose, config }) => {
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      maxWidth="md"
-      fullWidth
-    >
+    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
       <DialogTitle>Config Details</DialogTitle>
       <DialogContent sx={{ maxHeight: '70vh', overflowY: 'auto' }}>
         {config && (
@@ -38,10 +20,7 @@ const ConfigDetailsDialog: React.FC<ConfigDetailsDialogProps> = ({
               <Typography variant="body2" sx={{ fontWeight: 600 }}>
                 Config UUID:
               </Typography>
-              <Typography
-                variant="body2"
-                sx={{ fontFamily: 'monospace', mb: 2 }}
-              >
+              <Typography variant="body2" sx={{ fontFamily: 'monospace', mb: 2 }}>
                 {config.config_uuid}
               </Typography>
 

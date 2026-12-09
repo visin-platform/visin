@@ -57,10 +57,7 @@ const TrainingValidationMetricsTable: React.FC<TrainingValidationMetricsTablePro
     [trainingMetrics, sortColumn, sortDirection]
   );
 
-  const bestValues = React.useMemo(
-    () => computeBestValues(trainingsWithMetrics),
-    [trainingsWithMetrics]
-  );
+  const bestValues = React.useMemo(() => computeBestValues(trainingsWithMetrics), [trainingsWithMetrics]);
 
   // Helper function to render cell with conditional bold styling
   const renderMetricCell = (
@@ -100,14 +97,21 @@ const TrainingValidationMetricsTable: React.FC<TrainingValidationMetricsTablePro
         }}
       >
         <Box sx={{ p: 3, textAlign: 'center' }}>
-          <Typography variant="h6" gutterBottom sx={{
-            color: "text.secondary"
-          }}>
+          <Typography
+            variant="h6"
+            gutterBottom
+            sx={{
+              color: 'text.secondary'
+            }}
+          >
             No Validation Metrics Available
           </Typography>
-          <Typography variant="body2" sx={{
-            color: "text.secondary"
-          }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: 'text.secondary'
+            }}
+          >
             Validation metrics from training epochs will appear here once trainings have validation data
           </Typography>
         </Box>
@@ -132,10 +136,12 @@ const TrainingValidationMetricsTable: React.FC<TrainingValidationMetricsTablePro
           <Typography
             variant="body2"
             sx={{
-              color: "text.secondary",
+              color: 'text.secondary',
               mt: 1
-            }}>
-            Mean ± standard deviation from the top 10 epochs sorted by validation IoU. Precision, recall, and F1 are averaged across classes per epoch before calculating statistics.
+            }}
+          >
+            Mean ± standard deviation from the top 10 epochs sorted by validation IoU. Precision, recall, and F1 are
+            averaged across classes per epoch before calculating statistics.
           </Typography>
         </Box>
         <Button
@@ -152,21 +158,28 @@ const TrainingValidationMetricsTable: React.FC<TrainingValidationMetricsTablePro
         <Table>
           <TableHead>
             <TableRow sx={{ bgcolor: 'background.default' }}>
-              <SortableTableCell {...sort} column="training" align="left">Training</SortableTableCell>
-              <SortableTableCell {...sort} column="meanIoU" align="center">Val mIoU</SortableTableCell>
-              <SortableTableCell {...sort} column="meanPrecision" align="center">Precision</SortableTableCell>
-              <SortableTableCell {...sort} column="meanRecall" align="center">Recall</SortableTableCell>
-              <SortableTableCell {...sort} column="meanF1" align="center">F1</SortableTableCell>
+              <SortableTableCell {...sort} column="training" align="left">
+                Training
+              </SortableTableCell>
+              <SortableTableCell {...sort} column="meanIoU" align="center">
+                Val mIoU
+              </SortableTableCell>
+              <SortableTableCell {...sort} column="meanPrecision" align="center">
+                Precision
+              </SortableTableCell>
+              <SortableTableCell {...sort} column="meanRecall" align="center">
+                Recall
+              </SortableTableCell>
+              <SortableTableCell {...sort} column="meanF1" align="center">
+                F1
+              </SortableTableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {trainingsWithMetrics.map((trainingData: TrainingMetricsData) => (
               <TableRow key={trainingData.training._id}>
                 <TableCell>
-                  <Link
-                    to={`/trainings/${trainingData.training._id}`}
-                    style={{ textDecoration: 'none' }}
-                  >
+                  <Link to={`/trainings/${trainingData.training._id}`} style={{ textDecoration: 'none' }}>
                     <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
                       {trainingData.training.name}
                     </Typography>
@@ -189,12 +202,7 @@ const TrainingValidationMetricsTable: React.FC<TrainingValidationMetricsTablePro
           </TableBody>
         </Table>
       </TableContainer>
-      <LatexModal
-        open={latexModalOpen}
-        onClose={() => setLatexModalOpen(false)}
-        title={latexTitle}
-        code={latexCode}
-      />
+      <LatexModal open={latexModalOpen} onClose={() => setLatexModalOpen(false)} title={latexTitle} code={latexCode} />
     </Paper>
   );
 };

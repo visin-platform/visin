@@ -6,7 +6,10 @@ export const MAX_OBJECTS_PER_FRAME = 2000;
 
 export const nextBodySchema = z.object({
   // Tasks the client already holds leases on (current + prefetched).
-  excludeTaskIds: z.array(z.string().regex(/^[0-9a-f]{24}$/i)).max(10).default([])
+  excludeTaskIds: z
+    .array(z.string().regex(/^[0-9a-f]{24}$/i))
+    .max(10)
+    .default([])
 });
 
 // A path position, so it arrives as a string and needs coercing.

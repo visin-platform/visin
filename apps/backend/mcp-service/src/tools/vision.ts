@@ -159,10 +159,7 @@ function registerReadTools(server: McpServer, caller: Caller): void {
         'tag. Use to find the run the user means before asking anything about it.',
       inputSchema: {
         project: z.string().optional().describe('Project slug or id, from list_projects'),
-        status: z
-          .enum(['pending', 'running', 'completed', 'failed'])
-          .optional()
-          .describe('Only runs in this state'),
+        status: z.enum(['pending', 'running', 'completed', 'failed']).optional().describe('Only runs in this state'),
         search: z.string().optional().describe('Free-text filter over name and description'),
         tags: z.string().optional().describe('Comma-separated tags; a run must carry all of them'),
         limit: z.number().int().min(1).max(100).optional().describe('How many to return (default 30)')
@@ -185,7 +182,10 @@ function registerReadTools(server: McpServer, caller: Caller): void {
           total > trainings.length
             ? `${count(trainings.length)} of ${count(total)} runs:`
             : `${count(trainings.length)} runs:`;
-        return navigable([header, ...trainings.map(describeTraining)].join('\n'), trainings.flatMap(trainingReferences));
+        return navigable(
+          [header, ...trainings.map(describeTraining)].join('\n'),
+          trainings.flatMap(trainingReferences)
+        );
       } catch (error) {
         return explain(error);
       }
@@ -209,7 +209,9 @@ function registerReadTools(server: McpServer, caller: Caller): void {
         includeConfig: z
           .boolean()
           .optional()
-          .describe('Full results: include launch configuration (default true); false returns measurements without configuration')
+          .describe(
+            'Full results: include launch configuration (default true); false returns measurements without configuration'
+          )
       }
     },
     async ({ training, detail, includeConfig }) => {
@@ -232,11 +234,7 @@ function registerReadTools(server: McpServer, caller: Caller): void {
           vision.getTrainingSummary(key, training).catch(() => null)
         ]);
 
-        const lines = [
-          `${details.name} [${details.status}]`,
-          details.description ?? '',
-          ''
-        ];
+        const lines = [`${details.name} [${details.status}]`, details.description ?? '', ''];
 
         const started = details.startTime ?? details.createdAt;
         if (started) lines.push(`Started ${day(started)}${details.endTime ? `, ended ${day(details.endTime)}` : ''}.`);
@@ -295,11 +293,16 @@ function registerReadTools(server: McpServer, caller: Caller): void {
 
         for (const model of summary?.models ?? []) {
           if (isHubRunModel(model)) {
-            lines.push('', `Model on Hugging Face: ${model.repo} @ ${model.revision.slice(0, 7)}${model.space ? `, demo space ${model.space}` : ''}.`);
+            lines.push(
+              '',
+              `Model on Hugging Face: ${model.repo} @ ${model.revision.slice(0, 7)}${model.space ? `, demo space ${model.space}` : ''}.`
+            );
             continue;
           }
           const size = model.size === undefined ? '' : `, ${(model.size / 1024 ** 3).toFixed(2)} GB`;
-          const licence = model.license ? `licence ${model.license.name ?? model.license.id}` : 'licence not stated, so it is not offered for download';
+          const licence = model.license
+            ? `licence ${model.license.name ?? model.license.id}`
+            : 'licence not stated, so it is not offered for download';
           const state = model.status && model.status !== 'ready' ? `, ${model.status}` : '';
           lines.push(
             '',
@@ -330,7 +333,7 @@ function registerReadTools(server: McpServer, caller: Caller): void {
     {
       title: 'How a run progressed',
       description:
-        'A run\'s metrics over time, one line per metric, sampled to about a dozen epochs plus ' +
+        "A run's metrics over time, one line per metric, sampled to about a dozen epochs plus " +
         'the first and last. Use for "is the loss still coming down", "did it plateau". Not every ' +
         'epoch on purpose: the full series is thousands of numbers and answers no better.',
       inputSchema: {
@@ -352,18 +355,14 @@ function registerReadTools(server: McpServer, caller: Caller): void {
         // serialize and ship is never built. It still samples here as well: an
         // older vision-service ignores the parameter and answers in full, and
         // sampling an already-sampled series is a no-op.
-        const { training: details, epochs, totalEpochs } = await vision.getTrainingWithEpochs(
-          key,
-          training,
-          wanted
-        );
-        if (epochs.length === 0) return navigable(`${details.name} has recorded no epochs yet.`, trainingReferences(details));
+        const { training: details, epochs, totalEpochs } = await vision.getTrainingWithEpochs(key, training, wanted);
+        if (epochs.length === 0)
+          return navigable(`${details.name} has recorded no epochs yet.`, trainingReferences(details));
 
         const picked = sample(epochs, wanted);
         const total = totalEpochs ?? epochs.length;
         const lines = [
-          `${details.name} [${details.status}] — ${count(total)} epochs, ` +
-            `showing ${count(picked.length)} of them:`,
+          `${details.name} [${details.status}] — ${count(total)} epochs, ` + `showing ${count(picked.length)} of them:`,
           ...describeCurve(picked)
         ];
 
@@ -383,15 +382,11 @@ function registerReadTools(server: McpServer, caller: Caller): void {
     {
       title: 'Compare training runs',
       description:
-        'Runs side by side: epochs, time, cost, benchmarks, and each metric\'s final value plus the ' +
+        "Runs side by side: epochs, time, cost, benchmarks, and each metric's final value plus the " +
         'best and worst it reached and where. Judge on the range, not the final epoch — a run ' +
         'trained past its peak ends on a number nobody would report.',
       inputSchema: {
-        trainings: z
-          .array(z.string())
-          .min(2)
-          .max(30)
-          .describe('Training ids, from list_trainings. Between 2 and 30.')
+        trainings: z.array(z.string()).min(2).max(30).describe('Training ids, from list_trainings. Between 2 and 30.')
       }
     },
     async ({ trainings }) => {
@@ -419,12 +414,15 @@ function registerReadTools(server: McpServer, caller: Caller): void {
         }
 
         lines.push(
-          'A run\'s final epoch is not its result: training past the point of best validation is',
+          "A run's final epoch is not its result: training past the point of best validation is",
           'normal, and the checkpoint anyone would actually ship is the best one, not the last.',
           'Where a metric ends far from its best end, say so — that gap is the finding.'
         );
 
-        return navigable(lines.join('\n').trimEnd(), comparison.flatMap((entry) => trainingReferences(entry.training)));
+        return navigable(
+          lines.join('\n').trimEnd(),
+          comparison.flatMap((entry) => trainingReferences(entry.training))
+        );
       } catch (error) {
         return explain(error);
       }
@@ -481,7 +479,9 @@ function registerReadTools(server: McpServer, caller: Caller): void {
     async ({ training, limit }) => {
       try {
         const { benchmarks } = await vision.listBenchmarks(key, {
-          training_uuid: training ? await resolveTrainingUuid((id) => vision.getTraining(key, id), training) : undefined,
+          training_uuid: training
+            ? await resolveTrainingUuid((id) => vision.getTraining(key, id), training)
+            : undefined,
           limit: limit ?? 5
         });
 

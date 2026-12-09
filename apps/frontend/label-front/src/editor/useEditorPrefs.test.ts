@@ -9,7 +9,12 @@ describe('useEditorPrefs', () => {
   it('starts from the defaults', () => {
     const { result } = renderHook(() => useEditorPrefs('j1'));
 
-    expect(result.current[0]).toMatchObject({ tool: 'box', classKey: null, brushDiameter: 24, overlays: { lidar: false, radar: false } });
+    expect(result.current[0]).toMatchObject({
+      tool: 'box',
+      classKey: null,
+      brushDiameter: 24,
+      overlays: { lidar: false, radar: false }
+    });
   });
 
   it('remembers what was chosen for the job, and keeps jobs apart', () => {

@@ -37,9 +37,7 @@ export function FindingsSection({ query, projectNames, now }: FindingsSectionPro
             <ListRow
               key={finding._id}
               to={
-                finding.trainingId
-                  ? `/trainings/${finding.trainingId}`
-                  : `/projects/${finding.projectId}?tab=analysis`
+                finding.trainingId ? `/trainings/${finding.trainingId}` : `/projects/${finding.projectId}?tab=analysis`
               }
               leading={
                 assistant ? (

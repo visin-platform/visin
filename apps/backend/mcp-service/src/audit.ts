@@ -1,5 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { logger, recordToolCall } from '@visin/backend-core';
+import { logger, recordToolCall, errorMessage } from '@visin/backend-core';
 import type { Caller } from './tools/module';
 
 const SERVICE = 'mcp-service';
@@ -62,7 +62,7 @@ function record(caller: Caller, name: string, ms: number, result: ToolResult | u
       }
     });
   } catch (error) {
-    logger.warn('Could not measure a tool call', { error: (error as Error)?.message });
+    logger.warn('Could not measure a tool call', { error: errorMessage(error) });
   }
 }
 
@@ -81,25 +81,20 @@ export function auditTools(server: McpServer, caller: Caller): McpServer {
       if (property !== 'registerTool' || typeof value !== 'function') return value;
 
       return (name: string, config: unknown, handler: (...args: unknown[]) => Promise<ToolResult>) =>
-        (value as (...args: unknown[]) => unknown).call(
-          target,
-          name,
-          config,
-          async (...args: unknown[]) => {
-            const started = Date.now();
-            try {
-              const result = await handler(...args);
-              record(caller, name, Date.now() - started, result);
-              return result;
-            } catch (error) {
-              // A throw never reaches the model as content, so there is nothing
-              // to size — but how long it took and that it failed are the two
-              // things worth knowing about a tool that keeps blowing up.
-              record(caller, name, Date.now() - started, undefined);
-              throw error;
-            }
+        (value as (...args: unknown[]) => unknown).call(target, name, config, async (...args: unknown[]) => {
+          const started = Date.now();
+          try {
+            const result = await handler(...args);
+            record(caller, name, Date.now() - started, result);
+            return result;
+          } catch (error) {
+            // A throw never reaches the model as content, so there is nothing
+            // to size — but how long it took and that it failed are the two
+            // things worth knowing about a tool that keeps blowing up.
+            record(caller, name, Date.now() - started, undefined);
+            throw error;
           }
-        );
+        });
     }
   });
 }

@@ -26,11 +26,7 @@ interface ComparisonTableProps {
   multiplier?: number;
 }
 
-const ComparisonTable: React.FC<ComparisonTableProps> = ({ 
-  comparisonData,
-  decimals = 2,
-  multiplier = 100
-}) => {
+const ComparisonTable: React.FC<ComparisonTableProps> = ({ comparisonData, decimals = 2, multiplier = 100 }) => {
   const [latexModalOpen, setLatexModalOpen] = useState(false);
   const [latexCode, setLatexCode] = useState('');
   const [latexTitle, setLatexTitle] = useState('');
@@ -98,29 +94,30 @@ const ComparisonTable: React.FC<ComparisonTableProps> = ({
     let latex = `\\begin{table*}[t]\n\\centering\n\\caption{Detailed Training Comparison}\n\\label{tab:detailed_comparison}\n\\begin{tabular}{|l|c|c|c|c|c|}\n\\hline\n`;
 
     // Header row with metrics
-    latex += 'Training & Total Time & Avg Epoch Time & Best Epoch & Best Val mIoU & Top 10 Val mIoU Avg \\\\\n\\hline\n';
+    latex +=
+      'Training & Total Time & Avg Epoch Time & Best Epoch & Best Val mIoU & Top 10 Val mIoU Avg \\\\\n\\hline\n';
 
     // Data rows - one per training
-    sortedData.forEach(comp => {
+    sortedData.forEach((comp) => {
       const trainingName = comp.training.name.replace(/[&%$#_{}~^\\]/g, '\\$&');
-      
+
       // Training name
       latex += `${trainingName} `;
-      
+
       // Total Training Time
       latex += `& ${formatTime(comp.metrics.totalTime)} `;
-      
+
       // Average Epoch Time
       latex += `& ${formatTime(comp.metrics.avgEpochTime)} `;
-      
+
       // Best Epoch
       const bestEpoch = getBestEpoch(comp);
       latex += `& ${bestEpoch ? bestEpoch.epoch : 'N/A'} `;
-      
+
       // Best Validation mIoU
       const bestVmIoU = getBestValMeanIoU(comp);
       latex += `& ${bestVmIoU !== -Infinity ? formatNumber(bestVmIoU, decimals, multiplier) : 'N/A'} `;
-      
+
       // Top 10 Validation mIoU Average
       const top10Stats = getTop10ValMeanIoUStats(comp);
       if (!top10Stats) {
@@ -128,7 +125,7 @@ const ComparisonTable: React.FC<ComparisonTableProps> = ({
       } else {
         latex += `& ${formatNumber(top10Stats.mean, decimals, multiplier)} ± ${formatNumber(top10Stats.std, decimals, multiplier)} `;
       }
-      
+
       latex += '\\\\ \\hline\n';
     });
 
@@ -164,12 +161,24 @@ const ComparisonTable: React.FC<ComparisonTableProps> = ({
         <Table>
           <TableHead>
             <TableRow>
-              <SortableTableCell {...sort} column="training" align="left">Training</SortableTableCell>
-              <SortableTableCell {...sort} column="totalTime" align="center">Total Time</SortableTableCell>
-              <SortableTableCell {...sort} column="avgEpochTime" align="center">Avg Epoch Time</SortableTableCell>
-              <SortableTableCell {...sort} column="bestEpoch" align="center">Best Epoch</SortableTableCell>
-              <SortableTableCell {...sort} column="bestVmIoU" align="center">Best Val mIoU</SortableTableCell>
-              <SortableTableCell {...sort} column="top10Avg" align="center">Top 10 Val mIoU Avg</SortableTableCell>
+              <SortableTableCell {...sort} column="training" align="left">
+                Training
+              </SortableTableCell>
+              <SortableTableCell {...sort} column="totalTime" align="center">
+                Total Time
+              </SortableTableCell>
+              <SortableTableCell {...sort} column="avgEpochTime" align="center">
+                Avg Epoch Time
+              </SortableTableCell>
+              <SortableTableCell {...sort} column="bestEpoch" align="center">
+                Best Epoch
+              </SortableTableCell>
+              <SortableTableCell {...sort} column="bestVmIoU" align="center">
+                Best Val mIoU
+              </SortableTableCell>
+              <SortableTableCell {...sort} column="top10Avg" align="center">
+                Top 10 Val mIoU Avg
+              </SortableTableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -189,30 +198,19 @@ const ComparisonTable: React.FC<ComparisonTableProps> = ({
               return (
                 <TableRow key={comp.training._id}>
                   <TableCell>
-                    <Link 
-                      to={`/trainings/${comp.training._id}`}
-                      style={{ textDecoration: 'none', color: 'inherit' }}
-                    >
+                    <Link to={`/trainings/${comp.training._id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
                       <Typography variant="body2" sx={{ fontWeight: 600 }}>
                         {comp.training.name}
                       </Typography>
                     </Link>
                   </TableCell>
-                  <TableCell align="center">
-                    {formatTime(comp.metrics.totalTime)}
-                  </TableCell>
-                  <TableCell align="center">
-                    {formatTime(comp.metrics.avgEpochTime)}
-                  </TableCell>
-                  <TableCell align="center">
-                    {bestEpoch ? bestEpoch.epoch : 'N/A'}
-                  </TableCell>
+                  <TableCell align="center">{formatTime(comp.metrics.totalTime)}</TableCell>
+                  <TableCell align="center">{formatTime(comp.metrics.avgEpochTime)}</TableCell>
+                  <TableCell align="center">{bestEpoch ? bestEpoch.epoch : 'N/A'}</TableCell>
                   <TableCell align="center">
                     {bestVmIoU !== -Infinity ? formatNumber(bestVmIoU, decimals, multiplier) : 'N/A'}
                   </TableCell>
-                  <TableCell align="center">
-                    {top10Avg}
-                  </TableCell>
+                  <TableCell align="center">{top10Avg}</TableCell>
                 </TableRow>
               );
             })}
@@ -221,12 +219,7 @@ const ComparisonTable: React.FC<ComparisonTableProps> = ({
       </TableContainer>
 
       {/* LaTeX Modal */}
-      <LatexModal
-        open={latexModalOpen}
-        onClose={() => setLatexModalOpen(false)}
-        title={latexTitle}
-        code={latexCode}
-      />
+      <LatexModal open={latexModalOpen} onClose={() => setLatexModalOpen(false)} title={latexTitle} code={latexCode} />
     </Paper>
   );
 };

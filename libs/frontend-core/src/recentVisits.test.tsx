@@ -1,13 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, renderHook, screen } from '@testing-library/react';
-import {
-  clearVisits,
-  readVisits,
-  recordVisit,
-  useRecentVisits,
-  useTrackVisit,
-  type Visit
-} from './recentVisits';
+import { clearVisits, readVisits, recordVisit, useRecentVisits, useTrackVisit, type Visit } from './recentVisits';
 
 const visit = (overrides: Partial<Omit<Visit, 'visitedAt'>> = {}) => ({
   kind: 'project' as const,
@@ -51,7 +44,8 @@ describe('recording visits', () => {
   });
 
   it('keeps ten, dropping the oldest', () => {
-    for (let index = 0; index < 12; index += 1) recordVisit(visit({ id: `p${index}`, name: `P${index}`, path: `/projects/p${index}` }), index);
+    for (let index = 0; index < 12; index += 1)
+      recordVisit(visit({ id: `p${index}`, name: `P${index}`, path: `/projects/p${index}` }), index);
 
     const held = readVisits();
     expect(held).toHaveLength(10);
@@ -98,7 +92,13 @@ describe('what is read back', () => {
   });
 
   it('puts them in order and keeps ten, whatever order and number were stored', () => {
-    const many = Array.from({ length: 14 }, (_, index) => ({ kind: 'project', id: `p${index}`, name: `P${index}`, path: `/p/${index}`, visitedAt: index }));
+    const many = Array.from({ length: 14 }, (_, index) => ({
+      kind: 'project',
+      id: `p${index}`,
+      name: `P${index}`,
+      path: `/p/${index}`,
+      visitedAt: index
+    }));
     localStorage.setItem('visin-recent', JSON.stringify(many));
 
     const held = readVisits();
@@ -119,7 +119,10 @@ describe('where storage is not available', () => {
 
   it('reads nothing and writes nothing, without failing the page that tried', () => {
     // Reading `localStorage` itself can throw (blocked site data), as can each call on it.
-    Object.defineProperty(window, 'localStorage', { configurable: true, value: { getItem: blocked, setItem: blocked, removeItem: blocked } });
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      value: { getItem: blocked, setItem: blocked, removeItem: blocked }
+    });
     const noted = vi.fn();
     window.addEventListener('visin:recent-visits', noted);
     try {

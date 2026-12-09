@@ -24,8 +24,6 @@ import { Compare as CompareIcon } from '@mui/icons-material';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import VerdictChip from '../evaluations/VerdictChip';
 import { checkpointLabel } from '../evaluations/verdict';
-import { useQueryClient, useMutation } from '@tanstack/react-query';
-import { comparisonService } from '../../services/comparisonService';
 import { formatDateTime } from '../../utils';
 import { RunEvaluation, RunEvaluationsResponse } from '../../types';
 import { useTaxonomyFor } from '../../taxonomy/useTaxonomy';
@@ -37,6 +35,7 @@ import {
   type MetricSource,
   type RankableMetric
 } from '../../utils/evaluationMetrics';
+import { useCompareTrainings } from '../../queries/useComparisons';
 
 interface ProjectEvaluationsTabProps {
   projectId: string;
@@ -100,7 +99,6 @@ const inScope = (result: RunEvaluation, scope: Scope): boolean => {
 const ProjectEvaluationsTab: React.FC<ProjectEvaluationsTabProps> = ({ projectId, evaluationsResponse, isLoading }) => {
   const compact = useCompactLayout();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [view, setView] = useState<'best' | 'all'>('best');
   const [chosen, setChosen] = useState('');
@@ -147,7 +145,8 @@ const ProjectEvaluationsTab: React.FC<ProjectEvaluationsTabProps> = ({ projectId
     options[0];
 
   const entries = useMemo<Entry[]>(() => {
-    if (view === 'all') return results.map((result) => ({ result, value: metric ? metricValue(result, metric) : undefined }));
+    if (view === 'all')
+      return results.map((result) => ({ result, value: metric ? metricValue(result, metric) : undefined }));
     // With nothing to rank by, a run's row is its newest test, newest runs first.
     if (!metric) return bestPerRun(results, { key: '', source: 'overall' }, () => false);
     return bestPerRun(results, metric, (a, b) => taxonomy.isBetter(metric.key, a, b));
@@ -157,7 +156,13 @@ const ProjectEvaluationsTab: React.FC<ProjectEvaluationsTabProps> = ({ projectId
   // of them: it is listed after the ranking, unnumbered, as the suite leaderboard leaves it out.
   const ranked = view === 'best' && metric !== undefined;
   const ordered = useMemo(
-    () => (ranked ? [...entries.filter(({ result }) => !isReference(result)), ...entries.filter(({ result }) => isReference(result))] : entries),
+    () =>
+      ranked
+        ? [
+            ...entries.filter(({ result }) => !isReference(result)),
+            ...entries.filter(({ result }) => isReference(result))
+          ]
+        : entries,
     [entries, ranked]
   );
   const shown = view === 'all' ? ordered.slice(page * rowsPerPage, (page + 1) * rowsPerPage) : ordered;
@@ -185,19 +190,7 @@ const ProjectEvaluationsTab: React.FC<ProjectEvaluationsTabProps> = ({ projectId
     });
 
   // Create comparison mutation
-  const createComparisonMutation = useMutation({
-    mutationFn: (data: { name: string; itemIds: string[]; projectId: string }) =>
-      comparisonService.createComparison({
-        name: data.name,
-        type: 'trainings',
-        itemIds: data.itemIds,
-        projectId: data.projectId
-      }),
-    onSuccess: (response) => {
-      queryClient.invalidateQueries({ queryKey: ['project-comparisons', projectId] });
-      navigate(`/comparisons/${response.data.uuid}?tab=tests`);
-    }
-  });
+  const createComparisonMutation = useCompareTrainings(projectId, (uuid) => navigate(`/comparisons/${uuid}?tab=tests`));
 
   const handleCompare = () => {
     // Unique runs among the chosen tests
@@ -212,8 +205,7 @@ const ProjectEvaluationsTab: React.FC<ProjectEvaluationsTabProps> = ({ projectId
     if (selected.size > 1 && trainingIds.length > 0) {
       createComparisonMutation.mutate({
         name: `Comparison of ${trainingIds.length} trainings (from evaluations)`,
-        itemIds: trainingIds,
-        projectId
+        itemIds: trainingIds
       });
     }
   };
@@ -305,11 +297,21 @@ const ProjectEvaluationsTab: React.FC<ProjectEvaluationsTabProps> = ({ projectId
             <MobileListRow
               key={result._id}
               to={evaluationPath(result)}
-              title={ranked ? (isReference(result) ? `${runName(result)} (reference)` : `${index + 1}. ${runName(result)}`) : runName(result)}
+              title={
+                ranked
+                  ? isReference(result)
+                    ? `${runName(result)} (reference)`
+                    : `${index + 1}. ${runName(result)}`
+                  : runName(result)
+              }
               selected={selected.has(result._id)}
               onToggle={() => toggle(result._id)}
               selectLabel={`Select ${runName(result)} epoch ${result.epoch}`}
-              meta={result.wholeRun ? formatDateTime(result.timestamp) : `Epoch ${result.epoch} · ${formatDateTime(result.timestamp)}`}
+              meta={
+                result.wholeRun
+                  ? formatDateTime(result.timestamp)
+                  : `Epoch ${result.epoch} · ${formatDateTime(result.timestamp)}`
+              }
               figures={[
                 ...(metric && value !== undefined ? [{ label: metric.label, value: format(value) }] : []),
                 ...(tests !== undefined && tests > 1 ? [{ label: 'Evaluations', value: tests }] : [])
@@ -356,7 +358,9 @@ const ProjectEvaluationsTab: React.FC<ProjectEvaluationsTabProps> = ({ projectId
                     />
                   </TableCell>
                   {ranked && (
-                    <TableCell sx={isReference(result) ? { color: 'text.secondary', fontSize: '0.8125rem' } : undefined}>
+                    <TableCell
+                      sx={isReference(result) ? { color: 'text.secondary', fontSize: '0.8125rem' } : undefined}
+                    >
                       {rankOf(result, index)}
                     </TableCell>
                   )}

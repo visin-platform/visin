@@ -1,6 +1,16 @@
 import { Request, Response, NextFunction } from 'express';
 import mongoose from 'mongoose';
-import { logger, hasSessionTokenType, bearerToken, activityIsStale, recordActivity, ForbiddenError, ServiceUnavailableError, UnauthorizedError } from '@visin/backend-core';
+import {
+  logger,
+  hasSessionTokenType,
+  bearerToken,
+  activityIsStale,
+  recordActivity,
+  ForbiddenError,
+  ServiceUnavailableError,
+  UnauthorizedError,
+  errorMessage
+} from '@visin/backend-core';
 import { verifyJWT, UserPayload } from '../services/jwtService';
 import { User, IUser } from '../models/User';
 import { ISession, Session } from '../models/Session';
@@ -25,11 +35,10 @@ declare global {
  */
 async function loadSession(decoded: UserPayload): Promise<ISession | null> {
   if (typeof decoded.sid !== 'string' || !/^[a-f\d]{24}$/i.test(decoded.sid)) return null;
-  return Session.findOne(
-    { _id: decoded.sid, userId: decoded.id, expiresAt: { $gt: new Date() } },
-    undefined,
-    { readPreference: 'primary', maxTimeMS: 3000 }
-  );
+  return Session.findOne({ _id: decoded.sid, userId: decoded.id, expiresAt: { $gt: new Date() } }, undefined, {
+    readPreference: 'primary',
+    maxTimeMS: 3000
+  });
 }
 
 /**
@@ -48,11 +57,16 @@ export const authenticateToken = async (req: Request, _res: Response, next: Next
   try {
     decoded = verifyJWT(token);
   } catch (error) {
-    logger.error('Token verification failed', { error: (error as Error)?.message });
+    logger.error('Token verification failed', { error: errorMessage(error) });
     next(new UnauthorizedError('Invalid or expired token'));
     return;
   }
-  if (!hasSessionTokenType(decoded) || typeof decoded.id !== 'string' || !decoded.id || typeof decoded.email !== 'string') {
+  if (
+    !hasSessionTokenType(decoded) ||
+    typeof decoded.id !== 'string' ||
+    !decoded.id ||
+    typeof decoded.email !== 'string'
+  ) {
     next(new UnauthorizedError('Invalid account identity'));
     return;
   }
@@ -75,7 +89,7 @@ export const authenticateToken = async (req: Request, _res: Response, next: Next
     );
     session = dbUser ? await loadSession(decoded) : null;
   } catch (error) {
-    logger.error('Session check failed', { error: (error as Error)?.message });
+    logger.error('Session check failed', { error: errorMessage(error) });
     next(new ServiceUnavailableError('Authentication temporarily unavailable'));
     return;
   }
@@ -111,12 +125,18 @@ export const optionalAuth = async (req: Request, res: Response, next: NextFuncti
       const decoded = verifyJWT(token);
       // A retained session must not recreate a deleted user or consume setup.
       // Matching identity and version in the read also rejects revoked tokens.
-      const session = hasSessionTokenType(decoded) && typeof decoded.id === 'string' && decoded.id
-        ? await loadSession(decoded)
-        : null;
+      const session =
+        hasSessionTokenType(decoded) && typeof decoded.id === 'string' && decoded.id
+          ? await loadSession(decoded)
+          : null;
       if (session !== null && decoded.tokenVersion != null) {
         const dbUser = await User.findOne(
-          { _id: decoded.id, kind: { $ne: 'assistant' }, email: decoded.email.toLowerCase(), tokenVersion: decoded.tokenVersion },
+          {
+            _id: decoded.id,
+            kind: { $ne: 'assistant' },
+            email: decoded.email.toLowerCase(),
+            tokenVersion: decoded.tokenVersion
+          },
           undefined,
           { readPreference: 'primary', maxTimeMS: 3000 }
         );

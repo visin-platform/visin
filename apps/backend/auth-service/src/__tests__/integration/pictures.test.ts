@@ -52,7 +52,7 @@ describe('profile pictures with in-memory MongoDB', () => {
   }, 120_000);
 
   beforeEach(() => {
-    process.env.AUTH_SERVICE_PUBLIC_URL = 'https://auth.example.test';
+    process.env.AUTH_PUBLIC_URL = 'https://auth.example.test';
     google.mockReset();
   });
   afterEach(async () => {
@@ -154,13 +154,12 @@ describe('profile pictures with in-memory MongoDB', () => {
 
     it('says what to set where the deployment has no public address for this service', async () => {
       const user = await account();
-      delete process.env.AUTH_SERVICE_PUBLIC_URL;
-      delete process.env.AUTH_SERVICE_URL;
+      delete process.env.AUTH_PUBLIC_URL;
 
       const response = await put(user, PNG, 'image/png');
 
       expect(response.status).toBe(501);
-      expect(JSON.stringify(await response.json())).toContain('AUTH_SERVICE_PUBLIC_URL');
+      expect(JSON.stringify(await response.json())).toContain('AUTH_PUBLIC_URL');
       expect(await Avatar.countDocuments()).toBe(0);
     });
   });
@@ -270,8 +269,15 @@ describe('profile pictures with in-memory MongoDB', () => {
     async function botFixture() {
       const manager = await account({ picture: 'https://manager.test/own.png' });
       const assistantId = new mongoose.Types.ObjectId();
-      const bot = await account({ kind: 'assistant', assistantId: assistantId.toString(), signupMethod: 'assistant', managerIds: [manager.id] });
-      await mongoose.connection.collection('chatassistants').insertOne({ _id: assistantId, profileUserId: bot.id, createdBy: manager.id, managerIds: [], deletedAt: null });
+      const bot = await account({
+        kind: 'assistant',
+        assistantId: assistantId.toString(),
+        signupMethod: 'assistant',
+        managerIds: [manager.id]
+      });
+      await mongoose.connection
+        .collection('chatassistants')
+        .insertOne({ _id: assistantId, profileUserId: bot.id, createdBy: manager.id, managerIds: [], deletedAt: null });
       return { manager, bot, assistantId };
     }
     it('lets the live manager upload, replace and remove a bot avatar without changing their own session or image', async () => {
@@ -302,8 +308,7 @@ describe('profile pictures with in-memory MongoDB', () => {
       const headers = { authorization: `Bearer ${await tokenFor(manager)}`, 'content-type': 'image/png' };
       expect((await fetch(`${base}/bots/${bot.id}/picture`, { headers })).status).toBe(404);
       expect((await fetch(`${base}/bots/not-an-id/picture`, { headers })).status).toBe(404);
-      delete process.env.AUTH_SERVICE_PUBLIC_URL;
-      delete process.env.AUTH_SERVICE_URL;
+      delete process.env.AUTH_PUBLIC_URL;
       const response = await fetch(`${base}/bots/${bot.id}/picture`, { method: 'PUT', headers, body: PNG });
       expect(response.status).toBe(503);
       expect(await Avatar.countDocuments({ userId: bot.id })).toBe(0);
@@ -315,7 +320,9 @@ describe('profile pictures with in-memory MongoDB', () => {
       const admin = await account({ roles: ['admin'] });
       // Someone else's private bot stays theirs.
       await expect(uploadBotPicture(admin.id, bot.id, PNG)).rejects.toThrow('Bot not found');
-      await mongoose.connection.collection('chatassistants').updateOne({ _id: assistantId }, { $set: { platformDefault: true } });
+      await mongoose.connection
+        .collection('chatassistants')
+        .updateOne({ _id: assistantId }, { $set: { platformDefault: true } });
       await expect(uploadBotPicture(admin.id, bot.id, PNG)).resolves.toMatchObject({ picture: expect.any(String) });
       // A suspended administrator has no such authority.
       await User.updateOne({ _id: admin.id }, { $set: { status: 'suspended' } });
@@ -325,17 +332,21 @@ describe('profile pictures with in-memory MongoDB', () => {
     it('rejects outsiders, humans, stale manager metadata, unsafe formats and oversized uploads', async () => {
       const { manager, bot, assistantId } = await botFixture();
       const outsider = await account();
-      const upload = async (actor: typeof manager, target: string, body = PNG) => fetch(`${base}/bots/${target}/picture`, {
-        method: 'PUT', headers: { authorization: `Bearer ${await tokenFor(actor)}`, 'content-type': 'application/octet-stream' }, body
-      });
+      const upload = async (actor: typeof manager, target: string, body = PNG) =>
+        fetch(`${base}/bots/${target}/picture`, {
+          method: 'PUT',
+          headers: { authorization: `Bearer ${await tokenFor(actor)}`, 'content-type': 'application/octet-stream' },
+          body
+        });
       expect((await upload(outsider, bot.id)).status).toBe(404);
       expect((await upload(manager, manager.id)).status).toBe(404);
       expect((await upload(manager, bot.id, Buffer.from('<svg></svg>'))).status).toBe(400);
       expect((await upload(manager, bot.id, Buffer.alloc(256 * 1024 + 1))).status).toBe(413);
-      await mongoose.connection.collection('chatassistants').updateOne({ _id: assistantId }, { $set: { createdBy: outsider.id } });
+      await mongoose.connection
+        .collection('chatassistants')
+        .updateOne({ _id: assistantId }, { $set: { createdBy: outsider.id } });
       expect((await upload(manager, bot.id)).status).toBe(404);
       expect(await Avatar.countDocuments({ userId: bot.id })).toBe(0);
     });
   });
-
 });

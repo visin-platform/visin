@@ -9,11 +9,11 @@ vi.mock('@visin/backend-core', async () => {
 
 import {
   getSignedUrl,
-  getUploadSignedUrl,
-  deleteFile,
+  getUploadUrl,
+  tryDeleteFile,
   deleteFiles,
-  getFileMetadata,
-  getFileStream,
+  getMetadata,
+  streamFile,
   putFile
 } from '../../clients/fileServiceClient';
 import { BadGatewayError, GatewayTimeoutError, NotFoundError } from '@visin/backend-core';
@@ -34,11 +34,11 @@ afterAll(() => {
   delete process.env.FILE_SERVICE_API_KEY;
 });
 
-describe('getSignedUrl / getPhotoSignedUrl', () => {
+describe('getSignedUrl', () => {
+  const signed = (urls: Record<string, string>) => okJson({ data: { urls, expiresMs: 1735689600000 } });
+
   it('returns signed URL data on success', async () => {
-    mockFetch.mockResolvedValue(
-      okJson({ success: true, data: { downloadUrl: 'http://dl', expiresMs: 1735689600000 } })
-    );
+    mockFetch.mockResolvedValue(signed({ f1: 'http://dl' }));
 
     const result = await getSignedUrl('f1', 30);
 
@@ -53,7 +53,7 @@ describe('getSignedUrl / getPhotoSignedUrl', () => {
     mockFetch.mockResolvedValue({ ok: false, status: 500 });
     await expect(getSignedUrl('f1')).resolves.toBeNull();
 
-    mockFetch.mockResolvedValue(okJson({ success: false }));
+    mockFetch.mockResolvedValue(signed({}));
     await expect(getSignedUrl('f1')).resolves.toBeNull();
 
     mockFetch.mockRejectedValue(new Error('down'));
@@ -61,30 +61,32 @@ describe('getSignedUrl / getPhotoSignedUrl', () => {
   });
 });
 
-describe('getUploadSignedUrl', () => {
+describe('getUploadUrl', () => {
+  const upload = () => getUploadUrl('f1', { mimetype: 'image/png' });
+
   it('returns the upload URL', async () => {
     mockFetch.mockResolvedValue(okJson({ success: true, data: { uploadUrl: 'http://up' } }));
 
-    await expect(getUploadSignedUrl('f1', 'image/png')).resolves.toBe('http://up');
+    await expect(upload()).resolves.toMatchObject({ url: 'http://up' });
   });
 
   it('reports a non-ok, malformed or unreachable file-service as a 502, not a 500', async () => {
     mockFetch.mockResolvedValue({ ok: false, status: 500 });
-    await expect(getUploadSignedUrl('f1', 'image/png')).rejects.toMatchObject({
+    await expect(upload()).rejects.toMatchObject({
       statusCode: 502,
       message: expect.stringContaining('upload-url failed (500)')
     });
 
     mockFetch.mockResolvedValue(okJson({ success: true }));
-    await expect(getUploadSignedUrl('f1', 'image/png')).rejects.toMatchObject({ statusCode: 502 });
+    await expect(upload()).rejects.toMatchObject({ statusCode: 502 });
 
     mockFetch.mockRejectedValue(new TypeError('fetch failed'));
-    await expect(getUploadSignedUrl('f1', 'image/png')).rejects.toMatchObject({ statusCode: 502 });
+    await expect(upload()).rejects.toMatchObject({ statusCode: 502 });
   });
 
   it('keeps a timeout a 504', async () => {
     mockFetch.mockRejectedValue(new GatewayTimeoutError('file-service timed out'));
-    await expect(getUploadSignedUrl('f1', 'image/png')).rejects.toMatchObject({ statusCode: 504 });
+    await expect(upload()).rejects.toMatchObject({ statusCode: 504 });
   });
 });
 
@@ -108,57 +110,44 @@ describe('deleteFiles', () => {
   });
 });
 
-describe('deleteFile / deleteFolder', () => {
-  it('deleteFile treats 404 as success', async () => {
+describe('tryDeleteFile', () => {
+  it('treats 404 as success', async () => {
     mockFetch.mockResolvedValue({ ok: false, status: 404 });
-    await expect(deleteFile('f1')).resolves.toBe(true);
+    await expect(tryDeleteFile('f1')).resolves.toBe(true);
 
     mockFetch.mockResolvedValue({ ok: true, status: 200 });
-    await expect(deleteFile('f1')).resolves.toBe(true);
+    await expect(tryDeleteFile('f1')).resolves.toBe(true);
   });
 
-  it('deleteFile returns false on real failures', async () => {
+  it('returns false on real failures', async () => {
     mockFetch.mockResolvedValue({ ok: false, status: 500 });
-    await expect(deleteFile('f1')).resolves.toBe(false);
+    await expect(tryDeleteFile('f1')).resolves.toBe(false);
 
     mockFetch.mockRejectedValue(new Error('down'));
-    await expect(deleteFile('f1')).resolves.toBe(false);
+    await expect(tryDeleteFile('f1')).resolves.toBe(false);
   });
 });
 
-describe('fileExists / getFileMetadata / listFiles / copyFile', () => {
-  it('getFileMetadata gives the size and when it changed', async () => {
+describe('getMetadata', () => {
+  it('gives the size and when it changed', async () => {
     mockFetch.mockResolvedValue(okJson({ data: { size: 5, lastModified: 'yesterday' } }));
 
-    await expect(getFileMetadata('f1')).resolves.toEqual({ size: 5, lastModified: 'yesterday' });
+    await expect(getMetadata('f1')).resolves.toEqual({ size: 5, lastModified: 'yesterday' });
   });
 
-  it('getFileMetadata answers 404 for a missing file and 502 for any other failure', async () => {
+  it('gives null for a missing file and 502 for any other failure', async () => {
     mockFetch.mockResolvedValue({ ok: false, status: 404 });
-    await expect(getFileMetadata('f1')).rejects.toMatchObject({ statusCode: 404, message: 'File not found' });
+    await expect(getMetadata('f1')).resolves.toBeNull();
 
     mockFetch.mockResolvedValue({ ok: false, status: 500 });
-    await expect(getFileMetadata('f1')).rejects.toMatchObject({ statusCode: 502 });
+    await expect(getMetadata('f1')).rejects.toMatchObject({ statusCode: 502 });
 
     mockFetch.mockRejectedValue(new TypeError('fetch failed'));
-    await expect(getFileMetadata('f1')).rejects.toMatchObject({ statusCode: 502 });
+    await expect(getMetadata('f1')).rejects.toMatchObject({ statusCode: 502 });
   });
 });
 
-describe('file-service address', () => {
-  it('prefers the internal address, when one is set, over the public one', async () => {
-    process.env.FILE_SERVICE_INTERNAL_URL = 'http://file-service:5002/';
-    try {
-      mockFetch.mockResolvedValue(okJson({ success: true, data: { downloadUrl: 'http://dl', expiresMs: 1 } }));
-      await getSignedUrl('f1');
-      expect(mockFetch.mock.calls[0][0]).toBe('http://file-service:5002/internal/download-url');
-    } finally {
-      delete process.env.FILE_SERVICE_INTERNAL_URL;
-    }
-  });
-});
-
-describe('getFileStream', () => {
+describe('streamFile', () => {
   const body = (text: string) =>
     new ReadableStream({
       start(controller) {
@@ -175,7 +164,7 @@ describe('getFileStream', () => {
   it('streams the whole file, authenticated, from file-service', async () => {
     mockFetch.mockResolvedValue({ ok: true, status: 200, body: body('weights') });
 
-    expect(await read(await getFileStream('models/t/a.pth'))).toBe('weights');
+    expect(await read(await streamFile('models/t/a.pth'))).toBe('weights');
     const [url, init] = mockFetch.mock.calls[0];
     expect(url).toBe('http://files:5002/internal/files/models/t/a.pth');
     expect(init.headers).toMatchObject({ 'x-internal-api-key': 'key' });
@@ -185,29 +174,32 @@ describe('getFileStream', () => {
   it('asks for an inclusive byte range and takes only a 206 for it', async () => {
     mockFetch.mockResolvedValue({ ok: true, status: 206, body: body('eig') });
 
-    expect(await read(await getFileStream('f', { start: 2, end: 4 }))).toBe('eig');
+    expect(await read(await streamFile('f', { range: { start: 2, end: 4 } }))).toBe('eig');
     expect(mockFetch.mock.calls[0][1].headers.Range).toBe('bytes=2-4');
 
     // A server that ignores Range would send the file whole: not what was asked for.
     mockFetch.mockResolvedValue({ ok: true, status: 200, body: body('weights') });
-    await expect(getFileStream('f', { start: 2, end: 4 })).rejects.toBeInstanceOf(BadGatewayError);
+    await expect(streamFile('f', { range: { start: 2, end: 4 } })).rejects.toBeInstanceOf(BadGatewayError);
   });
 
   it('names a missing file, a storage refusal and a failed request as what they are', async () => {
     mockFetch.mockResolvedValue({ ok: false, status: 404 });
-    await expect(getFileStream('f')).rejects.toBeInstanceOf(NotFoundError);
+    await expect(streamFile('f')).rejects.toBeInstanceOf(NotFoundError);
 
     mockFetch.mockResolvedValue({ ok: false, status: 500 });
-    await expect(getFileStream('f')).rejects.toMatchObject({
+    await expect(streamFile('f')).rejects.toMatchObject({
       statusCode: 502,
       message: expect.stringContaining('500')
     });
 
     mockFetch.mockResolvedValue({ ok: true, status: 200, body: null });
-    await expect(getFileStream('f')).rejects.toBeInstanceOf(BadGatewayError);
+    await expect(streamFile('f')).rejects.toBeInstanceOf(BadGatewayError);
 
     mockFetch.mockRejectedValue(new TypeError('fetch failed'));
-    await expect(getFileStream('f')).rejects.toMatchObject({ statusCode: 502, message: 'file-service could not be reached' });
+    await expect(streamFile('f')).rejects.toMatchObject({
+      statusCode: 502,
+      message: 'file-service could not be reached'
+    });
   });
 });
 

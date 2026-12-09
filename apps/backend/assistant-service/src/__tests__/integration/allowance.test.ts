@@ -91,6 +91,15 @@ describe('why a question failed', () => {
       failureCode: 'limit_reached'
     });
     expect((await AssistantRun.findById(run.id))?.failureCode).toBe('limit_reached');
-    await expect(AssistantRun.create({ conversationId: 'c1', messageId: 'm2', userId: 'a', email: 'a', name: 'A', failureCode: 'made-up' as never })).rejects.toThrow();
+    await expect(
+      AssistantRun.create({
+        conversationId: 'c1',
+        messageId: 'm2',
+        userId: 'a',
+        email: 'a',
+        name: 'A',
+        failureCode: 'made-up' as never
+      })
+    ).rejects.toThrow();
   });
 });

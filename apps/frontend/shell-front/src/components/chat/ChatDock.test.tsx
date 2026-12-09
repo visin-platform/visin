@@ -8,8 +8,8 @@ vi.mock('../../config/ConfigProvider', () => ({
   useConfig: () => ({ CHAT_FRONT_URL: state.enabled ? 'http://chat.test' : undefined })
 }));
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: state.authenticated }) }));
-vi.mock('../../hooks/useGuestVivi', () => ({ useGuestVivi: () => state.guest }));
-vi.mock('../../remotes', () => {
+vi.mock('../../queries/useGuestVivi', () => ({ useGuestVivi: () => state.guest }));
+vi.mock('../../federation/remotes', () => {
   function Panel() {
     if (state.failed) throw new Error('Deployment offline');
     return (
@@ -28,7 +28,7 @@ vi.mock('../../remotes', () => {
 });
 import { ChatButton, ChatProvider, ChatSidePanel } from './ChatDock';
 import { clampWidth, useChatDock } from './chatDock';
-import { forgetChatPanel } from '../../remotes';
+import { forgetChatPanel } from '../../federation/remotes';
 
 /** What AppLayout does with the dock: the button in the bar, the panel beside the page. */
 function Layout() {
@@ -371,7 +371,12 @@ describe('the keyboard shortcut', () => {
 
   it('is a different shortcut with another modifier, and with nothing but the letter', () => {
     mount();
-    for (const init of [{ ctrlKey: true, shiftKey: true }, { ctrlKey: true, altKey: true }, {}, { ctrlKey: true, key: 'k' }]) {
+    for (const init of [
+      { ctrlKey: true, shiftKey: true },
+      { ctrlKey: true, altKey: true },
+      {},
+      { ctrlKey: true, key: 'k' }
+    ]) {
       expect(press(init).defaultPrevented).toBe(false);
     }
     expect(screen.queryByText('Embedded conversations')).toBeNull();
@@ -406,7 +411,6 @@ describe('the keyboard shortcut', () => {
   });
 });
 
-
 describe('for a visitor who may ask Vivi', () => {
   beforeEach(() => {
     state.authenticated = false;
@@ -436,7 +440,9 @@ describe('for a visitor who may ask Vivi', () => {
     expect(window.__visinGuestVivi).toBe(true);
     expect(heard).toHaveBeenCalled();
     act(() => {
-      window.dispatchEvent(new CustomEvent('visin:open-chat', { detail: { kind: 'project', projectId: 'p1', title: 'P' } }));
+      window.dispatchEvent(
+        new CustomEvent('visin:open-chat', { detail: { kind: 'project', projectId: 'p1', title: 'P' } })
+      );
     });
     expect(screen.getByText('Embedded conversations')).toBeInTheDocument();
     window.removeEventListener('visin:guest-vivi', heard);

@@ -1,7 +1,11 @@
 import router from '../../routes/taskRoutes';
 
 type Layer = {
-  route?: { path: string; methods: Record<string, boolean>; stack: { name?: string }[] };
+  route?: {
+    path: string;
+    methods: Record<string, boolean>;
+    stack: { name?: string; handle: { requestSchemas?: Record<string, unknown> } }[];
+  };
 };
 
 const routes = (router.stack as Layer[])
@@ -10,13 +14,14 @@ const routes = (router.stack as Layer[])
     path: layer.route!.path,
     methods: Object.keys(layer.route!.methods),
     handlerCount: layer.route!.stack.length,
+    // The last handler of a route is its controller, made by `handler`, which says what it checks.
+    checks: Object.keys(layer.route!.stack.at(-1)!.handle.requestSchemas ?? {}),
     // The service mounts `optionalAuth` globally, so a route demands a signed-in
     // caller only by naming `authenticateToken` in its own stack.
-    requiresAuth: layer.route!.stack.some((handler) => handler.name === 'authenticateToken'),
+    requiresAuth: layer.route!.stack.some((handler) => handler.name === 'authenticateToken')
   }));
 
-const find = (method: string, path: string) =>
-  routes.find((r) => r.path === path && r.methods.includes(method));
+const find = (method: string, path: string) => routes.find((r) => r.path === path && r.methods.includes(method));
 
 describe('taskRoutes', () => {
   it('registers task fetch and the annotation writes', () => {
@@ -30,10 +35,9 @@ describe('taskRoutes', () => {
   });
 
   it('validates the JSON bodies and takes the mask as raw bytes', () => {
-    // authenticateToken + validateRequest + controller
-    expect(find('put', '/:id/annotation')!.handlerCount).toBe(3);
-    expect(find('post', '/:id/annotation/done')!.handlerCount).toBe(3);
-    expect(find('post', '/:id/annotation/skip')!.handlerCount).toBe(3);
+    expect(find('put', '/:id/annotation')!.checks).toEqual(['body']);
+    expect(find('post', '/:id/annotation/done')!.checks).toEqual(['body']);
+    expect(find('post', '/:id/annotation/skip')!.checks).toEqual(['body']);
     // authenticateToken + raw body parser + controller
     expect(find('put', '/:id/annotation/mask')!.handlerCount).toBe(3);
   });
@@ -45,7 +49,7 @@ describe('taskRoutes', () => {
       ['put', '/:id/annotation/mask'],
       ['delete', '/:id/annotation/mask'],
       ['post', '/:id/annotation/done'],
-      ['post', '/:id/annotation/skip'],
+      ['post', '/:id/annotation/skip']
     ]) {
       expect(find(method, path)!.requiresAuth).toBe(true);
     }

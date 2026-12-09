@@ -28,4 +28,7 @@ class MemoryStorage implements Storage {
 
 const memoryLocalStorage = new MemoryStorage();
 vi.stubGlobal('localStorage', memoryLocalStorage);
-Object.defineProperty(window, 'localStorage', { value: memoryLocalStorage, configurable: true });
+// A suite on the node environment (the vite config's) has no window.
+if (typeof window !== 'undefined') {
+  Object.defineProperty(window, 'localStorage', { value: memoryLocalStorage, configurable: true });
+}

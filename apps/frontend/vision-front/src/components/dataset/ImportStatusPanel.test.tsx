@@ -3,11 +3,25 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import ImportStatusPanel from './ImportStatusPanel';
 import type { DatasetImport } from '../../services/datasetService';
 
-const base: DatasetImport = { id: 'i', status: 'done', mapping: { groups: [] }, processed: 10, skipped: 0, errors: [], stale: false };
+const base: DatasetImport = {
+  id: 'i',
+  status: 'done',
+  mapping: { groups: [] },
+  processed: 10,
+  skipped: 0,
+  errors: [],
+  stale: false
+};
 const renderPanel = (imported: Partial<DatasetImport>, canWrite = true, archiveBytes?: number) => {
   const handlers = { onCancel: vi.fn(), onRemap: vi.fn(), onResume: vi.fn() };
   const view = render(
-    <ImportStatusPanel imported={{ ...base, ...imported }} archiveBytes={archiveBytes} canWrite={canWrite} cancelling={false} {...handlers} />
+    <ImportStatusPanel
+      imported={{ ...base, ...imported }}
+      archiveBytes={archiveBytes}
+      canWrite={canWrite}
+      cancelling={false}
+      {...handlers}
+    />
   );
   return { ...view, ...handlers };
 };
@@ -28,7 +42,11 @@ describe('ImportStatusPanel', () => {
 
   it('shows the zip being copied before any image is stored, then images against the expected total', () => {
     const gib = 1024 ** 3;
-    const { rerender } = renderPanel({ status: 'running', processed: 0, copiedBytes: gib, expected: 11500 }, true, 4 * gib);
+    const { rerender } = renderPanel(
+      { status: 'running', processed: 0, copiedBytes: gib, expected: 11500 },
+      true,
+      4 * gib
+    );
     expect(screen.getByText(/copying the zip to the server… 1\.0 GB of 4\.0 GB/)).toBeInTheDocument();
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '25');
     expect(screen.getByText(/you can close the page/)).toBeInTheDocument();
@@ -82,7 +100,16 @@ describe('ImportStatusPanel', () => {
   it.each([
     [{ status: 'failed' as const, processed: 0 }, 'The last import failed.'],
     [{ status: 'cancelled' as const, processed: 0 }, 'The last import was cancelled.'],
-    [{ stale: true, errors: [{ path: 'x', reason: 'y' }, { path: 'z', reason: 'w' }] }, /with 2 problems.*previous one/]
+    [
+      {
+        stale: true,
+        errors: [
+          { path: 'x', reason: 'y' },
+          { path: 'z', reason: 'w' }
+        ]
+      },
+      /with 2 problems.*previous one/
+    ]
   ])('reports %j', (imported, message) => {
     renderPanel(imported);
     expect(screen.getByText(message)).toBeInTheDocument();

@@ -7,9 +7,9 @@ services:
     image: ${REGISTRY:-ghcr.io/visin-platform}/label-front:${TAG:-latest}
     restart: unless-stopped
     environment:
-      AUTH_SERVICE_URL: ${AUTH_SERVICE_URL}
+      AUTH_PUBLIC_URL: ${AUTH_PUBLIC_URL}
       AUTH_FRONT_URL: ${AUTH_FRONT_URL}
-      LABEL_SERVICE_URL: ${LABEL_SERVICE_URL}
+      LABEL_PUBLIC_URL: ${LABEL_PUBLIC_URL}
       VISION_FRONT_URL: ${VISION_FRONT_URL}
       ACCOUNT_FRONT_URL: ${ACCOUNT_FRONT_URL}
     ports:

@@ -23,7 +23,14 @@ const PaperLinks: React.FC<PaperLinksProps> = ({ arxivId, doi, url, pdfUrl }) =>
   return (
     <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
       {links.map((link) => (
-        <Button key={link.label} size="small" variant="outlined" href={link.href} endIcon={<OpenInNew fontSize="small" />} {...external}>
+        <Button
+          key={link.label}
+          size="small"
+          variant="outlined"
+          href={link.href}
+          endIcon={<OpenInNew fontSize="small" />}
+          {...external}
+        >
           {link.label}
         </Button>
       ))}

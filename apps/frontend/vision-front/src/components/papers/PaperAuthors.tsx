@@ -28,7 +28,10 @@ const AuthorName: React.FC<{ author: PaperAuthor; embedded: boolean }> = ({ auth
  * A paper's author list, as the paper prints it. A name links to its Visin page only where that person confirmed
  * it, and one who has not answered yet is marked, which only the paper's managers and that person are told about.
  */
-const PaperAuthors: React.FC<{ authors: PaperAuthor[]; variant?: 'body1' | 'body2' }> = ({ authors, variant = 'body2' }) => {
+const PaperAuthors: React.FC<{ authors: PaperAuthor[]; variant?: 'body1' | 'body2' }> = ({
+  authors,
+  variant = 'body2'
+}) => {
   const embedded = useEmbedded();
   return (
     <Typography variant={variant} component="p" sx={{ color: 'text.secondary', m: 0 }}>

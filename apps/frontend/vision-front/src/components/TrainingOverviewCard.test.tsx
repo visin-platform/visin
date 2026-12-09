@@ -274,4 +274,3 @@ describe('TrainingOverviewCard on a phone', () => {
     expect(screen.getByText('Training UUID')).toBeVisible();
   });
 });
-

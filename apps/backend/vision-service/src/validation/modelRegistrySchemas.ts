@@ -26,7 +26,7 @@ export const listModelsQuerySchema = z
     page: z.coerce.number().int().positive().default(1),
     limit: z.coerce.number().int().positive().max(100).default(30)
   })
-  .refine(query => query.sortBy !== 'best' || query.metric !== undefined, {
+  .refine((query) => query.sortBy !== 'best' || query.metric !== undefined, {
     message: 'Sorting by best needs a metric',
     path: ['metric']
   });

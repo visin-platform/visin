@@ -4,7 +4,7 @@ import { ChatBackground } from './ChatBackground';
 import { ChatDockContext, type ChatDock } from './chatDock';
 
 const state = vi.hoisted(() => ({ fails: false }));
-vi.mock('../../remotes', () => {
+vi.mock('../../federation/remotes', () => {
   function Background() {
     if (state.fails) throw new Error('chat is mid-deploy');
     return <p>chat background running</p>;

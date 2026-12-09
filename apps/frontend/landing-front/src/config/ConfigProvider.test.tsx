@@ -19,9 +19,9 @@ const renderProvider = async () => {
       <div>
         <span data-testid="mcp-url">{config.MCP_PUBLIC_URL ?? 'no-mcp'}</span>
         <span data-testid="shell-url">{config.SHELL_FRONT_URL ?? 'no-shell'}</span>
-        <span data-testid="api-url">{config.VISION_API_URL ?? 'no-api'}</span>
-        <span data-testid="dataset-url">{config.DATASET_API_URL}</span>
-        <span data-testid="auth-url">{config.AUTH_SERVICE_URL ?? 'no-auth'}</span>
+        <span data-testid="api-url">{config.VISION_PUBLIC_URL ?? 'no-api'}</span>
+        <span data-testid="dataset-url">{config.DATASET_PUBLIC_URL}</span>
+        <span data-testid="auth-url">{config.AUTH_PUBLIC_URL ?? 'no-auth'}</span>
       </div>
     );
   };
@@ -53,9 +53,9 @@ describe('ConfigProvider', () => {
   it('uses configured env vars over the localhost defaults when present', async () => {
     vi.stubEnv('VITE_SHELL_FRONT_URL', 'http://configured-shell.test');
     vi.stubEnv('VITE_MCP_PUBLIC_URL', 'http://configured-mcp.test');
-    vi.stubEnv('VITE_VISION_API_URL', 'http://configured-api.test');
-    vi.stubEnv('VITE_AUTH_SERVICE_URL', 'http://configured-auth.test');
-    vi.stubEnv('VITE_DATASET_API_URL', 'http://configured-dataset.test');
+    vi.stubEnv('VITE_VISION_PUBLIC_URL', 'http://configured-api.test');
+    vi.stubEnv('VITE_AUTH_PUBLIC_URL', 'http://configured-auth.test');
+    vi.stubEnv('VITE_DATASET_PUBLIC_URL', 'http://configured-dataset.test');
 
     const { mcpUrl, shellUrl, apiUrl, authUrl, datasetUrl } = await renderProvider();
 
@@ -71,9 +71,9 @@ describe('ConfigProvider', () => {
     // only fires when they're explicitly blanked out, as here.
     vi.stubEnv('VITE_SHELL_FRONT_URL', '');
     vi.stubEnv('VITE_MCP_PUBLIC_URL', '');
-    vi.stubEnv('VITE_VISION_API_URL', '');
-    vi.stubEnv('VITE_AUTH_SERVICE_URL', '');
-    vi.stubEnv('VITE_DATASET_API_URL', '');
+    vi.stubEnv('VITE_VISION_PUBLIC_URL', '');
+    vi.stubEnv('VITE_AUTH_PUBLIC_URL', '');
+    vi.stubEnv('VITE_DATASET_PUBLIC_URL', '');
 
     const { mcpUrl, shellUrl, apiUrl, authUrl, datasetUrl } = await renderProvider();
 

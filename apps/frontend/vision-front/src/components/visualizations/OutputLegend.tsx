@@ -1,7 +1,7 @@
 import React from 'react';
 import { Box, Typography } from '@mui/material';
 import { CONFIDENCE_STOPS, type OutputClass } from '../../utils/outputPixels';
-import { useClassColours } from '../../hooks/useOutputImages';
+import { useClassColours } from '../../queries/useOutputImages';
 
 interface OutputLegendProps {
   kind: 'mask' | 'confidence';
@@ -41,7 +41,11 @@ const OutputLegend: React.FC<OutputLegendProps> = ({ kind, classes = [], present
     : present.map((index) => ({ index, name: `Class ${index}` }));
   if (shown.length === 0) return null;
   return (
-    <Box component="ul" aria-label="Classes" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, m: 0, p: 0, listStyle: 'none', color }}>
+    <Box
+      component="ul"
+      aria-label="Classes"
+      sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, m: 0, p: 0, listStyle: 'none', color }}
+    >
       {shown.map((entry) => (
         <Box component="li" key={entry.index} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
           <Box sx={{ width: 12, height: 12, borderRadius: 0.5, bgcolor: colourOf(entry.index) }} />

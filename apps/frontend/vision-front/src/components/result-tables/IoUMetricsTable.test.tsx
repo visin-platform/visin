@@ -13,9 +13,9 @@ const makeComparison = (id: string, name: string, iouValue: number) => ({
     day_fair: {
       human: iouMetric(iouValue),
       sign: iouMetric(iouValue - 0.1),
-      vehicle: iouMetric(iouValue + 0.1),
-    },
-  },
+      vehicle: iouMetric(iouValue + 0.1)
+    }
+  }
 });
 
 const renderTable = (comparisonData: ReturnType<typeof makeComparison>[], props: Record<string, unknown> = {}) =>

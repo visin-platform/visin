@@ -16,7 +16,11 @@ describe('createAuthService', () => {
     it('returns authenticated + user on success', async () => {
       vi.stubGlobal(
         'fetch',
-        vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: true, authenticated: true, user: { id: 'u1' } }), { status: 200 }))
+        vi
+          .fn()
+          .mockResolvedValue(
+            new Response(JSON.stringify({ success: true, authenticated: true, user: { id: 'u1' } }), { status: 200 })
+          )
       );
 
       const result = await makeService().checkAuth();
@@ -25,9 +29,11 @@ describe('createAuthService', () => {
     });
 
     it('dedupes concurrent calls into a single request (e.g. React StrictMode double-invoke)', async () => {
-      const fetchMock = vi.fn().mockResolvedValue(
-        new Response(JSON.stringify({ success: true, authenticated: true, user: { id: 'u1' } }), { status: 200 })
-      );
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue(
+          new Response(JSON.stringify({ success: true, authenticated: true, user: { id: 'u1' } }), { status: 200 })
+        );
       vi.stubGlobal('fetch', fetchMock);
 
       const service = makeService();
@@ -38,7 +44,11 @@ describe('createAuthService', () => {
     });
 
     it('issues a fresh request for a checkAuth call after the previous one has settled', async () => {
-      const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: true, authenticated: true, user: { id: 'u1' } }), { status: 200 }));
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue(
+          new Response(JSON.stringify({ success: true, authenticated: true, user: { id: 'u1' } }), { status: 200 })
+        );
       vi.stubGlobal('fetch', fetchMock);
 
       const service = makeService();
@@ -48,8 +58,12 @@ describe('createAuthService', () => {
       expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
-    it('does not let one instance\'s in-flight check leak into another instance', async () => {
-      const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: true, authenticated: true, user: { id: 'u1' } }), { status: 200 }));
+    it("does not let one instance's in-flight check leak into another instance", async () => {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue(
+          new Response(JSON.stringify({ success: true, authenticated: true, user: { id: 'u1' } }), { status: 200 })
+        );
       vi.stubGlobal('fetch', fetchMock);
 
       await Promise.all([makeService().checkAuth(), makeService().checkAuth()]);
@@ -60,7 +74,11 @@ describe('createAuthService', () => {
 
   describe('isAuthenticated / getCurrentUser', () => {
     it('both resolve from the same underlying checkAuth call when invoked concurrently', async () => {
-      const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: true, authenticated: true, user: { id: 'u1' } }), { status: 200 }));
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue(
+          new Response(JSON.stringify({ success: true, authenticated: true, user: { id: 'u1' } }), { status: 200 })
+        );
       vi.stubGlobal('fetch', fetchMock);
 
       const service = makeService();
@@ -79,13 +97,19 @@ describe('createAuthService', () => {
     });
 
     it('does not mark a 401 as failed: that is a definite "not logged in"', async () => {
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: false }), { status: 401 })));
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: false }), { status: 401 }))
+      );
 
       expect(await makeService().checkAuth()).toEqual({ authenticated: false, user: null });
     });
 
     it('resolve to unauthenticated/null when the server reports success: false', async () => {
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: false }), { status: 200 })));
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: false }), { status: 200 }))
+      );
 
       const service = makeService();
       expect(await service.isAuthenticated()).toBe(false);
@@ -95,7 +119,10 @@ describe('createAuthService', () => {
 
   describe('getProfile', () => {
     it('returns the user on success', async () => {
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: true, user: { id: 'u1' } }), { status: 200 })));
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: true, user: { id: 'u1' } }), { status: 200 }))
+      );
 
       expect(await makeService().getProfile()).toEqual({ id: 'u1' });
     });
@@ -111,7 +138,10 @@ describe('createAuthService', () => {
 
   describe('logout', () => {
     it('returns true on success', async () => {
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: true }), { status: 200 })));
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: true }), { status: 200 }))
+      );
 
       expect(await makeService().logout()).toBe(true);
     });
@@ -127,7 +157,10 @@ describe('createAuthService', () => {
 
   describe('redirectToLogin', () => {
     it('redirects to authFrontUrl with the current URL as redirect_uri by default', () => {
-      Object.defineProperty(window, 'location', { value: { ...window.location, href: 'http://app.test/trainings' }, writable: true });
+      Object.defineProperty(window, 'location', {
+        value: { ...window.location, href: 'http://app.test/trainings' },
+        writable: true
+      });
 
       makeService().redirectToLogin();
 
@@ -152,7 +185,10 @@ describe('createAuthService', () => {
     // which reloads, finds no session, and redirects again without end.
     it('stays put and says what is missing when no auth-front URL is configured', () => {
       const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-      Object.defineProperty(window, 'location', { value: { ...window.location, href: 'http://app.test/account' }, writable: true });
+      Object.defineProperty(window, 'location', {
+        value: { ...window.location, href: 'http://app.test/account' },
+        writable: true
+      });
       const service = createAuthService({ authServiceUrl: () => 'http://auth-api.test', authFrontUrl: () => '' });
 
       service.redirectToLogin();

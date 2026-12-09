@@ -12,60 +12,21 @@ import {
   internalDeleteFolder,
   internalList
 } from '../controllers/internalController';
-import { validateRequest } from '@visin/backend-core';
-import {
-  deleteFilesBodySchema,
-  deleteFolderBodySchema,
-  listFilesQuerySchema,
-  generateUploadUrlBodySchema,
-  generateDownloadUrlBodySchema,
-  generateDownloadUrlsBodySchema
-} from '../validation/fileSchemas';
 
 const router = Router();
 
 // ─── Internal: signed URL generation (called by album-service) ────────────────
 // Requires API key header: X-Internal-Api-Key
-router.post(
-  '/internal/upload-url',
-  requireApiKey,
-  express.json(),
-  validateRequest({ body: generateUploadUrlBodySchema }),
-  generateUploadUrl
-);
-router.post(
-  '/internal/download-url',
-  requireApiKey,
-  express.json(),
-  validateRequest({ body: generateDownloadUrlBodySchema }),
-  generateDownloadUrl
-);
-router.post(
-  '/internal/download-urls',
-  requireApiKey,
-  express.json({ limit: '1mb' }),
-  validateRequest({ body: generateDownloadUrlsBodySchema }),
-  generateDownloadUrls
-);
+router.post('/internal/upload-url', requireApiKey, express.json(), generateUploadUrl);
+router.post('/internal/download-url', requireApiKey, express.json(), generateDownloadUrl);
+router.post('/internal/download-urls', requireApiKey, express.json({ limit: '1mb' }), generateDownloadUrls);
 
 // ─── Internal: server-to-server file operations ───────────────────────────────
 // must be before /:fileId — otherwise the wildcard route below would shadow it
-router.put(
-  '/internal/files/folder',
-  requireApiKey,
-  express.json(),
-  validateRequest({ body: deleteFolderBodySchema }),
-  internalDeleteFolder
-);
-router.delete(
-  '/internal/files/folder',
-  requireApiKey,
-  express.json(),
-  validateRequest({ body: deleteFolderBodySchema }),
-  internalDeleteFolder
-);
-router.post('/internal/delete-files', requireApiKey, express.json(), validateRequest({ body: deleteFilesBodySchema }), internalDeleteFiles);
-router.get('/internal/files', requireApiKey, validateRequest({ query: listFilesQuerySchema }), internalList);
+router.put('/internal/files/folder', requireApiKey, express.json(), internalDeleteFolder);
+router.delete('/internal/files/folder', requireApiKey, express.json(), internalDeleteFolder);
+router.post('/internal/delete-files', requireApiKey, express.json(), internalDeleteFiles);
+router.get('/internal/files', requireApiKey, internalList);
 router.put('/internal/files/*fileId', requireApiKey, internalUpload);
 router.get('/internal/meta/*fileId', requireApiKey, internalMetadata);
 router.head('/internal/files/*fileId', requireApiKey, internalExists);

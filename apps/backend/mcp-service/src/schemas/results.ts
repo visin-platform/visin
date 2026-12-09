@@ -35,11 +35,7 @@ export const testResultSchema = z
     // a shape this permissive failing means the contract really has moved, and
     // that should surface as a named ShapeError rather than as empty output.
     test_results: z.record(z.string(), z.record(z.string(), conditionEntrySchema)).default({}),
-    training: z
-      .object({ _id: z.string(), name: z.string(), uuid: z.string().optional() })
-      .loose()
-      .nullable()
-      .optional()
+    training: z.object({ _id: z.string(), name: z.string(), uuid: z.string().optional() }).loose().nullable().optional()
   })
   .loose();
 

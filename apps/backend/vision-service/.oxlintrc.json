@@ -11,6 +11,17 @@
     "vitest": true
   },
   "rules": {
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "zod",
+            "message": "Import z from @visin/backend-core: one version, declared once."
+          }
+        ]
+      }
+    ],
     "typescript/no-explicit-any": "error",
     "no-unused-vars": [
       "error",
@@ -54,13 +65,39 @@
     "no-array-constructor": "error",
     "no-unused-expressions": "error",
     "typescript/no-extra-non-null-assertion": "error",
-    "visin/no-bare-fetch": "error"
+    "visin/no-bare-fetch": "error",
+    "visin/no-hand-envelope": "error",
+    "visin/no-unchecked-body": "error",
+    "visin/no-hand-error-message": "error"
   },
   "overrides": [
     {
+      "files": ["src/services/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "zod",
+                "message": "Import z from @visin/backend-core: one version, declared once."
+              },
+              {
+                "name": "express",
+                "message": "A service takes values (a Caller), never the request or response."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["**/*.test.ts", "**/*.test.tsx", "**/__tests__/**/*.ts", "**/__tests__/**/*.tsx", "e2e/**/*.ts"],
       "rules": {
-        "visin/no-bare-fetch": "off"
+        "visin/no-bare-fetch": "off",
+        "visin/no-hand-envelope": "off",
+        "visin/no-unchecked-body": "off",
+        "visin/no-hand-error-message": "off"
       }
     }
   ],

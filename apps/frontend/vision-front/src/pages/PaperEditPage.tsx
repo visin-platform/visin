@@ -2,17 +2,23 @@ import React, { useEffect, useState } from 'react';
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import { Alert, Box, Button, CircularProgress, Container, Divider, TextField, Typography } from '@mui/material';
 import { Article as ArticleIcon, UploadFile as UploadFileIcon } from '@mui/icons-material';
-import { EmptyState, OwnerPicker, PageHeader, VisibilitySwitch, type OwnerRef, usePageTitle } from '@visin/frontend-core';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  EmptyState,
+  OwnerPicker,
+  PageHeader,
+  VisibilitySwitch,
+  type OwnerRef,
+  usePageTitle
+} from '@visin/frontend-core';
 import AuthorsEditor from '../components/papers/AuthorsEditor';
 import { newAuthorDraft, type AuthorDraft } from '../components/papers/authorDraft';
 import ResultsEditor, { type ResultDraft } from '../components/papers/ResultsEditor';
 import TagInput from '../components/TagInput';
 import { useAuth } from '../contexts/AuthContext';
-import { usePaperDocument } from '../hooks/usePaperDocument';
-import { useProjectGroups } from '../hooks/useProjectGroups';
-import { paperService } from '../services/paperService';
+import { usePaperDocument } from '../queries/usePaperDocument';
+import { useProjectGroups } from '../queries/useProjectGroups';
 import type { CreatePaperInput, Paper, PaperVisibility } from '../types/paper';
+import { usePaper, useRemovePaperPdf, useSavePaper } from '../queries/usePapers';
 
 interface FormState {
   title: string;
@@ -134,14 +140,8 @@ const PaperEditPage: React.FC = () => {
   usePageTitle(editing ? 'Edit paper' : 'Add paper');
   const { user, isAuthenticated, isLoading: authLoading, login } = useAuth();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const groups = useProjectGroups(isAuthenticated);
-  const existing = useQuery({
-    queryKey: ['papers', 'one', id, user?.id],
-    queryFn: () => paperService.get(id!),
-    enabled: editing && isAuthenticated,
-    retry: false
-  });
+  const existing = usePaper(id!, user?.id, editing && isAuthenticated);
   const [form, setForm] = useState<FormState>(blank);
   const [loadedFrom, setLoadedFrom] = useState<string | null>(null);
   const [owner, setOwner] = useState<OwnerRef | null>(null);
@@ -164,79 +164,16 @@ const PaperEditPage: React.FC = () => {
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((current) => ({ ...current, [key]: value }));
 
-  const save = useMutation({
-    mutationFn: async () => {
-      const payload = toPayload(form);
-      if ('error' in payload) throw new Error(payload.error);
-      const { fields } = payload;
-      // A public paper needs a way to it, and an uploaded file only counts once it is stored: so the paper is saved
-      // private first and made public after the upload, when the file is all it has.
-      const wasPublic = existing.data?.visibility === 'public';
-      const deferPublic =
-        pdfFile !== null && fields.visibility === 'public' && !wasPublic && !fields.arxivId && !fields.doi && !fields.url;
-      let paper: Paper;
-      if (savedId) {
-        // `null` clears a field the person emptied; what the update leaves out it leaves alone.
-        paper = await paperService.update(savedId, {
-          ...fields,
-          abstract: fields.abstract ?? null,
-          venue: fields.venue ?? null,
-          year: fields.year ?? null,
-          arxivId: fields.arxivId ?? null,
-          doi: fields.doi ?? null,
-          url: fields.url ?? null,
-          pdfUrl: fields.pdfUrl ?? null,
-          // Only an owner may change who sees it; leaving it out keeps the paper as it is.
-          visibility: editing && !existing.data?.permissions?.own ? undefined : deferPublic ? 'private' : fields.visibility
-        });
-      } else {
-        paper = await paperService.create({
-          ...fields,
-          visibility: deferPublic ? 'private' : fields.visibility,
-          owner: owner ?? { kind: 'user', id: user!.id }
-        });
-        setCreatedId(paper.id);
-      }
-      if (pdfFile) {
-        try {
-          await paperService.uploadPdf(paper.id, pdfFile);
-        } catch (error) {
-          throw new Error(
-            `The paper was saved, but its PDF was not uploaded: ${error instanceof Error ? error.message : 'try again'}`
-          );
-        }
-        // Stored: a second save, after a later step failed, does not send the file again.
-        setPdfFile(null);
-        if (deferPublic) {
-          try {
-            paper = await paperService.update(paper.id, { visibility: 'public' });
-          } catch (error) {
-            throw new Error(
-              `The paper and its PDF were saved as a private draft, but it could not be made public: ${
-                error instanceof Error ? error.message : 'try again'
-              }`
-            );
-          }
-        }
-      }
-      return paper;
-    },
-    onSuccess: async (paper) => {
-      await queryClient.invalidateQueries({ queryKey: ['papers'] });
-      navigate(`/papers/${paper.id}`);
-    },
-    onError: async (error) => {
-      setProblem(error instanceof Error ? error.message : 'Could not save the paper');
-      // Part of the save may have gone through (the paper, its file): what the page shows is fetched again.
-      await queryClient.invalidateQueries({ queryKey: ['papers'] });
-    }
+  const save = useSavePaper({
+    onCreated: setCreatedId,
+    onPdfStored: () => setPdfFile(null),
+    onSaved: (paper) => navigate(`/papers/${paper.id}`),
+    onError: (error) => setProblem(error.message)
   });
 
-  const removePdf = useMutation({
-    mutationFn: () => paperService.removeUploadedPdf(savedId!),
-    onMutate: () => setProblem(null),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['papers'] }),
-    onError: (error) => setProblem(error instanceof Error ? error.message : 'Could not remove the PDF')
+  const removePdf = useRemovePaperPdf(savedId, {
+    onStart: () => setProblem(null),
+    onError: (error) => setProblem(error.message)
   });
 
   const choosePdf = (file: File | undefined) => {
@@ -279,6 +216,23 @@ const PaperEditPage: React.FC = () => {
     );
   }
 
+  const submit = () => {
+    setProblem(null);
+    const payload = toPayload(form);
+    if ('error' in payload) {
+      setProblem(payload.error);
+      return;
+    }
+    save.mutate({
+      fields: payload.fields,
+      savedId,
+      owner: owner ?? { kind: 'user', id: user.id },
+      pdfFile,
+      wasPublic: existing.data?.visibility === 'public',
+      keepVisibility: editing && !existing.data?.permissions?.own
+    });
+  };
+
   const ownerRef: OwnerRef = owner ?? { kind: 'user', id: user.id };
   const canShare = editing
     ? existing.data?.permissions?.own === true
@@ -297,8 +251,7 @@ const PaperEditPage: React.FC = () => {
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          setProblem(null);
-          save.mutate();
+          submit();
         }}
         sx={{ display: 'grid', gap: 3 }}
       >

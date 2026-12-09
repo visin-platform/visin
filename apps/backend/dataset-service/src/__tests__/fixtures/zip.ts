@@ -1,7 +1,9 @@
 import { crc32, deflateRawSync } from 'zlib';
 
 /** Small real ZIP fixtures, including streamed headers and dishonest size claims. */
-export function zip(entries: { path: string; data: Buffer; descriptor?: boolean; declaredSize?: number; stored?: boolean }[]): Buffer {
+export function zip(
+  entries: { path: string; data: Buffer; descriptor?: boolean; declaredSize?: number; stored?: boolean }[]
+): Buffer {
   const records: Buffer[] = [];
   const directory: Buffer[] = [];
   let offset = 0;
@@ -44,7 +46,10 @@ export function zip(entries: { path: string; data: Buffer; descriptor?: boolean;
   end.writeUInt32LE(0x06054b50, 0);
   end.writeUInt16LE(entries.length, 8);
   end.writeUInt16LE(entries.length, 10);
-  end.writeUInt32LE(directory.reduce((sum, row) => sum + row.length, 0), 12);
+  end.writeUInt32LE(
+    directory.reduce((sum, row) => sum + row.length, 0),
+    12
+  );
   end.writeUInt32LE(offset, 16);
   return Buffer.concat([...records, ...directory, end]);
 }

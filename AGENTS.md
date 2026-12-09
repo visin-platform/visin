@@ -28,7 +28,8 @@ Rules for one part of the stack live beside it, and load when you work there. Re
   [apps/backend/assistant-service/CLAUDE.md](apps/backend/assistant-service/CLAUDE.md)
 
 The conventions a machine can check are lint rules in [scripts/oxlint-visin.mjs](scripts/oxlint-visin.mjs)
-(`visin/no-color-literals`, `no-mui-alpha`, `no-theme-palette`, `no-taxonomy-literals`, `no-bare-fetch`). When a new
+(`visin/no-color-literals`, `no-mui-alpha`, `no-theme-palette`, `no-taxonomy-literals`, `no-bare-fetch`,
+`no-hand-envelope`, `no-unchecked-body`, `no-inline-query-key`, `no-hand-error-message`). When a new
 rule can be checked that way, add it there rather than only writing it down.
 
 ## Commands
@@ -89,6 +90,9 @@ work) prints the commands for the current change, in order. The rules it applies
   (where the service has it), `openapi:bundle` and, for vision, `openapi:types`, in that order. Every operation needs
   a `summary`, an `operationId` and a `4XX`; one only Visin's own pages use is `x-internal`. The service's tests and
   CI's `api-docs` job fail on drift.
+  - Without a spec, on purpose: admin-service, which only forwards the admin pages' calls to routes their owners
+    specify; file-service, whose routes are internal or the signed addresses other services hand out; and
+    mcp-service, whose contract is the MCP protocol.
 - **Architecture diagrams** (`/docs/architecture`) are drawn by `scripts/architecture-diagrams.mjs` into
   landing-front's `public/architecture/`. A new service, web app or call between services updates that script in the
   same change; run `npm run diagrams` and look at the SVGs. CI fails if they differ from what the script draws.
@@ -131,6 +135,9 @@ work) prints the commands for the current change, in order. The rules it applies
   for a service with several entry points, which all import it). A new one goes
   in that list, the service's `compose.yml` and `.env.example`. Under `NODE_ENV=production` it also refuses the
   `dev-only-…` and `<change-me>` placeholders.
+- **Name a URL setting by who uses it:** `<NAME>_SERVICE_URL` is the address one container reaches another on;
+  `<NAME>_PUBLIC_URL` is the address a browser or OAuth client is given. A service's own public address is
+  `<NAME>_PUBLIC_URL` too, and every front's `config.keys` holds only public ones.
 - **Public URLs (OAuth issuer, MCP resource, front/API URLs) come from config only.** Never fall back to a real
   domain: Visin is self-hosted, and a fallback sends another deployment's users there.
   - Examples use `example.com`, test fixtures `example.test`.
@@ -169,11 +176,24 @@ work) prints the commands for the current change, in order. The rules it applies
 ### Backend layering and errors
 
 - **Layers:** `routes/` → `controllers/` → `services/` → `models/`.
-- **Validation:** Zod schemas in `validation/`, applied by `validateRequest` in the route, which also coerces and fills
-  defaults. Controller tests should parse their request through the same schema. `parsed(schema, value)` is only for
-  what the route can't check: a value that is not the body, query or params, or one that must wait for another check.
+- **Services** take values, never the request or response: a controller passes `callerOf(req)` (backend-core `Caller`:
+  id, email, name and the credential to forward to a peer) and writes cookies and headers itself. Lint refuses an
+  `express` import under `src/services/`.
+- **Controllers:** each is a backend-core `handler({ body, query, params }, fn)`, which checks and types the request
+  and sends what `fn` returns as `{ success: true, data }`; `created`, `noContent`, `respond` and `reply` say more, and
+  `paginationOf` shapes a paged list. Mount it directly: a wrapper hides the schemas the OpenAPI drift test reads.
+  - A reply that is not JSON (a stream, a file, a redirect) is a plain `(req, res)` function, as are the OAuth protocol
+    endpoints, whose bodies are the protocol's own.
+  - Lint: `visin/no-hand-envelope`, `visin/no-unchecked-body`.
+- **Validation:** Zod schemas in `validation/`, given to `handler`. `parsed(schema, value)` is for what that can't
+  check: a value that is not the body, query or params, or one that must wait for another check. `checked` (auth-service)
+  answers with the first message alone, where people read it word for word. Controller tests send what the route would
+  receive, not the parsed form.
+  A route that only forwards (admin-service) has no controller input to type, and checks it with `validateRequest`.
 - **Errors:** controllers throw backend-core `HttpError` subclasses (`BadRequestError`, `NotFoundError`, …), and the
   shared `errorHandler` maps them. A plain `Error` for an expected condition is reported as a 500.
+  - `errorMessage(err, fallback)` for an error's words in a log line or reply (lint: `visin/no-hand-error-message`;
+    the fronts use frontend-core's).
   - Middleware refuses with `next(new UnauthorizedError(…))`, not `res.status().json()` and not `throw`: a wrapper
     that calls it without awaiting would turn a throw into an unhandled rejection.
 - **Test helpers** before writing new ones: Mongo integration suites run on `scripts/vitest-mongo-setup.mjs`
@@ -201,6 +221,7 @@ work) prints the commands for the current change, in order. The rules it applies
   `TRANSFER_FETCH_TIMEOUT_MS`.
 - **group-service:** `/api/internal/project-groups` takes a 30-second HMAC assertion signed with `JWT_SECRET`, made by
   vision-service's `src/clients/projectGroupsClient.ts`. It is read-only; never reuse it on a route that writes.
-- **mcp-service:** it doesn't use `createBaseApp`, so it mounts `metricsHandler`, `tracingMiddleware` and
+- **mcp-service:** it declares its own `zod`, which `@modelcontextprotocol/sdk` peer-depends on; every other service
+  takes `z` from backend-core. It doesn't use `createBaseApp`, so it mounts `metricsHandler`, `tracingMiddleware` and
   `metricsMiddleware` itself. Its OAuth access tokens share the session tokens' key and differ by `typ`: verify them
   only through backend-core's `verifyAccessToken`.

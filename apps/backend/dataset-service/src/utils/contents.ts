@@ -9,7 +9,9 @@ import { IMAGE_EXTENSIONS, extensionOf, folderOf, normalizeEntryPath } from './z
 export const expectedImportFiles = (contents: DatasetContents | undefined, folders: string[]): number | undefined => {
   if (!contents || contents.truncated) return undefined;
   const beneath = (folder: string, parent: string) => parent === '' || folder.startsWith(`${parent}/`);
-  const outermost = [...new Set(folders)].filter((folder) => !folders.some((other) => other !== folder && beneath(folder, other)));
+  const outermost = [...new Set(folders)].filter(
+    (folder) => !folders.some((other) => other !== folder && beneath(folder, other))
+  );
   return outermost.reduce((sum, folder) => {
     const counted = contents.folders.find((row) => row.path === folder);
     return sum + (counted ? counted.images + counted.jsons : 0);

@@ -1,6 +1,17 @@
 import React, { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Box, ButtonBase, Checkbox, Chip, IconButton, ListItemIcon, Menu, MenuItem, Typography, useTheme } from '@mui/material';
+import {
+  Box,
+  ButtonBase,
+  Checkbox,
+  Chip,
+  IconButton,
+  ListItemIcon,
+  Menu,
+  MenuItem,
+  Typography,
+  useTheme
+} from '@mui/material';
 import { MoreVert as MoreVertIcon } from '@mui/icons-material';
 import { livePalette, tint } from '@visin/frontend-core';
 
@@ -68,20 +79,38 @@ export const MobileListRow: React.FC<MobileListRowProps> = ({
 
   const body = (
     <>
-      <Typography sx={{ fontWeight: 600, fontSize: '0.95rem', lineHeight: 1.35, overflowWrap: 'anywhere' }}>{title}</Typography>
+      <Typography sx={{ fontWeight: 600, fontSize: '0.95rem', lineHeight: 1.35, overflowWrap: 'anywhere' }}>
+        {title}
+      </Typography>
       {meta && (
-        <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: 1, rowGap: 0.5, mt: 0.75, color: 'text.secondary', fontSize: '0.875rem' }}>
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            columnGap: 1,
+            rowGap: 0.5,
+            mt: 0.75,
+            color: 'text.secondary',
+            fontSize: '0.875rem'
+          }}
+        >
           {meta}
         </Box>
       )}
       {figures && figures.length > 0 && (
-        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', columnGap: 1.5, rowGap: 1, mt: 1 }}>
+        <Box
+          sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', columnGap: 1.5, rowGap: 1, mt: 1 }}
+        >
           {figures.map((figure) => (
             <Box key={figure.label} sx={{ minWidth: 0 }}>
               <Typography variant="caption" component="div" noWrap sx={{ color: 'text.secondary', lineHeight: 1.3 }}>
                 {figure.label}
               </Typography>
-              <Typography component="div" sx={{ fontWeight: 600, fontSize: '0.9rem', fontVariantNumeric: 'tabular-nums' }}>
+              <Typography
+                component="div"
+                sx={{ fontWeight: 600, fontSize: '0.9rem', fontVariantNumeric: 'tabular-nums' }}
+              >
                 {figure.value}
               </Typography>
             </Box>
@@ -91,9 +120,17 @@ export const MobileListRow: React.FC<MobileListRowProps> = ({
       {chips.length > 0 && (
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 0.75 }}>
           {chips.slice(0, maxChips).map((chip) => (
-            <Chip key={chip} label={chip} size="small" variant="outlined" sx={{ height: 22, fontSize: '0.7rem', maxWidth: '100%' }} />
+            <Chip
+              key={chip}
+              label={chip}
+              size="small"
+              variant="outlined"
+              sx={{ height: 22, fontSize: '0.7rem', maxWidth: '100%' }}
+            />
           ))}
-          {chips.length > maxChips && <Chip label={`+${chips.length - maxChips}`} size="small" sx={{ height: 22, fontSize: '0.7rem' }} />}
+          {chips.length > maxChips && (
+            <Chip label={`+${chips.length - maxChips}`} size="small" sx={{ height: 22, fontSize: '0.7rem' }} />
+          )}
         </Box>
       )}
       {footer && (
@@ -104,7 +141,14 @@ export const MobileListRow: React.FC<MobileListRowProps> = ({
     </>
   );
 
-  const bodySx = { flex: 1, minWidth: 0, py: 0.75, pl: selectable ? 0 : 1.5, color: 'text.primary', textDecoration: 'none' } as const;
+  const bodySx = {
+    flex: 1,
+    minWidth: 0,
+    py: 0.75,
+    pl: selectable ? 0 : 1.5,
+    color: 'text.primary',
+    textDecoration: 'none'
+  } as const;
 
   return (
     <Box
@@ -121,14 +165,29 @@ export const MobileListRow: React.FC<MobileListRowProps> = ({
       }}
     >
       {selectable && (
-        <Checkbox size="small" checked={Boolean(selected)} onChange={onToggle} slotProps={{ input: { 'aria-label': selectLabel } }} sx={{ mt: 0.25 }} />
+        <Checkbox
+          size="small"
+          checked={Boolean(selected)}
+          onChange={onToggle}
+          slotProps={{ input: { 'aria-label': selectLabel } }}
+          sx={{ mt: 0.25 }}
+        />
       )}
       {to ? (
         <Box component={Link} to={to} sx={{ ...bodySx, WebkitTapHighlightColor: 'transparent' }}>
           {body}
         </Box>
       ) : onClick ? (
-        <ButtonBase onClick={onClick} sx={{ ...bodySx, display: 'block', textAlign: 'left', font: 'inherit', WebkitTapHighlightColor: 'transparent' }}>
+        <ButtonBase
+          onClick={onClick}
+          sx={{
+            ...bodySx,
+            display: 'block',
+            textAlign: 'left',
+            font: 'inherit',
+            WebkitTapHighlightColor: 'transparent'
+          }}
+        >
           {body}
         </ButtonBase>
       ) : (
@@ -155,7 +214,9 @@ export const MobileListRow: React.FC<MobileListRowProps> = ({
                 }}
                 sx={action.danger ? { color: 'error.main' } : undefined}
               >
-                {action.icon && <ListItemIcon sx={action.danger ? { color: 'inherit' } : undefined}>{action.icon}</ListItemIcon>}
+                {action.icon && (
+                  <ListItemIcon sx={action.danger ? { color: 'inherit' } : undefined}>{action.icon}</ListItemIcon>
+                )}
                 {action.label}
               </MenuItem>
             ))}
@@ -174,7 +235,18 @@ export interface MobileListHeaderProps {
 }
 
 export const MobileListHeader: React.FC<MobileListHeaderProps> = ({ selectAll, children }) => (
-  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1, py: 1, minHeight: 52, borderBottom: 1, borderColor: 'divider' }}>
+  <Box
+    sx={{
+      display: 'flex',
+      alignItems: 'center',
+      gap: 1,
+      px: 1,
+      py: 1,
+      minHeight: 52,
+      borderBottom: 1,
+      borderColor: 'divider'
+    }}
+  >
     {selectAll && (
       <Checkbox
         size="small"

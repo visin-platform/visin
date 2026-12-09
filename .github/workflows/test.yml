@@ -180,8 +180,17 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check formatting
+        run: npm run format:check
+
       - name: Check local documentation links
         run: npm run docs:check
+
+      - name: Check every front keeps the one folder layout
+        run: npm run layout:check
+
+      - name: Check every front serves itself with the shared runtime files
+        run: npm run front-runtime:check
 
       # The SVGs are drawn by a script; one edited by hand, or a script change
       # that was never run, would put diagrams in the docs that it no longer draws.

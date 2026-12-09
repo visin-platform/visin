@@ -1,4 +1,4 @@
-import { ApiError } from '@visin/frontend-core';
+import { ApiError, errorMessage } from '@visin/frontend-core';
 import type { EditorDocument } from './EditorDocument';
 import { encodeMaskRle } from './maskCodec';
 import type { LocalDraft } from './draftStore';
@@ -174,7 +174,7 @@ export class Autosave {
         // 408 and 429 are the server asking for patience; any other 4xx is a no.
         const refused = status >= 400 && status < 500 && status !== 408 && status !== 429;
         if (refused) {
-          this.setStatus('error', (error as Error).message);
+          this.setStatus('error', errorMessage(error));
           return false;
         }
         this.failures += 1;

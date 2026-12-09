@@ -2,7 +2,7 @@ import { assertViviUser } from '../adminPolicy';
 import { Conversation } from '../../models/ChatConversation';
 import { Message } from '../../models/ChatMessage';
 import { redactQuotes } from '../quotes';
-import { createApiKey, deleteApiKey, logger } from '@visin/backend-core';
+import { createApiKey, deleteApiKey, logger, errorMessage } from '@visin/backend-core';
 import { AssistantRun } from '../../models/AssistantRun';
 import { releaseLock } from '../../models/AssistantLock';
 import { Budget } from '../../models/Budget';
@@ -336,7 +336,7 @@ export async function runTurn({ run, conversation: c }: Claimed, controllers: Ma
         await Budget.updateOne({ userId: run.userId, day: held.day }, { $inc: { reserved: -refund } }).catch(
           (failure: unknown) =>
             logger.warn('Could not return an unused reservation', {
-              error: failure instanceof Error ? failure.message : 'unknown'
+              error: errorMessage(failure, 'unknown')
             })
         );
       held = undefined;
@@ -347,7 +347,7 @@ export async function runTurn({ run, conversation: c }: Claimed, controllers: Ma
         $set: {
           state: 'failed',
           activity: 'Failed',
-          error: error instanceof Error ? error.message : 'Analysis failed',
+          error: errorMessage(error, 'Analysis failed'),
           failureCode: failureCodeOf(error),
           ...(error instanceof ProviderRequestError ? { providerFailure: error.diagnostic } : {}),
           finishedAt: new Date()

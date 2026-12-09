@@ -60,7 +60,8 @@ export async function loadImageInputs(
       // Gone is not the same as not answering: trying again cannot bring a deleted file back.
       if (error instanceof NotFoundError)
         throw new Error(`The image ${ref.name} is no longer stored. Attach it again to ask about it.`);
-      if (error instanceof BadGatewayError) throw new Error(`Could not load image ${ref.name} from file-service. Try again.`);
+      if (error instanceof BadGatewayError)
+        throw new Error(`Could not load image ${ref.name} from file-service. Try again.`);
       throw error;
     }
     if (size > MAX_IMAGE_INPUT_BYTES) throw new Error('The image is too large to analyze. Choose an image up to 4 MB.');

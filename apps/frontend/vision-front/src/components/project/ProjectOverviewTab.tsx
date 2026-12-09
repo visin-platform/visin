@@ -4,10 +4,16 @@ import { TrainingStats } from '../../services/trainingService';
 import { ProjectDashboardStats } from '../../services/projectService';
 import { useCosting, useFormatCost } from '../../costing/useCosting';
 
-export type ProjectOverviewStats = Pick<TrainingStats, 'totalTrainings' | 'inferenceTrainings' | 'totalTime' | 'totalCost' | 'avgEpochTime'> & {
+export type ProjectOverviewStats = Pick<
+  TrainingStats,
+  'totalTrainings' | 'inferenceTrainings' | 'totalTime' | 'totalCost' | 'avgEpochTime'
+> & {
   currency?: string;
 };
-export type ProjectOverviewDashboardStats = Pick<ProjectDashboardStats, 'testResultsCount' | 'visualizationsCount' | 'benchmarksCount'>;
+export type ProjectOverviewDashboardStats = Pick<
+  ProjectDashboardStats,
+  'testResultsCount' | 'visualizationsCount' | 'benchmarksCount'
+>;
 
 interface ProjectOverviewTabProps {
   stats: ProjectOverviewStats | undefined;
@@ -44,7 +50,10 @@ const ProjectOverviewTab: React.FC<ProjectOverviewTabProps> = ({ stats, isLoadin
     { label: inference ? 'Runs' : 'Trainings', value: stats?.totalTrainings || 0 },
     { label: inference ? 'Run time' : 'Training time', value: formatTime(stats?.totalTime || 0) },
     // An inference run's points are its frames, so the mean point is a frame.
-    { label: inference ? 'Avg. frame time' : 'Avg. epoch time', value: stats?.avgEpochTime ? formatTime(stats.avgEpochTime) : '-' },
+    {
+      label: inference ? 'Avg. frame time' : 'Avg. epoch time',
+      value: stats?.avgEpochTime ? formatTime(stats.avgEpochTime) : '-'
+    },
     // A project with no rates has no cost to show, rather than a cost of nothing.
     ...(costing || stats?.currency
       ? [{ label: 'Cost', value: formatCost(stats?.totalCost || 0, stats?.currency) }]
@@ -80,7 +89,10 @@ const ProjectOverviewTab: React.FC<ProjectOverviewTabProps> = ({ stats, isLoadin
             <Typography component="dt" variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
               {figure.label}
             </Typography>
-            <Typography component="dd" sx={{ m: 0, fontWeight: 700, fontSize: { xs: '1.1rem', sm: '1.35rem' }, lineHeight: 1.3 }}>
+            <Typography
+              component="dd"
+              sx={{ m: 0, fontWeight: 700, fontSize: { xs: '1.1rem', sm: '1.35rem' }, lineHeight: 1.3 }}
+            >
               {isLoading ? <Skeleton width="60%" aria-label="Loading" /> : figure.value}
             </Typography>
           </Box>

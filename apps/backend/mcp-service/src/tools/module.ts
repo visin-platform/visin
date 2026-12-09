@@ -2,6 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { ActorKind, ApiKeyScope } from '@visin/backend-core';
 import { VisinError } from '../http';
 import { ShapeError } from '../schemas';
+import { errorMessage } from '@visin/backend-core';
 
 /**
  * A tool, and what a key must carry before the model is told it exists.
@@ -147,7 +148,7 @@ export function explain(error: unknown): ReturnType<typeof fail> {
     if (error.status === 403) {
       return fail(
         `${error.message} Either this API key does not carry the necessary scope, or the ` +
-          'project is private and not the caller\'s. Do not retry — the user needs to issue a ' +
+          "project is private and not the caller's. Do not retry — the user needs to issue a " +
           'new key with the right scope in Visin account settings, or ask the project owner.'
       );
     }
@@ -163,7 +164,7 @@ export function explain(error: unknown): ReturnType<typeof fail> {
     return fail(error.message);
   }
 
-  return fail(error instanceof Error ? error.message : 'Unknown error');
+  return fail(errorMessage(error, 'Unknown error'));
 }
 
 /* -------------------------------------------------------------------------- */
@@ -374,9 +375,7 @@ export function metricRanges(epochs: Array<{ epoch: number; results: Record<stri
  * across time, and that is now one line you read left to right, instead of a
  * number to pick out of twelve separate rows.
  */
-export function describeCurve(
-  epochs: Array<{ epoch: number; results: Record<string, unknown> }>
-): string[] {
+export function describeCurve(epochs: Array<{ epoch: number; results: Record<string, unknown> }>): string[] {
   const series = new Map<string, Map<number, number>>();
 
   for (const epoch of epochs) {
@@ -401,8 +400,7 @@ export function describeCurve(
     ...[...series.entries()]
       .sort((a, b) => a[0].localeCompare(b[0]))
       .map(
-        ([key, points]) =>
-          `${key}: ${numbers.map((n) => (points.has(n) ? metric(points.get(n)!) : '-')).join(', ')}`
+        ([key, points]) => `${key}: ${numbers.map((n) => (points.has(n) ? metric(points.get(n)!) : '-')).join(', ')}`
       )
   ];
 }
@@ -465,11 +463,7 @@ function describeList(value: unknown[]): string {
  * printed dict. A list is rendered inline; anything deeper than that is a
  * structure, not a setting.
  */
-export function flattenConfig(
-  data: Record<string, unknown>,
-  prefix = '',
-  depth = 1
-): Array<[string, string]> {
+export function flattenConfig(data: Record<string, unknown>, prefix = '', depth = 1): Array<[string, string]> {
   return Object.entries(data).flatMap(([key, value]): Array<[string, string]> => {
     const path = prefix ? `${prefix}.${key}` : key;
 

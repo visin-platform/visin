@@ -35,26 +35,14 @@ export const TrainingMetricsPanel: React.FC<
 
     {comparisonData.length > 0 ? (
       <>
-        <ComparisonTable
-          comparisonData={comparisonData}
-          decimals={decimals}
-          multiplier={multiplier}
-        />
+        <ComparisonTable comparisonData={comparisonData} decimals={decimals} multiplier={multiplier} />
 
         <Box sx={{ mt: 4 }}>
-          <TrainingClassIoUTable
-            comparisonData={comparisonData}
-            decimals={decimals}
-            multiplier={multiplier}
-          />
+          <TrainingClassIoUTable comparisonData={comparisonData} decimals={decimals} multiplier={multiplier} />
         </Box>
 
         <Box sx={{ mt: 4 }}>
-          <TrainingValidationMetricsTable
-            comparisonData={comparisonData}
-            decimals={decimals}
-            multiplier={multiplier}
-          />
+          <TrainingValidationMetricsTable comparisonData={comparisonData} decimals={decimals} multiplier={multiplier} />
         </Box>
       </>
     ) : (
@@ -82,36 +70,26 @@ export const EvaluationsPanel: React.FC<
 
     {comparisonData.length > 0 ? (
       <>
-        <PerformanceMetricsTable
-          comparisonData={comparisonData}
-          decimals={decimals}
-          multiplier={multiplier}
-        />
+        <PerformanceMetricsTable comparisonData={comparisonData} decimals={decimals} multiplier={multiplier} />
         <Box sx={{ mt: 4 }}>
-          <IoUMetricsTable
-            comparisonData={comparisonData}
-            decimals={decimals}
-            multiplier={multiplier}
-          />
+          <IoUMetricsTable comparisonData={comparisonData} decimals={decimals} multiplier={multiplier} />
         </Box>
         <Box sx={{ mt: 4 }}>
-          <APMetricsTable
-            comparisonData={comparisonData}
-            decimals={decimals}
-            multiplier={multiplier}
-          />
+          <APMetricsTable comparisonData={comparisonData} decimals={decimals} multiplier={multiplier} />
         </Box>
       </>
     ) : (
-      <Alert severity="info">None of these runs has evaluations to compare. A run reports them from its test stage, after training.</Alert>
+      <Alert severity="info">
+        None of these runs has evaluations to compare. A run reports them from its test stage, after training.
+      </Alert>
     )}
   </Box>
 );
 
 /** The runs' benchmarks side by side. */
-export const BenchmarksPanel: React.FC<{ benchmarks: React.ComponentProps<typeof BenchmarksComparisonTable>['benchmarks'] }> = ({
-  benchmarks
-}) => (
+export const BenchmarksPanel: React.FC<{
+  benchmarks: React.ComponentProps<typeof BenchmarksComparisonTable>['benchmarks'];
+}> = ({ benchmarks }) => (
   <Box>
     <Typography variant="h6" gutterBottom>
       Benchmarks Comparison

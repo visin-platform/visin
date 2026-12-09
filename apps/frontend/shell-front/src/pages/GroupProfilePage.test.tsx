@@ -12,7 +12,7 @@ const myGroups = vi.hoisted(() => vi.fn(async () => [] as { id: string; name: st
 vi.mock('../services/homeApi', () => ({ homeApi: { myGroups } }));
 vi.mock('../services/exploreApi', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../services/exploreApi')>()),
-  exploreApi: { group: vi.fn(), projects: vi.fn(), publicDatasets: vi.fn(), activity: vi.fn() },
+  exploreApi: { group: vi.fn(), projects: vi.fn(), publicDatasets: vi.fn(), activity: vi.fn() }
 }));
 
 import { clearVisits, readVisits } from '@visin/frontend-core';
@@ -30,10 +30,19 @@ const lab = {
   description: 'Segmentation under bad weather',
   links: ['https://road-lab.example.test/', 'https://github.com/road-lab'],
   picture: 'https://group.example.test/api/public/avatars/g7?v=1',
-  createdAt: '2025-03-02T10:00:00Z',
+  createdAt: '2025-03-02T10:00:00Z'
 };
 const owner = { kind: 'group' as const, id: 'g7', name: 'Road lab', handle: 'road-lab' };
-const projects = [{ _id: 'p1', name: 'Window ablations', slug: 'window-ablations', visibility: 'public' as const, owner, updatedAt: hoursAgo(3) }];
+const projects = [
+  {
+    _id: 'p1',
+    name: 'Window ablations',
+    slug: 'window-ablations',
+    visibility: 'public' as const,
+    owner,
+    updatedAt: hoursAgo(3)
+  }
+];
 
 const renderAt = (path = '/g/road-lab?tab=projects') =>
   render(
@@ -49,12 +58,19 @@ const renderAt = (path = '/g/road-lab?tab=projects') =>
 beforeEach(() => {
   vi.clearAllMocks();
   for (const key of Object.keys(config)) delete config[key];
-  Object.assign(config, { VISION_API_URL: 'https://vision-api.test', DATASET_API_URL: 'https://dataset-api.test' });
+  Object.assign(config, {
+    VISION_PUBLIC_URL: 'https://vision-api.test',
+    DATASET_PUBLIC_URL: 'https://dataset-api.test'
+  });
   api.group.mockResolvedValue(lab);
   api.projects.mockResolvedValue(projects);
   api.publicDatasets.mockResolvedValue({ datasets: [], pagination: { page: 1, limit: 24, total: 0, pages: 0 } });
   api.activity.mockResolvedValue([
-    { kind: 'project.created', at: hoursAgo(3), project: { id: 'p1', name: 'Window ablations', slug: 'window-ablations' } },
+    {
+      kind: 'project.created',
+      at: hoursAgo(3),
+      project: { id: 'p1', name: 'Window ablations', slug: 'window-ablations' }
+    }
   ]);
 });
 
@@ -98,12 +114,14 @@ describe('GroupProfilePage', () => {
     expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
   });
 
-  it('shows the group\'s picture and its own sites, with the platforms it knows by name', async () => {
+  it("shows the group's picture and its own sites, with the platforms it knows by name", async () => {
     renderAt();
 
     await screen.findByRole('heading', { level: 1, name: 'Road lab' });
     expect(document.querySelector('img[src="https://group.example.test/api/public/avatars/g7?v=1"]')).not.toBeNull();
-    const links = screen.getAllByRole('link', { name: /road-lab/ }).filter((link) => link.getAttribute('rel')?.includes('nofollow'));
+    const links = screen
+      .getAllByRole('link', { name: /road-lab/ })
+      .filter((link) => link.getAttribute('rel')?.includes('nofollow'));
     expect(links.map((link) => link.textContent)).toEqual(['road-lab.example.test', 'GitHub road-lab']);
     expect(links[1]).toHaveAttribute('href', 'https://github.com/road-lab');
   });
@@ -122,7 +140,10 @@ describe('GroupProfilePage', () => {
   it("lists the group's public projects, asked for by the group's id and not as a person's", async () => {
     renderAt();
 
-    expect(await screen.findByRole('link', { name: 'Window ablations' })).toHaveAttribute('href', '/projects/window-ablations');
+    expect(await screen.findByRole('link', { name: 'Window ablations' })).toHaveAttribute(
+      'href',
+      '/projects/window-ablations'
+    );
     expect(api.projects).toHaveBeenCalledWith({ owner: 'g7' });
   });
 

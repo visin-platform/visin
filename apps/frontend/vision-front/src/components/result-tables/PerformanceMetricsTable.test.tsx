@@ -6,7 +6,13 @@ import type { ComparisonData } from './performanceMetricsUtils';
 import { TaxonomyProvider } from '../../taxonomy/TaxonomyProvider';
 import type { ProjectTaxonomy } from '../../types/taxonomy';
 
-const classMetric = (v: number) => ({ iou: { mean: v }, precision: { mean: v }, recall: { mean: v }, f1_score: { mean: v }, ap: { mean: v } });
+const classMetric = (v: number) => ({
+  iou: { mean: v },
+  precision: { mean: v },
+  recall: { mean: v },
+  f1_score: { mean: v },
+  ap: { mean: v }
+});
 
 const makeComparison = (id: string, name: string, iouValue: number): ComparisonData =>
   ({
@@ -17,10 +23,10 @@ const makeComparison = (id: string, name: string, iouValue: number): ComparisonD
         human: classMetric(iouValue),
         sign: classMetric(iouValue - 0.1),
         vehicle: classMetric(iouValue + 0.1),
-        overall: { fw_iou: { mean: iouValue } },
-      },
-    },
-  } as unknown as ComparisonData);
+        overall: { fw_iou: { mean: iouValue } }
+      }
+    }
+  }) as unknown as ComparisonData;
 
 /** A vocabulary the platform has never seen, to prove nothing is hard-coded. */
 const factoryComparison = (id: string, name: string, value: number): ComparisonData =>
@@ -30,17 +36,16 @@ const factoryComparison = (id: string, name: string, value: number): ComparisonD
     aggregatedResults: {
       line_a: {
         scratch: { iou: { mean: value }, loss: { mean: value } },
-        overall: { mean_dice: { mean: value } },
-      },
-    },
-  } as unknown as ComparisonData);
+        overall: { mean_dice: { mean: value } }
+      }
+    }
+  }) as unknown as ComparisonData;
 
 /**
  * MUI puts sx styles in an emitted class and jsdom reports the numeric weight,
  * so read the resolved value back and normalise it.
  */
-const weightOf = (el: HTMLElement) =>
-  getComputedStyle(el).fontWeight === '700' ? 'bold' : 'normal';
+const weightOf = (el: HTMLElement) => (getComputedStyle(el).fontWeight === '700' ? 'bold' : 'normal');
 
 const renderTable = (comparisonData: ComparisonData[], taxonomy?: ProjectTaxonomy) =>
   render(
@@ -69,8 +74,8 @@ describe('PerformanceMetricsTable', () => {
     renderTable([makeComparison('t1', 'Run 1', 0.5)], {
       conditions: [
         { key: 'day_fair', label: 'Fair Day', order: 0 },
-        { key: 'snow', label: 'Snowfall', order: 1 },
-      ],
+        { key: 'snow', label: 'Snowfall', order: 1 }
+      ]
     });
 
     expect(screen.getAllByText('FAIR DAY').length).toBeGreaterThan(0);
@@ -97,14 +102,13 @@ describe('PerformanceMetricsTable', () => {
 
   it('bolds the lowest value for a metric where lower is better', () => {
     renderTable([factoryComparison('t1', 'Low', 0.1), factoryComparison('t2', 'High', 0.9)], {
-      metrics: [{ key: 'loss', direction: 'lower' }],
+      metrics: [{ key: 'loss', direction: 'lower' }]
     });
 
     // Each value appears as iou, as loss, and in the overall column. Exactly one
     // of each pair is the winner: the highest iou (0.9) and the lowest loss (0.1).
     // Before direction was honoured, 0.9 won both and no 0.1000 was ever bold.
-    const boldCount = (text: string) =>
-      screen.getAllByText(text).filter(el => weightOf(el) === 'bold').length;
+    const boldCount = (text: string) => screen.getAllByText(text).filter((el) => weightOf(el) === 'bold').length;
     expect(boldCount('0.1000')).toBe(1);
     expect(boldCount('0.9000')).toBe(1);
   });

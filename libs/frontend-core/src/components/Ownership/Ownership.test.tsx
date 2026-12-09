@@ -1,6 +1,14 @@
 import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { OwnerChip, OwnerPicker, TransferOwnershipDialog, VisibilitySwitch, ownerLabel, transferTargets, type OwnerGroup } from '.';
+import {
+  OwnerChip,
+  OwnerPicker,
+  TransferOwnershipDialog,
+  VisibilitySwitch,
+  ownerLabel,
+  transferTargets,
+  type OwnerGroup
+} from '.';
 
 const ME = 'me';
 const groups: OwnerGroup[] = [
@@ -41,7 +49,9 @@ describe('ownerLabel', () => {
 describe('OwnerPicker', () => {
   it('offers me and my groups, and says what each choice means', () => {
     const onChange = vi.fn();
-    const { rerender } = render(<OwnerPicker value={{ kind: 'user', id: ME }} onChange={onChange} userId={ME} groups={groups} />);
+    const { rerender } = render(
+      <OwnerPicker value={{ kind: 'user', id: ME }} onChange={onChange} userId={ME} groups={groups} />
+    );
     expect(screen.getByText(/Only you can see and change it/)).toBeInTheDocument();
 
     fireEvent.mouseDown(screen.getByLabelText('Owner'));
@@ -73,9 +83,13 @@ describe('VisibilitySwitch', () => {
 
 describe('OwnerChip', () => {
   it('shows who owns it', () => {
-    const { rerender } = render(<OwnerChip owner={{ kind: 'user', id: ME }} userId={ME} groups={groups} ownerName="Ignored for me" />);
+    const { rerender } = render(
+      <OwnerChip owner={{ kind: 'user', id: ME }} userId={ME} groups={groups} ownerName="Ignored for me" />
+    );
     expect(screen.getByLabelText('Owner: Me')).toBeInTheDocument();
-    rerender(<OwnerChip owner={{ kind: 'group', id: 'elsewhere' }} userId={ME} groups={groups} ownerName="Night team" />);
+    rerender(
+      <OwnerChip owner={{ kind: 'group', id: 'elsewhere' }} userId={ME} groups={groups} ownerName="Night team" />
+    );
     expect(screen.getByLabelText('Owner: Night team')).toBeInTheDocument();
     rerender(<OwnerChip owner={{ kind: 'group', id: 'lab' }} userId={ME} groups={groups} />);
     expect(screen.getByLabelText('Owner: Vision lab')).toBeInTheDocument();
@@ -83,7 +97,10 @@ describe('OwnerChip', () => {
 });
 
 describe('TransferOwnershipDialog', () => {
-  const renderDialog = (current = { kind: 'user' as const, id: ME }, props: Partial<Parameters<typeof TransferOwnershipDialog>[0]> = {}) => {
+  const renderDialog = (
+    current = { kind: 'user' as const, id: ME },
+    props: Partial<Parameters<typeof TransferOwnershipDialog>[0]> = {}
+  ) => {
     const onTransfer = vi.fn();
     const onClose = vi.fn();
     render(
@@ -124,7 +141,14 @@ describe('TransferOwnershipDialog', () => {
   });
 
   it('forgets the choice once closed, so a reopened dialog starts fresh', () => {
-    const props = { resourceName: 'Road scenes', current: { kind: 'user' as const, id: ME }, userId: ME, groups, onClose: vi.fn(), onTransfer: vi.fn() };
+    const props = {
+      resourceName: 'Road scenes',
+      current: { kind: 'user' as const, id: ME },
+      userId: ME,
+      groups,
+      onClose: vi.fn(),
+      onTransfer: vi.fn()
+    };
     const { rerender } = render(<TransferOwnershipDialog open {...props} />);
     fireEvent.click(screen.getByRole('radio', { name: /Vision lab/ }));
     expect(screen.getByRole('button', { name: 'Transfer to Vision lab' })).toBeEnabled();
@@ -159,7 +183,9 @@ describe('TransferOwnershipDialog', () => {
   });
 
   it("says so for someone else's, and shows a refusal from the server", () => {
-    const { dialog } = renderDialog({ kind: 'user', id: 'someone' } as never, { error: 'You can only transfer it to a group you are in' });
+    const { dialog } = renderDialog({ kind: 'user', id: 'someone' } as never, {
+      error: 'You can only transfer it to a group you are in'
+    });
     expect(dialog.getByText('Only its owner can transfer it.')).toBeInTheDocument();
     expect(dialog.getByText('You can only transfer it to a group you are in')).toBeInTheDocument();
   });

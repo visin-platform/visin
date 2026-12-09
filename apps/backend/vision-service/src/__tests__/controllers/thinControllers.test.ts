@@ -114,7 +114,7 @@ describe('trainingController', () => {
     expect(mockedTrainingSvc.getTrainings).toHaveBeenCalledWith(
       'u1',
       expect.objectContaining({ search: 's', status: 'running', tags: ['a'] }),
-      { page: 1, limit: 5 }
+      expect.objectContaining({ page: 1, limit: 5 })
     );
     expect(res.json).toHaveBeenCalledWith({ success: true, data: { trainings: [] } });
   });
@@ -131,7 +131,7 @@ describe('trainingController', () => {
     expect(mockedTrainingSvc.getTrainingByUuid).toHaveBeenCalledWith('x', undefined);
 
     await trainingCtrl.getTrainingWithEpochs(
-      makeReq({ params: { id: 'i1' }, query: { sortBy: 'epoch', order: 1 } }),
+      makeReq({ params: { id: 'i1' }, query: { sortBy: 'epoch', order: 'asc' } }),
       makeRes()
     );
     expect(mockedTrainingSvc.getTrainingWithEpochs).toHaveBeenCalledWith('i1', 'u1', 'epoch', 1, undefined);
@@ -139,7 +139,7 @@ describe('trainingController', () => {
     // `sample` reaches the service, so a caller plotting a curve is not sent
     // every epoch of the run to throw most of away.
     await trainingCtrl.getTrainingWithEpochs(
-      makeReq({ params: { id: 'i1' }, query: { sortBy: 'epoch', order: 1, sample: 12 } }),
+      makeReq({ params: { id: 'i1' }, query: { sortBy: 'epoch', order: 'asc', sample: 12 } }),
       makeRes()
     );
     expect(mockedTrainingSvc.getTrainingWithEpochs).toHaveBeenCalledWith('i1', 'u1', 'epoch', 1, 12);
@@ -218,6 +218,13 @@ describe('trainingController', () => {
   });
 });
 
+const benchmark = (epoch: number) => ({
+  timestamp: '2026-01-01T00:00:00Z',
+  system_info: { cpu_count: 1, cpu_count_logical: 1, memory_total_gb: 1 },
+  results: [],
+  epoch
+});
+
 describe('benchmarkController', () => {
   it('all handlers delegate with the right identity/scope', async () => {
     mockedBenchmarkSvc.getBenchmarks.mockResolvedValue('page');
@@ -229,18 +236,25 @@ describe('benchmarkController', () => {
     mockedBenchmarkSvc.deleteBenchmark.mockResolvedValue(undefined);
 
     await benchmarkCtrl.getBenchmarks(makeReq({ query: { sortBy: 'timestamp' } }), makeRes());
-    expect(mockedBenchmarkSvc.getBenchmarks).toHaveBeenCalledWith({ sortBy: 'timestamp' }, 'u1');
+    expect(mockedBenchmarkSvc.getBenchmarks).toHaveBeenCalledWith(
+      expect.objectContaining({ sortBy: 'timestamp' }),
+      'u1'
+    );
 
     await benchmarkCtrl.getBenchmarkById(makeReq({ params: { id: 'b1' } }), makeRes());
     expect(mockedBenchmarkSvc.getBenchmarkById).toHaveBeenCalledWith('b1', 'u1');
 
     const createRes = makeRes();
-    await benchmarkCtrl.createBenchmark(makeReq({ projectId: 'p1', body: { epoch: 1 } }), createRes);
-    expect(mockedBenchmarkSvc.createBenchmark).toHaveBeenCalledWith({ epoch: 1 }, 'p1', 'u1');
+    await benchmarkCtrl.createBenchmark(makeReq({ projectId: 'p1', body: benchmark(1) }), createRes);
+    expect(mockedBenchmarkSvc.createBenchmark).toHaveBeenCalledWith(expect.objectContaining({ epoch: 1 }), 'p1', 'u1');
     expect(createRes.status).toHaveBeenCalledWith(201);
 
-    await benchmarkCtrl.uploadBenchmark(makeReq({ body: { epoch: 2 } }), makeRes());
-    expect(mockedBenchmarkSvc.uploadBenchmark).toHaveBeenCalledWith({ epoch: 2 }, undefined, 'u1');
+    await benchmarkCtrl.uploadBenchmark(makeReq({ body: benchmark(2) }), makeRes());
+    expect(mockedBenchmarkSvc.uploadBenchmark).toHaveBeenCalledWith(
+      expect.objectContaining({ epoch: 2 }),
+      undefined,
+      'u1'
+    );
 
     await benchmarkCtrl.getBenchmarkStats(makeReq({ query: { training_uuid: 'tu' } }), makeRes());
     expect(mockedBenchmarkSvc.getBenchmarkStats).toHaveBeenCalledWith('tu', 'u1');
@@ -274,8 +288,17 @@ describe('visualizationController', () => {
     );
 
     const createRes = makeRes();
-    await visualizationCtrl.createVisualization(makeReq({ body: { epoch_uuid: 'e' } }), createRes);
-    expect(mockedVizSvc.createVisualization).toHaveBeenCalledWith({ epoch_uuid: 'e' }, 'u1', undefined);
+    const record = {
+      epoch_uuid: 'e',
+      visualization_uuid: 'v',
+      filename: 'f',
+      type: 't',
+      fileId: 'file',
+      mimetype: 'm',
+      size: 1
+    };
+    await visualizationCtrl.createVisualization(makeReq({ body: record }), createRes);
+    expect(mockedVizSvc.createVisualization).toHaveBeenCalledWith(record, 'u1', undefined);
     expect(createRes.status).toHaveBeenCalledWith(201);
 
     await visualizationCtrl.getVisualizationByUuid(makeReq({ params: { visualization_uuid: 'v1' } }), makeRes());
@@ -294,7 +317,11 @@ describe('visualizationController', () => {
       makeReq({ params: { training_uuid: 'tu' }, query: { limit: 50, page: 1 } }),
       makeRes()
     );
-    expect(mockedVizSvc.getVisualizationsByTraining).toHaveBeenCalledWith('tu', { limit: 50, page: 1 }, 'u1');
+    expect(mockedVizSvc.getVisualizationsByTraining).toHaveBeenCalledWith(
+      'tu',
+      expect.objectContaining({ limit: 50, page: 1 }),
+      'u1'
+    );
 
     const typesRes = makeRes();
     await visualizationCtrl.getVisualizationTypes(makeReq({ query: { epoch_uuid: 'e1' } }), typesRes);
@@ -317,21 +344,22 @@ describe('projectController', () => {
     mockedProjectSvc.getProjectDashboardStats.mockResolvedValue('stats');
 
     await projectCtrl.getProjects(makeReq({ query: { sortBy: 'name' } }), makeRes());
-    expect(mockedProjectSvc.listProjects).toHaveBeenCalledWith('u1', { sortBy: 'name' });
+    expect(mockedProjectSvc.listProjects).toHaveBeenCalledWith('u1', expect.objectContaining({ sortBy: 'name' }));
 
     await projectCtrl.getProjectByIdOrSlug(makeReq({ params: { id: 'x' } }), makeRes());
     expect(mockedProjectSvc.getProjectByIdOrSlug).toHaveBeenCalledWith('x', 'u1');
 
     const createRes = makeRes();
+    const groupId = 'a'.repeat(24);
     await projectCtrl.createProject(
-      makeReq({ body: { name: 'N', description: 'D', visibility: 'public', owner: { kind: 'group', id: 'g' } } }),
+      makeReq({ body: { name: 'N', description: 'D', visibility: 'public', owner: { kind: 'group', id: groupId } } }),
       createRes
     );
     expect(mockedProjectSvc.createProject).toHaveBeenCalledWith('u1', {
       name: 'N',
       description: 'D',
       visibility: 'public',
-      owner: { kind: 'group', id: 'g' }
+      owner: { kind: 'group', id: groupId }
     });
     expect(createRes.status).toHaveBeenCalledWith(201);
 
@@ -357,10 +385,10 @@ describe('projectController', () => {
     expect(mockedProjectSvc.deleteProjectForever).toHaveBeenCalledWith('i', 'u1');
 
     await projectCtrl.transferProject(
-      makeReq({ params: { id: 'i' }, body: { owner: { kind: 'group', id: 'g' } } }),
+      makeReq({ params: { id: 'i' }, body: { owner: { kind: 'group', id: groupId } } }),
       makeRes()
     );
-    expect(mockedProjectSvc.transferProject).toHaveBeenCalledWith('i', 'u1', { kind: 'group', id: 'g' });
+    expect(mockedProjectSvc.transferProject).toHaveBeenCalledWith('i', 'u1', { kind: 'group', id: groupId });
 
     await projectCtrl.getProjectDashboardStats(makeReq({ params: { id: 'i' } }), makeRes());
     expect(mockedProjectSvc.getProjectDashboardStats).toHaveBeenCalledWith('i', 'u1');

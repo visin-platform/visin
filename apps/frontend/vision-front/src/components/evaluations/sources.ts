@@ -21,14 +21,16 @@ export interface CheckpointSourceView<C> {
   note?: string;
 }
 
-export const checkpointSources: { [K in AnyCheckpoint['kind']]: CheckpointSourceView<Extract<AnyCheckpoint, { kind: K }>> } = {
+export const checkpointSources: {
+  [K in AnyCheckpoint['kind']]: CheckpointSourceView<Extract<AnyCheckpoint, { kind: K }>>;
+} = {
   [HUB]: hubCheckpointView,
   local: {
-    label: checkpoint => checkpoint.label,
-    detail: checkpoint => `sha256 ${checkpoint.sha256}`,
+    label: (checkpoint) => checkpoint.label,
+    detail: (checkpoint) => `sha256 ${checkpoint.sha256}`,
     note: 'Held outside Visin'
   },
-  human: { label: checkpoint => checkpoint.label, note: 'Human reference' }
+  human: { label: (checkpoint) => checkpoint.label, note: 'Human reference' }
 };
 
 export const checkpointSource = (checkpoint: AnyCheckpoint): CheckpointSourceView<AnyCheckpoint> =>
@@ -56,9 +58,15 @@ interface DataDescribeOptions {
 
 const dataSources: { [K in DataLike['kind']]: (data: DataLike, options: DataDescribeOptions) => string } = {
   [HUB]: hubDataDescription,
-  external: data => data.label ?? (data.manifestSha256 ? `Sample manifest ${data.manifestSha256}` : 'External data'),
-  visin: data => (data.datasetId ? `Visin dataset ${data.datasetId}` : data.archiveSha256 ? `Visin dataset archive ${data.archiveSha256}` : 'A Visin dataset')
+  external: (data) => data.label ?? (data.manifestSha256 ? `Sample manifest ${data.manifestSha256}` : 'External data'),
+  visin: (data) =>
+    data.datasetId
+      ? `Visin dataset ${data.datasetId}`
+      : data.archiveSha256
+        ? `Visin dataset archive ${data.archiveSha256}`
+        : 'A Visin dataset'
 };
 
 /** What the data is, in a line. A public page knows a Visin dataset only as one: its id is not public. */
-export const describeData = (data: DataLike, options: DataDescribeOptions = {}): string => dataSources[data.kind](data, options);
+export const describeData = (data: DataLike, options: DataDescribeOptions = {}): string =>
+  dataSources[data.kind](data, options);

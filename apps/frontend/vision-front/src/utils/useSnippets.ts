@@ -19,7 +19,11 @@ export const runSnippets = (training: Pick<Training, 'uuid' | 'name'>): Snippet[
   {
     title: 'Set up once',
     note: 'A user API key with read scopes, or a pipeline key for this run’s project.',
-    code: ["pip install 'visin[pandas]'", `export VISIN_URL=${shellArgument(visionApiOrigin())}`, `export VISIN_TOKEN=${shellArgument(KEY_PLACEHOLDER)}`].join('\n')
+    code: [
+      "pip install 'visin[pandas]'",
+      `export VISIN_URL=${shellArgument(visionApiOrigin())}`,
+      `export VISIN_TOKEN=${shellArgument(KEY_PLACEHOLDER)}`
+    ].join('\n')
   },
   {
     title: `Load ${training.name}`,
@@ -61,7 +65,12 @@ export const datasetSnippets = (dataset: Pick<Dataset, '_id' | 'name' | 'source'
     },
     {
       title: 'From Python',
-      code: ['from visin import Datasets', '', 'with Datasets() as datasets:', `    root = datasets.download("${dataset._id}")  # a folder`].join('\n')
+      code: [
+        'from visin import Datasets',
+        '',
+        'with Datasets() as datasets:',
+        `    root = datasets.download("${dataset._id}")  # a folder`
+      ].join('\n')
     },
     {
       title: 'In a visin-fusion config',

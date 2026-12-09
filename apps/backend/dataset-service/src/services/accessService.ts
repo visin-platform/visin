@@ -48,21 +48,35 @@ export interface DatasetAccess {
 
 /** Neither in the trash nor being deleted: what every read sees. */
 // `owner`: one the old service made after the owner migration ran stays out of sight until `--apply` gives it one.
-export const LIVE = { trashedAt: { $exists: false }, deletingAt: { $exists: false }, owner: { $exists: true } } as const;
+export const LIVE = {
+  trashedAt: { $exists: false },
+  deletingAt: { $exists: false },
+  owner: { $exists: true }
+} as const;
 
 export const createDatasetAccess = (userId?: string, pipelineOwner?: ResourceOwner): DatasetAccess => {
   if (pipelineOwner) {
-    const readable = (dataset: Pick<IDataset, 'owner' | 'visibility'>) => dataset.owner &&
-      (dataset.visibility === 'public' || (dataset.owner.kind === pipelineOwner.kind && dataset.owner.id === pipelineOwner.id));
+    const readable = (dataset: Pick<IDataset, 'owner' | 'visibility'>) =>
+      dataset.owner &&
+      (dataset.visibility === 'public' ||
+        (dataset.owner.kind === pipelineOwner.kind && dataset.owner.id === pipelineOwner.id));
     return {
       userId,
       ownership: createOwnershipAccess(undefined, groups),
-      requireUser() { throw new ForbiddenError('Pipeline keys cannot change datasets'); },
-      permission: async dataset => readable(dataset) ? 'read' : 'none',
+      requireUser() {
+        throw new ForbiddenError('Pipeline keys cannot change datasets');
+      },
+      permission: async (dataset) => (readable(dataset) ? 'read' : 'none'),
       myGroups: async () => [],
-      filter: async (min = 'read') => ({ ...LIVE, ...(min === 'read' ? {
-        $or: [{ visibility: 'public' }, { 'owner.kind': pipelineOwner.kind, 'owner.id': pipelineOwner.id }]
-      } : { _id: { $in: [] } }) }) as QueryFilter<IDataset>
+      filter: async (min = 'read') =>
+        ({
+          ...LIVE,
+          ...(min === 'read'
+            ? {
+                $or: [{ visibility: 'public' }, { 'owner.kind': pipelineOwner.kind, 'owner.id': pipelineOwner.id }]
+              }
+            : { _id: { $in: [] } })
+        }) as QueryFilter<IDataset>
     };
   }
   const ownership = createOwnershipAccess(userId, groups);
@@ -92,7 +106,9 @@ export const findDataset = async (id: string, withManifest = false): Promise<IDa
 export const readableDataset = async (access: DatasetAccess, id: string): Promise<IDataset> => {
   const dataset = await findDataset(id);
   if (!atLeast(await access.permission(dataset), 'read')) {
-    throw access.userId ? new ForbiddenError('This dataset is private to its owner') : new UnauthorizedError('Sign in to see this dataset');
+    throw access.userId
+      ? new ForbiddenError('This dataset is private to its owner')
+      : new UnauthorizedError('Sign in to see this dataset');
   }
   return dataset;
 };

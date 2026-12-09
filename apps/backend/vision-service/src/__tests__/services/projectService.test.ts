@@ -269,6 +269,18 @@ describe('updateProject', () => {
     );
   });
 
+  it('sets the stall time, and clears the cost rates with null', async () => {
+    const doc = projectDoc();
+    mockedProject.findById.mockResolvedValue(doc);
+
+    await updateProject(ID, 'owner-1', { stallAfterMinutes: 45 });
+    expect(doc.stallAfterMinutes).toBe(45);
+
+    // null drops the cost rates: there are no defaults to fall back on
+    await updateProject(ID, 'owner-1', { costing: null });
+    expect(doc.costing).toBeUndefined();
+  });
+
   it('enforces slug uniqueness', async () => {
     const doc = projectDoc();
     mockedProject.findById.mockResolvedValue(doc);

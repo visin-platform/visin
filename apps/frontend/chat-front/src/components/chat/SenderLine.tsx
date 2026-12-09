@@ -1,13 +1,7 @@
 import { Avatar, Link, Stack, Typography } from '@mui/material';
 
 /** The name and picture that open a run of someone else's messages. */
-export function SenderLine({
-  name,
-  profile
-}: {
-  name: string;
-  profile?: { handle: string; picture?: string };
-}) {
+export function SenderLine({ name, profile }: { name: string; profile?: { handle: string; picture?: string } }) {
   const avatar = (
     <Avatar src={profile?.picture} alt="" sx={{ width: 22, height: 22, fontSize: '0.7rem' }}>
       {name.charAt(0)}

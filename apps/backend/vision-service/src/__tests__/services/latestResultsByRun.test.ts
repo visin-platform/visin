@@ -31,7 +31,7 @@ it('summarizes the latest readable attempt per run without averaging older or pr
     training('empty', 'read'),
     training('secret', 'private'),
     training('orphan')
-  ]);
+  ] as never);
   vi.mocked(evaluationScope).mockResolvedValue({ full: ['full'], published: ['read'] });
   const row = (trainingId: string, projectId: string, day: number, score: number, extra = {}) => ({
     source: { trainingId },

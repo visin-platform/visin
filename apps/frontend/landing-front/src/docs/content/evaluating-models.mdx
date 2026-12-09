@@ -12,7 +12,7 @@ metrics. The suite names which metrics count; anything else you include is kept 
 
 ```json
 {
-  "day":   { "overall": { "mIoU_foreground": 0.78, "mean_ap": 0.71 }, "vehicle": { "iou": 0.84 } },
+  "day": { "overall": { "mIoU_foreground": 0.78, "mean_ap": 0.71 }, "vehicle": { "iou": 0.84 } },
   "night": { "overall": { "mIoU_foreground": 0.69, "mean_ap": 0.62 }, "vehicle": { "iou": 0.73 } }
 }
 ```
@@ -23,10 +23,10 @@ Alongside them send how many samples each condition scored (`sampleCounts`) and 
 
 A ranking is only as good as knowing which model each row is. Name the bytes you scored:
 
-| Kind    | Send                                                              | When                                                                                              |
-| ------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `hf`    | `{ "kind": "hf", "repo": "acme/clftv2", "commit": "<40 hex>" }`   | The model is on the Hugging Face Hub. Always a full commit, never a branch. The project's storage must be Hugging Face. |
-| `local` | `{ "kind": "local", "sha256": "<digest>", "label": "clftv2-e40" }` | The weights are on your own machine. The digest of the file you loaded; the label is for people.  |
+| Kind    | Send                                                               | When                                                                                                                    |
+| ------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `hf`    | `{ "kind": "hf", "repo": "acme/clftv2", "commit": "<40 hex>" }`    | The model is on the Hugging Face Hub. Always a full commit, never a branch. The project's storage must be Hugging Face. |
+| `local` | `{ "kind": "local", "sha256": "<digest>", "label": "clftv2-e40" }` | The weights are on your own machine. The digest of the file you loaded; the label is for people.                        |
 
 For a local checkpoint, hash the file you actually loaded. Visin stores the digest and the label, never the path
 or the file:
@@ -52,12 +52,12 @@ You can skip this section: a result with a checkpoint, sample counts and scores 
 row labelled **observed** instead of **reported**, which is what a reader comparing models will trust more. You
 say what you actually ran, in `evidence`, and Visin compares each part with the suite:
 
-| Field                  | Send                                                                                         | Compared with                                  |
-| ---------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `evidence.data`        | The data you read, as the suite pins it: `{ "kind": "external", "manifestSha256": "…" }`, `{ "kind": "hf", "repo": "…", "commit": "…" }` or `{ "kind": "visin", "archiveSha256": "…" }`. | The suite's `data`.                    |
-| `evidence.protocolDigest` | The digest of the protocol file you ran.                                                  | The suite's `digest`.                          |
-| `evidence.evaluator`   | `{ "package": "visin-fusion", "version": "1.4.2" }`                                          | The suite's `evaluator` (package and `minVersion`). |
-| `evidence.classes`     | Optional. `{ "scored": ["car", "tree"], "ignored": ["void"] }`                               | The suite's `classes` and `ignoredClasses`.    |
+| Field                     | Send                                                                                                                                                                                     | Compared with                                       |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `evidence.data`           | The data you read, as the suite pins it: `{ "kind": "external", "manifestSha256": "…" }`, `{ "kind": "hf", "repo": "…", "commit": "…" }` or `{ "kind": "visin", "archiveSha256": "…" }`. | The suite's `data`.                                 |
+| `evidence.protocolDigest` | The digest of the protocol file you ran.                                                                                                                                                 | The suite's `digest`.                               |
+| `evidence.evaluator`      | `{ "package": "visin-fusion", "version": "1.4.2" }`                                                                                                                                      | The suite's `evaluator` (package and `minVersion`). |
+| `evidence.classes`        | Optional. `{ "scored": ["car", "tree"], "ignored": ["void"] }`                                                                                                                           | The suite's `classes` and `ignoredClasses`.         |
 
 Send all of the first three and the result is `observed`. Send some or none and it is `reported`, with a warning
 naming what is missing. Whatever you do send must match the suite, or the result is `incompatible`: equal sample
@@ -134,8 +134,8 @@ suite's protocol is `eligible` and carries the `scores` the ranking will use. A 
 **kept anyway**, with its reasons, so nothing you sent is lost and you can see what to fix.
 
 <Callout kind="note" title="Which project">
-  `projectId` is the project the results belong to, by id or slug. Contribute access to it is needed. The suite
-  can be from the same project or a public one from another.
+  `projectId` is the project the results belong to, by id or slug. Contribute access to it is needed. The suite can be
+  from the same project or a public one from another.
 </Callout>
 
 ## Rank results you already have
@@ -224,7 +224,9 @@ The API gives the same thing. `GET /api/suites/road-test/1/leaderboard` ranks th
   "scope": { "candidates": 5, "truncated": false },
   "entries": [
     {
-      "rank": 1, "uuid": "…", "checkpoint": { "kind": "local", "label": "clftv2-epoch-40", "sha256": "…" },
+      "rank": 1,
+      "uuid": "…",
+      "checkpoint": { "kind": "local", "label": "clftv2-epoch-40", "sha256": "…" },
       "attempts": 2,
       "summary": {
         "headline": { "key": "mIoU_foreground", "value": 0.735, "direction": "max" },
@@ -233,7 +235,13 @@ The API gives the same thing. `GET /api/suites/road-test/1/leaderboard` ranks th
       }
     }
   ],
-  "unranked": [{ "checkpointKey": "sha256:…", "state": "incomplete", "reasons": [{ "code": "missing-condition", "detail": "night" }] }]
+  "unranked": [
+    {
+      "checkpointKey": "sha256:…",
+      "state": "incomplete",
+      "reasons": [{ "code": "missing-condition", "detail": "night" }]
+    }
+  ]
 }
 ```
 
@@ -244,7 +252,7 @@ The API gives the same thing. `GET /api/suites/road-test/1/leaderboard` ranks th
 - **`worst` and `gap` say where a model is weak.** `worst` is the condition the headline is worst on, and `gap` is
   how far it falls below the overall figure. A model can lead overall and still collapse in one condition.
 - **Ties share a rank**, and the next one skips: 1, 2, 2, 4.
-- **`scope`** is the pool that was ranked: the evaluations of this suite version in projects *you* can read. A rank
+- **`scope`** is the pool that was ranked: the evaluations of this suite version in projects _you_ can read. A rank
   is a position within that pool, not among everything ever run, and someone with different access may see a
   different pool.
 - **`unranked`** lists checkpoints with attempts but none eligible, with the reasons of their latest attempt.

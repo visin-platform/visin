@@ -5,15 +5,14 @@ type Layer = {
 };
 
 const routes = (router.stack as Layer[])
-  .filter(layer => layer.route)
-  .map(layer => ({
+  .filter((layer) => layer.route)
+  .map((layer) => ({
     path: layer.route!.path,
     methods: Object.keys(layer.route!.methods),
-    handlerCount: layer.route!.stack.length,
+    handlerCount: layer.route!.stack.length
   }));
 
-const find = (method: string, path: string) =>
-  routes.find(r => r.path === path && r.methods.includes(method));
+const find = (method: string, path: string) => routes.find((r) => r.path === path && r.methods.includes(method));
 
 describe('oauthRoutes', () => {
   it('registers the whole flow and nothing else', () => {

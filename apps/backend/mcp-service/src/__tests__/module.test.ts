@@ -84,9 +84,7 @@ describe('explain', () => {
   });
 
   it('passes an ordinary API failure through as its message', () => {
-    expect(explain(new VisinError('Maximum 30 trainings', 400)).content[0].text).toBe(
-      'Maximum 30 trainings'
-    );
+    expect(explain(new VisinError('Maximum 30 trainings', 400)).content[0].text).toBe('Maximum 30 trainings');
   });
 
   it('reports a changed contract as a bug rather than something to retry', () => {
@@ -194,17 +192,13 @@ describe('numericResults', () => {
   });
 
   it('bounds how many metrics one epoch contributes', () => {
-    const wide = Object.fromEntries(
-      Array.from({ length: 40 }, (_, i) => [`metric_${String(i).padStart(2, '0')}`, i])
-    );
+    const wide = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`metric_${String(i).padStart(2, '0')}`, i]));
 
     expect(numericResults(wide)).toHaveLength(12);
   });
 
   it('drops nested diagnostics that hold no numbers at all', () => {
-    expect(numericResults({ loss: 0.2, ok: true, note: 'fine', tags: [1, 2] })).toEqual([
-      ['loss', 0.2]
-    ]);
+    expect(numericResults({ loss: 0.2, ok: true, note: 'fine', tags: [1, 2] })).toEqual([['loss', 0.2]]);
   });
 
   it('answers nothing for an epoch that recorded nothing numeric', () => {
@@ -242,7 +236,11 @@ describe('capped', () => {
   });
 
   it('says what it left out rather than truncating in silence', () => {
-    const { shown, note } = capped(Array.from({ length: 120 }, (_, i) => i), 50, 'projects');
+    const { shown, note } = capped(
+      Array.from({ length: 120 }, (_, i) => i),
+      50,
+      'projects'
+    );
 
     expect(shown).toHaveLength(50);
     expect(note).toContain('first 50 of 120 projects');
@@ -300,9 +298,7 @@ describe('flattenConfig', () => {
 
   it('renders a short list inline and summarises a long one', () => {
     expect(flattenConfig({ dims: [128, 256] })).toEqual([['dims', '[128,256]']]);
-    expect(flattenConfig({ seeds: Array.from({ length: 40 }, (_, i) => i) })).toEqual([
-      ['seeds', '[40 items]']
-    ]);
+    expect(flattenConfig({ seeds: Array.from({ length: 40 }, (_, i) => i) })).toEqual([['seeds', '[40 items]']]);
   });
 
   it('keeps the names of a list of named objects and drops the rest', () => {

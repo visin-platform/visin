@@ -43,18 +43,24 @@ export function ErrorPage({
       }}
     >
       {icon}
-      <Typography variant="h4" color="error" gutterBottom sx={{
-        fontWeight: 600
-      }}>
+      <Typography
+        variant="h4"
+        color="error"
+        gutterBottom
+        sx={{
+          fontWeight: 600
+        }}
+      >
         {title}
       </Typography>
       <Typography
         variant="body1"
         sx={{
-          color: "text.secondary",
-          textAlign: "center",
+          color: 'text.secondary',
+          textAlign: 'center',
           mb: showRetry ? 2 : 0
-        }}>
+        }}
+      >
         {message}
       </Typography>
       {showRetry && (

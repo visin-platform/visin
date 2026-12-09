@@ -16,7 +16,14 @@ interface ChartCardProps {
 }
 
 /** A half-width card on the overview: an icon and title, a line of explanation, then the chart. */
-const ChartCard: React.FC<ChartCardProps> = ({ title, description, color, dataGuide, descriptionGap = 2, children }) => (
+const ChartCard: React.FC<ChartCardProps> = ({
+  title,
+  description,
+  color,
+  dataGuide,
+  descriptionGap = 2,
+  children
+}) => (
   <Grid size={{ xs: 12, md: 6 }}>
     <Card variant="outlined" sx={{ height: '100%', borderRadius: 2 }} data-guide={dataGuide}>
       <CardContent>

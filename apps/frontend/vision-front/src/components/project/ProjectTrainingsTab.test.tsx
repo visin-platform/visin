@@ -1,4 +1,4 @@
-vi.mock('../../hooks/useWriteCapabilities', () => ({ useWriteCapabilities: () => () => true }));
+vi.mock('../../queries/useWriteCapabilities', () => ({ useWriteCapabilities: () => () => true }));
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -33,7 +33,7 @@ vi.mock('../TrainingsTable', () => ({
       ))}
       <button onClick={props.onSelectAll}>select-all</button>
     </div>
-  ),
+  )
 }));
 vi.mock('../TrainingFormDialog', () => ({
   default: (props: { open: boolean; isEditing: boolean; onSubmit: () => void; onClose: () => void }) =>
@@ -43,17 +43,17 @@ vi.mock('../TrainingFormDialog', () => ({
         <button onClick={props.onSubmit}>submit-training</button>
         <button onClick={props.onClose}>close-training</button>
       </div>
-    ) : null,
+    ) : null
 }));
 
 vi.mock('../../services/trainingService', () => ({
-  trainingService: { updateTraining: vi.fn(), deleteTraining: vi.fn() },
+  trainingService: { updateTraining: vi.fn(), deleteTraining: vi.fn() }
 }));
 vi.mock('../../services/projectService', () => ({
-  projectService: { getProjects: vi.fn() },
+  projectService: { getProjects: vi.fn() }
 }));
 vi.mock('../../services/comparisonService', () => ({
-  comparisonService: { createComparison: vi.fn() },
+  comparisonService: { createComparison: vi.fn() }
 }));
 
 import { trainingService } from '../../services/trainingService';
@@ -65,7 +65,7 @@ const mockedProject = vi.mocked(projectService);
 const mockedComparison = vi.mocked(comparisonService);
 
 const makeTraining = (id: string, overrides: Partial<Training> = {}): Training =>
-  ({ _id: id, name: `Training ${id}`, status: 'completed', tags: [], ...overrides } as unknown as Training);
+  ({ _id: id, name: `Training ${id}`, status: 'completed', tags: [], ...overrides }) as unknown as Training;
 
 const baseProps = {
   projectId: 'p1',
@@ -79,7 +79,7 @@ const baseProps = {
   sortBy: 'updatedAt' as const,
   sortOrder: 'desc' as const,
   onSort: vi.fn(),
-  isAuthenticated: true,
+  isAuthenticated: true
 };
 
 const makeWrapper = () => {
@@ -138,7 +138,9 @@ describe('ProjectTrainingsTab', () => {
 
     fireEvent.click(screen.getByText('submit-training'));
 
-    await waitFor(() => expect(mockedTraining.updateTraining).toHaveBeenCalledWith('t1', expect.objectContaining({ name: 'Edit Me' })));
+    await waitFor(() =>
+      expect(mockedTraining.updateTraining).toHaveBeenCalledWith('t1', expect.objectContaining({ name: 'Edit Me' }))
+    );
   });
 
   it('surfaces an error when the update fails', async () => {

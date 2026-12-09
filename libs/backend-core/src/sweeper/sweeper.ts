@@ -1,3 +1,4 @@
+import { errorMessage } from '../errors/errorMessage';
 import { hostname } from 'os';
 import { randomBytes } from 'crypto';
 import mongoose from 'mongoose';
@@ -66,7 +67,7 @@ export function startSweeper({ name, run, everyMs = HOUR, leaseMs = everyMs }: S
       await run();
       return true;
     } catch (error) {
-      logger.error('Sweeper run failed', { sweeper: name, error: (error as Error).message });
+      logger.error('Sweeper run failed', { sweeper: name, error: errorMessage(error) });
       return false;
     }
   };

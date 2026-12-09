@@ -4,7 +4,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 const service = vi.hoisted(() => ({ list: vi.fn() }));
 vi.mock('../../services/modelService', () => ({ modelService: service }));
 const layout = vi.hoisted(() => ({ compact: false }));
-vi.mock('@visin/frontend-core', async importOriginal => ({
+vi.mock('@visin/frontend-core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@visin/frontend-core')>()),
   useCompactLayout: () => layout.compact
 }));
@@ -17,13 +17,25 @@ import type { HubModelReference, StoredModelReference } from '../../types/traini
 const COMMIT = '3f2a1c9d8e7b6a5f4e3d2c1b0a99887766554433';
 const row = (id: string, overrides: Partial<RegistryModel> = {}, repo = 'acme/clft'): RegistryModel => ({
   model: { _id: id, provider: 'hf', kind: 'model', repo, revision: COMMIT, addedAt: '2026-03-01T00:00:00.000Z' },
-  training: { _id: `t-${id}`, uuid: `u-${id}`, name: `Run ${id}`, status: 'completed', projectId: 'p1', dataset: { source: 'visin', id: 'd1', name: 'ZOD' }, createdAt: '2026-03-01T00:00:00.000Z' },
+  training: {
+    _id: `t-${id}`,
+    uuid: `u-${id}`,
+    name: `Run ${id}`,
+    status: 'completed',
+    projectId: 'p1',
+    dataset: { source: 'visin', id: 'd1', name: 'ZOD' },
+    createdAt: '2026-03-01T00:00:00.000Z'
+  },
   project: { _id: 'p1', name: 'Road', slug: 'road' },
   ...overrides
 });
 const PTH_SHA = 'a'.repeat(64);
 /** A checkpoint this deployment keeps: the `.pth` unless `format` says otherwise, ready and licensed unless overridden. */
-const stored = (id: string, overrides: Partial<StoredModelReference> = {}, trainingOverrides: Partial<RegistryModel> = {}): RegistryModel =>
+const stored = (
+  id: string,
+  overrides: Partial<StoredModelReference> = {},
+  trainingOverrides: Partial<RegistryModel> = {}
+): RegistryModel =>
   row(id, {
     model: {
       _id: id,
@@ -45,7 +57,10 @@ const stored = (id: string, overrides: Partial<StoredModelReference> = {}, train
     training: { ...row(id).training, _id: 't-1' },
     ...trainingOverrides
   });
-const page = (models: RegistryModel[], total = models.length) => ({ models, pagination: { page: 1, limit: 30, total, pages: 1 } });
+const page = (models: RegistryModel[], total = models.length) => ({
+  models,
+  pagination: { page: 1, limit: 30, total, pages: 1 }
+});
 
 describe('ModelRegistry', () => {
   beforeEach(() => {
@@ -54,7 +69,9 @@ describe('ModelRegistry', () => {
   });
 
   it('lists each model with its pinned commit, run, project and dataset', async () => {
-    service.list.mockResolvedValue(page([row('1', { model: { ...(row('1').model as HubModelReference), path: 'best.pt', epoch: 12 } })]));
+    service.list.mockResolvedValue(
+      page([row('1', { model: { ...(row('1').model as HubModelReference), path: 'best.pt', epoch: 12 } })])
+    );
     renderWithClient(<ModelRegistry />);
     const hub = await screen.findByRole('link', { name: 'acme/clft @ 3f2a1c9' });
     expect(hub).toHaveAttribute('href', `https://huggingface.co/acme/clft/blob/${COMMIT}/best.pt`);
@@ -79,7 +96,9 @@ describe('ModelRegistry', () => {
     fireEvent.focus(screen.getByLabelText('Rank by result'));
     fireEvent.mouseDown(screen.getByLabelText('Rank by result'));
     fireEvent.click(await screen.findByRole('option', { name: 'val.mean_iou' }));
-    await waitFor(() => expect(service.list).toHaveBeenLastCalledWith(expect.objectContaining({ metric: 'val.mean_iou' })));
+    await waitFor(() =>
+      expect(service.list).toHaveBeenLastCalledWith(expect.objectContaining({ metric: 'val.mean_iou' }))
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
     await waitFor(() => expect(service.list).toHaveBeenLastCalledWith({ page: 1, limit: 30 }));
     expect(screen.getByLabelText('Rank by result')).toHaveValue('');
@@ -95,14 +114,23 @@ describe('ModelRegistry', () => {
   });
 
   it('ranks by a result in the direction chosen, and shows each run’s best', async () => {
-    service.list.mockResolvedValue(page([row('1', { best: { metric: 'val.loss', direction: 'min', value: 0.123456, epoch: 9 } }), row('2')]));
+    service.list.mockResolvedValue(
+      page([row('1', { best: { metric: 'val.loss', direction: 'min', value: 0.123456, epoch: 9 } }), row('2')])
+    );
     renderWithClient(<ModelRegistry />);
     await screen.findByText('Run 1');
     fireEvent.change(screen.getByLabelText('Rank by result'), { target: { value: ' val.loss ' } });
     fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Better is' }));
     fireEvent.click(await screen.findByRole('option', { name: 'Lower' }));
     await waitFor(() =>
-      expect(service.list).toHaveBeenLastCalledWith({ metric: 'val.loss', direction: 'min', sortBy: 'best', order: 'asc', page: 1, limit: 30 })
+      expect(service.list).toHaveBeenLastCalledWith({
+        metric: 'val.loss',
+        direction: 'min',
+        sortBy: 'best',
+        order: 'asc',
+        page: 1,
+        limit: 30
+      })
     );
     expect(await screen.findByText('0.1235 (epoch 9)')).toBeInTheDocument();
     expect(screen.getByText('run best')).toBeInTheDocument();
@@ -120,9 +148,14 @@ describe('ModelRegistry', () => {
   });
 
   it('links straight to a model’s demo Space', async () => {
-    service.list.mockResolvedValue(page([row('1', { model: { ...(row('1').model as HubModelReference), space: 'acme/clft-demo' } })]));
+    service.list.mockResolvedValue(
+      page([row('1', { model: { ...(row('1').model as HubModelReference), space: 'acme/clft-demo' } })])
+    );
     renderWithClient(<ModelRegistry />);
-    expect(await screen.findByRole('link', { name: 'Open demo' })).toHaveAttribute('href', 'https://huggingface.co/spaces/acme/clft-demo');
+    expect(await screen.findByRole('link', { name: 'Open demo' })).toHaveAttribute(
+      'href',
+      'https://huggingface.co/spaces/acme/clft-demo'
+    );
   });
 
   it('offers it from the row menu on a phone', async () => {
@@ -173,7 +206,10 @@ describe('ModelRegistry', () => {
           best: { metric: 'val.iou', direction: 'max', value: 0.8, epoch: 2 },
           checkpoint: { metric: 'val.iou', direction: 'max', value: 0.4, epoch: 1 }
         }),
-        row('2', { model: { ...row('2').model, epoch: 9 }, best: { metric: 'val.iou', direction: 'max', value: 0.8, epoch: 2 } })
+        row('2', {
+          model: { ...row('2').model, epoch: 9 },
+          best: { metric: 'val.iou', direction: 'max', value: 0.8, epoch: 2 }
+        })
       ])
     );
     renderWithClient(<ModelRegistry />);
@@ -187,8 +223,20 @@ describe('ModelRegistry', () => {
 
   it('shows what a checkpoint scored on suites, each linking to the evidence, and marks the weaker evidence', async () => {
     const evaluations = [
-      { evaluationId: 'e2', suite: { slug: 'road-test', version: 2, name: 'Road' }, headline: { key: 'mIoU', value: 0.73514, unit: 'ratio' }, evidence: 'observed' as const, receivedAt: '2026-10-02T00:00:00.000Z' },
-      { evaluationId: 'e1', suite: { slug: 'road-test', version: 1, name: 'Road' }, headline: { key: 'mIoU', value: 0.6, unit: 'ratio' }, evidence: 'reported' as const, receivedAt: '2026-10-01T00:00:00.000Z' }
+      {
+        evaluationId: 'e2',
+        suite: { slug: 'road-test', version: 2, name: 'Road' },
+        headline: { key: 'mIoU', value: 0.73514, unit: 'ratio' },
+        evidence: 'observed' as const,
+        receivedAt: '2026-10-02T00:00:00.000Z'
+      },
+      {
+        evaluationId: 'e1',
+        suite: { slug: 'road-test', version: 1, name: 'Road' },
+        headline: { key: 'mIoU', value: 0.6, unit: 'ratio' },
+        evidence: 'reported' as const,
+        receivedAt: '2026-10-01T00:00:00.000Z'
+      }
     ];
     service.list.mockResolvedValue(page([row('1', { evaluations }), row('2')]));
     renderWithClient(<ModelRegistry />);
@@ -204,10 +252,22 @@ describe('ModelRegistry', () => {
 
   it('lists the suites a checkpoint was evaluated on in a row on a phone, and leaves out the line when there are none', async () => {
     layout.compact = true;
-    service.list.mockResolvedValue(page([
-      row('1', { evaluations: [{ evaluationId: 'e1', suite: { slug: 'road-test', version: 1, name: 'Road' }, headline: { key: 'mIoU', value: 0.7 }, evidence: 'observed', receivedAt: '2026-10-01T00:00:00.000Z' }] }),
-      row('2')
-    ]));
+    service.list.mockResolvedValue(
+      page([
+        row('1', {
+          evaluations: [
+            {
+              evaluationId: 'e1',
+              suite: { slug: 'road-test', version: 1, name: 'Road' },
+              headline: { key: 'mIoU', value: 0.7 },
+              evidence: 'observed',
+              receivedAt: '2026-10-01T00:00:00.000Z'
+            }
+          ]
+        }),
+        row('2')
+      ])
+    );
     renderWithClient(<ModelRegistry />);
     expect(await screen.findByText('road-test@1 mIoU 0.7')).toBeInTheDocument();
     expect(screen.getAllByText('Evaluated')).toHaveLength(1);
@@ -215,7 +275,9 @@ describe('ModelRegistry', () => {
 
   it('is a list of rows on a phone, each leading to the run', async () => {
     layout.compact = true;
-    service.list.mockResolvedValue(page([row('1', { best: { metric: 'val.loss', direction: 'min', value: 0.5, epoch: 2 } })]));
+    service.list.mockResolvedValue(
+      page([row('1', { best: { metric: 'val.loss', direction: 'min', value: 0.5, epoch: 2 } })])
+    );
     renderWithClient(<ModelRegistry />);
     expect(await screen.findByText('acme/clft @ 3f2a1c9')).toBeInTheDocument();
     expect(screen.getByText('Run 1 · Road')).toBeInTheDocument();
@@ -230,28 +292,48 @@ describe('ModelRegistry', () => {
       service.list.mockResolvedValue(
         page([
           stored('m1'),
-          stored('m2', { format: 'onnx', fileId: 'models/t-1/m2.onnx', filename: 'ISEAUTO_CLFT-epoch99.onnx', size: 644_245_094, sha256: 'b'.repeat(64), sourceSha256: PTH_SHA })
+          stored('m2', {
+            format: 'onnx',
+            fileId: 'models/t-1/m2.onnx',
+            filename: 'ISEAUTO_CLFT-epoch99.onnx',
+            size: 644_245_094,
+            sha256: 'b'.repeat(64),
+            sourceSha256: PTH_SHA
+          })
         ])
       );
       renderWithClient(<ModelRegistry />);
       expect(await screen.findByText('ISEAUTO_CLFT-epoch99.pth')).toBeInTheDocument();
       expect(screen.getAllByRole('row')).toHaveLength(2); // the header and one model
 
-      expect(screen.getByRole('link', { name: 'Download ISEAUTO_CLFT-epoch99.pth (pth)' })).toHaveAttribute('href', `${origin}/m1/file`);
-      expect(screen.getByRole('link', { name: 'Download ISEAUTO_CLFT-epoch99.onnx (onnx)' })).toHaveAttribute('href', `${origin}/m2/file`);
+      expect(screen.getByRole('link', { name: 'Download ISEAUTO_CLFT-epoch99.pth (pth)' })).toHaveAttribute(
+        'href',
+        `${origin}/m1/file`
+      );
+      expect(screen.getByRole('link', { name: 'Download ISEAUTO_CLFT-epoch99.onnx (onnx)' })).toHaveAttribute(
+        'href',
+        `${origin}/m2/file`
+      );
       expect(screen.getByText('.pth · 1.2 GB')).toBeInTheDocument();
       expect(screen.getByText('.onnx · 614.4 MB')).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: 'View the outputs of ISEAUTO_CLFT-epoch99.pth' })).toHaveAttribute('href', '/trainings/t-1?tab=models&model=m1');
+      expect(screen.getByRole('link', { name: 'View the outputs of ISEAUTO_CLFT-epoch99.pth' })).toHaveAttribute(
+        'href',
+        '/trainings/t-1?tab=models&model=m1'
+      );
       expect(screen.queryByText('Licence CC BY 4.0 · TalTech')).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: /^Show details for/ }));
       expect(screen.getByText('Licence CC BY 4.0 · TalTech')).toBeInTheDocument();
-      expect(screen.getByText('input 384 px · camera mean 0.485, 0.456, 0.406 · std 0.229, 0.224, 0.225')).toBeInTheDocument();
+      expect(
+        screen.getByText('input 384 px · camera mean 0.485, 0.456, 0.406 · std 0.229, 0.224, 0.225')
+      ).toBeInTheDocument();
       expect(screen.getByText('epoch 99')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Try it' })).not.toBeInTheDocument();
     });
 
     it('keeps two different checkpoints of one run apart', async () => {
-      service.list.mockResolvedValue(page([stored('m1'), stored('m2', { sha256: 'c'.repeat(64), filename: 'other.pth' })]));
+      service.list.mockResolvedValue(
+        page([stored('m1'), stored('m2', { sha256: 'c'.repeat(64), filename: 'other.pth' })])
+      );
       renderWithClient(<ModelRegistry />);
       await screen.findByText('other.pth');
       expect(screen.getAllByRole('row')).toHaveLength(3);
@@ -262,13 +344,20 @@ describe('ModelRegistry', () => {
         page([
           stored('m1', { license: undefined, credit: undefined }),
           stored('m2', { status: 'verifying', sha256: undefined, filename: 'verifying.pth' }),
-          stored('m3', { status: 'failed', verifyError: 'The file does not match the SHA-256 that was declared', sha256: 'd'.repeat(64), filename: 'failed.pth' })
+          stored('m3', {
+            status: 'failed',
+            verifyError: 'The file does not match the SHA-256 that was declared',
+            sha256: 'd'.repeat(64),
+            filename: 'failed.pth'
+          })
         ])
       );
       renderWithClient(<ModelRegistry />);
       expect(await screen.findByText('.pth · 1.2 GB · Licence not stated')).toBeInTheDocument();
       expect(screen.getByText('.pth · 1.2 GB · Being verified')).toBeInTheDocument();
-      expect(screen.getByText('.pth · 1.2 GB · Failed verification: The file does not match the SHA-256 that was declared')).toBeInTheDocument();
+      expect(
+        screen.getByText('.pth · 1.2 GB · Failed verification: The file does not match the SHA-256 that was declared')
+      ).toBeInTheDocument();
       expect(screen.queryByRole('link', { name: /Download/ })).not.toBeInTheDocument();
       expect(screen.queryByText('Licence not stated')).not.toBeInTheDocument();
       for (const button of screen.getAllByRole('button', { name: /^Show details/ })) fireEvent.click(button);
@@ -278,7 +367,16 @@ describe('ModelRegistry', () => {
     it('offers each format from the row menu on a phone', async () => {
       layout.compact = true;
       service.list.mockResolvedValue(
-        page([stored('m1'), stored('m2', { format: 'onnx', fileId: 'models/t-1/m2.onnx', size: 10, sha256: 'b'.repeat(64), sourceSha256: PTH_SHA })])
+        page([
+          stored('m1'),
+          stored('m2', {
+            format: 'onnx',
+            fileId: 'models/t-1/m2.onnx',
+            size: 10,
+            sha256: 'b'.repeat(64),
+            sourceSha256: PTH_SHA
+          })
+        ])
       );
       renderWithClient(<ModelRegistry />);
       fireEvent.click(await screen.findByRole('button', { name: 'Actions for ISEAUTO_CLFT-epoch99.pth' }));

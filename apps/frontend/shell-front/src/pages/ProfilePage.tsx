@@ -1,15 +1,14 @@
 import { Link as RouterLink, useParams, useNavigate } from 'react-router-dom';
 import { Box, Button, Skeleton, Typography } from '@mui/material';
 import { ChatBubbleOutlined } from '@mui/icons-material';
-import { useQuery } from '@tanstack/react-query';
 import { useTrackVisit } from '@visin/frontend-core';
 import { useAuth } from '../contexts/AuthContext';
 import { usePageMeta } from '../hooks/usePageMeta';
-import { exploreApi } from '../services/exploreApi';
 import { AssistantProfileEditor } from '../components/profile/AssistantProfileEditor';
 import { ProfileHeader } from '../components/profile/ProfileHeader';
 import { ProfileLists } from '../components/profile/ProfileLists';
 import { useChatDock } from '../components/chat/chatDock';
+import { usePublicUser } from '../queries/useProfile';
 
 const shell = {
   width: '100%',
@@ -30,7 +29,7 @@ export function ProfilePage({ now }: { now?: Date }) {
   const navigate = useNavigate();
   const { user: me } = useAuth();
   const chat = useChatDock();
-  const profile = useQuery({ queryKey: ['profile', handle], queryFn: () => exploreApi.user(handle) });
+  const profile = usePublicUser(handle);
   const person = profile.data ?? undefined;
   usePageMeta(
     person

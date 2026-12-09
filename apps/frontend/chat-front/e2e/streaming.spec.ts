@@ -74,8 +74,16 @@ test('the analyst’s answer arrives step by step, then as it is written, then a
     activity: 'Reading results and preparing an answer',
     canCancel: true,
     steps: [
-      { thought: 'First the project, then the run’s curve to see where validation peaked.', startedAt: new Date(Date.now() - 7000).toISOString(), endedAt: new Date(Date.now() - 7000).toISOString() },
-      { tool: 'list_projects', startedAt: new Date(Date.now() - 6000).toISOString(), endedAt: new Date(Date.now() - 5000).toISOString() },
+      {
+        thought: 'First the project, then the run’s curve to see where validation peaked.',
+        startedAt: new Date(Date.now() - 7000).toISOString(),
+        endedAt: new Date(Date.now() - 7000).toISOString()
+      },
+      {
+        tool: 'list_projects',
+        startedAt: new Date(Date.now() - 6000).toISOString(),
+        endedAt: new Date(Date.now() - 5000).toISOString()
+      },
       { tool: 'get_training_curve', startedAt: new Date(Date.now() - 3000).toISOString() }
     ],
     ...patch
@@ -94,7 +102,12 @@ test('the analyst’s answer arrives step by step, then as it is written, then a
       { tool: 'get_training', input: { training: TRAINING }, at: new Date().toISOString() },
       { tool: 'get_training_curve', input: { training: TRAINING }, at: new Date().toISOString() }
     ],
-    thoughts: [{ text: 'First the project, then the run’s curve to see where validation peaked.', at: new Date(Date.now() - 60_000).toISOString() }]
+    thoughts: [
+      {
+        text: 'First the project, then the run’s curve to see where validation peaked.',
+        at: new Date(Date.now() - 60_000).toISOString()
+      }
+    ]
   };
   const conversation = {
     _id: CONVERSATION,
@@ -120,11 +133,13 @@ test('the analyst’s answer arrives step by step, then as it is written, then a
     };
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     if (url.pathname.endsWith('/auth/verify'))
-      return route.fulfill({ headers, json: { success: true, authenticated: true, user: { id: 'alice', name: 'Alice', email: 'a@test.invalid' } } });
+      return route.fulfill({
+        headers,
+        json: { success: true, authenticated: true, user: { id: 'alice', name: 'Alice', email: 'a@test.invalid' } }
+      });
     let data: unknown = [];
     if (url.pathname.endsWith('/capabilities')) data = { assistant: true };
-    else if (url.pathname.endsWith('/conversations'))
-      data = url.searchParams.has('hidden') ? [] : [conversation];
+    else if (url.pathname.endsWith('/conversations')) data = url.searchParams.has('hidden') ? [] : [conversation];
     else if (url.pathname.endsWith('/messages')) data = messages;
     else if (url.pathname.endsWith('/runs')) data = runs;
     return route.fulfill({ headers, json: { success: true, data } });
@@ -143,23 +158,31 @@ test('the analyst’s answer arrives step by step, then as it is written, then a
   await page.screenshot({ path: info.outputPath('1-steps.png') });
 
   // 2. Writing: the answer fills in under the list, in the same bubble; nothing above it is drawn again.
-  const draft = (text: string) => page.evaluate((t) => (window as unknown as { emit: (type: string, data: unknown) => void }).emit('draft', { runId: '444444444444444444444444', messageId: '222222222222222222222222', text: t }), text);
+  const draft = (text: string) =>
+    page.evaluate(
+      (t) =>
+        (window as unknown as { emit: (type: string, data: unknown) => void }).emit('draft', {
+          runId: '444444444444444444444444',
+          messageId: '222222222222222222222222',
+          text: t
+        }),
+      text
+    );
   await draft('Validation peaked at epoch 42');
   await expect(page.getByTestId('streaming-message')).toBeVisible();
   await expect(page.getByTestId('streaming-message')).toContainText('Validation peaked at epoch 42');
   await expect(page.getByTestId('streaming-message').getByText('Found the project')).toBeVisible();
   // The thinking stays open above the answer being written, and can be folded.
-  await expect(page.getByTestId('streaming-message').getByRole('button', { name: /Thinking · 2 sources/ })).toHaveAttribute(
-    'aria-expanded',
-    'true'
-  );
+  await expect(
+    page.getByTestId('streaming-message').getByRole('button', { name: /Thinking · 2 sources/ })
+  ).toHaveAttribute('aria-expanded', 'true');
   await draft(answer.body);
   await expect(page.getByTestId('streaming-message')).toContainText('Best checkpoint is earlier', { timeout: 5000 });
   // The end of the answer is in view, not hidden under the composer, however long it grows.
   const bubble = page.getByTestId('streaming-message');
-  await expect.poll(async () => (await bubble.boundingBox())!.y + (await bubble.boundingBox())!.height).toBeLessThanOrEqual(
-    (await page.getByRole('textbox').last().boundingBox())!.y
-  );
+  await expect
+    .poll(async () => (await bubble.boundingBox())!.y + (await bubble.boundingBox())!.height)
+    .toBeLessThanOrEqual((await page.getByRole('textbox').last().boundingBox())!.y);
   // A caret ends the last line of the text (it blinks, so a picture may catch it either way).
   const caret = await bubble.evaluate((root) => {
     const lastBlock = root.querySelector(':scope > div:last-of-type > div:last-child > :last-child');
@@ -174,7 +197,12 @@ test('the analyst’s answer arrives step by step, then as it is written, then a
   messages = [question, answer];
   runs = [run({ state: 'completed', steps: [] })];
   await page.evaluate(
-    ([m, r]) => (window as unknown as { emit: (type: string, data: unknown, id: string) => void }).emit('state', { messages: m, runs: r }, '2'),
+    ([m, r]) =>
+      (window as unknown as { emit: (type: string, data: unknown, id: string) => void }).emit(
+        'state',
+        { messages: m, runs: r },
+        '2'
+      ),
     [[answer], runs] as const
   );
   await expect(page.getByTestId('streaming-message')).toHaveCount(0);
@@ -198,7 +226,9 @@ test('the analyst’s answer arrives step by step, then as it is written, then a
   await expect(composer).toHaveValue(/Where does this model perform worst/);
   await page.getByRole('button', { name: 'Dictate' }).click();
   await expect(page.getByText(/Listening/)).toBeVisible();
-  await page.evaluate(() => (window as unknown as { hear: (t: string, f: boolean) => void }).hear('and for the night frames', false));
+  await page.evaluate(() =>
+    (window as unknown as { hear: (t: string, f: boolean) => void }).hear('and for the night frames', false)
+  );
   await expect(composer).toHaveValue(/perform worst, and by how much\? and for the night frames$/);
   await page.screenshot({ path: info.outputPath('5-dictating.png') });
   await page.getByRole('button', { name: 'Stop dictating' }).click();

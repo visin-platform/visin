@@ -30,12 +30,14 @@ it.each([
   expect(failureCodeOf(new Error(message))).toBe(code);
 });
 it('treats a provider error, and a deadline, as what they are', () => {
-  expect(failureCodeOf(new ProviderRequestError('Assistant provider unavailable (429)', { status: 429 }))).toBe('provider_error');
+  expect(failureCodeOf(new ProviderRequestError('Assistant provider unavailable (429)', { status: 429 }))).toBe(
+    'provider_error'
+  );
   const timeout = new Error('The operation was aborted due to timeout');
   timeout.name = 'TimeoutError';
   expect(failureCodeOf(timeout)).toBe('timeout');
   expect(failureCodeOf('not an error')).toBe('other');
 });
-it('keeps the day\'s allowance apart from one question being too big', () => {
+it("keeps the day's allowance apart from one question being too big", () => {
   expect(failureCodeOf(new Error('Analysis token limit reached'))).not.toBe('limit_reached');
 });

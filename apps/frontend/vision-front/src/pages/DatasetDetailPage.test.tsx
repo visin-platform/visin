@@ -29,7 +29,10 @@ import DatasetDetailPage from './DatasetDetailPage';
 import { renderWithClient } from '../test/renderWithClient';
 
 const contents = {
-  entries: 3, totalBytes: 30, truncated: false, extensions: [{ ext: '.png', files: 2, bytes: 20 }],
+  entries: 3,
+  totalBytes: 30,
+  truncated: false,
+  extensions: [{ ext: '.png', files: 2, bytes: 20 }],
   folders: [
     { path: '', depth: 0, files: 3, images: 2, jsons: 0, bytes: 30 },
     { path: 'frames', depth: 1, files: 2, images: 2, jsons: 0, bytes: 20 }
@@ -38,13 +41,26 @@ const contents = {
 const ALL = { read: true, contribute: true, manage: true, own: true };
 const READ = { read: true, contribute: false, manage: false, own: false };
 const dataset = (overrides = {}) => ({
-  _id: 'd1', name: 'VLM', description: 'Mask review set', owner: { kind: 'user', id: 'u1' }, createdBy: 'u1', visibility: 'public',
-  groups: [{ name: 'frames', images: 2, jsons: 0 }], imageCount: 2, usedBy: 0, permissions: ALL, contents, removingGroups: [],
+  _id: 'd1',
+  name: 'VLM',
+  description: 'Mask review set',
+  owner: { kind: 'user', id: 'u1' },
+  createdBy: 'u1',
+  visibility: 'public',
+  groups: [{ name: 'frames', images: 2, jsons: 0 }],
+  imageCount: 2,
+  usedBy: 0,
+  permissions: ALL,
+  contents,
+  removingGroups: [],
   archive: { filename: 'vlm.zip', size: 2048, uploadedAt: '2026-09-01T00:00:00Z' },
-  createdAt: '2026-09-01T00:00:00Z', updatedAt: '2026-09-02T00:00:00Z', ...overrides
+  createdAt: '2026-09-01T00:00:00Z',
+  updatedAt: '2026-09-02T00:00:00Z',
+  ...overrides
 });
 
-const renderPage = (state?: unknown) => renderWithClient(<DatasetDetailPage />, { route: '/datasets/:id', path: '/datasets/d1', state });
+const renderPage = (state?: unknown) =>
+  renderWithClient(<DatasetDetailPage />, { route: '/datasets/:id', path: '/datasets/d1', state });
 
 describe('DatasetDetailPage', () => {
   beforeEach(() => {
@@ -56,7 +72,12 @@ describe('DatasetDetailPage', () => {
     service.listMyGroups.mockResolvedValue([]);
     service.listLicenses.mockResolvedValue([
       { id: 'mit', name: 'MIT', url: 'https://opensource.org/license/mit', commercial: true },
-      { id: 'cc-by-nc-4.0', name: 'CC BY-NC 4.0', url: 'https://creativecommons.org/licenses/by-nc/4.0/', commercial: false },
+      {
+        id: 'cc-by-nc-4.0',
+        name: 'CC BY-NC 4.0',
+        url: 'https://creativecommons.org/licenses/by-nc/4.0/',
+        commercial: false
+      },
       { id: 'other', name: 'Other' }
     ]);
   });
@@ -70,7 +91,9 @@ describe('DatasetDetailPage', () => {
     expect(screen.getByLabelText('Owner: Me')).toBeInTheDocument();
     expect(screen.getByText('Contents')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Images' })).toBeInTheDocument();
-    await waitFor(() => expect(service.listItems).toHaveBeenCalledWith('d1', expect.objectContaining({ kind: 'image' })));
+    await waitFor(() =>
+      expect(service.listItems).toHaveBeenCalledWith('d1', expect.objectContaining({ kind: 'image' }))
+    );
   });
 
   it('notes the dataset as visited once it has loaded', async () => {
@@ -82,7 +105,9 @@ describe('DatasetDetailPage', () => {
   });
 
   it('edits details and reports a refusal inside the dialog', async () => {
-    service.updateDataset.mockRejectedValueOnce(new Error('Not allowed')).mockResolvedValueOnce(dataset({ name: 'VLM v2' }));
+    service.updateDataset
+      .mockRejectedValueOnce(new Error('Not allowed'))
+      .mockResolvedValueOnce(dataset({ name: 'VLM v2' }));
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
     const dialog = await screen.findByRole('dialog');
@@ -91,14 +116,32 @@ describe('DatasetDetailPage', () => {
     expect(await within(dialog).findByText('Not allowed')).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
     expect(await screen.findByRole('heading', { name: 'VLM v2' })).toBeInTheDocument();
-    expect(service.updateDataset).toHaveBeenLastCalledWith('d1', { name: 'VLM v2', description: 'Mask review set', visibility: 'public', license: null, credit: '' });
+    expect(service.updateDataset).toHaveBeenLastCalledWith('d1', {
+      name: 'VLM v2',
+      description: 'Mask review set',
+      visibility: 'public',
+      license: null,
+      credit: ''
+    });
   });
 
   it('shows where a Hub dataset lives and lets a manager point it elsewhere or back to the zip', async () => {
     const COMMIT = '3f2a1c9d8e7b6a5f4e3d2c1b0a99887766554433';
     const source = { provider: 'hf', repo: 'acme/zod-png', revision: COMMIT };
-    service.getHubInfo.mockResolvedValue({ repo: 'acme/zod-png', revision: COMMIT, license: 'mit', tags: [], fileCount: 3, totalBytes: 2048, folders: [], files: [], truncated: false });
-    service.getDataset.mockResolvedValue(dataset({ source, archive: undefined, contents: undefined, groups: [], imageCount: 0 }));
+    service.getHubInfo.mockResolvedValue({
+      repo: 'acme/zod-png',
+      revision: COMMIT,
+      license: 'mit',
+      tags: [],
+      fileCount: 3,
+      totalBytes: 2048,
+      folders: [],
+      files: [],
+      truncated: false
+    });
+    service.getDataset.mockResolvedValue(
+      dataset({ source, archive: undefined, contents: undefined, groups: [], imageCount: 0 })
+    );
     renderPage();
     const chip = await screen.findByRole('link', { name: 'acme/zod-png @ 3f2a1c9' });
     expect(chip).toHaveAttribute('href', `https://huggingface.co/datasets/acme/zod-png/tree/${COMMIT}`);
@@ -115,7 +158,9 @@ describe('DatasetDetailPage', () => {
   });
 
   it('offers no download code for a dataset with nothing to download yet', async () => {
-    service.getDataset.mockResolvedValue(dataset({ archive: undefined, source: undefined, contents: undefined, groups: [], imageCount: 0 }));
+    service.getDataset.mockResolvedValue(
+      dataset({ archive: undefined, source: undefined, contents: undefined, groups: [], imageCount: 0 })
+    );
     renderPage();
     await screen.findByText(/No zip uploaded/);
     expect(screen.queryByRole('region', { name: 'Use in Python' })).not.toBeInTheDocument();
@@ -132,14 +177,22 @@ describe('DatasetDetailPage', () => {
 
   it('replaces the zip, then goes on to choosing image groups and importing', async () => {
     service.uploadArchive.mockResolvedValue(dataset());
-    service.startImport.mockResolvedValue(dataset({ import: { id: 'i', status: 'done', mapping: { groups: [] }, processed: 2, skipped: 0, errors: [], stale: false } }));
+    service.startImport.mockResolvedValue(
+      dataset({
+        import: { id: 'i', status: 'done', mapping: { groups: [] }, processed: 2, skipped: 0, errors: [], stale: false }
+      })
+    );
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Replace zip' }));
-    fireEvent.change(await screen.findByTestId('dataset-zip-input'), { target: { files: [new File(['z'], 'new.zip')] } });
+    fireEvent.change(await screen.findByTestId('dataset-zip-input'), {
+      target: { files: [new File(['z'], 'new.zip')] }
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Upload' }));
     expect(await screen.findByText('Import image groups')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Import 1 group' }));
-    await waitFor(() => expect(service.startImport).toHaveBeenCalledWith('d1', { groups: [{ folder: 'frames', group: 'frames' }] }));
+    await waitFor(() =>
+      expect(service.startImport).toHaveBeenCalledWith('d1', { groups: [{ folder: 'frames', group: 'frames' }] })
+    );
   });
 
   it('opens group choice straight after creation', async () => {
@@ -154,7 +207,9 @@ describe('DatasetDetailPage', () => {
   });
 
   it('shows an upload that failed after the dataset was created', async () => {
-    service.getDataset.mockResolvedValue(dataset({ archive: undefined, contents: undefined, imageCount: 0, groups: [] }));
+    service.getDataset.mockResolvedValue(
+      dataset({ archive: undefined, contents: undefined, imageCount: 0, groups: [] })
+    );
     renderPage({ uploadError: 'Upload interrupted' });
     expect(await screen.findByText('Upload interrupted')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
@@ -162,18 +217,46 @@ describe('DatasetDetailPage', () => {
   });
 
   it('polls a running import and cancels it', async () => {
-    service.getDataset.mockResolvedValue(dataset({ import: { id: 'i', status: 'running', mapping: { groups: [] }, processed: 5, skipped: 0, errors: [], stale: false } }));
-    service.cancelImport.mockResolvedValue(dataset({ import: { id: 'i', status: 'cancelled', mapping: { groups: [] }, processed: 5, skipped: 0, errors: [], stale: false } }));
+    service.getDataset.mockResolvedValue(
+      dataset({
+        import: {
+          id: 'i',
+          status: 'running',
+          mapping: { groups: [] },
+          processed: 5,
+          skipped: 0,
+          errors: [],
+          stale: false
+        }
+      })
+    );
+    service.cancelImport.mockResolvedValue(
+      dataset({
+        import: {
+          id: 'i',
+          status: 'cancelled',
+          mapping: { groups: [] },
+          processed: 5,
+          skipped: 0,
+          errors: [],
+          stale: false
+        }
+      })
+    );
     renderPage();
     expect(await screen.findByText(/Importing images… 5 stored/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Import image groups…' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(await screen.findByText('The last import was cancelled. The 5 files it stored are kept.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('The last import was cancelled. The 5 files it stored are kept.')
+    ).toBeInTheDocument();
   });
 
   // The trash is fine: the purge leaves a held dataset alone until its jobs go.
   it('keeps a dataset labeling uses from being re-imported, and shows its owning group', async () => {
-    service.getDataset.mockResolvedValue(dataset({ usedBy: 2, visibility: 'private', owner: { kind: 'group', id: 'g1' } }));
+    service.getDataset.mockResolvedValue(
+      dataset({ usedBy: 2, visibility: 'private', owner: { kind: 'group', id: 'g1' } })
+    );
     service.listMyGroups.mockResolvedValue([{ id: 'g1', name: 'Team', role: 'admin' }]);
     renderPage();
     expect(await screen.findByText('Used by 2 labeling jobs')).toBeInTheDocument();
@@ -194,7 +277,12 @@ describe('DatasetDetailPage', () => {
   it('shows a declared licence as a link, flags a non-commercial one, and shows the credit line', async () => {
     service.getDataset.mockResolvedValue(
       dataset({
-        license: { id: 'cc-by-nc-4.0', name: 'CC BY-NC 4.0', url: 'https://creativecommons.org/licenses/by-nc/4.0/', commercial: false },
+        license: {
+          id: 'cc-by-nc-4.0',
+          name: 'CC BY-NC 4.0',
+          url: 'https://creativecommons.org/licenses/by-nc/4.0/',
+          commercial: false
+        },
         credit: 'Krizhevsky, 2009'
       })
     );
@@ -208,8 +296,20 @@ describe('DatasetDetailPage', () => {
   it('lets a manager declare the Hub card’s licence, and nobody else', async () => {
     const COMMIT = '3f2a1c9d8e7b6a5f4e3d2c1b0a99887766554433';
     const source = { provider: 'hf', repo: 'acme/zod-png', revision: COMMIT };
-    service.getHubInfo.mockResolvedValue({ repo: 'acme/zod-png', revision: COMMIT, license: 'mit', tags: [], fileCount: 3, totalBytes: 2048, folders: [], files: [], truncated: false });
-    service.getDataset.mockResolvedValue(dataset({ source, archive: undefined, contents: undefined, groups: [], imageCount: 0 }));
+    service.getHubInfo.mockResolvedValue({
+      repo: 'acme/zod-png',
+      revision: COMMIT,
+      license: 'mit',
+      tags: [],
+      fileCount: 3,
+      totalBytes: 2048,
+      folders: [],
+      files: [],
+      truncated: false
+    });
+    service.getDataset.mockResolvedValue(
+      dataset({ source, archive: undefined, contents: undefined, groups: [], imageCount: 0 })
+    );
     service.updateDataset.mockResolvedValue(dataset({ source, license: { id: 'mit', name: 'MIT' } }));
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Declare this licence' }));
@@ -264,7 +364,9 @@ describe('DatasetDetailPage', () => {
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
     unmount();
 
-    service.getDataset.mockResolvedValueOnce(dataset({ archive: undefined, contents: undefined, imageCount: 0, groups: [] }));
+    service.getDataset.mockResolvedValueOnce(
+      dataset({ archive: undefined, contents: undefined, imageCount: 0, groups: [] })
+    );
     renderPage();
     expect(await screen.findByText(/No zip uploaded/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Upload zip' })).toBeEnabled();
@@ -272,7 +374,9 @@ describe('DatasetDetailPage', () => {
   });
 
   it('scans the zip of a dataset that arrived without its contents', async () => {
-    service.getDataset.mockResolvedValue(dataset({ archive: { filename: 'upload.zip', uploadedAt: '2026-09-01T00:00:00Z' }, contents: undefined }));
+    service.getDataset.mockResolvedValue(
+      dataset({ archive: { filename: 'upload.zip', uploadedAt: '2026-09-01T00:00:00Z' }, contents: undefined })
+    );
     service.scanArchive.mockResolvedValue(dataset());
     renderPage();
     expect(await screen.findByText(/upload\.zip · 2 images/)).toBeInTheDocument();
@@ -287,7 +391,9 @@ describe('DatasetDetailPage', () => {
     service.getDataset.mockResolvedValueOnce(dataset()).mockResolvedValue(dataset({ scan: { status: 'done' } }));
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Replace zip' }));
-    fireEvent.change(await screen.findByTestId('dataset-zip-input'), { target: { files: [new File(['z'], 'new.zip')] } });
+    fireEvent.change(await screen.findByTestId('dataset-zip-input'), {
+      target: { files: [new File(['z'], 'new.zip')] }
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Upload' }));
     expect(await screen.findByText(/you can leave this page/)).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Import image groups…' })).toBeDisabled());
@@ -296,7 +402,9 @@ describe('DatasetDetailPage', () => {
   }, 10_000);
 
   it('offers another scan when reading the zip failed', async () => {
-    service.getDataset.mockResolvedValue(dataset({ contents: undefined, scan: { status: 'failed', error: 'not a zip' } }));
+    service.getDataset.mockResolvedValue(
+      dataset({ contents: undefined, scan: { status: 'failed', error: 'not a zip' } })
+    );
     service.scanArchive.mockResolvedValue(dataset({ contents: undefined, scan: { status: 'queued' } }));
     renderPage({ chooseGroups: true });
     expect(await screen.findByText('The zip could not be read: not a zip')).toBeInTheDocument();
@@ -317,7 +425,9 @@ describe('DatasetDetailPage', () => {
     const file = new File(['z'], 'zod.zip');
     fireEvent.change(within(dialog).getByTestId('dataset-zip-input'), { target: { files: [file] } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Upload' }));
-    await waitFor(() => expect(service.uploadArchive).toHaveBeenCalledWith('d1', file, expect.any(Function), expect.any(AbortSignal)));
+    await waitFor(() =>
+      expect(service.uploadArchive).toHaveBeenCalledWith('d1', file, expect.any(Function), expect.any(AbortSignal))
+    );
     expect(await screen.findByText(/you can leave this page/)).toBeInTheDocument();
   });
 
@@ -334,9 +444,20 @@ describe('DatasetDetailPage', () => {
   });
 
   it('picks the open image as the dataset cover', async () => {
-    const frame = { _id: 'f1', group: 'frames', path: 'frames/0001.png', stem: '0001', kind: 'image', size: 1, url: 'u', thumbnailUrl: 't' };
+    const frame = {
+      _id: 'f1',
+      group: 'frames',
+      path: 'frames/0001.png',
+      stem: '0001',
+      kind: 'image',
+      size: 1,
+      url: 'u',
+      thumbnailUrl: 't'
+    };
     service.listItems.mockResolvedValue({ items: [frame], pagination: { page: 1, limit: 60, total: 1, pages: 1 } });
-    service.setCover.mockRejectedValueOnce(new Error('Not allowed')).mockResolvedValueOnce(dataset({ coverPath: 'frames/0001.png' }));
+    service.setCover
+      .mockRejectedValueOnce(new Error('Not allowed'))
+      .mockResolvedValueOnce(dataset({ coverPath: 'frames/0001.png' }));
     renderPage();
     fireEvent.click(await screen.findByAltText('frames/0001.png'));
     fireEvent.click(await screen.findByRole('button', { name: 'Use as cover' }));
@@ -346,7 +467,10 @@ describe('DatasetDetailPage', () => {
   });
 
   it('removes an image group in the background', async () => {
-    const groups = [{ name: 'camera', images: 2300, jsons: 0 }, { name: 'lidar_png', images: 2300, jsons: 0 }];
+    const groups = [
+      { name: 'camera', images: 2300, jsons: 0 },
+      { name: 'lidar_png', images: 2300, jsons: 0 }
+    ];
     service.getDataset.mockResolvedValue(dataset({ groups }));
     service.removeGroup.mockResolvedValue(dataset({ groups: [groups[0]], removingGroups: ['lidar_png'] }));
     renderPage();
@@ -360,7 +484,15 @@ describe('DatasetDetailPage', () => {
   });
 
   it('continues a cancelled import, keeping what it stored', async () => {
-    const cancelled = { id: 'i', status: 'cancelled', mapping: { groups: [] }, processed: 100, skipped: 0, errors: [], stale: false };
+    const cancelled = {
+      id: 'i',
+      status: 'cancelled',
+      mapping: { groups: [] },
+      processed: 100,
+      skipped: 0,
+      errors: [],
+      stale: false
+    };
     service.getDataset.mockResolvedValue(dataset({ import: cancelled }));
     service.resumeImport.mockResolvedValue(dataset({ import: { ...cancelled, status: 'queued' } }));
     renderPage();

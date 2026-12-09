@@ -781,7 +781,7 @@ files['chat.svg'] = doc(
   800,
   750,
   'Visin: research chat',
-  'Chat-front runs as a full page or shell side panel. Chat-service stores human conversations, messages and call state in MongoDB and checks group membership and project access. The assistants are their own service: assistant-service holds Vivi\'s settings, the queue of questions in MongoDB and the guest bot, and its worker (the same image, started as its own program) claims the questions, runs read-only MCP tools for private assistant replies and publishes the answers. The two ask each other over internal APIs, by the shared internal token: chat asks whether a message may be put to an assistant, and the assistant service asks chat to publish an answer or change a question; they share only the database, so redeploying either never interrupts an answer being written. Findings are reviewed and saved through Vision, which in turn tells chat-service (with the internal token) when a run finishes or fails, so its owner can be notified. Optionally chat sends Web Push notifications through the browsers\' push services and gives calls a STUN or TURN relay; the people on a call connect to each other directly.',
+  "Chat-front runs as a full page or shell side panel. Chat-service stores human conversations, messages and call state in MongoDB and checks group membership and project access. The assistants are their own service: assistant-service holds Vivi's settings, the queue of questions in MongoDB and the guest bot, and its worker (the same image, started as its own program) claims the questions, runs read-only MCP tools for private assistant replies and publishes the answers. The two ask each other over internal APIs, by the shared internal token: chat asks whether a message may be put to an assistant, and the assistant service asks chat to publish an answer or change a question; they share only the database, so redeploying either never interrupts an answer being written. Findings are reviewed and saved through Vision, which in turn tells chat-service (with the internal token) when a run finishes or fails, so its owner can be notified. Optionally chat sends Web Push notifications through the browsers' push services and gives calls a STUN or TURN relay; the people on a call connect to each other directly.",
   [
     node.web({
       x: 20,
@@ -941,7 +941,7 @@ files['admin.svg'] = doc(
   800,
   730,
   'Visin: platform administration',
-  'Admin-front is a separate app for platform administrators, reached from the account menu in the shell. Every request goes to admin-service, which checks the administrator role on the primary database, audits writes without request bodies and forwards only allow-listed operations, with the caller\'s own credential, to auth-service, group-service and assistant-service. Each of those checks the administrator again. System monitoring stays in Grafana, which Admin only links to.',
+  "Admin-front is a separate app for platform administrators, reached from the account menu in the shell. Every request goes to admin-service, which checks the administrator role on the primary database, audits writes without request bodies and forwards only allow-listed operations, with the caller's own credential, to auth-service, group-service and assistant-service. Each of those checks the administrator again. System monitoring stays in Grafana, which Admin only links to.",
   [
     node.web({
       x: 20,
@@ -975,7 +975,7 @@ files['admin.svg'] = doc(
       lines: [
         'Administrator role checked on every request',
         'Allow-listed operations only; audited writes',
-        'Forwards the caller\'s own credential'
+        "Forwards the caller's own credential"
       ]
     }),
     node.data({

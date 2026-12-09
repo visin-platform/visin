@@ -51,7 +51,9 @@ describe('paintConfidence', () => {
 describe('trainClasses', () => {
   it('reads the classes the weights name, in index order, skipping malformed entries', () => {
     expect(
-      trainClasses({ train_classes: [{ name: 'car', index: 1 }, { name: 'road', index: 0 }, { name: 'x' }, null, { index: 2 }] })
+      trainClasses({
+        train_classes: [{ name: 'car', index: 1 }, { name: 'road', index: 0 }, { name: 'x' }, null, { index: 2 }]
+      })
     ).toEqual([
       { index: 0, name: 'road' },
       { index: 1, name: 'car' }

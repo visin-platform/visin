@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, Box, Button, Paper, Stack, TextField, Typography } from '@mui/material';
 import { profileService } from '../../services/profileService';
+import { errorMessage } from '@visin/frontend-core';
 
 /** Mirrors MIN_PASSWORD_LENGTH in auth-service's passwordService. */
 const MIN_PASSWORD_LENGTH = 10;
@@ -53,7 +54,7 @@ const PasswordCard: React.FC<PasswordCardProps> = ({ hasPassword, onChanged }) =
       setConfirmPassword('');
       onChanged();
     } catch (err) {
-      setError((err as Error).message);
+      setError(errorMessage(err));
     } finally {
       setSaving(false);
     }

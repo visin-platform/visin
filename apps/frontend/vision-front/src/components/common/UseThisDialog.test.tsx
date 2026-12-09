@@ -8,7 +8,10 @@ describe('UseThisDialog', () => {
     render(
       <UseThisDialog
         title="Use this run"
-        snippets={[{ title: 'Set up once', note: 'A key is yours.', code: 'export A=1' }, { title: 'Load it', code: 'api.training("u")' }]}
+        snippets={[
+          { title: 'Set up once', note: 'A key is yours.', code: 'export A=1' },
+          { title: 'Load it', code: 'api.training("u")' }
+        ]}
         onClose={onClose}
       />
     );

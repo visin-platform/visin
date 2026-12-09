@@ -10,17 +10,23 @@ vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u1
 import DatasetFormDialog from './DatasetFormDialog';
 import { renderWithClient } from '../../test/renderWithClient';
 
-const zipFile = (name = 'waymo.zip', size = 2048) => new File([new Uint8Array(size)], name, { type: 'application/zip' });
+const zipFile = (name = 'waymo.zip', size = 2048) =>
+  new File([new Uint8Array(size)], name, { type: 'application/zip' });
 
 describe('DatasetFormDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     listLicenses.mockResolvedValue([
-  { id: 'cc-by-4.0', name: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/', commercial: true },
-  { id: 'cc-by-nc-4.0', name: 'CC BY-NC 4.0', url: 'https://creativecommons.org/licenses/by-nc/4.0/', commercial: false },
-  { id: 'mit', name: 'MIT', url: 'https://opensource.org/license/mit', commercial: true },
-  { id: 'other', name: 'Other' }
-]);
+      { id: 'cc-by-4.0', name: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/', commercial: true },
+      {
+        id: 'cc-by-nc-4.0',
+        name: 'CC BY-NC 4.0',
+        url: 'https://creativecommons.org/licenses/by-nc/4.0/',
+        commercial: false
+      },
+      { id: 'mit', name: 'MIT', url: 'https://opensource.org/license/mit', commercial: true },
+      { id: 'other', name: 'Other' }
+    ]);
     listMyGroups.mockResolvedValue([
       { id: 'g1', name: 'Team', role: 'admin' },
       { id: 'g2', name: 'Lab', role: 'owner' }
@@ -68,19 +74,31 @@ describe('DatasetFormDialog', () => {
     fireEvent.click(await screen.findByRole('option', { name: 'Team' }));
     expect(screen.getByLabelText('Public')).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Create and upload' }));
-    expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ visibility: 'private', owner: { kind: 'group', id: 'g1' } }));
+    expect(onSubmit).toHaveBeenLastCalledWith(
+      expect.objectContaining({ visibility: 'private', owner: { kind: 'group', id: 'g1' } })
+    );
 
     fireEvent.mouseDown(screen.getByRole('combobox', { name: /^Owner/ }));
     fireEvent.click(await screen.findByRole('option', { name: 'Lab' }));
     fireEvent.click(screen.getByLabelText('Public'));
     fireEvent.click(screen.getByRole('button', { name: 'Create and upload' }));
-    expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ visibility: 'public', owner: { kind: 'group', id: 'g2' } }));
+    expect(onSubmit).toHaveBeenLastCalledWith(
+      expect.objectContaining({ visibility: 'public', owner: { kind: 'group', id: 'g2' } })
+    );
   });
 
   it('edits details without a file, and requires a name', async () => {
     const onSubmit = vi.fn();
     renderWithClient(
-      <DatasetFormDialog open mode="edit" initial={{ name: 'ZOD', visibility: 'public' }} busy={false} error="Server said no" onCancel={vi.fn()} onSubmit={onSubmit} />
+      <DatasetFormDialog
+        open
+        mode="edit"
+        initial={{ name: 'ZOD', visibility: 'public' }}
+        busy={false}
+        error="Server said no"
+        onCancel={vi.fn()}
+        onSubmit={onSubmit}
+      />
     );
     expect(screen.getByText('Server said no')).toBeInTheDocument();
     expect(screen.queryByTestId('dataset-zip-input')).not.toBeInTheDocument();
@@ -90,7 +108,14 @@ describe('DatasetFormDialog', () => {
     await userEvent.type(screen.getByLabelText(/Name/), 'ZOD v2');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     // Editing always says what the licence is, so clearing the choice takes a declaration back.
-    expect(onSubmit).toHaveBeenCalledWith({ name: 'ZOD v2', description: '', visibility: 'public', license: null, credit: '', file: undefined });
+    expect(onSubmit).toHaveBeenCalledWith({
+      name: 'ZOD v2',
+      description: '',
+      visibility: 'public',
+      license: null,
+      credit: '',
+      file: undefined
+    });
     expect(screen.queryByLabelText('Owner')).not.toBeInTheDocument();
   });
 
@@ -109,7 +134,14 @@ describe('DatasetFormDialog', () => {
     );
     expect(screen.getByLabelText('Private')).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(onSubmit).toHaveBeenCalledWith({ name: 'ZOD', description: '', visibility: 'public', license: null, credit: '', file: undefined });
+    expect(onSubmit).toHaveBeenCalledWith({
+      name: 'ZOD',
+      description: '',
+      visibility: 'public',
+      license: null,
+      credit: '',
+      file: undefined
+    });
   });
 
   it('asks only for the zip when replacing one', async () => {
@@ -127,7 +159,9 @@ describe('DatasetFormDialog', () => {
   describe('the licence', () => {
     const chooseLicense = async (name: string) => {
       // The picker is disabled until the list of licences has arrived.
-      await waitFor(() => expect(screen.getByRole('combobox', { name: /^Licence/ })).not.toHaveAttribute('aria-disabled'));
+      await waitFor(() =>
+        expect(screen.getByRole('combobox', { name: /^Licence/ })).not.toHaveAttribute('aria-disabled')
+      );
       fireEvent.mouseDown(screen.getByRole('combobox', { name: /^Licence/ }));
       fireEvent.click(await screen.findByRole('option', { name }));
     };
@@ -166,7 +200,9 @@ describe('DatasetFormDialog', () => {
       fireEvent.change(screen.getByLabelText('Link to the licence'), { target: { value: 'https://acme.test/terms' } });
       fireEvent.click(screen.getByRole('button', { name: 'Create and upload' }));
       expect(onSubmit).toHaveBeenLastCalledWith(
-        expect.objectContaining({ license: { id: 'other', name: 'Acme research terms', url: 'https://acme.test/terms' } })
+        expect.objectContaining({
+          license: { id: 'other', name: 'Acme research terms', url: 'https://acme.test/terms' }
+        })
       );
     });
 
@@ -198,7 +234,11 @@ describe('DatasetFormDialog', () => {
         <DatasetFormDialog
           open
           mode="edit"
-          initial={{ name: 'ZOD', visibility: 'public', license: { id: 'other', name: 'Acme terms', url: 'https://acme.test/t' } }}
+          initial={{
+            name: 'ZOD',
+            visibility: 'public',
+            license: { id: 'other', name: 'Acme terms', url: 'https://acme.test/t' }
+          }}
           busy={false}
           onCancel={vi.fn()}
           onSubmit={onSubmit}

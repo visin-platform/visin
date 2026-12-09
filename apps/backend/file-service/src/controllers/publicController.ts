@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { NotFoundError, logger } from '@visin/backend-core';
+import { NotFoundError, logger, reply } from '@visin/backend-core';
 import { openRead, fileExists } from '../utils/storage';
 
 import { uploadFile, parseContentRange, parseContentLength } from '../services/uploadService';
@@ -14,10 +14,20 @@ export const uploadPublic = async (req: Request, res: Response): Promise<void> =
     range: parseContentRange(req.headers['content-range'] as string | undefined),
     contentLength: parseContentLength(req.headers['content-length'])
   });
-  res.status(result.conflict ? 409 : 200).json({
-    success: !result.conflict, fileId, size: result.size, complete: result.complete,
-    message: result.conflict ? 'Chunk start does not match the committed size' : result.complete ? 'File uploaded' : 'Chunk stored'
-  });
+  reply(
+    res,
+    {
+      fileId,
+      size: result.size,
+      complete: result.complete,
+      message: result.conflict
+        ? 'Chunk start does not match the committed size'
+        : result.complete
+          ? 'File uploaded'
+          : 'Chunk stored'
+    },
+    result.conflict ? 409 : 200
+  );
 };
 
 /**
@@ -27,7 +37,7 @@ export const uploadPublic = async (req: Request, res: Response): Promise<void> =
 export const downloadPublic = async (req: Request, res: Response): Promise<void> => {
   const fileId = [req.params.fileId].flat().join('/');
 
-  if (!await fileExists(fileId)) {
+  if (!(await fileExists(fileId))) {
     throw new NotFoundError('File not found');
   }
 
@@ -61,7 +71,7 @@ export const downloadPublic = async (req: Request, res: Response): Promise<void>
   stream.on('error', (err) => {
     logger.error('Public download stream failed', { fileId, error: err.message });
     if (!res.headersSent) {
-      res.status(500).json({ success: false, message: 'Download failed' });
+      reply(res, { message: 'Download failed' }, 500);
     } else {
       res.destroy(err);
     }

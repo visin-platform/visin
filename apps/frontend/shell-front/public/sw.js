@@ -27,7 +27,9 @@ self.addEventListener('activate', (event) => {
       .keys()
       .then((keys) =>
         // Only this worker's own old caches: the push state below is not its to retire.
-        Promise.all(keys.filter((key) => key.startsWith('visin-offline-') && key !== CACHE).map((key) => caches.delete(key)))
+        Promise.all(
+          keys.filter((key) => key.startsWith('visin-offline-') && key !== CACHE).map((key) => caches.delete(key))
+        )
       )
       .then(() => self.clients.claim())
   );
@@ -124,10 +126,13 @@ async function unreadState(conversationId) {
     const stored = await caches.open(PUSH_STATE_CACHE).then((cache) => cache.match('/__push-config'));
     const config = stored ? await stored.json() : null;
     if (!config?.apiUrl) return { fresh: true };
-    const response = await fetch(`${config.apiUrl}/api/chat/push/unread?conversation=${encodeURIComponent(conversationId)}`, {
-      credentials: 'include',
-      signal: AbortSignal.timeout(5000)
-    });
+    const response = await fetch(
+      `${config.apiUrl}/api/chat/push/unread?conversation=${encodeURIComponent(conversationId)}`,
+      {
+        credentials: 'include',
+        signal: AbortSignal.timeout(5000)
+      }
+    );
     if (!response.ok) return { fresh: true };
     const data = (await response.json())?.data;
     return {
@@ -190,7 +195,10 @@ self.addEventListener('pushsubscriptionchange', (event) => {
         if (!config?.publicKey || !config?.apiUrl) return;
         const subscription =
           event.newSubscription ||
-          (await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: config.publicKey }));
+          (await self.registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: config.publicKey
+          }));
         // Can happen with every window closed, so it is saved directly, with the same session cookie as the app.
         const response = await fetch(`${config.apiUrl}/api/chat/push/subscriptions`, {
           method: 'POST',

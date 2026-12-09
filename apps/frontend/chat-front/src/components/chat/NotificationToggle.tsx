@@ -1,5 +1,7 @@
+import { useEffect } from 'react';
 import { NotificationsActive, NotificationsNone, NotificationsOff } from '@mui/icons-material';
-import { CircularProgress, IconButton, Snackbar, Tooltip } from '@mui/material';
+import { CircularProgress, IconButton, Tooltip } from '@mui/material';
+import { useToast } from '@visin/frontend-core';
 import { usePushNotifications } from '../../hooks/usePushNotifications';
 import type { PushSupport } from '../../services/pushNotifications';
 import { RunAlertsToggle } from './RunAlertsToggle';
@@ -15,6 +17,10 @@ const BLOCKED: Partial<Record<PushSupport, string>> = {
 export function NotificationToggle() {
   const { available, support, on, busy, error, toggle } = usePushNotifications();
   const blocked = BLOCKED[support];
+  const toast = useToast();
+  useEffect(() => {
+    if (error) toast(error, 'error');
+  }, [error, toast]);
   if (!available) return null;
   const label = on ? 'Turn off notifications' : 'Turn on notifications';
   return (
@@ -43,7 +49,6 @@ export function NotificationToggle() {
         </span>
       </Tooltip>
       {on && !blocked && <RunAlertsToggle />}
-      <Snackbar open={Boolean(error)} message={error} autoHideDuration={6000} />
     </>
   );
 }

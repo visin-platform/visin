@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { BadGatewayError } from '@visin/backend-core';
-import { deleteFile, getFileStream, putFile } from '../../clients/fileServiceClient';
+import { tryDeleteFile, streamFile, putFile } from '../../clients/fileServiceClient';
 import Paper from '../../models/Paper';
 import PaperDocument from '../../models/PaperDocument';
 import PaperPage from '../../models/PaperPage';
@@ -32,8 +32,8 @@ vi.mock('../../services/paperPdfFetch', () => ({ fetchPdf: vi.fn() }));
 vi.mock('../../clients/fileServiceClient', async () => ({
   ...(await vi.importActual<object>('../../clients/fileServiceClient')),
   putFile: vi.fn(),
-  getFileStream: vi.fn(),
-  deleteFile: vi.fn(async () => true)
+  streamFile: vi.fn(),
+  tryDeleteFile: vi.fn(async () => true)
 }));
 
 const OWNER = '000000000000000000000001';
@@ -57,8 +57,8 @@ describe('the paper document service, with in-memory MongoDB', () => {
       .mockReset()
       .mockResolvedValue({ bytes: pdfWithPages(['Alpha beta']), finalUrl: 'https://p.example.test/a.pdf' });
     vi.mocked(putFile).mockReset().mockResolvedValue(undefined);
-    vi.mocked(getFileStream).mockReset();
-    vi.mocked(deleteFile).mockClear();
+    vi.mocked(streamFile).mockReset();
+    vi.mocked(tryDeleteFile).mockClear();
   });
   afterEach(async () => {
     await Promise.all(Object.values(mongoose.connection.collections).map((collection) => collection.deleteMany({})));
@@ -140,7 +140,7 @@ describe('the paper document service, with in-memory MongoDB', () => {
 
     expect(await PaperDocument.countDocuments()).toBe(0);
     expect(await PaperPage.countDocuments()).toBe(0);
-    expect(deleteFile).toHaveBeenCalledWith(stored);
+    expect(tryDeleteFile).toHaveBeenCalledWith(stored);
     expect(await documentView(p)).toEqual({ status: 'none', viewable: false });
   });
 
@@ -153,7 +153,7 @@ describe('the paper document service, with in-memory MongoDB', () => {
     await indexPaper(p, { force: true });
     const second = (await PaperDocument.findOne({ paperId: String(p._id) }))!.fileId!;
     expect(second).not.toBe(first);
-    expect(deleteFile).toHaveBeenCalledWith(first);
+    expect(tryDeleteFile).toHaveBeenCalledWith(first);
     expect((await PaperPage.findOne({ paperId: String(p._id), n: 1 }))!.text).toContain('Gamma');
 
     vi.mocked(fetchPdf).mockRejectedValue(new BadGatewayError("The PDF's server answered 404"));
@@ -255,6 +255,6 @@ describe('the paper document service, with in-memory MongoDB', () => {
 
   it('forgets nothing for a paper that was never read', async () => {
     await expect(forgetPaperDocument('000000000000000000000009')).resolves.toBeUndefined();
-    expect(deleteFile).not.toHaveBeenCalled();
+    expect(tryDeleteFile).not.toHaveBeenCalled();
   });
 });

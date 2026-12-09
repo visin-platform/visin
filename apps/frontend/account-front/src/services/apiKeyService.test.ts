@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('../config/ConfigProvider', () => ({
-  getGlobalConfig: () => ({ AUTH_SERVICE_URL: 'http://auth-api.test' })
+  getGlobalConfig: () => ({ AUTH_PUBLIC_URL: 'http://auth-api.test' })
 }));
 
 import { apiKeyService } from './apiKeyService';
@@ -18,9 +18,11 @@ const key = {
 };
 
 const stubFetch = (body: unknown = { success: true, data: key }, status = 200) => {
-  const fetchMock = vi.fn().mockResolvedValue(
-    status === 204 ? new Response(null, { status }) : new Response(JSON.stringify(body), { status })
-  );
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValue(
+      status === 204 ? new Response(null, { status }) : new Response(JSON.stringify(body), { status })
+    );
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
 };
@@ -89,10 +91,7 @@ describe('apiKeyService', () => {
   it("surfaces auth-service's own message when it refuses", async () => {
     // A 501 when the deployment has not enabled keys is the one people will
     // actually hit; a generic failure would send them looking in the wrong place.
-    stubFetch(
-      { success: false, message: 'API keys are not enabled on this deployment.' },
-      501
-    );
+    stubFetch({ success: false, message: 'API keys are not enabled on this deployment.' }, 501);
 
     await expect(apiKeyService.list()).rejects.toThrow(/not enabled on this deployment/);
   });

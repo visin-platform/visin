@@ -83,7 +83,14 @@ const GroupCard: React.FC<GroupCardProps> = ({
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexGrow: 1, minWidth: 0, pr: 1 }}>
           <Avatar
             variant="rounded"
-            sx={{ width: 40, height: 40, borderRadius: '12px', fontWeight: 700, bgcolor: theme.alpha(livePalette(theme).primary.main, 0.12), color: 'primary.main' }}
+            sx={{
+              width: 40,
+              height: 40,
+              borderRadius: '12px',
+              fontWeight: 700,
+              bgcolor: theme.alpha(livePalette(theme).primary.main, 0.12),
+              color: 'primary.main'
+            }}
           >
             {group.name.trim().charAt(0).toUpperCase()}
           </Avatar>
@@ -107,7 +114,9 @@ const GroupCard: React.FC<GroupCardProps> = ({
         </Box>
       </AccordionSummary>
 
-      <AccordionDetails sx={{ px: { xs: 2, sm: 3 }, pb: 3, pt: 1, bgcolor: 'background.default', borderTop: 1, borderColor: 'divider' }}>
+      <AccordionDetails
+        sx={{ px: { xs: 2, sm: 3 }, pb: 3, pt: 1, bgcolor: 'background.default', borderTop: 1, borderColor: 'divider' }}
+      >
         {myRole && <OpenChatButton request={{ kind: 'group', groupId: group._id }} disabled={busy} />}
         {permissions.canRename && (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 3 }}>
@@ -167,13 +176,7 @@ const GroupCard: React.FC<GroupCardProps> = ({
             {/* describeChild: otherwise MUI uses the tooltip as the button's
                 aria-label, replacing "Delete group" as its accessible name. */}
             <Tooltip describeChild title="Moves the group to deleted groups, where it can be restored">
-              <Button
-                size="small"
-                color="error"
-                startIcon={<Delete />}
-                disabled={busy}
-                onClick={() => onDelete(group)}
-              >
+              <Button size="small" color="error" startIcon={<Delete />} disabled={busy} onClick={() => onDelete(group)}>
                 Delete group
               </Button>
             </Tooltip>

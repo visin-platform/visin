@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-vi.mock('../../services/audioDevices', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../services/audioDevices')>()),
+vi.mock('../../calls/audioDevices', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../calls/audioDevices')>()),
   listAudioDevices: vi.fn(async () => ({
     microphones: [
       { id: 'default', label: 'Default - Headset', groupId: 'headset' },
@@ -19,7 +19,7 @@ vi.mock('../../services/audioDevices', async (importOriginal) => ({
 
 import { CallScreen } from './CallScreen';
 import { cameraFit, formatElapsed, statusText } from './callFormat';
-import { IDLE, type CallState } from '../../services/callEngine';
+import { IDLE, type CallState } from '../../calls/callEngine';
 
 const IRJA = { userId: 'u-irja', name: 'Irja', picture: null };
 
@@ -262,7 +262,6 @@ describe('call audio', () => {
   });
 });
 
-
 describe('showing screens', () => {
   const live = (patch: Partial<CallState> = {}) => state({ phase: 'active', connectedAt: Date.now(), ...patch });
   const theirScreen = () => ({ id: 'their-screen' }) as unknown as MediaStream;
@@ -323,7 +322,9 @@ describe('showing screens', () => {
 
   it('puts "Stop sharing" on the bar while you show yours, which is where the call steps aside to', async () => {
     const onToggleScreen = vi.fn();
-    render(<CallScreen state={live({ sharingScreen: true })} {...handlers()} minimized onToggleScreen={onToggleScreen} />);
+    render(
+      <CallScreen state={live({ sharingScreen: true })} {...handlers()} minimized onToggleScreen={onToggleScreen} />
+    );
 
     await userEvent.click(screen.getByRole('button', { name: 'Stop sharing' }));
 
@@ -351,7 +352,6 @@ describe('statusText while screens are shown', () => {
   });
 });
 
-
 describe('showing cameras', () => {
   const live = (patch: Partial<CallState> = {}) => state({ phase: 'active', connectedAt: Date.now(), ...patch });
   const stream = (id: string) => ({ id }) as unknown as MediaStream;
@@ -367,7 +367,13 @@ describe('showing cameras', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Camera on' }));
     expect(onToggleCamera).toHaveBeenCalledOnce();
 
-    rerender(<CallScreen state={live({ cameraOn: true, localCamera: stream('me') })} {...handlers()} onToggleCamera={onToggleCamera} />);
+    rerender(
+      <CallScreen
+        state={live({ cameraOn: true, localCamera: stream('me') })}
+        {...handlers()}
+        onToggleCamera={onToggleCamera}
+      />
+    );
     expect(screen.queryByRole('button', { name: 'Camera on' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Camera off' }));
     expect(onToggleCamera).toHaveBeenCalledTimes(2);
@@ -401,7 +407,9 @@ describe('showing cameras', () => {
   });
 
   it('brings the controls back when their picture goes', async () => {
-    const { rerender } = render(<CallScreen state={live({ remoteCamera: true, remoteCameraStream: stream('her') })} {...handlers()} />);
+    const { rerender } = render(
+      <CallScreen state={live({ remoteCamera: true, remoteCameraStream: stream('her') })} {...handlers()} />
+    );
     await userEvent.click(screen.getByTestId('call-stage'));
     rerender(<CallScreen state={live({ remoteCamera: false })} {...handlers()} />);
     expect(screen.getByRole('button', { name: 'End' }).parentElement!.parentElement!).not.toHaveStyle({ opacity: '0' });
@@ -433,11 +441,18 @@ describe('showing cameras', () => {
   it('gives the stage to their screen when both are on, with their camera beside it small', () => {
     render(
       <CallScreen
-        state={live({ remoteSharing: true, remoteScreen: stream('page'), remoteCamera: true, remoteCameraStream: stream('her') })}
+        state={live({
+          remoteSharing: true,
+          remoteScreen: stream('page'),
+          remoteCamera: true,
+          remoteCameraStream: stream('her')
+        })}
         {...handlers()}
       />
     );
-    expect((screen.getByLabelText('Irja’s screen') as HTMLVideoElement).srcObject).toEqual(expect.objectContaining({ id: 'page' }));
+    expect((screen.getByLabelText('Irja’s screen') as HTMLVideoElement).srcObject).toEqual(
+      expect.objectContaining({ id: 'page' })
+    );
     // One of their camera, not two: the thumbnail, not also a stage.
     expect(screen.getAllByLabelText('Irja’s camera')).toHaveLength(1);
   });
@@ -454,7 +469,12 @@ describe('showing cameras', () => {
   });
 
   it('shows no stage and no picture of you on the bar, and none before the call is connected', () => {
-    const picture = { cameraOn: true, localCamera: stream('me'), remoteCamera: true, remoteCameraStream: stream('her') };
+    const picture = {
+      cameraOn: true,
+      localCamera: stream('me'),
+      remoteCamera: true,
+      remoteCameraStream: stream('her')
+    };
     const { rerender } = render(<CallScreen state={live(picture)} {...handlers()} minimized />);
     expect(screen.queryByLabelText('Your camera')).not.toBeInTheDocument();
     rerender(<CallScreen state={state({ ...picture, phase: 'connecting' })} {...handlers()} />);
@@ -467,17 +487,28 @@ describe('showing cameras', () => {
       const { rerender } = render(<CallScreen state={live()} {...handlers()} minimized />);
       expect(screen.queryByLabelText('Irja’s camera')).not.toBeInTheDocument();
 
-      rerender(<CallScreen state={live({ remoteCamera: true, remoteCameraStream: stream('her') })} {...handlers()} minimized />);
-      expect((screen.getByLabelText('Irja’s camera') as HTMLVideoElement).srcObject).toEqual(expect.objectContaining({ id: 'her' }));
+      rerender(
+        <CallScreen state={live({ remoteCamera: true, remoteCameraStream: stream('her') })} {...handlers()} minimized />
+      );
+      expect((screen.getByLabelText('Irja’s camera') as HTMLVideoElement).srcObject).toEqual(
+        expect.objectContaining({ id: 'her' })
+      );
     });
 
     it('shows that your camera is on, and turns it off from there', async () => {
       const onToggleCamera = vi.fn();
-      const { rerender } = render(<CallScreen state={live()} {...handlers()} minimized onToggleCamera={onToggleCamera} />);
+      const { rerender } = render(
+        <CallScreen state={live()} {...handlers()} minimized onToggleCamera={onToggleCamera} />
+      );
       expect(screen.queryByRole('button', { name: 'Camera off' })).not.toBeInTheDocument();
 
       rerender(
-        <CallScreen state={live({ cameraOn: true, localCamera: stream('me') })} {...handlers()} minimized onToggleCamera={onToggleCamera} />
+        <CallScreen
+          state={live({ cameraOn: true, localCamera: stream('me') })}
+          {...handlers()}
+          minimized
+          onToggleCamera={onToggleCamera}
+        />
       );
       await userEvent.click(screen.getByRole('button', { name: 'Camera off' }));
       expect(onToggleCamera).toHaveBeenCalledOnce();
@@ -497,7 +528,9 @@ describe('showing cameras', () => {
     });
 
     it('offers nothing to flip where there is no other camera, or no camera on', () => {
-      const { rerender } = render(<CallScreen state={live({ ...own, canFlipCamera: false })} {...handlers()} onFlipCamera={() => {}} />);
+      const { rerender } = render(
+        <CallScreen state={live({ ...own, canFlipCamera: false })} {...handlers()} onFlipCamera={() => {}} />
+      );
       expect(screen.queryByRole('button', { name: 'Flip camera' })).not.toBeInTheDocument();
       rerender(<CallScreen state={live({ canFlipCamera: true })} {...handlers()} onFlipCamera={() => {}} />);
       expect(screen.queryByRole('button', { name: 'Flip camera' })).not.toBeInTheDocument();

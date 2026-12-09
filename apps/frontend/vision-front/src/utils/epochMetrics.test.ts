@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  getBestEpoch,
-  getBestValMeanIoU,
-  getTop10ValMeanIoU,
-  getTop10ValMeanIoUStats
-} from './epochMetrics';
+import { getBestEpoch, getBestValMeanIoU, getTop10ValMeanIoU, getTop10ValMeanIoUStats } from './epochMetrics';
 import type { ComparisonEpoch, TrainingComparison } from '@/types';
 
 const epoch = (epochNumber: number, meanIoU?: number): ComparisonEpoch => ({
@@ -53,11 +48,7 @@ describe('epochMetrics', () => {
   });
 
   it('averages and computes std across up to the top 10 validation mIoUs', () => {
-    const comp = comparison([
-      epoch(1, 0.1),
-      epoch(2, 0.9),
-      epoch(3, 0.5)
-    ]);
+    const comp = comparison([epoch(1, 0.1), epoch(2, 0.9), epoch(3, 0.5)]);
 
     expect(getTop10ValMeanIoU(comp)).toBeCloseTo(0.5);
     expect(getTop10ValMeanIoUStats(comp)).toEqual({

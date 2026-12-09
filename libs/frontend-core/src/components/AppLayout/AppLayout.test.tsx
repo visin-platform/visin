@@ -79,7 +79,11 @@ describe('AppLayout', () => {
 
     expect(screen.getByAltText('Visin')).toBeInTheDocument();
     expect(screen.getByText('page content')).toBeInTheDocument();
-    expect(main().getAllByRole('link').map(link => link.textContent)).toEqual(['Projects', 'Data', 'Labels']);
+    expect(
+      main()
+        .getAllByRole('link')
+        .map((link) => link.textContent)
+    ).toEqual(['Projects', 'Data', 'Labels']);
   });
 
   it('links the logo home where the app has a home page', () => {
@@ -99,7 +103,9 @@ describe('AppLayout', () => {
 
   it('links a group led by another app section as a plain anchor', () => {
     renderAt('/projects', null, {
-      navGroups: [{ label: 'Labels', icon: null, items: [{ text: 'Jobs', icon: null, href: 'https://label.test/jobs' }] }]
+      navGroups: [
+        { label: 'Labels', icon: null, items: [{ text: 'Jobs', icon: null, href: 'https://label.test/jobs' }] }
+      ]
     });
 
     expect(main().getByRole('link', { name: 'Labels' })).toHaveAttribute('href', 'https://label.test/jobs');
@@ -121,7 +127,11 @@ describe('AppLayout', () => {
   it('highlights nothing on a page no group owns', () => {
     renderAt('/somewhere-else');
 
-    expect(main().queryAllByRole('link').filter(link => link.hasAttribute('aria-current'))).toHaveLength(0);
+    expect(
+      main()
+        .queryAllByRole('link')
+        .filter((link) => link.hasAttribute('aria-current'))
+    ).toHaveLength(0);
     expect(screen.queryByRole('navigation', { name: 'Projects' })).not.toBeInTheDocument();
   });
 
@@ -274,7 +284,11 @@ describe('AppLayout', () => {
       openAccount();
       const items = within(screen.getByRole('menu', { name: 'Account' })).getAllByRole('menuitem');
 
-      expect(items.map((item) => item.textContent)).toEqual(['TTest Usertest@example.com', 'Account settings', 'Sign out']);
+      expect(items.map((item) => item.textContent)).toEqual([
+        'TTest Usertest@example.com',
+        'Account settings',
+        'Sign out'
+      ]);
     });
 
     it('opens Account from the name, where Account is reachable', () => {
@@ -398,7 +412,12 @@ describe('AppLayout', () => {
       openAccount();
       const items = within(screen.getByRole('menu', { name: 'Account' })).getAllByRole('menuitem');
 
-      expect(items.map((item) => item.textContent)).toEqual(['TTest Usertest@example.com', 'Profile', 'Groups', 'Sign out']);
+      expect(items.map((item) => item.textContent)).toEqual([
+        'TTest Usertest@example.com',
+        'Profile',
+        'Groups',
+        'Sign out'
+      ]);
     });
 
     it('shows the same links to a visitor', () => {
@@ -609,7 +628,13 @@ describe('AppLayout', () => {
 
     describe('recently visited', () => {
       const recent = [
-        { key: 'project:p1', text: 'Window ablations', secondary: 'Project', icon: <i data-testid="icon" />, path: '/projects/window-ablations' },
+        {
+          key: 'project:p1',
+          text: 'Window ablations',
+          secondary: 'Project',
+          icon: <i data-testid="icon" />,
+          path: '/projects/window-ablations'
+        },
         { key: 'dataset:d1', text: 'Harbour frames', path: '/datasets/d1' }
       ];
 
@@ -619,8 +644,15 @@ describe('AppLayout', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Search' }));
 
         const list = screen.getByRole('list', { name: 'Recently visited' });
-        expect(within(list).getAllByRole('link').map((link) => link.textContent)).toEqual(['Window ablationsProject', 'Harbour frames']);
-        expect(within(list).getByRole('link', { name: /Window ablations/ })).toHaveAttribute('href', '/projects/window-ablations');
+        expect(
+          within(list)
+            .getAllByRole('link')
+            .map((link) => link.textContent)
+        ).toEqual(['Window ablationsProject', 'Harbour frames']);
+        expect(within(list).getByRole('link', { name: /Window ablations/ })).toHaveAttribute(
+          'href',
+          '/projects/window-ablations'
+        );
         expect(screen.getAllByTestId('icon')).toHaveLength(1);
       });
 
@@ -716,13 +748,17 @@ describe('AppLayout', () => {
       const { container } = renderAt('/projects');
 
       const tabBar = screen.getByRole('navigation', { name: 'Main' });
-      expect(within(tabBar).getAllByRole('link').map(link => link.textContent)).toEqual([
-        'Projects',
-        'Data',
-        'Labels'
-      ]);
+      expect(
+        within(tabBar)
+          .getAllByRole('link')
+          .map((link) => link.textContent)
+      ).toEqual(['Projects', 'Data', 'Labels']);
       // Account is behind More, not in the app bar or among the places.
-      expect(within(tabBar).getAllByRole('button').map(button => button.textContent)).toEqual(['More']);
+      expect(
+        within(tabBar)
+          .getAllByRole('button')
+          .map((button) => button.textContent)
+      ).toEqual(['More']);
       expect(screen.queryByRole('button', { name: 'Account' })).not.toBeInTheDocument();
       const content = container.querySelector('main')!;
       expect(content.compareDocumentPosition(tabBar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -737,10 +773,11 @@ describe('AppLayout', () => {
         siteLinks: [{ text: 'Docs', href: 'https://docs.test/docs' }]
       });
 
-      expect(bar(container).getAllByRole('button').map(button => button.getAttribute('aria-label') ?? button.textContent)).toEqual([
-        'All projects',
-        'Search'
-      ]);
+      expect(
+        bar(container)
+          .getAllByRole('button')
+          .map((button) => button.getAttribute('aria-label') ?? button.textContent)
+      ).toEqual(['All projects', 'Search']);
       expect(screen.queryByRole('button', { name: 'New' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /switch to/i })).not.toBeInTheDocument();
     });
@@ -780,7 +817,16 @@ describe('AppLayout', () => {
 
     it('shows no way back on the root page of an app, which is a section itself', () => {
       const { container } = renderAt('/', undefined, {
-        navGroups: [{ label: 'Home', icon: <i />, items: [{ text: 'For you', icon: <i />, path: '/' }, { text: 'Explore', icon: <i />, path: '/explore' }] }]
+        navGroups: [
+          {
+            label: 'Home',
+            icon: <i />,
+            items: [
+              { text: 'For you', icon: <i />, path: '/' },
+              { text: 'Explore', icon: <i />, path: '/explore' }
+            ]
+          }
+        ]
       });
 
       expect(bar(container).queryByRole('link', { name: /^Back to/ })).not.toBeInTheDocument();
@@ -837,7 +883,9 @@ describe('AppLayout', () => {
         group('Labels', '/jobs')
       ];
       const tabs = () =>
-        [...screen.getByRole('navigation', { name: 'Main' }).querySelectorAll('a, button')].map(tab => tab.textContent);
+        [...screen.getByRole('navigation', { name: 'Main' }).querySelectorAll('a, button')].map(
+          (tab) => tab.textContent
+        );
 
       it('keeps four tabs and More, and moves the rest into the sheet', () => {
         renderAt('/projects', undefined, { navGroups: many });
@@ -858,10 +906,9 @@ describe('AppLayout', () => {
         });
 
         expect(tabs()).toEqual(['Home', 'Projects', 'Chat', 'Data', 'More']);
-        expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Chat' })).toHaveAttribute(
-          'href',
-          '/chat'
-        );
+        expect(
+          within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Chat' })
+        ).toHaveAttribute('href', '/chat');
       });
 
       it('lights the centre tab on its own pages only, and says how many are waiting', () => {
@@ -869,7 +916,8 @@ describe('AppLayout', () => {
           navGroups: many,
           centerTab: { label: 'Chat', icon: <i />, path: '/chat', badge: 3, ariaLabel: 'Chat, 3 unread' }
         });
-        const chat = () => within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Chat, 3 unread' });
+        const chat = () =>
+          within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Chat, 3 unread' });
         expect(chat()).not.toHaveAttribute('aria-current');
         expect(chat()).toHaveTextContent('3');
         unmount();
@@ -881,15 +929,15 @@ describe('AppLayout', () => {
         expect(chat()).toHaveAttribute('aria-current', 'true');
       });
 
-      it("lets the app say whether its tab is lit", () => {
+      it('lets the app say whether its tab is lit', () => {
         renderAt('/chat', undefined, {
           navGroups: many,
           centerTab: { label: 'Chat', icon: <i />, path: '/chat', active: false }
         });
 
-        expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Chat' })).not.toHaveAttribute(
-          'aria-current'
-        );
+        expect(
+          within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Chat' })
+        ).not.toHaveAttribute('aria-current');
       });
 
       it('lights More while the page is in a group that is behind it', () => {
@@ -899,7 +947,9 @@ describe('AppLayout', () => {
         expect(more).toHaveAttribute('aria-haspopup', 'dialog');
         expect(more).toHaveTextContent('More');
         // The Papers group is not a tab, so no tab is the current one: More is what is lit.
-        expect(within(screen.getByRole('navigation', { name: 'Main' })).queryAllByRole('link', { current: true })).toHaveLength(0);
+        expect(
+          within(screen.getByRole('navigation', { name: 'Main' })).queryAllByRole('link', { current: true })
+        ).toHaveLength(0);
       });
     });
 
@@ -923,9 +973,13 @@ describe('AppLayout', () => {
 
     describe('More', () => {
       it('is the account: who is signed in, where they go, and Sign out', () => {
-        renderAt('/projects', { name: 'Test User', email: 'test@example.com' }, {
-          menuItems: [{ text: 'Account settings', icon: <i />, path: '/account/profile' }]
-        });
+        renderAt(
+          '/projects',
+          { name: 'Test User', email: 'test@example.com' },
+          {
+            menuItems: [{ text: 'Account settings', icon: <i />, path: '/account/profile' }]
+          }
+        );
 
         fireEvent.click(screen.getByRole('button', { name: 'More' }));
         const sheet = within(screen.getByRole('menu', { name: 'More' }));
@@ -966,7 +1020,13 @@ describe('AppLayout', () => {
         render(
           <VisinThemeProvider>
             <MemoryRouter initialEntries={['/projects']}>
-              <AppLayout appName="Visin App" navGroups={navGroups} user={null} isAuthenticated={false} onLogout={onLogout}>
+              <AppLayout
+                appName="Visin App"
+                navGroups={navGroups}
+                user={null}
+                isAuthenticated={false}
+                onLogout={onLogout}
+              >
                 <div />
               </AppLayout>
             </MemoryRouter>

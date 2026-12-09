@@ -43,7 +43,9 @@ export interface ImportReport {
 
 /** Archives often wrap everything in one folder, and macOS adds `__MACOSX`; neither is part of the format. */
 export const normalizeNames = (names: string[]): { names: string[]; strip: string } => {
-  const kept = names.filter((name) => !name.endsWith('/') && !name.startsWith('__MACOSX/') && !/(^|\/)\.DS_Store$/.test(name));
+  const kept = names.filter(
+    (name) => !name.endsWith('/') && !name.startsWith('__MACOSX/') && !/(^|\/)\.DS_Store$/.test(name)
+  );
   const roots = new Set(kept.map((name) => (name.includes('/') ? name.slice(0, name.indexOf('/') + 1) : '')));
   const strip = roots.size === 1 && !roots.has('') ? [...roots][0] : '';
   return { names: kept.map((name) => name.slice(strip.length)), strip };
@@ -53,7 +55,10 @@ const similar = (a: string, b: string): boolean => a.trim().toLowerCase() === b.
 
 /** The job class an imported class name belongs to when nobody said otherwise. */
 const autoMatch = (classes: IJobClass[], name: string): IJobClass | undefined =>
-  classes.find((entry) => similar(entry.name, name) || similar(entry.key, name) || (entry.modelClass && similar(entry.modelClass, name)));
+  classes.find(
+    (entry) =>
+      similar(entry.name, name) || similar(entry.key, name) || (entry.modelClass && similar(entry.modelClass, name))
+  );
 
 const planClasses = (job: ILabelJob, labels: ImportedLabels, classMap: Record<string, string | null>): ClassPlan[] => {
   const plans = new Map<string, ClassPlan>();
@@ -62,7 +67,13 @@ const planClasses = (job: ILabelJob, labels: ImportedLabels, classMap: Record<st
   });
   for (const frame of labels.frames) {
     for (const box of frame.boxes) {
-      const plan = plans.get(box.className) || { name: box.className, boxes: 0, maskFrames: 0, target: null, matched: false };
+      const plan = plans.get(box.className) || {
+        name: box.className,
+        boxes: 0,
+        maskFrames: 0,
+        target: null,
+        matched: false
+      };
       plan.boxes += 1;
       plans.set(box.className, plan);
     }
@@ -90,7 +101,10 @@ const planClasses = (job: ILabelJob, labels: ImportedLabels, classMap: Record<st
   return [...plans.values()].filter((plan) => plan.boxes > 0 || plan.maskFrames > 0);
 };
 
-const remapMask = (frame: ImportedFrame, lut: Uint8Array): { width: number; height: number; data: Uint8Array } | undefined => {
+const remapMask = (
+  frame: ImportedFrame,
+  lut: Uint8Array
+): { width: number; height: number; data: Uint8Array } | undefined => {
   if (!frame.mask) return undefined;
   const data = new Uint8Array(frame.mask.data.length);
   let any = false;
@@ -248,7 +262,9 @@ export const importLabels = async (
       let mask = remapMask(frame, lut);
       if (mask && task.frame.width !== undefined && task.frame.height !== undefined) {
         if (mask.width !== task.frame.width || mask.height !== task.frame.height) {
-          report.warnings.push(`${frame.stem}: mask is ${mask.width}×${mask.height}, the frame is ${task.frame.width}×${task.frame.height}`);
+          report.warnings.push(
+            `${frame.stem}: mask is ${mask.width}×${mask.height}, the frame is ${task.frame.width}×${task.frame.height}`
+          );
           mask = undefined;
         }
       }
@@ -262,7 +278,15 @@ export const importLabels = async (
         const stored = mask ? await storeMask(job, 'suggestions', task, mask) : undefined;
         await LabelSuggestion.findOneAndUpdate(
           { taskId: task._id, source: 'import' },
-          { $set: { jobId: job._id, ...(task.generation ? { generation: task.generation } : {}), objects, ...(stored ? { mask: stored } : {}) }, ...(stored ? {} : { $unset: { mask: '' } }) },
+          {
+            $set: {
+              jobId: job._id,
+              ...(task.generation ? { generation: task.generation } : {}),
+              objects,
+              ...(stored ? { mask: stored } : {})
+            },
+            ...(stored ? {} : { $unset: { mask: '' } })
+          },
           { upsert: true }
         );
         dropFile(previous?.mask?.fileId);

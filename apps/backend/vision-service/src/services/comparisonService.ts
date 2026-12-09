@@ -2,7 +2,7 @@ import { assertResourceWrite, requireActor } from './writeAccessService';
 import { resolveProject } from './projectAccessService';
 import { randomUUID as uuidv4 } from 'crypto';
 import { QueryFilter, Types, isValidObjectId } from 'mongoose';
-import { ForbiddenError, NotFoundError } from '@visin/backend-core';
+import { ForbiddenError, NotFoundError, paginationOf } from '@visin/backend-core';
 import Comparison, { IComparison } from '../models/Comparison';
 import { checkProjectAccess, getVisibleProjectIds } from './projectAccessService';
 import { tokenProjectId } from '../middleware/projectTokenContext';
@@ -64,7 +64,8 @@ async function assertItemsReadable(
       const epoch = await Epoch.findOne({ _id: id, ...live });
       trainingId = epoch?.trainingId;
     }
-    const training = trainingId && isValidObjectId(trainingId) ? await Training.findOne({ _id: trainingId, ...live }) : null;
+    const training =
+      trainingId && isValidObjectId(trainingId) ? await Training.findOne({ _id: trainingId, ...live }) : null;
     if (viewing && !training) continue;
     if (!(await checkProjectAccess(userId, training?.projectId))) throw new ForbiddenError();
   }
@@ -126,12 +127,7 @@ const getAccessibleComparison = async (idQuery: QueryFilter<IComparison>, userId
 };
 
 /** One page ordered by how many items each comparison holds, a count no field stores. */
-const comparisonsByItemCount = async (
-  query: QueryFilter<IComparison>,
-  order: 1 | -1,
-  skip: number,
-  limit: number
-) => {
+const comparisonsByItemCount = async (query: QueryFilter<IComparison>, order: 1 | -1, skip: number, limit: number) => {
   const ids = await Comparison.aggregate<{ _id: Types.ObjectId }>([
     { $match: query },
     { $addFields: { itemCount: { $size: { $ifNull: ['$itemIds', []] } } } },
@@ -140,17 +136,14 @@ const comparisonsByItemCount = async (
     { $limit: limit },
     { $project: { _id: 1 } }
   ]);
-  const byId = new Map((await Comparison.find({ _id: { $in: ids.map(row => row._id) } })).map(c => [String(c._id), c]));
-  return ids.flatMap(row => byId.get(String(row._id)) ?? []);
+  const byId = new Map(
+    (await Comparison.find({ _id: { $in: ids.map((row) => row._id) } })).map((c) => [String(c._id), c])
+  );
+  return ids.flatMap((row) => byId.get(String(row._id)) ?? []);
 };
 
 export const getComparisons = async (filters: GetComparisonsQuery, userId: string | undefined) => {
-  const {
-    page = 1,
-    limit = 30,
-    sortBy = 'updatedAt',
-    order = 'desc'
-  } = filters;
+  const { page = 1, limit = 30, sortBy = 'updatedAt', order = 'desc' } = filters;
   const query = await buildScopedComparisonQuery(userId, filters);
   const numericPage = Number(page);
   const numericLimit = Number(limit);
@@ -160,20 +153,15 @@ export const getComparisons = async (filters: GetComparisonsQuery, userId: strin
     sortBy === 'itemCount'
       ? comparisonsByItemCount(query, order === 'desc' || order === -1 ? -1 : 1, skip, numericLimit)
       : Comparison.find(query)
-        .sort({ [sortBy]: order })
-        .skip(skip)
-        .limit(numericLimit),
+          .sort({ [sortBy]: order })
+          .skip(skip)
+          .limit(numericLimit),
     Comparison.countDocuments(query)
   ]);
 
   return {
     comparisons,
-    pagination: {
-      page: numericPage,
-      limit: numericLimit,
-      total,
-      pages: Math.ceil(total / numericLimit)
-    }
+    pagination: paginationOf({ page: numericPage, limit: numericLimit, total })
   };
 };
 
@@ -244,7 +232,8 @@ export const getComparisonStats = async (filters: GetComparisonStatsQuery, userI
 export const updateComparison = async (id: string, updateData: UpdateComparisonData, userId: string | undefined) => {
   const comparison = await getAccessibleComparison({ _id: id }, userId);
   await assertResourceWrite(comparison, userId, true);
-  if (updateData.itemIds !== undefined) await assertItemsReadable(comparison.type, updateData.itemIds, userId, comparison.projectId);
+  if (updateData.itemIds !== undefined)
+    await assertItemsReadable(comparison.type, updateData.itemIds, userId, comparison.projectId);
 
   if (updateData.name !== undefined) {
     comparison.name = updateData.name.trim();

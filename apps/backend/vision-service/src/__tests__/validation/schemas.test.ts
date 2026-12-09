@@ -334,7 +334,13 @@ describe('trainingSchemas', () => {
 
   it('validates inference progress and defaults the run kind', () => {
     expect(createTrainingBodySchema.parse({ name: 'T' }).kind).toBe('training');
-    expect(createTrainingBodySchema.safeParse({ name: 'T', kind: 'inference', progress: { done: 2, total: 1, unit: 'frame' } }).success).toBe(false);
+    expect(
+      createTrainingBodySchema.safeParse({
+        name: 'T',
+        kind: 'inference',
+        progress: { done: 2, total: 1, unit: 'frame' }
+      }).success
+    ).toBe(false);
     expect(updateTrainingBodySchema.safeParse({ progress: { done: 1, total: 2, unit: 'frame' } }).success).toBe(true);
   });
 

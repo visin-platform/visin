@@ -28,12 +28,12 @@ const TrainValChart: React.FC<TrainValChartProps> = ({ epochs, metric, label, di
     // An epoch that did not report the metric is a gap in the line, not a drop to zero. Results are open
     // blobs, so a value that is not a finite number (an object-shaped entry, a string) is a gap as well.
     const read = (split: 'train' | 'val') =>
-      sortedEpochs.map(e => {
+      sortedEpochs.map((e) => {
         const value: unknown = e.results?.[split]?.[metric];
         return typeof value === 'number' && Number.isFinite(value) ? value : null;
       });
 
-    return { epochs: sortedEpochs.map(e => e.epoch), train: read('train'), val: read('val') };
+    return { epochs: sortedEpochs.map((e) => e.epoch), train: read('train'), val: read('val') };
   }, [epochs, metric]);
 
   // The checkpoint anyone would keep is the best validation epoch; a run that reports no validation is judged on
@@ -56,26 +56,31 @@ const TrainValChart: React.FC<TrainValChartProps> = ({ epochs, metric, label, di
           {best.lastEpoch !== best.epoch && ` · ended at ${formatReading(best.last)} (epoch ${best.lastEpoch})`}
           {best.drifted && (
             <Box component="span" sx={{ color: 'warning.main' }}>
-              {' '}· shaded: past the best
+              {' '}
+              · shaded: past the best
             </Box>
           )}
         </Typography>
       )}
       {chartData.train.some(isReported) || chartData.val.some(isReported) ? (
-        <Box sx={{
-          ...(isMobile && {
-            '& .MuiTooltip-root': {
-              '& .MuiTooltip-tooltip': {
-                marginTop: '-40px !important'
+        <Box
+          sx={{
+            ...(isMobile && {
+              '& .MuiTooltip-root': {
+                '& .MuiTooltip-tooltip': {
+                  marginTop: '-40px !important'
+                }
               }
-            }
-          })
-        }}>
+            })
+          }}
+        >
           <LineChart
-            xAxis={[{
-              data: chartData.epochs,
-              label: 'Epoch'
-            }]}
+            xAxis={[
+              {
+                data: chartData.epochs,
+                label: 'Epoch'
+              }
+            ]}
             series={[
               {
                 data: chartData.train,
@@ -99,10 +104,11 @@ const TrainValChart: React.FC<TrainValChartProps> = ({ epochs, metric, label, di
       ) : (
         <Typography
           sx={{
-            color: "text.secondary",
+            color: 'text.secondary',
             textAlign: 'center',
             py: 4
-          }}>
+          }}
+        >
           No {label} data available for this training
         </Typography>
       )}

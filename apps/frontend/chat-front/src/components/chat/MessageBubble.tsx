@@ -76,8 +76,7 @@ export function MessageBubble({
     return (
       <Box className="chat-message" data-message-id={message._id} sx={{ my: 1.5, textAlign: 'center', px: 2 }}>
         <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-          {message.body} ·{' '}
-          <time dateTime={message.createdAt}>{formatChatTime(message.createdAt)}</time>
+          {message.body} · <time dateTime={message.createdAt}>{formatChatTime(message.createdAt)}</time>
         </Typography>
       </Box>
     );
@@ -105,7 +104,9 @@ export function MessageBubble({
             px: unsent ? 0.5 : 1.5,
             py: unsent ? 0.25 : 1,
             borderRadius: ROUND,
-            ...(unsent ? {} : { [`borderTop${side}Radius`]: first ? ROUND : TUCKED, [`borderBottom${side}Radius`]: TUCKED }),
+            ...(unsent
+              ? {}
+              : { [`borderTop${side}Radius`]: first ? ROUND : TUCKED, [`borderBottom${side}Radius`]: TUCKED }),
             border: unsent || own ? 0 : 1,
             borderColor: 'divider',
             bgcolor: unsent
@@ -132,7 +133,14 @@ export function MessageBubble({
           {!unsent && message.quote && (
             <Box
               component="blockquote"
-              sx={{ m: 0, mb: 0.75, pl: 1, borderLeft: 2, borderColor: own ? 'currentColor' : 'divider', opacity: 0.85 }}
+              sx={{
+                m: 0,
+                mb: 0.75,
+                pl: 1,
+                borderLeft: 2,
+                borderColor: own ? 'currentColor' : 'divider',
+                opacity: 0.85
+              }}
             >
               <Typography variant="caption" sx={{ fontWeight: 600 }}>
                 {message.quote.senderName}
@@ -167,7 +175,9 @@ export function MessageBubble({
               <Markdown>{message.body}</Markdown>
             </>
           ) : (
-            message.body && <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{message.body}</Typography>
+            message.body && (
+              <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{message.body}</Typography>
+            )
           )}
           {!unsent && answer && sources.length > 0 && (
             <Stack direction="row" aria-label="Sources" sx={{ gap: 0.5, flexWrap: 'wrap', mt: 1 }}>
@@ -180,7 +190,9 @@ export function MessageBubble({
                   size="small"
                   label={sourceLabel(
                     source,
-                    source.kind === 'run' ? labels?.find((label) => source.href.endsWith(`/${label.id}`))?.name : undefined
+                    source.kind === 'run'
+                      ? labels?.find((label) => source.href.endsWith(`/${label.id}`))?.name
+                      : undefined
                   )}
                 />
               ))}

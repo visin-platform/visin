@@ -14,7 +14,13 @@ setupChatTests();
 
 const send = webpush.sendNotification as unknown as Mock;
 const TRAINING = 'a'.repeat(24);
-const run = { userId: 'alice', trainingId: TRAINING, name: 'resnet-50 night', status: 'completed', projectName: 'Roads' };
+const run = {
+  userId: 'alice',
+  trainingId: TRAINING,
+  name: 'resnet-50 night',
+  status: 'completed',
+  projectName: 'Roads'
+};
 
 const announce = (body: unknown, token: string | null = 'test') =>
   fetch(`${base}/api/chat/internal/run-finished`, {
@@ -23,7 +29,11 @@ const announce = (body: unknown, token: string | null = 'test') =>
     body: JSON.stringify(body)
   });
 const subscribe = (userId = 'alice') =>
-  PushSubscription.create({ userId, endpoint: `https://push.example.test/${userId}`, keys: { p256dh: 'p', auth: 'a' } });
+  PushSubscription.create({
+    userId,
+    endpoint: `https://push.example.test/${userId}`,
+    keys: { p256dh: 'p', auth: 'a' }
+  });
 const sent = () => JSON.parse(String((send.mock.calls[0] as unknown[])[1])) as Record<string, string>;
 
 beforeEach(() => {
@@ -37,11 +47,13 @@ describe('announcing a finished run', () => {
     expect((await announce(run, null)).status).toBe(401);
     expect((await announce(run, 'wrong')).status).toBe(401);
     expect(
-      (await fetch(`${base}/api/chat/internal/run-finished`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-test-user': 'alice' },
-        body: JSON.stringify(run)
-      })).status
+      (
+        await fetch(`${base}/api/chat/internal/run-finished`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-test-user': 'alice' },
+          body: JSON.stringify(run)
+        })
+      ).status
     ).toBe(401);
     expect(send).not.toHaveBeenCalled();
   });

@@ -110,14 +110,19 @@ export const trainingSummarySchema = z
     // not fit is left out, never the whole list.
     models: z
       .array(z.unknown())
-      .transform((items) => items.flatMap((item) => {
-        const parsed = runModelSchema.safeParse(item);
-        return parsed.success ? [parsed.data] : [];
-      }))
+      .transform((items) =>
+        items.flatMap((item) => {
+          const parsed = runModelSchema.safeParse(item);
+          return parsed.success ? [parsed.data] : [];
+        })
+      )
       .catch([]),
     provenance: z
       .object({
-        git: z.object({ commit: z.string(), branch: z.string().optional(), dirty: z.boolean().optional() }).loose().optional(),
+        git: z
+          .object({ commit: z.string(), branch: z.string().optional(), dirty: z.boolean().optional() })
+          .loose()
+          .optional(),
         command: z.string().optional()
       })
       .loose()

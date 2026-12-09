@@ -3,14 +3,14 @@ import { ConfigProvider } from '../config/ConfigProvider';
 import { CallScreen } from '../components/call/CallScreen';
 import { AuthProvider, useAuth } from '../contexts/AuthContext';
 import { useUserStream } from '../hooks/useUserStream';
-import { preferredMicrophone } from '../services/audioDevices';
+import { preferredMicrophone } from '../calls/audioDevices';
 import { callApi, callsConfig } from '../services/callApi';
-import { CallEngine, IDLE, type CallState } from '../services/callEngine';
-import { canUseCamera, onCallRequest, setCallsReady } from '../services/callBus';
-import { DEVICE_ID } from '../services/deviceId';
+import { CallEngine, IDLE, type CallState } from '../calls/callEngine';
+import { canUseCamera, onCallRequest, setCallsReady } from '../calls/callBus';
+import { DEVICE_ID } from '../utils/deviceId';
 import { forgetDeviceOnServer, refreshSubscription, syncBadge } from '../services/pushNotifications';
-import { playTone } from '../services/ringtone';
-import { canCaptureScreen } from '../services/screenCapture';
+import { playTone } from '../calls/ringtone';
+import { canCaptureScreen } from '../calls/screenCapture';
 import { logger } from '../utils/logger';
 
 /** Sent by the shell as someone signs out; whoever must finish something first adds a promise to `tasks`. */
@@ -143,7 +143,9 @@ export function CallLayer() {
     setCallsReady(true);
     void engine.resume();
 
-    const stopListening = onCallRequest(({ conversationId, peer, camera }) => void engine.start(conversationId, peer, { camera }));
+    const stopListening = onCallRequest(
+      ({ conversationId, peer, camera }) => void engine.start(conversationId, peer, { camera })
+    );
     // Opened from a "calling you" notification, the page may have been alive in the background all along, with the
     // ringing event long gone.
     const onVisible = () => {

@@ -11,10 +11,14 @@ import {
   listApiKeys,
   revealApiKey,
   revokeApiKey,
+  created,
+  handler,
   logger,
-  ok,
-  routeParam
+  respond,
+  routeParam,
+  reply
 } from '@visin/backend-core';
+import { createApiKeyBodySchema } from '../validation/authSchemas';
 import type { ApiKeyScope } from '@visin/backend-core';
 import { displayName } from '../services/sessionService';
 import { getKeyProject } from '../clients/visionProjectClient';
@@ -43,11 +47,14 @@ function assertConfigured(res: Response): boolean {
   if (isEncryptionConfigured()) return true;
 
   logger.warn('API key requested but API_KEY_ENCRYPTION_SECRET is not set');
-  res.status(501).json({
-    success: false,
-    message:
-      'API keys are not enabled on this deployment. Set API_KEY_ENCRYPTION_SECRET on auth-service to turn them on.'
-  });
+  reply(
+    res,
+    {
+      message:
+        'API keys are not enabled on this deployment. Set API_KEY_ENCRYPTION_SECRET on auth-service to turn them on.'
+    },
+    501
+  );
   return false;
 }
 
@@ -84,16 +91,11 @@ async function projectForKey(
   return { id: project.id, name: project.name };
 }
 
-export const createKey = async (req: Request, res: Response): Promise<void> => {
+export const createKey = handler({ body: createApiKeyBodySchema }, async ({ body, req, res }) => {
   if (!assertConfigured(res)) return;
 
   const user = requireUser(req);
-  const { name, scopes, expiresInDays, projectId } = req.body as {
-    name: string;
-    scopes: ApiKeyScope[];
-    expiresInDays?: number;
-    projectId?: string;
-  };
+  const { name, scopes, expiresInDays, projectId } = body;
 
   // A key that reaches nothing would authenticate and then be refused every
   // route — a confusing way to discover a mistake made in a form.
@@ -103,9 +105,7 @@ export const createKey = async (req: Request, res: Response): Promise<void> => {
 
   const project = projectId ? await projectForKey(projectId, user.id, scopes) : null;
 
-  const expiresAt = expiresInDays
-    ? new Date(Date.now() + expiresInDays * 24 * 60 * 60 * 1000)
-    : null;
+  const expiresAt = expiresInDays ? new Date(Date.now() + expiresInDays * 24 * 60 * 60 * 1000) : null;
 
   const { summary, token } = await createApiKey({
     userId: user.id,
@@ -119,21 +119,11 @@ export const createKey = async (req: Request, res: Response): Promise<void> => {
 
   logger.info('API key created', { userId: user.id, keyId: summary.id, scopes, projectId: project?.id });
 
-  res.status(201).json({
-    success: true,
-    message: 'API key created',
-    data: {
-      key: summary,
-      // The only response that carries the secret without an explicit reveal.
-      token
-    }
-  });
-};
+  // The only response that carries the secret without an explicit reveal.
+  return created({ key: summary, token }, 'API key created');
+});
 
-export const listKeys = async (req: Request, res: Response): Promise<void> => {
-  const user = requireUser(req);
-  ok(res, await listApiKeys(user.id));
-};
+export const listKeys = handler({}, ({ req }) => listApiKeys(requireUser(req).id));
 
 /**
  * Read a key back in the clear.
@@ -142,7 +132,7 @@ export const listKeys = async (req: Request, res: Response): Promise<void> => {
  * counted and timestamped), and a URL that returns a live credential is one
  * that ends up in a browser history, a referrer header and an access log.
  */
-export const revealKey = async (req: Request, res: Response): Promise<void> => {
+export const revealKey = handler({}, async ({ req, res }) => {
   if (!assertConfigured(res)) return;
 
   const user = requireUser(req);
@@ -153,10 +143,10 @@ export const revealKey = async (req: Request, res: Response): Promise<void> => {
 
   logger.info('API key revealed', { userId: user.id, keyId: req.params.id });
 
-  ok(res, { token });
-};
+  return { token };
+});
 
-export const revokeKey = async (req: Request, res: Response): Promise<void> => {
+export const revokeKey = handler({}, async ({ req }) => {
   const user = requireUser(req);
   const summary = await revokeApiKey(user.id, routeParam(req));
   if (!summary) {
@@ -165,8 +155,8 @@ export const revokeKey = async (req: Request, res: Response): Promise<void> => {
 
   logger.info('API key revoked', { userId: user.id, keyId: req.params.id });
 
-  res.json({ success: true, message: 'API key revoked', data: summary });
-};
+  return respond(summary, { message: 'API key revoked' });
+});
 
 /**
  * Remove the record entirely.
@@ -175,7 +165,7 @@ export const revokeKey = async (req: Request, res: Response): Promise<void> => {
  * key working while leaving evidence it existed. Deleting is for tidying up a
  * key that was already revoked, or one created by mistake.
  */
-export const removeKey = async (req: Request, res: Response): Promise<void> => {
+export const removeKey = handler({}, async ({ req }) => {
   const user = requireUser(req);
   const deleted = await deleteApiKey(user.id, routeParam(req));
   if (!deleted) {
@@ -184,5 +174,5 @@ export const removeKey = async (req: Request, res: Response): Promise<void> => {
 
   logger.info('API key deleted', { userId: user.id, keyId: req.params.id });
 
-  res.json({ success: true, message: 'API key deleted' });
-};
+  return respond(undefined, { message: 'API key deleted' });
+});

@@ -50,7 +50,9 @@ const requireSignedIn = (userId?: string): string => {
 export async function assertJobAdmin(job: ILabelJob, userId?: string): Promise<void> {
   requireSignedIn(userId);
   if (!atLeast(await jobPermission(job, userId), 'manage')) {
-    throw new ForbiddenError("Only the dataset's owner, or an owner or admin of the group that owns it, can manage this job");
+    throw new ForbiddenError(
+      "Only the dataset's owner, or an owner or admin of the group that owns it, can manage this job"
+    );
   }
 }
 

@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { useCompactLayout, usePageTitle } from '@visin/frontend-core';
+import { useCompactLayout, usePageTitle, errorMessage } from '@visin/frontend-core';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 import {
   Alert,
   Box,
@@ -22,11 +21,11 @@ import {
   Typography
 } from '@mui/material';
 import { Add, DeleteOutlined } from '@mui/icons-material';
-import { listDatasets } from '../services/datasetService';
-import { ClassInput, createJob, getMyGroups, listJobs, materializeJob, transitionJob } from '../services/jobService';
+import { ClassInput, createJob, materializeJob, transitionJob } from '../services/jobService';
 import { getGlobalConfig } from '../config/ConfigProvider';
 import { JobSensor, LabelDataset, MaterializeBody, MaterializeResult } from '../types';
 import { guessSensors } from './guessSensors';
+import { useDatasets, useJobList, useMyGroups } from '../queries/useJobs';
 
 const STEPS = ['Dataset', 'Sensors', 'Classes', 'Frames', 'Activate'];
 
@@ -49,10 +48,10 @@ const NewJobPage: React.FC = () => {
   usePageTitle('New job - Labeling');
   const navigate = useNavigate();
   const visionFrontUrl = (getGlobalConfig().VISION_FRONT_URL || '').replace(/\/$/, '');
-  const { data: groups } = useQuery({ queryKey: ['my-groups'], queryFn: getMyGroups });
-  const { data: datasets } = useQuery({ queryKey: ['datasets'], queryFn: listDatasets });
+  const { data: groups } = useMyGroups();
+  const { data: datasets } = useDatasets();
   // Classes can be copied from a job already set up on a dataset this person manages.
-  const { data: jobs } = useQuery({ queryKey: ['jobs', 'admin'], queryFn: () => listJobs('admin') });
+  const { data: jobs } = useJobList('admin');
 
   const compact = useCompactLayout();
   const [step, setStep] = useState(0);
@@ -106,7 +105,14 @@ const NewJobPage: React.FC = () => {
       { key: 'camera', group: camera, kind: 'image' },
       ...(lidar ? [{ key: 'lidar' as const, group: lidar, kind: 'image' as const }] : []),
       ...(radar
-        ? [{ key: 'radar' as const, group: radar, kind: radarGroup && radarGroup.images === 0 && radarGroup.jsons > 0 ? ('points' as const) : ('image' as const) }]
+        ? [
+            {
+              key: 'radar' as const,
+              group: radar,
+              kind:
+                radarGroup && radarGroup.images === 0 && radarGroup.jsons > 0 ? ('points' as const) : ('image' as const)
+            }
+          ]
         : [])
     ];
   };
@@ -132,13 +138,16 @@ const NewJobPage: React.FC = () => {
     );
   };
 
-  const namesAreUnique = new Set(rows.filter((row) => row.name.trim()).map((row) => row.name.trim().toLowerCase())).size ===
+  const namesAreUnique =
+    new Set(rows.filter((row) => row.name.trim()).map((row) => row.name.trim().toLowerCase())).size ===
     rows.filter((row) => row.name.trim()).length;
-  const classesValid = classInputs().length > 0 && namesAreUnique && rows.every((row) => !row.name.trim() || row.box || row.mask);
+  const classesValid =
+    classInputs().length > 0 && namesAreUnique && rows.every((row) => !row.name.trim() || row.box || row.mask);
 
   const stepValid = [
     Boolean(name.trim() && datasetId),
-    Boolean(camera) && new Set([camera, lidar, radar].filter(Boolean)).size === [camera, lidar, radar].filter(Boolean).length,
+    Boolean(camera) &&
+      new Set([camera, lidar, radar].filter(Boolean)).size === [camera, lidar, radar].filter(Boolean).length,
     classesValid,
     Boolean(materialized),
     true
@@ -166,11 +175,14 @@ const NewJobPage: React.FC = () => {
       }
       const body: MaterializeBody =
         selectionKind === 'manifest'
-          ? { kind: 'manifest', ...(manifestContent.trim() ? { content: manifestContent, format: manifestFormat } : {}) }
+          ? {
+              kind: 'manifest',
+              ...(manifestContent.trim() ? { content: manifestContent, format: manifestFormat } : {})
+            }
           : { kind: 'filter', ...(sampleN ? { sampleN: Number(sampleN) } : {}), seed: Number(seed) || 42 };
       setMaterialized(await materializeJob(id, body));
     } catch (err) {
-      setError((err as Error).message);
+      setError(errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -184,14 +196,15 @@ const NewJobPage: React.FC = () => {
       await transitionJob(jobId, 'activate');
       navigate(`/jobs/${jobId}`);
     } catch (err) {
-      setError((err as Error).message);
+      setError(errorMessage(err));
       setBusy(false);
     }
   };
 
   const groupOption = (group: DatasetGroup) => (
     <MenuItem key={group.name} value={group.name}>
-      {group.name} ({group.images > 0 ? `${group.images.toLocaleString()} images` : `${group.jsons.toLocaleString()} files`})
+      {group.name} (
+      {group.images > 0 ? `${group.images.toLocaleString()} images` : `${group.jsons.toLocaleString()} files`})
     </MenuItem>
   );
 
@@ -329,7 +342,9 @@ const NewJobPage: React.FC = () => {
                 label={`Class ${index + 1}`}
                 value={row.name}
                 autoFocus={index === rows.length - 1 && index > 0}
-                onChange={(event) => setRows(rows.map((entry) => (entry.id === row.id ? { ...entry, name: event.target.value } : entry)))}
+                onChange={(event) =>
+                  setRows(rows.map((entry) => (entry.id === row.id ? { ...entry, name: event.target.value } : entry)))
+                }
                 sx={{ flexGrow: 1, maxWidth: 360 }}
               />
               <FormControlLabel
@@ -338,7 +353,11 @@ const NewJobPage: React.FC = () => {
                   <Checkbox
                     size="small"
                     checked={row.box}
-                    onChange={(event) => setRows(rows.map((entry) => (entry.id === row.id ? { ...entry, box: event.target.checked } : entry)))}
+                    onChange={(event) =>
+                      setRows(
+                        rows.map((entry) => (entry.id === row.id ? { ...entry, box: event.target.checked } : entry))
+                      )
+                    }
                   />
                 }
               />
@@ -348,7 +367,11 @@ const NewJobPage: React.FC = () => {
                   <Checkbox
                     size="small"
                     checked={row.mask}
-                    onChange={(event) => setRows(rows.map((entry) => (entry.id === row.id ? { ...entry, mask: event.target.checked } : entry)))}
+                    onChange={(event) =>
+                      setRows(
+                        rows.map((entry) => (entry.id === row.id ? { ...entry, mask: event.target.checked } : entry))
+                      )
+                    }
                   />
                 }
               />
@@ -376,7 +399,11 @@ const NewJobPage: React.FC = () => {
 
       {step === 3 && (
         <Stack spacing={2}>
-          <RadioGroup row value={selectionKind} onChange={(event) => setSelectionKind(event.target.value as 'filter' | 'manifest')}>
+          <RadioGroup
+            row
+            value={selectionKind}
+            onChange={(event) => setSelectionKind(event.target.value as 'filter' | 'manifest')}
+          >
             <FormControlLabel value="filter" control={<Radio />} label="All frames, or a random sample" />
             <FormControlLabel value="manifest" control={<Radio />} label="A list of frames" />
           </RadioGroup>
@@ -391,7 +418,13 @@ const NewJobPage: React.FC = () => {
                 minRows={4}
                 placeholder={'filename,stratum\nframe_000012.png,night'}
               />
-              <TextField select label="Format" value={manifestFormat} onChange={(event) => setManifestFormat(event.target.value as 'csv' | 'jsonl')} sx={{ width: 160 }}>
+              <TextField
+                select
+                label="Format"
+                value={manifestFormat}
+                onChange={(event) => setManifestFormat(event.target.value as 'csv' | 'jsonl')}
+                sx={{ width: 160 }}
+              >
                 <MenuItem value="csv">CSV</MenuItem>
                 <MenuItem value="jsonl">JSONL</MenuItem>
               </TextField>
@@ -406,7 +439,12 @@ const NewJobPage: React.FC = () => {
                 onChange={(event) => setSampleN(event.target.value.replace(/\D/g, ''))}
                 sx={{ width: 220 }}
               />
-              <TextField label="Seed" value={seed} onChange={(event) => setSeed(event.target.value.replace(/\D/g, ''))} sx={{ width: 120 }} />
+              <TextField
+                label="Seed"
+                value={seed}
+                onChange={(event) => setSeed(event.target.value.replace(/\D/g, ''))}
+                sx={{ width: 120 }}
+              />
             </Stack>
           )}
 
@@ -426,7 +464,10 @@ const NewJobPage: React.FC = () => {
                 </React.Fragment>
               ))}
               {materialized.missing.length > 0 && (
-                <> — {materialized.missing.length} listed frames matched no image (e.g. {materialized.missing[0]})</>
+                <>
+                  {' '}
+                  — {materialized.missing.length} listed frames matched no image (e.g. {materialized.missing[0]})
+                </>
               )}
               {jobId && (
                 <>
@@ -444,12 +485,18 @@ const NewJobPage: React.FC = () => {
       {step === 4 && (
         <Stack spacing={2}>
           <Typography variant="body1">
-            <strong>{name}</strong> — {materialized?.tasks.toLocaleString()} frames · {sensors().map((sensor) => sensor.key).join(' + ')} ·{' '}
-            {classInputs().map((entry) => entry.name).join(', ')}
+            <strong>{name}</strong> — {materialized?.tasks.toLocaleString()} frames ·{' '}
+            {sensors()
+              .map((sensor) => sensor.key)
+              .join(' + ')}{' '}
+            ·{' '}
+            {classInputs()
+              .map((entry) => entry.name)
+              .join(', ')}
           </Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            Activating makes the job visible to everyone who may label this dataset. You can import existing labels
-            from the job page afterwards.
+            Activating makes the job visible to everyone who may label this dataset. You can import existing labels from
+            the job page afterwards.
           </Typography>
           <Box>
             <Button variant="contained" disabled={busy} onClick={activate}>

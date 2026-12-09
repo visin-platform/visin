@@ -1,5 +1,13 @@
 import { useEffect, useId } from 'react';
-import { Box, ToggleButton, ToggleButtonGroup, Typography, useColorScheme, useTheme, type Palette } from '@mui/material';
+import {
+  Box,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography,
+  useColorScheme,
+  useTheme,
+  type Palette
+} from '@mui/material';
 import { BrightnessAutoOutlined, DarkModeOutlined, LightModeOutlined } from '@mui/icons-material';
 import { VISIN_COLORS } from '../../theme';
 
@@ -85,5 +93,7 @@ export function useThemeColorMeta() {
 export function useActivePalette(): Palette {
   const theme = useTheme();
   const { colorScheme } = useColorScheme();
+  // Before the scheme is known, and without CSS variables, the theme's own palette is the one showing.
+  // oxlint-disable-next-line visin/no-theme-palette
   return (colorScheme && theme.colorSchemes?.[colorScheme]?.palette) || theme.palette;
 }

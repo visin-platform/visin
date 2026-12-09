@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('../config/ConfigProvider', () => ({
-  getGlobalConfig: () => ({ AUTH_SERVICE_URL: 'http://auth-api.test', AUTH_FRONT_URL: 'http://auth-front.test' })
+  getGlobalConfig: () => ({ AUTH_PUBLIC_URL: 'http://auth-api.test', AUTH_FRONT_URL: 'http://auth-front.test' })
 }));
 
 import { authService } from './authService';
@@ -13,9 +13,11 @@ describe('authService', () => {
 
   describe('checkAuth', () => {
     it('returns authenticated + user, sending the shared auth cookie', async () => {
-      const fetchMock = vi.fn().mockResolvedValue(
-        new Response(JSON.stringify({ success: true, authenticated: true, user: { id: 'u1' } }), { status: 200 })
-      );
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue(
+          new Response(JSON.stringify({ success: true, authenticated: true, user: { id: 'u1' } }), { status: 200 })
+        );
       vi.stubGlobal('fetch', fetchMock);
 
       const result = await authService.checkAuth();
@@ -35,7 +37,10 @@ describe('authService', () => {
     });
 
     it('returns unauthenticated on a 401 without logging an error (a logged-out visitor is normal, not a bug)', async () => {
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ message: 'Access token required' }), { status: 401 })));
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(new Response(JSON.stringify({ message: 'Access token required' }), { status: 401 }))
+      );
       const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 
       const result = await authService.checkAuth();
@@ -45,7 +50,10 @@ describe('authService', () => {
     });
 
     it('logs an error and reports a failed, unauthenticated check for a non-401 failure', async () => {
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ message: 'boom' }), { status: 500 })));
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(new Response(JSON.stringify({ message: 'boom' }), { status: 500 }))
+      );
       const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 
       const result = await authService.checkAuth();
@@ -58,7 +66,10 @@ describe('authService', () => {
 
   describe('logout', () => {
     it('returns true on success', async () => {
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: true }), { status: 200 })));
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: true }), { status: 200 }))
+      );
       // reload isn't implemented in jsdom's default Location
       Object.defineProperty(window, 'location', { value: { ...window.location, reload: vi.fn() }, writable: true });
 
@@ -78,13 +89,19 @@ describe('authService', () => {
 
   describe('getProfile', () => {
     it('returns the user on success', async () => {
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: true, user: { id: 'u1' } }), { status: 200 })));
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: true, user: { id: 'u1' } }), { status: 200 }))
+      );
 
       expect(await authService.getProfile()).toEqual({ id: 'u1' });
     });
 
     it('returns null on failure without throwing', async () => {
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ message: 'nope' }), { status: 500 })));
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(new Response(JSON.stringify({ message: 'nope' }), { status: 500 }))
+      );
 
       expect(await authService.getProfile()).toBeNull();
     });
@@ -96,9 +113,11 @@ describe('authService', () => {
       vi.resetModules();
       const { authService: freshAuthService } = await import('./authService');
 
-      const fetchMock = vi.fn().mockResolvedValue(
-        new Response(JSON.stringify({ success: true, authenticated: true, user: { id: 'u1' } }), { status: 200 })
-      );
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue(
+          new Response(JSON.stringify({ success: true, authenticated: true, user: { id: 'u1' } }), { status: 200 })
+        );
       vi.stubGlobal('fetch', fetchMock);
 
       await freshAuthService.checkAuth();
@@ -116,7 +135,7 @@ describe('authService', () => {
       const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
       Object.defineProperty(window, 'location', {
         value: { ...window.location, href: 'http://app.test/page' },
-        writable: true,
+        writable: true
       });
 
       freshAuthService.redirectToLogin();

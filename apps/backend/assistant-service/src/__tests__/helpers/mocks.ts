@@ -17,7 +17,6 @@ vi.mock('../../services/analyst', async () => {
   return Object.assign({ default: module }, module);
 });
 
-
 /**
  * This service calls chat over HTTP, through the same `fetchWithTimeout` a test replaces to stand in for vision, a
  * provider or file-service. Whatever a test makes of it, a call to chat (the address the fake chat was started on)
@@ -25,7 +24,8 @@ vi.mock('../../services/analyst', async () => {
  */
 function passChatCalls<F extends Mock>(mock: F, real: typeof import('@visin/backend-core').fetchWithTimeout): F {
   type Implementation = (url: string, init?: Parameters<typeof real>[1]) => unknown;
-  const toChat = (url: unknown) => Boolean(process.env.CHAT_INTERNAL_URL && String(url).startsWith(process.env.CHAT_INTERNAL_URL));
+  const toChat = (url: unknown) =>
+    Boolean(process.env.CHAT_SERVICE_URL && String(url).startsWith(process.env.CHAT_SERVICE_URL));
   const wrap =
     (implementation: Implementation): Implementation =>
     (url, init) =>
@@ -98,9 +98,12 @@ vi.mock('../../services/access', async () => {
 // Keep policy enforcement real while replacing only the account identity lookup.
 vi.mock('../../services/adminPolicy', async () => {
   const actual = await vi.importActual<typeof import('../../services/adminPolicy')>('../../services/adminPolicy');
-  return { ...actual, assertViviUser: async (id: string) => {
-    const policy = await actual.effectivePolicy(id);
-    if (!policy.enabled) throw new Error('Vivi access is disabled');
-    return policy;
-  } };
+  return {
+    ...actual,
+    assertViviUser: async (id: string) => {
+      const policy = await actual.effectivePolicy(id);
+      if (!policy.enabled) throw new Error('Vivi access is disabled');
+      return policy;
+    }
+  };
 });

@@ -64,7 +64,7 @@ it('offers no actions for an unsent message', () => {
   expect(screen.queryByRole('button')).not.toBeInTheDocument();
 });
 
-it('offers no reaction on an assistant\'s answer, in the row beside it or in its menu', () => {
+it("offers no reaction on an assistant's answer, in the row beside it or in its menu", () => {
   const answer: Message = { ...message, _id: 'a2', kind: 'assistant', senderName: 'Vivi', body: 'Peak at 42.' };
   render(<MessageActions message={answer} userId="bob" onCopy={vi.fn()} onReply={vi.fn()} onReact={vi.fn()} />);
   expect(screen.queryByRole('button', { name: 'React to message' })).toBeNull();
@@ -105,9 +105,13 @@ it('treats an answer like any message beside it, and keeps copy and save in its 
 
 it('reacts from the menu’s quick row, and offers nothing for a notice', async () => {
   const react = vi.fn().mockResolvedValue(undefined);
-  const view = render(<MessageActions message={message} userId="bob" onCopy={vi.fn()} onReply={vi.fn()} onReact={react} />);
+  const view = render(
+    <MessageActions message={message} userId="bob" onCopy={vi.fn()} onReply={vi.fn()} onReact={react} />
+  );
   fireEvent.click(screen.getByRole('button', { name: 'Message actions' }));
-  fireEvent.click(within(screen.getByRole('group', { name: 'Quick reactions' })).getByRole('button', { name: 'React 🔥' }));
+  fireEvent.click(
+    within(screen.getByRole('group', { name: 'Quick reactions' })).getByRole('button', { name: 'React 🔥' })
+  );
   await waitFor(() => expect(react).toHaveBeenCalledWith(message, '🔥'));
   view.unmount();
   render(<MessageActions message={{ ...message, kind: 'system' }} onCopy={vi.fn()} onReply={vi.fn()} />);

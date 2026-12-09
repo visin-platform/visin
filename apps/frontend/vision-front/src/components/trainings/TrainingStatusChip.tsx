@@ -31,7 +31,9 @@ const LiveDot: React.FC<{ color: string }> = ({ color }) => (
   />
 );
 
-export const StatusChip: React.FC<{ training: Pick<Training, 'status' | 'lastSeenAt' | 'metrics' | 'kind' | 'progress'> }> = ({ training }) => {
+export const StatusChip: React.FC<{
+  training: Pick<Training, 'status' | 'lastSeenAt' | 'metrics' | 'kind' | 'progress'>;
+}> = ({ training }) => {
   const { status } = training;
   const theme = useTheme();
 
@@ -42,7 +44,11 @@ export const StatusChip: React.FC<{ training: Pick<Training, 'status' | 'lastSee
   // A run in progress says how far it has got, which is what someone watching it wants to know.
   const frames = isInferenceRun(training) ? progressText(training) : null;
   const label =
-    status === 'running' && frames ? `running · ${frames}` : status === 'running' && epochs > 0 && !isInferenceRun(training) ? `running · epoch ${epochs}` : trainingStatusLabel(training);
+    status === 'running' && frames
+      ? `running · ${frames}`
+      : status === 'running' && epochs > 0 && !isInferenceRun(training)
+        ? `running · epoch ${epochs}`
+        : trainingStatusLabel(training);
 
   switch (status) {
     case 'completed':

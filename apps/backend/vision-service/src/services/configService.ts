@@ -1,7 +1,7 @@
 import { assertResourceWrite, requireActor } from './writeAccessService';
 import { randomUUID as uuidv4 } from 'crypto';
 import { type QueryFilter, isValidObjectId } from 'mongoose';
-import { BadRequestError, NotFoundError } from '@visin/backend-core';
+import { BadRequestError, NotFoundError, paginationOf } from '@visin/backend-core';
 import { trainingService } from './trainingService';
 import { checkProjectAccess, getVisibleProjectIds, resolveProject } from './projectAccessService';
 import { tokenProjectId } from '../middleware/projectTokenContext';
@@ -43,19 +43,11 @@ export const getAllConfigs = async ({ page, limit, sortBy, order }: GetAllConfig
     const skip = (numericPage - 1) * numericLimit;
     query = query.skip(skip).limit(numericLimit);
 
-    const [configs, total] = await Promise.all([
-      query,
-      Config.countDocuments(filter)
-    ]);
+    const [configs, total] = await Promise.all([query, Config.countDocuments(filter)]);
 
     return {
       configs,
-      pagination: {
-        page: numericPage,
-        limit: numericLimit,
-        total,
-        pages: Math.ceil(total / numericLimit)
-      }
+      pagination: paginationOf({ page: numericPage, limit: numericLimit, total })
     };
   }
 
@@ -107,13 +99,18 @@ export const getConfigByUuid = async (uuid: string, userId?: string) => {
   return config;
 };
 
-export const createConfig = async ({ summary, config_data, config_name, metadata, projectId, config_uuid }: ConfigData, userId?: string) => {
+export const createConfig = async (
+  { summary, config_data, config_name, metadata, projectId, config_uuid }: ConfigData,
+  userId?: string
+) => {
   const ownerId = requireActor(userId);
   const reference = tokenProjectId() || projectId;
   if (!reference) throw new BadRequestError("A config needs a project: pass projectId, the project's id or slug");
   const project = await resolveProject(reference);
   if (!project || !(await checkProjectAccess(userId, reference))) {
-    throw new NotFoundError(`Project "${reference}" not found. Create it at /projects?new=1 in Visin, or check the name.`);
+    throw new NotFoundError(
+      `Project "${reference}" not found. Create it at /projects?new=1 in Visin, or check the name.`
+    );
   }
   await assertResourceWrite({ projectId: project._id.toString(), ownerId }, userId);
   const configData = new Config({

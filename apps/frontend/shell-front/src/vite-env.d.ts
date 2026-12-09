@@ -4,17 +4,17 @@
 declare const __APP_VERSION__: string;
 
 interface ImportMetaEnv {
-  readonly VITE_AUTH_SERVICE_URL: string;
+  readonly VITE_AUTH_PUBLIC_URL: string;
   readonly VITE_AUTH_FRONT_URL: string;
   readonly VITE_VISION_FRONT_URL: string;
   readonly VITE_LABEL_FRONT_URL: string;
   readonly VITE_ACCOUNT_FRONT_URL: string;
-  readonly VITE_VISION_API_URL: string;
-  readonly VITE_DATASET_API_URL: string;
+  readonly VITE_VISION_PUBLIC_URL: string;
+  readonly VITE_DATASET_PUBLIC_URL: string;
   readonly VITE_LANDING_FRONT_URL: string;
   readonly VITE_ADMIN_FRONT_URL: string;
-  readonly VITE_ADMIN_SERVICE_URL: string;
-  readonly VITE_LABEL_SERVICE_URL: string;
+  readonly VITE_ADMIN_PUBLIC_URL: string;
+  readonly VITE_LABEL_PUBLIC_URL: string;
 }
 
 interface ImportMeta {

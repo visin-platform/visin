@@ -1,3 +1,4 @@
+import type { Caller } from '@visin/backend-core';
 import * as errors from '@visin/backend-core';
 import {
   CALLER,
@@ -6,7 +7,6 @@ import {
   LIVE_CONVERSATION_FILTER,
   QUOTE_REDACTION_CASES
 } from '@visin/backend-core/conversation-testing';
-import type { Request } from 'express';
 import { vi } from 'vitest';
 import { Conversation, type ChatConversation } from '../../models/ChatConversation';
 import { Message } from '../../models/ChatMessage';
@@ -14,7 +14,7 @@ import { accessCache, authorize, checkAccess, historyFilter, type Project } from
 import { redactQuotes } from '../../services/quotes';
 
 /** The cases chat-service and assistant-service share: each runs them against its own copy of the rule. */
-const req = { user: { id: CALLER }, headers: {} } as unknown as Request;
+const caller: Caller = { id: CALLER, forwardHeaders: {} };
 afterEach(() => vi.restoreAllMocks());
 
 it.each(CONVERSATION_ACCESS_CASES)('$name', async ({ conversation, groups, projectOwner, write, refused }) => {
@@ -23,7 +23,7 @@ it.each(CONVERSATION_ACCESS_CASES)('$name', async ({ conversation, groups, proje
   if (projectOwner) {
     cache.projects.set(conversation.projectId!, Promise.resolve({ owner: projectOwner } as Project));
   }
-  const asked = checkAccess(req, conversation as unknown as ChatConversation, write ?? false, cache);
+  const asked = checkAccess(caller, conversation as unknown as ChatConversation, write ?? false, cache);
   if (!refused) return void (await expect(asked).resolves.toBe(conversation));
   await expect(asked).rejects.toBeInstanceOf(errors[refused.error]);
   await expect(asked).rejects.toThrow(refused.message);
@@ -35,7 +35,7 @@ it.each(HISTORY_CASES)('history of $name', ({ conversation, filter }) => {
 
 it('looks only among conversations that still exist', async () => {
   const find = vi.spyOn(Conversation, 'findOne').mockResolvedValue(null as never);
-  await expect(authorize(req, 'c1')).rejects.toThrow('Conversation not found');
+  await expect(authorize(caller, 'c1')).rejects.toThrow('Conversation not found');
   expect(find).toHaveBeenCalledWith({ _id: 'c1', ...LIVE_CONVERSATION_FILTER });
 });
 

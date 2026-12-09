@@ -6,7 +6,9 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('useTabPresence', () => {
   it('tells both tabs when they hold the same frame', async () => {
-    const first = renderHook(({ taskId }) => useTabPresence(taskId), { initialProps: { taskId: 't1' as string | null } });
+    const first = renderHook(({ taskId }) => useTabPresence(taskId), {
+      initialProps: { taskId: 't1' as string | null }
+    });
     const second = renderHook(() => useTabPresence('t1'));
 
     await waitFor(() => expect(second.result.current).toBe(true));

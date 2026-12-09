@@ -29,7 +29,12 @@ describe('PageHeader', () => {
   it('titles the page, says what it is for, and offers its main action as a button', () => {
     const onClick = vi.fn();
     inRouter(
-      <PageHeader title="Projects" subtitle="What projects are." actions={<span>refresh</span>} primaryAction={{ label: 'New project', onClick }} />
+      <PageHeader
+        title="Projects"
+        subtitle="What projects are."
+        actions={<span>refresh</span>}
+        primaryAction={{ label: 'New project', onClick }}
+      />
     );
 
     expect(screen.getByRole('heading', { level: 1, name: 'Projects' })).toBeVisible();
@@ -54,7 +59,9 @@ describe('PageHeader', () => {
 
   it('on a phone, keeps a title the app bar shows for screen readers only, and floats the main action', () => {
     onPhone();
-    inRouter(<PageHeader title="Projects" hideTitleOnPhone primaryAction={{ label: 'New project', onClick: vi.fn() }} />);
+    inRouter(
+      <PageHeader title="Projects" hideTitleOnPhone primaryAction={{ label: 'New project', onClick: vi.fn() }} />
+    );
 
     // Present for assistive technology, clipped out of sight.
     expect(screen.getByRole('heading', { level: 1, name: 'Projects' })).toHaveStyle({ position: 'absolute' });
@@ -100,7 +107,12 @@ describe('ListRow', () => {
   it('is one tap target leading to its route', () => {
     inRouter(
       <Panel>
-        <ListRow to="/projects/1" leading={<RowIcon color="#4F46E5">i</RowIcon>} title="Project one" secondary="Private" />
+        <ListRow
+          to="/projects/1"
+          leading={<RowIcon color="#4F46E5">i</RowIcon>}
+          title="Project one"
+          secondary="Private"
+        />
       </Panel>
     );
 
@@ -133,7 +145,11 @@ describe('ListRow', () => {
 
 describe('SectionHeading and EmptyState', () => {
   it('captions a group with its action beside it', () => {
-    render(<SectionHeading id="s" action={<a href="#all">See all</a>}>Recent</SectionHeading>);
+    render(
+      <SectionHeading id="s" action={<a href="#all">See all</a>}>
+        Recent
+      </SectionHeading>
+    );
 
     expect(screen.getByRole('heading', { level: 2, name: 'Recent' })).toHaveAttribute('id', 's');
     expect(screen.getByRole('link', { name: 'See all' })).toBeInTheDocument();

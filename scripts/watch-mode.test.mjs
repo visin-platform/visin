@@ -13,7 +13,7 @@ test('Node watch mode restarts when an imported TypeScript dependency changes', 
   const entry = join(dir, 'entry.cjs');
   writeFileSync(entry, 'console.log(require("./dependency.ts").value); setInterval(() => {}, 1000);\n');
   const cwd = fileURLToPath(new URL('../apps/backend/auth-service/', import.meta.url));
-  const child = spawn(process.execPath, ['--watch', '--env-file-if-exists=.env', '-r', 'ts-node/register', entry], {
+  const child = spawn(process.execPath, ['--watch', '--env-file-if-exists=.env', '--import', 'tsx', entry], {
     cwd,
     stdio: ['ignore', 'pipe', 'pipe']
   });

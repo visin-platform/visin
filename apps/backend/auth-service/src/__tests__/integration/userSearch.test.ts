@@ -22,30 +22,47 @@ describe('internal user search with in-memory MongoDB', () => {
     app.use(express.json(), cookieParser());
     app.use('/auth', authRoutes);
     app.use(errorHandler);
-    server = await new Promise<Server>(resolve => { const listening = app.listen(0, '127.0.0.1', () => resolve(listening)); });
+    server = await new Promise<Server>((resolve) => {
+      const listening = app.listen(0, '127.0.0.1', () => resolve(listening));
+    });
     base = `http://127.0.0.1:${(server.address() as { port: number }).port}/auth/internal/users/search`;
     await User.create([
       { email: 'mari.tamm@taltech.ee', firstName: 'Mari', lastName: 'Tamm', signupMethod: 'password', roles: [] },
       { email: 'jaan@example.test', firstName: 'Jaan', lastName: 'Maripuu', signupMethod: 'password', roles: [] },
       { email: 'a.b+c@example.test', signupMethod: 'google', roles: [] },
-      { email: 'bellonemauro@example.test', firstName: 'Mauro', lastName: 'Bellone', signupMethod: 'google', roles: [] },
-      { email: 'pieter@example.test', firstName: 'Pieter', lastName: 'van der Berg', signupMethod: 'password', roles: [] }
+      {
+        email: 'bellonemauro@example.test',
+        firstName: 'Mauro',
+        lastName: 'Bellone',
+        signupMethod: 'google',
+        roles: []
+      },
+      {
+        email: 'pieter@example.test',
+        firstName: 'Pieter',
+        lastName: 'van der Berg',
+        signupMethod: 'password',
+        roles: []
+      }
     ]);
   }, 120_000);
 
   afterAll(async () => {
     if (saved === undefined) delete process.env.INTERNAL_SERVICE_TOKEN;
     else process.env.INTERNAL_SERVICE_TOKEN = saved;
-    await new Promise<void>(resolve => server.close(() => resolve()));
+    await new Promise<void>((resolve) => server.close(() => resolve()));
     await mongoose.disconnect();
     await mongo.stop();
   });
 
   const search = async (query: string, token = 'internal-test-token') => {
     const response = await fetch(`${base}?${query}`, { headers: { 'x-internal-token': token } });
-    return { status: response.status, body: (await response.json()) as { data?: { email: string; firstName?: string }[] } };
+    return {
+      status: response.status,
+      body: (await response.json()) as { data?: { email: string; firstName?: string }[] }
+    };
   };
-  const emails = async (query: string) => ((await search(query)).body.data ?? []).map(user => user.email);
+  const emails = async (query: string) => ((await search(query)).body.data ?? []).map((user) => user.email);
 
   it('matches an email before its "@", a first name or a last name, in any case', async () => {
     expect(await emails('q=mari')).toEqual(['jaan@example.test', 'mari.tamm@taltech.ee']);

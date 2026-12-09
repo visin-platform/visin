@@ -42,10 +42,7 @@ describe('queue mode', () => {
   });
 
   it('finishing a frame closes it and shows the prefetched one at once', async () => {
-    next
-      .mockResolvedValueOnce(item('a'))
-      .mockResolvedValueOnce(item('b'))
-      .mockResolvedValueOnce(item('c'));
+    next.mockResolvedValueOnce(item('a')).mockResolvedValueOnce(item('b')).mockResolvedValueOnce(item('c'));
     const { result } = renderHook(() => useWorkQueue('j1', { canPull: true, enabled: true }));
     await waitFor(() => expect(next).toHaveBeenCalledTimes(2));
 
@@ -60,7 +57,11 @@ describe('queue mode', () => {
   });
 
   it('counts a frame once, and not at all when it was already finished or skipped', async () => {
-    next.mockResolvedValue(item('a', { annotation: { count: 1, mine: { status: 'done', objects: [], updatedAt: '2026-10-01' }, latest: null } }));
+    next.mockResolvedValue(
+      item('a', {
+        annotation: { count: 1, mine: { status: 'done', objects: [], updatedAt: '2026-10-01' }, latest: null }
+      })
+    );
     const { result } = renderHook(() => useWorkQueue('j1', { canPull: true, enabled: true }));
     await waitFor(() => expect(result.current.status).toBe('working'));
 
@@ -252,7 +253,9 @@ describe('browse mode', () => {
   });
 
   it('steps on through a job that hands out no work after a frame is corrected', async () => {
-    at.mockResolvedValueOnce(item('first', { position: { index: 0, total: 2 } })).mockResolvedValueOnce(item('second', { position: { index: 1, total: 2 } }));
+    at.mockResolvedValueOnce(item('first', { position: { index: 0, total: 2 } })).mockResolvedValueOnce(
+      item('second', { position: { index: 1, total: 2 } })
+    );
     const { result } = renderHook(() => useWorkQueue('j1', { canPull: false, enabled: true }));
     await waitFor(() => expect(result.current.status).toBe('working'));
 

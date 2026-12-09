@@ -10,5 +10,9 @@ function QueryScope({ children }: PropsWithChildren) {
 
 /** Each page/panel owns its query context, even outside the shell. A new account gets a fresh signed-URL cache. */
 export function ChatWorkspaceProvider({ value, children }: PropsWithChildren<{ value: ChatWorkspace }>) {
-  return <QueryScope key={value.user?.id}><ChatWorkspaceContext.Provider value={value}>{children}</ChatWorkspaceContext.Provider></QueryScope>;
+  return (
+    <QueryScope key={value.user?.id}>
+      <ChatWorkspaceContext.Provider value={value}>{children}</ChatWorkspaceContext.Provider>
+    </QueryScope>
+  );
 }

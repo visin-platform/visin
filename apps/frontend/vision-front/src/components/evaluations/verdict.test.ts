@@ -34,14 +34,22 @@ describe('reasonText', () => {
 
 describe('evidenceLabel', () => {
   it('names each level, and reads a report from the first rules as carrying none', () => {
-    expect([evidenceLabel('observed'), evidenceLabel('reported'), evidenceLabel('attested'), evidenceLabel('none'), evidenceLabel(undefined)]).toEqual(['Observed', 'Reported', 'Attested', 'Not ranked', 'Not ranked']);
+    expect([
+      evidenceLabel('observed'),
+      evidenceLabel('reported'),
+      evidenceLabel('attested'),
+      evidenceLabel('none'),
+      evidenceLabel(undefined)
+    ]).toEqual(['Observed', 'Reported', 'Attested', 'Not ranked', 'Not ranked']);
   });
 });
 
 describe('checkpointLabel', () => {
   it('names a Hub checkpoint by repo and short commit, with the file, and a local one by its label', () => {
     expect(checkpointLabel({ kind: 'hf', repo: 'acme/clft', commit: COMMIT })).toBe('acme/clft @ 3f2a1c9');
-    expect(checkpointLabel({ kind: 'hf', repo: 'acme/clft', commit: COMMIT, path: 'best.pt' })).toBe('acme/clft @ 3f2a1c9 · best.pt');
+    expect(checkpointLabel({ kind: 'hf', repo: 'acme/clft', commit: COMMIT, path: 'best.pt' })).toBe(
+      'acme/clft @ 3f2a1c9 · best.pt'
+    );
     expect(checkpointLabel({ kind: 'local', sha256: 'a'.repeat(64), label: 'epoch 40' })).toBe('epoch 40');
     expect(checkpointLabel({ kind: 'human', label: 'annotator' })).toBe('annotator');
     expect(checkpointLabel(undefined)).toBe('Unknown checkpoint');

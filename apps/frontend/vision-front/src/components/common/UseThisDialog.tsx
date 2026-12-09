@@ -14,8 +14,14 @@ export const SnippetList: React.FC<{ snippets: Snippet[] }> = ({ snippets }) => 
   <Stack spacing={2}>
     {snippets.map((snippet) => (
       <div key={snippet.title}>
-        <Typography variant="subtitle2" sx={{ mb: 0.5 }}>{snippet.title}</Typography>
-        {snippet.note && <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1 }}>{snippet.note}</Typography>}
+        <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
+          {snippet.title}
+        </Typography>
+        {snippet.note && (
+          <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1 }}>
+            {snippet.note}
+          </Typography>
+        )}
         <CodeSnippet code={snippet.code} label={snippet.title} />
       </div>
     ))}
@@ -30,7 +36,9 @@ const UseThisDialog: React.FC<UseThisDialogProps> = ({ title, snippets, onClose 
       <SnippetList snippets={snippets} />
     </DialogContent>
     <DialogActions>
-      <Button variant="contained" onClick={onClose}>Close</Button>
+      <Button variant="contained" onClick={onClose}>
+        Close
+      </Button>
     </DialogActions>
   </Dialog>
 );

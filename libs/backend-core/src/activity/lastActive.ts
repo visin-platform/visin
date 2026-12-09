@@ -1,11 +1,17 @@
 import mongoose from 'mongoose';
+import { usersCollection } from '../db/sharedCollections';
 
 /** How old an account's `lastActiveAt` must be before a request is worth a write. */
 export const ACTIVITY_STALE_MS = 5 * 60_000;
 
 /** Whether an account last seen at `lastActiveAt` should be stamped again now. */
 export function activityIsStale(lastActiveAt: unknown, now = Date.now()): boolean {
-  const at = lastActiveAt instanceof Date ? lastActiveAt.getTime() : typeof lastActiveAt === 'string' ? Date.parse(lastActiveAt) : NaN;
+  const at =
+    lastActiveAt instanceof Date
+      ? lastActiveAt.getTime()
+      : typeof lastActiveAt === 'string'
+        ? Date.parse(lastActiveAt)
+        : NaN;
   return !Number.isFinite(at) || now - at > ACTIVITY_STALE_MS;
 }
 
@@ -19,12 +25,16 @@ export function recordActivity(userId: mongoose.Types.ObjectId, now = new Date()
   if (mongoose.connection.readyState !== 1) return;
   try {
     void Promise.resolve(
-      mongoose.connection
-        .collection('users')
-        .updateOne(
-          { _id: userId, $or: [{ lastActiveAt: { $exists: false } }, { lastActiveAt: { $lt: new Date(now.getTime() - ACTIVITY_STALE_MS) } }] },
-          { $set: { lastActiveAt: now } }
-        )
+      usersCollection().updateOne(
+        {
+          _id: userId,
+          $or: [
+            { lastActiveAt: { $exists: false } },
+            { lastActiveAt: { $lt: new Date(now.getTime() - ACTIVITY_STALE_MS) } }
+          ]
+        },
+        { $set: { lastActiveAt: now } }
+      )
     ).catch(() => {
       // Deliberately swallowed: see above.
     });

@@ -1,8 +1,8 @@
 import { createHash } from 'crypto';
 import { Types } from 'mongoose';
-import { logger, NotFoundError } from '@visin/backend-core';
+import { logger, NotFoundError, errorMessage } from '@visin/backend-core';
 import Training from '../models/Training';
-import { getFileStream } from '../clients/fileServiceClient';
+import { streamFile } from '../clients/fileServiceClient';
 import { deleteReservedFile } from './uploadReservationService';
 import { VISIN } from './visinModels';
 
@@ -27,7 +27,7 @@ const leaseFree = (now: number) => ({
 async function digestOf(fileId: string): Promise<{ sha256: string; size: number }> {
   const hash = createHash('sha256');
   let size = 0;
-  for await (const chunk of await getFileStream(fileId)) {
+  for await (const chunk of await streamFile(fileId)) {
     hash.update(chunk as Buffer);
     size += (chunk as Buffer).length;
   }
@@ -88,7 +88,7 @@ export async function verifyModel(trainingId: string, modelId: string): Promise<
       // Possibly passing (storage restarting): release the lease so the next sweep tries again.
       await Training.updateOne({ _id: trainingId, 'models._id': id }, { $unset: { 'models.$.verifyingUntil': '' } });
     }
-    logger.warn('Could not verify a stored model', { trainingId, modelId, error: (error as Error).message });
+    logger.warn('Could not verify a stored model', { trainingId, modelId, error: errorMessage(error) });
   }
 }
 
@@ -96,7 +96,7 @@ export async function verifyModel(trainingId: string, modelId: string): Promise<
 export function scheduleVerification(trainingId: string, modelId: string): void {
   setImmediate(() => {
     verifyModel(trainingId, modelId).catch((error) =>
-      logger.error('Model verification failed unexpectedly', { trainingId, modelId, error: (error as Error).message })
+      logger.error('Model verification failed unexpectedly', { trainingId, modelId, error: errorMessage(error) })
     );
   });
 }

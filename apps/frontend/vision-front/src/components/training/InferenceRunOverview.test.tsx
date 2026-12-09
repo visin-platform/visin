@@ -31,7 +31,17 @@ const run = (overrides: Partial<Training> = {}): Training => ({
 });
 
 const point = (epoch: number, minutes: number, results: Record<string, unknown>): Epoch =>
-  ({ _id: `p${epoch}`, trainingId: 'run', training_uuid: 'qwen-run', epoch_uuid: `p${epoch}`, epoch, timestamp: at(minutes), results, createdAt: at(minutes), updatedAt: at(minutes) }) as Epoch;
+  ({
+    _id: `p${epoch}`,
+    trainingId: 'run',
+    training_uuid: 'qwen-run',
+    epoch_uuid: `p${epoch}`,
+    epoch,
+    timestamp: at(minutes),
+    results,
+    createdAt: at(minutes),
+    updatedAt: at(minutes)
+  }) as Epoch;
 
 const show = (training: Training, epochs: Epoch[] = []) => {
   charts.props.length = 0;
@@ -51,8 +61,14 @@ describe('InferenceRunOverview', () => {
     expect(screen.getByRole('progressbar', { name: 'Frames done' })).toHaveAttribute('aria-valuenow', '20');
     expect(screen.getByText(/200 \/ 1,000 frames \(20\.0%\)/)).toBeInTheDocument();
     expect(screen.getByText('100 frames per hour · about 8 h left at this pace')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'zod-sam-verification@1' })).toHaveAttribute('href', '/suites/zod-sam-verification/1');
-    expect(screen.getByRole('link', { name: 'Compare judges' })).toHaveAttribute('href', '/suites/zod-sam-verification/1/judges');
+    expect(screen.getByRole('link', { name: 'zod-sam-verification@1' })).toHaveAttribute(
+      'href',
+      '/suites/zod-sam-verification/1'
+    );
+    expect(screen.getByRole('link', { name: 'Compare judges' })).toHaveAttribute(
+      'href',
+      '/suites/zod-sam-verification/1/judges'
+    );
   });
 
   it('draws rates and latency on separate charts, rates in percent, and labels the axis by frames', () => {
@@ -63,7 +79,11 @@ describe('InferenceRunOverview', () => {
     expect(screen.getByText('Running rates')).toBeInTheDocument();
     expect(screen.getByText('Latency')).toBeInTheDocument();
     expect(charts.props).toHaveLength(2);
-    const [rates, latency] = charts.props as { xAxis: { label: string; data: number[] }[]; yAxis: { label: string }[]; series: { label: string; data: (number | null)[] }[] }[];
+    const [rates, latency] = charts.props as {
+      xAxis: { label: string; data: number[] }[];
+      yAxis: { label: string }[];
+      series: { label: string; data: (number | null)[] }[];
+    }[];
     expect(rates.xAxis[0]).toMatchObject({ label: 'Frames done', data: [100, 200] });
     expect(rates.yAxis[0].label).toBe('Share (%)');
     expect(rates.series.map((series) => series.label)).toEqual(['Degenerate rate', 'Reject rate · first']);
@@ -81,7 +101,10 @@ describe('InferenceRunOverview', () => {
   });
 
   it('gives no time left for a finished run and says when a run never reported its size', () => {
-    const finished = show(run({ status: 'completed', progress: { done: 1000, total: 1000, unit: 'frame' } }), [point(500, 0, {}), point(1000, 60, {})]);
+    const finished = show(run({ status: 'completed', progress: { done: 1000, total: 1000, unit: 'frame' } }), [
+      point(500, 0, {}),
+      point(1000, 60, {})
+    ]);
     expect(screen.getByText('500 frames per hour')).toBeInTheDocument();
     finished.unmount();
     show(run({ progress: undefined, suite: undefined }));

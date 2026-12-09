@@ -28,14 +28,14 @@ const meanAndSpread = (values: number[]): MetricStat => {
 export function aggregateResults(blobs: ResultBlob[]): AggregatedResults | null {
   if (blobs.length === 0) return null;
 
-  const conditions = Object.keys(blobs[0]).filter(condition => condition !== 'inference_time');
+  const conditions = Object.keys(blobs[0]).filter((condition) => condition !== 'inference_time');
   const classes = new Set<string>();
 
   // Collect all classes across all results
-  blobs.forEach(blob => {
-    Object.values(blob).forEach(conditionData => {
+  blobs.forEach((blob) => {
+    Object.values(blob).forEach((conditionData) => {
       if (conditionData && typeof conditionData === 'object') {
-        Object.keys(conditionData).forEach(className => {
+        Object.keys(conditionData).forEach((className) => {
           if (className !== 'inference_time' && !className.startsWith('mean_')) classes.add(className);
         });
       }
@@ -45,14 +45,14 @@ export function aggregateResults(blobs: ResultBlob[]): AggregatedResults | null 
   const classArray = Array.from(classes).sort();
   const aggregated: AggregatedResults = {};
 
-  conditions.forEach(condition => {
+  conditions.forEach((condition) => {
     aggregated[condition] = {};
 
-    classArray.forEach(className => {
+    classArray.forEach((className) => {
       const classMetrics: Record<string, MetricStat> = {};
       for (const metric of ['iou', 'recall', 'precision', 'f1_score', 'ap']) {
         const values: number[] = [];
-        blobs.forEach(blob => {
+        blobs.forEach((blob) => {
           const classData = blob[condition]?.[className];
           if (classData && typeof classData === 'object') {
             const value = (classData as Record<string, unknown>)[metric];
@@ -68,7 +68,7 @@ export function aggregateResults(blobs: ResultBlob[]): AggregatedResults | null 
     const overallData: Record<string, MetricStat> = {};
     for (const metric of ['mIoU_foreground', 'mean_accuracy', 'fw_iou', 'pixel_accuracy']) {
       const values: number[] = [];
-      blobs.forEach(blob => {
+      blobs.forEach((blob) => {
         const overall = blob[condition]?.overall;
         if (overall && typeof overall === 'object') {
           const value = (overall as Record<string, unknown>)[metric];
@@ -82,8 +82,8 @@ export function aggregateResults(blobs: ResultBlob[]): AggregatedResults | null 
 
   // Aggregate inference time
   const inferenceTimes: number[] = [];
-  blobs.forEach(blob => {
-    Object.values(blob).forEach(conditionData => {
+  blobs.forEach((blob) => {
+    Object.values(blob).forEach((conditionData) => {
       const inferenceTime = conditionData?.inference_time as { avg_per_sample_ms?: number } | undefined;
       if (inferenceTime?.avg_per_sample_ms) inferenceTimes.push(inferenceTime.avg_per_sample_ms);
     });
@@ -105,13 +105,16 @@ export interface RunResultSummary {
  * an older attempt is not averaged into a newer one. A run in a project the caller can only read shows only what was
  * shown there (its tests, and what was published), like the evaluations page.
  */
-export async function latestResultsByRun(userId: string | undefined, trainingIds: string[]): Promise<{ comparison: RunResultSummary[] }> {
+export async function latestResultsByRun(
+  userId: string | undefined,
+  trainingIds: string[]
+): Promise<{ comparison: RunResultSummary[] }> {
   const trainings = await Training.find({ _id: { $in: trainingIds }, deletedAt: null });
   const scope = await evaluationScope(userId);
   const full = new Set(scope.full);
   const readable = new Set([...scope.full, ...scope.published]);
-  const visible = trainings.filter(training => training.projectId && readable.has(training.projectId));
-  const byId = new Map(visible.map(training => [training._id.toString(), training]));
+  const visible = trainings.filter((training) => training.projectId && readable.has(training.projectId));
+  const byId = new Map(visible.map((training) => [training._id.toString(), training]));
 
   const rows = await Evaluation.find({
     'source.trainingId': { $in: [...byId.keys()] },
@@ -125,9 +128,14 @@ export async function latestResultsByRun(userId: string | undefined, trainingIds
   const comparison = trainingIds.flatMap((trainingId): RunResultSummary[] => {
     const training = byId.get(trainingId);
     if (!training) return [];
-    const mine = rows.filter(row => row.source?.trainingId === trainingId && (full.has(row.projectId) || row.publishedAt || !row.suite));
+    const mine = rows.filter(
+      (row) => row.source?.trainingId === trainingId && (full.has(row.projectId) || row.publishedAt || !row.suite)
+    );
     const when = (row: (typeof rows)[number]) => new Date(row.executedAt ?? row.receivedAt).getTime();
-    const latest = mine.reduce<(typeof rows)[number] | undefined>((held, next) => (!held || when(next) > when(held) ? next : held), undefined);
+    const latest = mine.reduce<(typeof rows)[number] | undefined>(
+      (held, next) => (!held || when(next) > when(held) ? next : held),
+      undefined
+    );
     return [
       {
         training: { _id: training._id.toString(), name: training.name, uuid: training.uuid, status: training.status },

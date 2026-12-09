@@ -5,8 +5,8 @@ vi.mock('../services/authService', () => ({
   authService: {
     checkAuth: vi.fn().mockResolvedValue({ authenticated: true, user: { id: 'u1', email: 'a@b.com' } }),
     redirectToLogin: vi.fn(),
-    logout: vi.fn(),
-  },
+    logout: vi.fn()
+  }
 }));
 
 import { AuthProvider, useAuth } from './AuthContext';

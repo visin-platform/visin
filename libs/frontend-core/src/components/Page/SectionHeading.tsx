@@ -15,7 +15,13 @@ export function SectionHeading({ id, children, action }: SectionHeadingProps) {
       <Typography
         id={id}
         component="h2"
-        sx={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'text.secondary' }}
+        sx={{
+          fontSize: 13,
+          fontWeight: 700,
+          letterSpacing: '0.06em',
+          textTransform: 'uppercase',
+          color: 'text.secondary'
+        }}
       >
         {children}
       </Typography>

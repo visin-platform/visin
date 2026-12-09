@@ -18,19 +18,31 @@ it('says nothing while there is plenty of the day left, or before it is known', 
   expect(container).toBeEmptyDOMElement();
 });
 it('counts the questions left when they are what is running out, and says when it resets', () => {
-  render(<AllowanceNotice allowance={allowance({ requests: { used: 97, limit: 100, remaining: 3 }, remainingShare: 0.03 })} />);
+  render(
+    <AllowanceNotice
+      allowance={allowance({ requests: { used: 97, limit: 100, remaining: 3 }, remainingShare: 0.03 })}
+    />
+  );
   expect(screen.getByRole('status')).toHaveTextContent('3 Vivi questions left today.');
   expect(screen.getByRole('status')).toHaveTextContent('(your time)');
 });
 it('says so once, in the singular, and then when it has run out', () => {
   const { rerender } = render(
-    <AllowanceNotice allowance={allowance({ requests: { used: 99, limit: 100, remaining: 1 }, remainingShare: 0.01 })} />
+    <AllowanceNotice
+      allowance={allowance({ requests: { used: 99, limit: 100, remaining: 1 }, remainingShare: 0.01 })}
+    />
   );
   expect(screen.getByRole('status')).toHaveTextContent('1 Vivi question left today.');
-  rerender(<AllowanceNotice allowance={allowance({ requests: { used: 100, limit: 100, remaining: 0 }, remainingShare: 0 })} />);
+  rerender(
+    <AllowanceNotice allowance={allowance({ requests: { used: 100, limit: 100, remaining: 0 }, remainingShare: 0 })} />
+  );
   expect(screen.getByRole('status')).toHaveTextContent('You have used today’s Vivi allowance.');
 });
 it('does not blame the questions when the tokens are what is running out', () => {
-  render(<AllowanceNotice allowance={allowance({ tokens: { used: 700_000, limit: 800_000, remaining: 100_000 }, remainingShare: 0.125 })} />);
+  render(
+    <AllowanceNotice
+      allowance={allowance({ tokens: { used: 700_000, limit: 800_000, remaining: 100_000 }, remainingShare: 0.125 })}
+    />
+  );
   expect(screen.getByRole('status')).toHaveTextContent('Little of today’s Vivi allowance is left.');
 });

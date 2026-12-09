@@ -70,7 +70,8 @@ const get = async <T>(
   path: string,
   query?: Query,
   timeoutMs?: number
-): Promise<T> => parseResponse(schema, path, await callService(base(), apiKey, 'GET', path, undefined, query, timeoutMs));
+): Promise<T> =>
+  parseResponse(schema, path, await callService(base(), apiKey, 'GET', path, undefined, query, timeoutMs));
 
 const post = async <T>(
   schema: Parameters<typeof parseResponse<T>>[0],
@@ -122,13 +123,13 @@ export const vision = {
       await callService(base(), apiKey, 'PUT', `/projects/${encodeURIComponent(id)}`, body)
     ),
 
-  listTrainings: (
-    apiKey: string,
-    query: Query
-  ): Promise<{ trainings: Training[]; pagination?: { total?: number } }> =>
+  listTrainings: (apiKey: string, query: Query): Promise<{ trainings: Training[]; pagination?: { total?: number } }> =>
     get(trainingsResponseSchema, apiKey, '/trainings', { page: 1, ...query }),
 
-  listSuites: (apiKey: string, query: Query): Promise<{ suites: Suite[]; pagination?: { total?: number; pages?: number } }> =>
+  listSuites: (
+    apiKey: string,
+    query: Query
+  ): Promise<{ suites: Suite[]; pagination?: { total?: number; pages?: number } }> =>
     get(suitesResponseSchema, apiKey, '/suites', { limit: 100, ...query }),
 
   getSuite: (apiKey: string, slug: string, version: number | 'latest'): Promise<Suite> =>
@@ -141,10 +142,22 @@ export const vision = {
     get(evaluationSchema, apiKey, `/evaluations/${encodeURIComponent(id)}`),
 
   compareJudges: (apiKey: string, a: string, b: string): Promise<JudgePair> =>
-    get(judgePairSchema, apiKey, `/evaluations/${encodeURIComponent(a)}/compare/${encodeURIComponent(b)}`, undefined, 60_000),
+    get(
+      judgePairSchema,
+      apiKey,
+      `/evaluations/${encodeURIComponent(a)}/compare/${encodeURIComponent(b)}`,
+      undefined,
+      60_000
+    ),
 
   judgeDisagreements: (apiKey: string, a: string, b: string, query: Query): Promise<JudgeDisagreements> =>
-    get(judgeDisagreementsSchema, apiKey, `/evaluations/${encodeURIComponent(a)}/disagreements/${encodeURIComponent(b)}`, query, 60_000),
+    get(
+      judgeDisagreementsSchema,
+      apiKey,
+      `/evaluations/${encodeURIComponent(a)}/disagreements/${encodeURIComponent(b)}`,
+      query,
+      60_000
+    ),
 
   getTraining: (apiKey: string, id: string): Promise<Training> =>
     get(trainingSchema, apiKey, `/trainings/${encodeURIComponent(id)}`),
@@ -200,10 +213,7 @@ export const vision = {
       await callService(base(), apiKey, 'PUT', `/trainings/${encodeURIComponent(id)}`, body)
     ),
 
-  compareTrainings: (
-    apiKey: string,
-    trainingIds: string[]
-  ): Promise<{ comparison: ComparisonEntry[] }> =>
+  compareTrainings: (apiKey: string, trainingIds: string[]): Promise<{ comparison: ComparisonEntry[] }> =>
     post(comparisonResponseSchema, apiKey, '/trainings/compare', { trainingIds }),
 
   /**
@@ -215,7 +225,11 @@ export const vision = {
    * is the danger here: a wrong answer that looks right.
    */
   listTestResults: async (apiKey: string, query: Query): Promise<{ testResults: TestResult[]; total?: number }> => {
-    const { evaluations, pagination } = await get(runEvaluationsResponseSchema, apiKey, '/evaluations', { page: 1, include: 'results', ...query });
+    const { evaluations, pagination } = await get(runEvaluationsResponseSchema, apiKey, '/evaluations', {
+      page: 1,
+      include: 'results',
+      ...query
+    });
     return { testResults: evaluations.map(testResultOf), total: pagination?.total };
   },
 
@@ -235,12 +249,10 @@ export const vision = {
     trainingUuid: string,
     query: Query
   ): Promise<{ visualizations: Visualization[]; total?: number }> =>
-    get(
-      visualizationsResponseSchema,
-      apiKey,
-      `/visualizations/training/${encodeURIComponent(trainingUuid)}`,
-      { page: 1, ...query }
-    ),
+    get(visualizationsResponseSchema, apiKey, `/visualizations/training/${encodeURIComponent(trainingUuid)}`, {
+      page: 1,
+      ...query
+    }),
 
   listVisualizationTypes: (apiKey: string, trainingUuid: string): Promise<{ types: string[] }> =>
     get(visualizationTypesResponseSchema, apiKey, '/visualizations/types', {
@@ -264,11 +276,7 @@ export const vision = {
   getFinding: (apiKey: string, id: string): Promise<Finding> =>
     get(findingSchema, apiKey, `/findings/${encodeURIComponent(id)}`),
 
-  exportFinding: (
-    apiKey: string,
-    id: string,
-    query?: Query
-  ): Promise<{ filename: string; tex: string }> =>
+  exportFinding: (apiKey: string, id: string, query?: Query): Promise<{ filename: string; tex: string }> =>
     get(findingExportSchema, apiKey, `/findings/${encodeURIComponent(id)}/latex`, query),
 
   createFinding: (

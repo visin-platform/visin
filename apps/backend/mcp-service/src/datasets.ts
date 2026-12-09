@@ -12,7 +12,11 @@ const base = (): string => serviceUrl('DATASET');
 
 export const datasets = {
   list: async (apiKey: string, query: Query): Promise<{ datasets: Dataset[]; pagination?: { total?: number } }> =>
-    parseResponse(datasetsResponseSchema, '/datasets', await callService(base(), apiKey, 'GET', '/datasets', undefined, { page: 1, ...query })),
+    parseResponse(
+      datasetsResponseSchema,
+      '/datasets',
+      await callService(base(), apiKey, 'GET', '/datasets', undefined, { page: 1, ...query })
+    ),
 
   get: async (apiKey: string, id: string): Promise<Dataset> => {
     const path = `/datasets/${encodeURIComponent(id)}`;

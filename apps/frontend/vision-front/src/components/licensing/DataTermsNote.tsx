@@ -8,7 +8,10 @@ import LicenseChip from './LicenseChip';
  * no copy of the data, so this is how a reader learns what they may do with it before they go and get it.
  */
 const DataTermsNote: React.FC<{ terms: DataTerms | undefined }> = ({ terms }) => (
-  <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1, mb: 1 }} aria-label="Terms of the evaluated data">
+  <Box
+    sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1, mb: 1 }}
+    aria-label="Terms of the evaluated data"
+  >
     <Typography variant="body2" color="text.secondary">
       Data licence
     </Typography>

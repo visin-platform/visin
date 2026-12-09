@@ -19,7 +19,9 @@ export function readableOwnerFilter(
   if (min === 'read') clauses.push({ visibility: 'public' });
   if (userId) {
     clauses.push({ 'owner.kind': 'user', 'owner.id': userId });
-    const groupIds = myGroups.filter((group) => atLeast(ROLE_PERMISSION[group.role], min)).map((group) => group.groupId);
+    const groupIds = myGroups
+      .filter((group) => atLeast(ROLE_PERMISSION[group.role], min))
+      .map((group) => group.groupId);
     if (groupIds.length > 0) clauses.push({ 'owner.kind': 'group', 'owner.id': { $in: groupIds } });
   }
   // Nothing qualifies: a filter that matches no document.

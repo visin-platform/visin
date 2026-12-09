@@ -8,7 +8,16 @@ import DatasetModels from './DatasetModels';
 import { renderWithClient } from '../../test/renderWithClient';
 
 const model = {
-  model: { _id: 'm1', provider: 'visin', kind: 'model', fileId: 'f', filename: 'run.pth', format: 'pth', status: 'ready', addedAt: '2026-03-01T00:00:00.000Z' },
+  model: {
+    _id: 'm1',
+    provider: 'visin',
+    kind: 'model',
+    fileId: 'f',
+    filename: 'run.pth',
+    format: 'pth',
+    status: 'ready',
+    addedAt: '2026-03-01T00:00:00.000Z'
+  },
   training: { _id: 't1', uuid: 'u1', name: 'Run 1', status: 'completed', createdAt: '2026-03-01T00:00:00.000Z' }
 };
 const page = (models: unknown[]) => ({ models, pagination: { page: 1, limit: 30, total: models.length, pages: 1 } });

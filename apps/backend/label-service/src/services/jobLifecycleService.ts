@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { ConflictError, NotFoundError, logger } from '@visin/backend-core';
+import { ConflictError, NotFoundError, logger, errorMessage } from '@visin/backend-core';
 import { LabelJob, type ILabelJob } from '../models/LabelJob';
 import { LabelTask } from '../models/LabelTask';
 import { LabelAnnotation } from '../models/LabelAnnotation';
@@ -20,9 +20,13 @@ const owned = (job: ILabelJob) => ({ _id: job._id, lifecycle: job.lifecycle, lif
 
 /** Release only our lease: a newer recovery attempt must keep its ownership. */
 export async function releaseLifecycleLease(job: ILabelJob): Promise<void> {
-  await LabelJob.updateOne({ _id: job._id, lifecycleToken: job.lifecycleToken }, {
-    $unset: { lifecycleToken: '' }, $set: { lifecycleLeaseUntil: new Date(0) }
-  });
+  await LabelJob.updateOne(
+    { _id: job._id, lifecycleToken: job.lifecycleToken },
+    {
+      $unset: { lifecycleToken: '' },
+      $set: { lifecycleLeaseUntil: new Date(0) }
+    }
+  );
 }
 
 async function renew(job: ILabelJob): Promise<void> {
@@ -71,20 +75,31 @@ export async function finishJobCreation(job: ILabelJob): Promise<ILabelJob> {
     await datasets.addHold(job.datasetId!, job._id.toString());
   } catch (error) {
     if (error instanceof NotFoundError || error instanceof ConflictError) {
-      const deleting = await LabelJob.findOneAndUpdate(owned(job), { $set: { lifecycle: 'deleting' } }, { returnDocument: 'after' });
+      const deleting = await LabelJob.findOneAndUpdate(
+        owned(job),
+        { $set: { lifecycle: 'deleting' } },
+        { returnDocument: 'after' }
+      );
       if (deleting) {
         // The refusal is what the caller can act on. A cleanup that fails stays
         // a durable deletion intent, which recovery retries.
         await finishJobDeletion(deleting).catch((cleanupError: Error) =>
-          logger.warn('Refused job creation cleanup failed; will retry', { jobId: job._id.toString(), error: cleanupError.message })
+          logger.warn('Refused job creation cleanup failed; will retry', {
+            jobId: job._id.toString(),
+            error: cleanupError.message
+          })
         );
       }
     }
     throw error;
   }
-  const ready = await LabelJob.findOneAndUpdate(owned(job), {
-    $unset: { lifecycle: '', lifecycleToken: '', lifecycleLeaseUntil: '' }
-  }, { returnDocument: 'after' });
+  const ready = await LabelJob.findOneAndUpdate(
+    owned(job),
+    {
+      $unset: { lifecycle: '', lifecycleToken: '', lifecycleLeaseUntil: '' }
+    },
+    { returnDocument: 'after' }
+  );
   if (!ready) throw new ConflictError('Job recovery is already running');
   return ready;
 }
@@ -100,7 +115,8 @@ export async function beginJobDeletion(jobId: string): Promise<ILabelJob | null>
     { $set: { lifecycle: 'deleting', ...newLifecycleLease() } },
     { returnDocument: 'after' }
   );
-  if (!job && await LabelJob.exists({ _id: jobId })) throw new ConflictError('Job creation, task materialization or deletion is already running');
+  if (!job && (await LabelJob.exists({ _id: jobId })))
+    throw new ConflictError('Job creation, task materialization or deletion is already running');
   return job;
 }
 
@@ -111,7 +127,8 @@ export async function recoverJobLifecycles(now = new Date()): Promise<number> {
   for await (const candidate of pending) {
     const job = await LabelJob.findOneAndUpdate(
       { _id: candidate._id, lifecycle: candidate.lifecycle, ...availableLease(now) },
-      { $set: newLifecycleLease(now) }, { returnDocument: 'after' }
+      { $set: newLifecycleLease(now) },
+      { returnDocument: 'after' }
     );
     if (!job) continue;
     try {
@@ -120,7 +137,10 @@ export async function recoverJobLifecycles(now = new Date()): Promise<number> {
       recovered++;
     } catch (error) {
       await releaseLifecycleLease(job);
-      logger.warn('Job lifecycle recovery failed; will retry', { jobId: job._id.toString(), error: (error as Error).message });
+      logger.warn('Job lifecycle recovery failed; will retry', {
+        jobId: job._id.toString(),
+        error: errorMessage(error)
+      });
     }
   }
   return recovered;

@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
-import { ForbiddenError, logger, ServiceUnavailableError } from '@visin/backend-core';
+import { ForbiddenError, logger, ServiceUnavailableError, usersCollection, errorMessage } from '@visin/backend-core';
 
 /**
  * The platform-admin role, read from the account on the primary for every request, so revoking the role or
@@ -14,15 +14,13 @@ export async function requirePlatformAdmin(req: Request, _res: Response, next: N
     return;
   }
   try {
-    const account = await mongoose.connection
-      .collection('users')
-      .findOne(
-        { _id: new mongoose.Types.ObjectId(id), roles: 'admin', status: { $nin: ['suspended', 'deleted'] } },
-        { projection: { _id: 1 }, readPreference: 'primary', maxTimeMS: 3000 }
-      );
+    const account = await usersCollection().findOne(
+      { _id: new mongoose.Types.ObjectId(id), roles: 'admin', status: { $nin: ['suspended', 'deleted'] } },
+      { projection: { _id: 1 }, readPreference: 'primary', maxTimeMS: 3000 }
+    );
     next(account ? undefined : new ForbiddenError('Platform administrator access required'));
   } catch (error) {
-    logger.error('Administrator check failed', { error: (error as Error).message });
+    logger.error('Administrator check failed', { error: errorMessage(error) });
     next(new ServiceUnavailableError('Administrator access cannot be checked right now'));
   }
 }

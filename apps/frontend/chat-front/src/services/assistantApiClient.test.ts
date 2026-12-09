@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { assistantApi, assistantApiDelete, assistantApiPut, assistantApiSend } from './assistantApiClient';
 import { api } from './apiClient';
-const config = vi.hoisted(() => ({ CHAT_SERVICE_URL: 'http://chat.test/', ASSISTANT_SERVICE_URL: 'http://assistants.test/' }));
+const config = vi.hoisted(() => ({
+  CHAT_PUBLIC_URL: 'http://chat.test/',
+  ASSISTANT_PUBLIC_URL: 'http://assistants.test/'
+}));
 vi.mock('../config/ConfigProvider', () => ({ getGlobalConfig: () => config }));
 
 beforeEach(() => {
-  config.CHAT_SERVICE_URL = 'http://chat.test/';
-  config.ASSISTANT_SERVICE_URL = 'http://assistants.test/';
+  config.CHAT_PUBLIC_URL = 'http://chat.test/';
+  config.ASSISTANT_PUBLIC_URL = 'http://assistants.test/';
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -40,10 +43,12 @@ it('posts, puts and deletes against the assistant service', async () => {
 });
 
 it('does not send to an implicit origin when the assistant service is not configured, and says to sign in on a 401', async () => {
-  const send = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ message: 'Session expired' }), { status: 401 }));
+  const send = vi.fn<typeof fetch>(
+    async () => new Response(JSON.stringify({ message: 'Session expired' }), { status: 401 })
+  );
   vi.stubGlobal('fetch', send);
   await expect(assistantApi('/assistants')).rejects.toThrow('Sign in');
-  config.ASSISTANT_SERVICE_URL = '';
+  config.ASSISTANT_PUBLIC_URL = '';
   send.mockClear();
   await expect(assistantApi('/assistants')).rejects.toThrow('not configured');
   expect(send).not.toHaveBeenCalled();

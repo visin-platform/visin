@@ -1,5 +1,4 @@
 import express from 'express';
-import { validateRequest } from '@visin/backend-core';
 import {
   createFinding,
   deleteFinding,
@@ -7,28 +6,18 @@ import {
   getFindingById,
   getFindings
 } from '../controllers/findingController';
-import { authMiddleware, optionalAuthMiddleware } from '../middleware/authMiddleware';
-import {
-  createFindingBodySchema,
-  exportFindingQuerySchema,
-  listFindingsQuerySchema
-} from '../validation/findingSchemas';
+import { authenticateToken, optionalAuth } from '@visin/backend-core';
 
 const router = express.Router();
 
 // Reads follow the project: a finding on a public project is public, one on a
 // private project is invisible. Writes require a signed-in owner.
-router.get('/', optionalAuthMiddleware, validateRequest({ query: listFindingsQuerySchema }), getFindings);
-router.get('/:id', optionalAuthMiddleware, getFindingById);
+router.get('/', optionalAuth, getFindings);
+router.get('/:id', optionalAuth, getFindingById);
 // Safe to declare after `/:id`: that route matches a single segment, so it
 // never swallows this two-segment path.
-router.get(
-  '/:id/latex',
-  optionalAuthMiddleware,
-  validateRequest({ query: exportFindingQuerySchema }),
-  exportFinding
-);
-router.post('/', authMiddleware, validateRequest({ body: createFindingBodySchema }), createFinding);
-router.delete('/:id', authMiddleware, deleteFinding);
+router.get('/:id/latex', optionalAuth, exportFinding);
+router.post('/', authenticateToken, createFinding);
+router.delete('/:id', authenticateToken, deleteFinding);
 
 export default router;

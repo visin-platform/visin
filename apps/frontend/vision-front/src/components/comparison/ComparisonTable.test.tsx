@@ -7,7 +7,13 @@ import type { TrainingComparison } from '@/types';
 
 const makeComparison = (id: string, name: string, iouValues: number[]): TrainingComparison => ({
   training: { _id: id, name, status: 'completed', createdAt: '', updatedAt: '' },
-  metrics: { totalEpochs: iouValues.length, totalTime: 3600, avgEpochTime: 100, maxEpochTime: 200, cost: { totalHours: 1, cpuCost: 0, gpuCost: 0, totalCost: 0 } },
+  metrics: {
+    totalEpochs: iouValues.length,
+    totalTime: 3600,
+    avgEpochTime: 100,
+    maxEpochTime: 200,
+    cost: { totalHours: 1, cpuCost: 0, gpuCost: 0, totalCost: 0 }
+  },
   lastEpoch: null,
   epochs: iouValues.map((v, i) => ({
     epoch: i + 1,

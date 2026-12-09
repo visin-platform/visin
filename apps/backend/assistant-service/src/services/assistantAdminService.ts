@@ -16,7 +16,13 @@ import {
 } from './settings';
 import { backfillPrices, getPricing, savePricing, usageReport } from './usage';
 
-import type { ModelsQuery, PricesInput, ProviderId, SettingsInput, UsageQuery } from '../validation/assistantAdminSchemas';
+import type {
+  ModelsQuery,
+  PricesInput,
+  ProviderId,
+  SettingsInput,
+  UsageQuery
+} from '../validation/assistantAdminSchemas';
 
 const settingsView = async () => {
   const { settings, missing, ready } = await assistantStatus();
@@ -87,7 +93,11 @@ export async function updateSettings(userId: string, input: SettingsInput) {
     throw new BadRequestError(
       `The daily limit must be at least ${reservation.toLocaleString('en-US')} tokens: one question reserves that much`
     );
-  await saveAssistantSettings({ ...input, guestModel, sharedModel, dailyTokenLimit, toolRounds }, userId, input.revision);
+  await saveAssistantSettings(
+    { ...input, guestModel, sharedModel, dailyTokenLimit, toolRounds },
+    userId,
+    input.revision
+  );
   logger.info('Assistant settings changed', { by: userId, ...input, dailyTokenLimit });
   return await settingsView();
 }

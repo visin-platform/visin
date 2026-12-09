@@ -154,7 +154,9 @@ describe('editing the last question', () => {
         clientId: 'later-edit-source'
       })
     ).body.data;
-    vi.mocked(assistants.prepare).mockRejectedValueOnce(new BadRequestError('The assistant is not configured. Human messaging is available.'));
+    vi.mocked(assistants.prepare).mockRejectedValueOnce(
+      new BadRequestError('The assistant is not configured. Human messaging is available.')
+    );
     expect((await edit(id, later._id, { body: 'Reworded later', clientId: 'refused-edit-1' })).status).toBe(400);
     expect((await Message.findById(later._id).select('+editClaim'))?.editClaim).toBeUndefined();
     expect((await edit(id, later._id, { body: 'Reworded later', clientId: 'accepted-edit-1' })).status).toBe(201);

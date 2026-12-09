@@ -46,32 +46,42 @@ const VisualizationFilters: React.FC<VisualizationFiltersProps> = ({
   pointLabel = 'Epoch'
 }) => {
   return (
-    <Paper 
-      elevation={0} 
-      variant="outlined" 
-      sx={{ 
-        p: 2, 
-        mb: 3, 
+    <Paper
+      elevation={0}
+      variant="outlined"
+      sx={{
+        p: 2,
+        mb: 3,
         borderRadius: 2,
         bgcolor: 'background.paper'
       }}
     >
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{
-        alignItems: { xs: 'stretch', sm: 'center' }
-      }}>
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        spacing={2}
+        sx={{
+          alignItems: { xs: 'stretch', sm: 'center' }
+        }}
+      >
         <Box
           sx={{
-            display: "flex",
-            alignItems: "center",
-            color: "text.secondary",
+            display: 'flex',
+            alignItems: 'center',
+            color: 'text.secondary',
             minWidth: { xs: 'auto', sm: 'fit-content' }
-          }}>
+          }}
+        >
           <FilterListIcon sx={{ mr: 1 }} />
-          <Typography variant="subtitle2" sx={{
-            fontWeight: 600
-          }}>Filters:</Typography>
+          <Typography
+            variant="subtitle2"
+            sx={{
+              fontWeight: 600
+            }}
+          >
+            Filters:
+          </Typography>
         </Box>
-        
+
         <FormControl size="small" sx={{ minWidth: { xs: '100%', sm: 180 } }}>
           <InputLabel id="visualization-type-label">Type</InputLabel>
           <Select
@@ -81,8 +91,10 @@ const VisualizationFilters: React.FC<VisualizationFiltersProps> = ({
             label="Type"
           >
             <MenuItem value="all">All Types</MenuItem>
-            {types.map(type => (
-              <MenuItem key={type} value={type}>{type}</MenuItem>
+            {types.map((type) => (
+              <MenuItem key={type} value={type}>
+                {type}
+              </MenuItem>
             ))}
           </Select>
         </FormControl>
@@ -108,7 +120,7 @@ const VisualizationFilters: React.FC<VisualizationFiltersProps> = ({
               label={pointLabel}
             >
               <MenuItem value="all">Any</MenuItem>
-              {epochs.map(epoch => (
+              {epochs.map((epoch) => (
                 <MenuItem key={epoch.epoch_uuid} value={epoch.epoch.toString()}>
                   {pointLabel} {epoch.epoch}
                 </MenuItem>
@@ -123,12 +135,12 @@ const VisualizationFilters: React.FC<VisualizationFiltersProps> = ({
           value={selectedImageName}
           onChange={(e) => setSelectedImageName(e.target.value)}
           placeholder="e.g. image_001"
-          sx={{ 
+          sx={{
             flexGrow: { xs: 0, sm: 1 },
             minWidth: { xs: '100%', sm: 'auto' }
           }}
         />
-        
+
         {selectedForCompare.length > 0 && (
           <Chip
             label={`${selectedForCompare.length} selected`}

@@ -30,7 +30,12 @@ it('starts a visitor’s question only while it can still be answered before the
   await failStaleGuestRuns(now);
   expect(await GuestRun.findById('a'.padEnd(64, '0')).lean()).toMatchObject({ state: 'failed' });
   // A question still being admitted (no queuedAt yet) is left alone.
-  await GuestRun.create({ _id: 'c'.padEnd(64, '0'), sessionId: 'session', state: 'admitting', expiresAt: new Date(now.getTime() + 60_000) });
+  await GuestRun.create({
+    _id: 'c'.padEnd(64, '0'),
+    sessionId: 'session',
+    state: 'admitting',
+    expiresAt: new Date(now.getTime() + 60_000)
+  });
   await failStaleGuestRuns(now);
   expect(await GuestRun.findById('c'.padEnd(64, '0')).lean()).toMatchObject({ state: 'admitting' });
   expect(GUEST_PATIENCE_MS).toBe(90_000);

@@ -1,14 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 
-const service = vi.hoisted(() => ({ get: vi.fn(), trash: vi.fn(), publish: vi.fn(), withdraw: vi.fn(), verify: vi.fn() }));
+const service = vi.hoisted(() => ({
+  get: vi.fn(),
+  trash: vi.fn(),
+  publish: vi.fn(),
+  withdraw: vi.fn(),
+  verify: vi.fn()
+}));
 vi.mock('../services/evaluationService', () => ({ evaluationService: service }));
 const auth = vi.hoisted(() => ({ isAuthenticated: true }));
 const appConfig = vi.hoisted(() => ({ value: {} as Record<string, string> }));
-vi.mock('../config/ConfigProvider', () => ({ getGlobalConfig: () => appConfig.value, useConfig: () => appConfig.value }));
+vi.mock('../config/ConfigProvider', () => ({
+  getGlobalConfig: () => appConfig.value,
+  useConfig: () => appConfig.value
+}));
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => auth }));
 const navigateMock = vi.hoisted(() => vi.fn());
-vi.mock('react-router-dom', async importOriginal => ({
+vi.mock('react-router-dom', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react-router-dom')>()),
   useNavigate: () => navigateMock
 }));
@@ -43,7 +52,8 @@ const evaluation = (overrides: Partial<Evaluation> = {}): Evaluation => ({
   ...overrides
 });
 
-const renderPage = () => renderWithClient(<EvaluationDetailPage />, { path: '/evaluations/e1', route: '/evaluations/:id' });
+const renderPage = () =>
+  renderWithClient(<EvaluationDetailPage />, { path: '/evaluations/e1', route: '/evaluations/:id' });
 
 describe('EvaluationDetailPage', () => {
   beforeEach(() => {
@@ -58,9 +68,15 @@ describe('EvaluationDetailPage', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'clftv2-epoch-40' })).toBeInTheDocument();
     expect(screen.getByText('Scored on road-test@1')).toBeInTheDocument();
     expect(screen.getByText(/Complete, in range and on the suite’s protocol/)).toBeInTheDocument();
-    expect(screen.getByText('The overall “m” that was sent differs from the one computed from the conditions; the computed one is used.')).toBeInTheDocument();
-    const rows = within(screen.getByRole('table', { name: 'Scores' })).getAllByRole('row').slice(1);
-    expect(rows.map(row => Array.from(row.querySelectorAll('th, td')).map(cell => cell.textContent))).toEqual([
+    expect(
+      screen.getByText(
+        'The overall “m” that was sent differs from the one computed from the conditions; the computed one is used.'
+      )
+    ).toBeInTheDocument();
+    const rows = within(screen.getByRole('table', { name: 'Scores' }))
+      .getAllByRole('row')
+      .slice(1);
+    expect(rows.map((row) => Array.from(row.querySelectorAll('th, td')).map((cell) => cell.textContent))).toEqual([
       ['day', '0.8000'],
       ['night', '0.6000'],
       ['Overall', '0.7000']
@@ -79,11 +95,13 @@ describe('EvaluationDetailPage', () => {
   });
 
   it('links a Hub checkpoint to the commit, and a source run to its page', async () => {
-    service.get.mockResolvedValue(evaluation({
-      checkpoint: { kind: 'hf', repo: 'acme/clft', commit: COMMIT, path: 'best.safetensors' },
-      source: { trainingId: 't1', epoch: 12 },
-      executedAt: undefined
-    }));
+    service.get.mockResolvedValue(
+      evaluation({
+        checkpoint: { kind: 'hf', repo: 'acme/clft', commit: COMMIT, path: 'best.safetensors' },
+        source: { trainingId: 't1', epoch: 12 },
+        executedAt: undefined
+      })
+    );
     renderPage();
     const hub = await screen.findByRole('link', { name: /acme\/clft @ 3f2a1c9 · best.safetensors/ });
     expect(hub).toHaveAttribute('href', `https://huggingface.co/acme/clft/blob/${COMMIT}/best.safetensors`);
@@ -102,19 +120,24 @@ describe('EvaluationDetailPage', () => {
   });
 
   it('shows what the evaluator reported, and says it has not been verified', async () => {
-    service.get.mockResolvedValue(evaluation({
-      validation: { ...evaluation().validation, evidence: 'observed' },
-      evidence: {
-        kind: 'observed',
-        data: { kind: 'external', manifestSha256: 'b'.repeat(64) },
-        protocolDigest: 'c'.repeat(64),
-        evaluator: { package: 'visin-fusion', version: '1.4.2' },
-        classes: { scored: ['car', 'tree'], ignored: ['void'] }
-      }
-    }));
+    service.get.mockResolvedValue(
+      evaluation({
+        validation: { ...evaluation().validation, evidence: 'observed' },
+        evidence: {
+          kind: 'observed',
+          data: { kind: 'external', manifestSha256: 'b'.repeat(64) },
+          protocolDigest: 'c'.repeat(64),
+          evaluator: { package: 'visin-fusion', version: '1.4.2' },
+          classes: { scored: ['car', 'tree'], ignored: ['void'] }
+        }
+      })
+    );
     renderPage();
     // Behind its own disclosure: the proof is one click away, not between a reader and the numbers.
-    expect(await screen.findByRole('button', { name: 'What the evaluator reported' })).toHaveAttribute('aria-expanded', 'false');
+    expect(await screen.findByRole('button', { name: 'What the evaluator reported' })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    );
     expect(screen.getByText('Observed')).toBeInTheDocument();
     expect(screen.getByText(/Visin has not verified it/)).toBeInTheDocument();
     expect(screen.getByText(`Sample manifest ${'b'.repeat(64)}`)).toBeInTheDocument();
@@ -125,26 +148,35 @@ describe('EvaluationDetailPage', () => {
   });
 
   it('describes Hub and Visin data by what pins them', async () => {
-    service.get.mockResolvedValue(evaluation({ evidence: { kind: 'observed', data: { kind: 'hf', repo: 'acme/frames', commit: COMMIT } } }));
+    service.get.mockResolvedValue(
+      evaluation({ evidence: { kind: 'observed', data: { kind: 'hf', repo: 'acme/frames', commit: COMMIT } } })
+    );
     const { unmount } = renderPage();
     expect(await screen.findByText(`Hub dataset acme/frames @ ${COMMIT}`)).toBeInTheDocument();
     unmount();
-    service.get.mockResolvedValue(evaluation({ evidence: { kind: 'observed', data: { kind: 'visin', archiveSha256: 'd'.repeat(64) } } }));
+    service.get.mockResolvedValue(
+      evaluation({ evidence: { kind: 'observed', data: { kind: 'visin', archiveSha256: 'd'.repeat(64) } } })
+    );
     renderPage();
     expect(await screen.findByText(`Visin dataset archive ${'d'.repeat(64)}`)).toBeInTheDocument();
   });
 
   it('says an attested result observed nothing, and shows what the manager claimed', async () => {
-    service.get.mockResolvedValue(evaluation({
-      validation: { ...evaluation().validation, evidence: 'attested' },
-      evidence: {
-        kind: 'attested',
-        by: 'u1',
-        at: '2026-10-02T10:00:00.000Z',
-        evaluationId: 'tr1',
-        claims: { checkpoint: { kind: 'local', sha256: 'a'.repeat(64), label: 'final' }, sampleCounts: { day: 120, night: 100 } }
-      }
-    }));
+    service.get.mockResolvedValue(
+      evaluation({
+        validation: { ...evaluation().validation, evidence: 'attested' },
+        evidence: {
+          kind: 'attested',
+          by: 'u1',
+          at: '2026-10-02T10:00:00.000Z',
+          evaluationId: 'tr1',
+          claims: {
+            checkpoint: { kind: 'local', sha256: 'a'.repeat(64), label: 'final' },
+            sampleCounts: { day: 120, night: 100 }
+          }
+        }
+      })
+    );
     renderPage();
     expect(await screen.findByText('Attested')).toBeInTheDocument();
     expect(screen.getByText(/Nothing was observed for this result/)).toBeInTheDocument();
@@ -162,26 +194,40 @@ describe('EvaluationDetailPage', () => {
   });
 
   it('lays the reported result out by condition, with a column for each class under each metric it reports', async () => {
-    service.get.mockResolvedValue(evaluation({
-      results: {
-        day: { overall: { mIoU: 0.8 }, vehicle: { iou: 0.84, f1: 0.9 }, person: { iou: 0.5 } },
-        night: { overall: { mIoU: 0 }, vehicle: { iou: 0 } },
-        overall: { mIoU: 0.55 }
-      }
-    }));
+    service.get.mockResolvedValue(
+      evaluation({
+        results: {
+          day: { overall: { mIoU: 0.8 }, vehicle: { iou: 0.84, f1: 0.9 }, person: { iou: 0.5 } },
+          night: { overall: { mIoU: 0 }, vehicle: { iou: 0 } },
+          overall: { mIoU: 0.55 }
+        }
+      })
+    );
     renderPage();
     expect(await screen.findByRole('heading', { name: 'Results by condition' })).toBeInTheDocument();
     const section = within(screen.getByRole('heading', { name: 'Results by condition' }).closest('section')!);
     // The metrics it reports, not a fixed four: IoU and F1 here, with no empty precision, recall or AP blocks.
-    const heads = section.getAllByRole('columnheader').map(header => header.textContent);
+    const heads = section.getAllByRole('columnheader').map((header) => header.textContent);
     expect(heads).toEqual(expect.arrayContaining(['Condition', 'IoU', 'F1']));
     expect(heads).not.toContain('Recall');
     expect(heads).not.toContain('AP');
     const day = section.getByRole('row', { name: /^Day/ });
-    expect(within(day).getAllByRole('cell').map(cell => cell.textContent)).toContain('0.8400');
-    expect(within(day).getAllByRole('cell').map(cell => cell.textContent)).toContain('0.8000');
+    expect(
+      within(day)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent)
+    ).toContain('0.8400');
+    expect(
+      within(day)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent)
+    ).toContain('0.8000');
     // An overall of 0 is a result, not a blank.
-    expect(within(section.getByRole('row', { name: /^Night/ })).getAllByRole('cell').map(cell => cell.textContent)).toContain('0.0000');
+    expect(
+      within(section.getByRole('row', { name: /^Night/ }))
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent)
+    ).toContain('0.0000');
     expect(section.getByRole('row', { name: /^All/ })).toHaveTextContent('0.5500');
     expect(screen.getByText(/not the overall that is ranked/)).toBeInTheDocument();
   });
@@ -199,11 +245,13 @@ describe('EvaluationDetailPage', () => {
     expect(screen.queryByText(/not the overall that is ranked/)).not.toBeInTheDocument();
   });
 
-  it('links an unranked result\'s reasons to the guide on the configured docs site, and only that', async () => {
+  it("links an unranked result's reasons to the guide on the configured docs site, and only that", async () => {
     appConfig.value = { LANDING_FRONT_URL: 'https://docs.example.test/' };
-    service.get.mockResolvedValue(evaluation({
-      validation: { version: 2, state: 'incomplete', reasons: [{ code: 'no-checkpoint' }], warnings: [] }
-    }));
+    service.get.mockResolvedValue(
+      evaluation({
+        validation: { version: 2, state: 'incomplete', reasons: [{ code: 'no-checkpoint' }], warnings: [] }
+      })
+    );
     const { unmount } = renderPage();
     const link = await screen.findByRole('link', { name: /Why is my result unranked/ });
     expect(link).toHaveAttribute('href', 'https://docs.example.test/docs/eligibility');
@@ -223,14 +271,21 @@ describe('EvaluationDetailPage', () => {
   });
 
   it('gives the reasons in words when it cannot be ranked, with no scores table', async () => {
-    service.get.mockResolvedValue(evaluation({
-      checkpoint: undefined,
-      suite: undefined,
-      sampleCounts: undefined,
-      results: undefined,
-      provenance: undefined,
-      validation: { version: 1, state: 'incomplete', reasons: [{ code: 'missing-condition', detail: 'night' }, { code: 'no-checkpoint' }], warnings: [] }
-    }));
+    service.get.mockResolvedValue(
+      evaluation({
+        checkpoint: undefined,
+        suite: undefined,
+        sampleCounts: undefined,
+        results: undefined,
+        provenance: undefined,
+        validation: {
+          version: 1,
+          state: 'incomplete',
+          reasons: [{ code: 'missing-condition', detail: 'night' }, { code: 'no-checkpoint' }],
+          warnings: []
+        }
+      })
+    );
     renderPage();
     expect(await screen.findByText('The “night” condition has no results.')).toBeInTheDocument();
     expect(screen.getByText('It does not say which checkpoint was scored.')).toBeInTheDocument();
@@ -256,7 +311,7 @@ describe('EvaluationDetailPage', () => {
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/evaluations'));
   });
 
-  it('shows the server\'s refusal and stays, and lets the dialog be cancelled', async () => {
+  it("shows the server's refusal and stays, and lets the dialog be cancelled", async () => {
     service.trash.mockRejectedValue(new Error('Write permission is required for this evaluation'));
     renderPage();
     await chooseTrash();
@@ -307,8 +362,15 @@ describe('EvaluationDetailPage', () => {
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Publish to public leaderboard' }));
     await waitFor(() => expect(service.publish).toHaveBeenCalledWith('e1'));
-    expect(await screen.findByText(/Anyone can see this result’s scores, checkpoint and sample counts, and nothing else from it/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'See public page' })).toHaveAttribute('href', '/leaderboards/road-test/1/e1');
+    expect(
+      await screen.findByText(
+        /Anyone can see this result’s scores, checkpoint and sample counts, and nothing else from it/
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'See public page' })).toHaveAttribute(
+      'href',
+      '/leaderboards/road-test/1/e1'
+    );
     expect(screen.getByRole('button', { name: 'Withdraw from public leaderboard' })).toBeInTheDocument();
   });
 
@@ -323,7 +385,9 @@ describe('EvaluationDetailPage', () => {
   });
 
   it('shows why publishing was refused', async () => {
-    service.publish.mockRejectedValue(new Error('A result can only be published from a public project. Make the project public first.'));
+    service.publish.mockRejectedValue(
+      new Error('A result can only be published from a public project. Make the project public first.')
+    );
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Publish to public leaderboard' }));
     expect(await screen.findByText(/only be published from a public project/)).toBeInTheDocument();
@@ -345,15 +409,21 @@ describe('EvaluationDetailPage', () => {
   });
 
   it('says a manager of the suite hid the result, with their reason', async () => {
-    service.get.mockResolvedValue(evaluation({ hidden: { at: '2026-10-03T10:00:00.000Z', reason: 'Scores do not match the paper' } }));
+    service.get.mockResolvedValue(
+      evaluation({ hidden: { at: '2026-10-03T10:00:00.000Z', reason: 'Scores do not match the paper' } })
+    );
     renderPage();
-    expect(await screen.findByText(/hid this result from its leaderboard: Scores do not match the paper/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/hid this result from its leaderboard: Scores do not match the paper/)
+    ).toBeInTheDocument();
   });
 
   it('says a hidden result with no reason was hidden, and links a correction that replaces a result', async () => {
     service.get.mockResolvedValue(evaluation({ hidden: { at: '2026-10-03T10:00:00.000Z' }, supersededById: 'e9' }));
     renderPage();
-    expect(await screen.findByText(/hid this result from its leaderboard\. It cannot be published again/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/hid this result from its leaderboard\. It cannot be published again/)
+    ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'See the correction' })).toHaveAttribute('href', '/evaluations/e9');
   });
 
@@ -364,7 +434,11 @@ describe('EvaluationDetailPage', () => {
   });
 
   it('keeps the trash behind the menu for a result that is not ranked too', async () => {
-    service.get.mockResolvedValue(evaluation({ validation: { version: 1, state: 'incomplete', reasons: [{ code: 'no-checkpoint' }], warnings: [] } }));
+    service.get.mockResolvedValue(
+      evaluation({
+        validation: { version: 1, state: 'incomplete', reasons: [{ code: 'no-checkpoint' }], warnings: [] }
+      })
+    );
     renderPage();
     expect(await screen.findByRole('button', { name: 'Mark verified' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Move to trash' })).not.toBeInTheDocument();
@@ -372,18 +446,23 @@ describe('EvaluationDetailPage', () => {
   });
 
   it('offers no publish button for a result that is not ranked', async () => {
-    service.get.mockResolvedValue(evaluation({ validation: { version: 1, state: 'incomplete', reasons: [{ code: 'no-checkpoint' }], warnings: [] } }));
+    service.get.mockResolvedValue(
+      evaluation({
+        validation: { version: 1, state: 'incomplete', reasons: [{ code: 'no-checkpoint' }], warnings: [] }
+      })
+    );
     renderPage();
     await screen.findByText('About this result');
     expect(screen.queryByRole('button', { name: /public leaderboard/ })).not.toBeInTheDocument();
   });
 });
 
-
 it('uses the same verification toggle for a migrated evaluation without a suite', async () => {
   auth.isAuthenticated = true;
   service.get.mockResolvedValue(evaluation({ suite: undefined }));
-  service.verify.mockResolvedValueOnce({ verified: true, verifiedAt: '2026-10-04T10:00:00.000Z', verifiedBy: 'o1' }).mockResolvedValueOnce({ verified: false });
+  service.verify
+    .mockResolvedValueOnce({ verified: true, verifiedAt: '2026-10-04T10:00:00.000Z', verifiedBy: 'o1' })
+    .mockResolvedValueOnce({ verified: false });
   renderPage();
   fireEvent.click(await screen.findByRole('button', { name: 'Mark verified' }));
   expect(await screen.findByRole('img', { name: 'Verified' })).toBeInTheDocument();

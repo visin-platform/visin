@@ -60,6 +60,4 @@ export type Finding = z.infer<typeof findingSchema>;
 export type Config = z.infer<typeof configSchema>;
 
 /** A finding rendered as a LaTeX section, with its table built from recorded epochs. */
-export const findingExportSchema = z
-  .object({ filename: z.string(), tex: z.string() })
-  .loose();
+export const findingExportSchema = z.object({ filename: z.string(), tex: z.string() }).loose();

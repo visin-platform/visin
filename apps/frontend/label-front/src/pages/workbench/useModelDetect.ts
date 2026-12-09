@@ -4,6 +4,7 @@ import type { EditorDocument } from '../../editor/EditorDocument';
 
 import { toSuggestions } from '../../localModel/matchClasses';
 import type { LocalModel } from '../../localModel/useLocalModel';
+import { errorMessage } from '@visin/frontend-core';
 
 interface ModelDetectOptions {
   item: WorkItem | null;
@@ -22,7 +23,17 @@ interface ModelDetectOptions {
  * Boxes suggested by the connected model: the run itself, a message when it found nothing usable, and the
  * automatic run as an unlabeled frame opens.
  */
-export const useModelDetect = ({ item, taskId, canLabel, classes, doc, model, frameBlob, setModelSuggestions, onError }: ModelDetectOptions) => {
+export const useModelDetect = ({
+  item,
+  taskId,
+  canLabel,
+  classes,
+  doc,
+  model,
+  frameBlob,
+  setModelSuggestions,
+  onError
+}: ModelDetectOptions) => {
   const [detectMessage, setDetectMessage] = useState<string | null>(null);
   const [detecting, setDetecting] = useState(false);
   const detectRequest = useRef(0);
@@ -55,13 +66,17 @@ export const useModelDetect = ({ item, taskId, canLabel, classes, doc, model, fr
         setModelSuggestions(suggestions);
         if (found.length > 0 && suggestions.length === 0) {
           const names = [...new Set(found.map((entry) => entry.class))].join(', ');
-          setDetectMessage(`The model detected ${found.length} objects (${names}), but none match this job’s box classes. Check the model class mappings and frame size.`);
+          setDetectMessage(
+            `The model detected ${found.length} objects (${names}), but none match this job’s box classes. Check the model class mappings and frame size.`
+          );
         } else if (manual && found.length === 0) {
-          setDetectMessage('The model found no objects above the score threshold. Try lowering the threshold in Model settings.');
+          setDetectMessage(
+            'The model found no objects above the score threshold. Try lowering the threshold in Model settings.'
+          );
         }
       } catch (err) {
         // Suggesting is a favour: a failure on its own is only worth a message when asked for.
-        if (manual && request === detectRequest.current) onError((err as Error).message);
+        if (manual && request === detectRequest.current) onError(errorMessage(err));
       } finally {
         if (request === detectRequest.current) setDetecting(false);
       }

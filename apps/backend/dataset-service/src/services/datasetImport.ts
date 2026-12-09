@@ -13,14 +13,21 @@ export const startImport = async (access: DatasetAccess, id: string, mapping: Im
   assertNotHeld(dataset, 're-import');
   if (!dataset.archive) throw new BadRequestError('Upload a zip before importing');
   if (isImportActive(dataset)) throw new ConflictError('An import is already running for this dataset');
-  if (dataset.removingGroups?.length) throw new ConflictError('An image group is still being removed — import once it is gone');
+  if (dataset.removingGroups?.length)
+    throw new ConflictError('An image group is still being removed — import once it is gone');
   // Queue recovery decides whether a running delivery really disappeared. A
   // stale heartbeat alone must not replace a job still active or delayed in Redis.
 
   const groupNames = mapping.groups.map((row) => row.group);
   const importId = new Types.ObjectId().toString();
-  const groups = mapping.groups.map((row, index) => ({ folder: normalizeFolder(row.folder), group: groupNames[index] }));
-  const expected = expectedImportFiles(dataset.contents, groups.map((row) => row.folder));
+  const groups = mapping.groups.map((row, index) => ({
+    folder: normalizeFolder(row.folder),
+    group: groupNames[index]
+  }));
+  const expected = expectedImportFiles(
+    dataset.contents,
+    groups.map((row) => row.folder)
+  );
   const importing = {
     id: importId,
     status: 'queued',
@@ -36,12 +43,18 @@ export const startImport = async (access: DatasetAccess, id: string, mapping: Im
   };
   const started = await Dataset.findOneAndUpdate(
     {
-      _id: dataset._id, ...LIVE, holds: { $size: 0 }, 'removingGroups.0': { $exists: false },
+      _id: dataset._id,
+      ...LIVE,
+      holds: { $size: 0 },
+      'removingGroups.0': { $exists: false },
       'archive.fileId': dataset.archive.fileId,
-      ...(dataset.import ? {
-        'import.id': dataset.import.id, 'import.status': dataset.import.status,
-        'import.deliveryId': dataset.import.deliveryId ?? { $exists: false }
-      } : { import: { $exists: false } })
+      ...(dataset.import
+        ? {
+            'import.id': dataset.import.id,
+            'import.status': dataset.import.status,
+            'import.deliveryId': dataset.import.deliveryId ?? { $exists: false }
+          }
+        : { import: { $exists: false } })
     },
     { $set: { import: importing } },
     { returnDocument: 'after' }
@@ -67,11 +80,21 @@ export const resumeImport = async (access: DatasetAccess, id: string) => {
   if (!dataset.archive || current.archiveFileId !== dataset.archive.fileId) {
     throw new ConflictError('The zip was replaced since this import — start a new one');
   }
-  if (dataset.removingGroups?.length) throw new ConflictError('An image group is still being removed — import once it is gone');
+  if (dataset.removingGroups?.length)
+    throw new ConflictError('An image group is still being removed — import once it is gone');
   const resumed = await Dataset.findOneAndUpdate(
-    { ...importDelivery(id, current.id, current.deliveryId), ...LIVE, holds: { $size: 0 },
-      'removingGroups.0': { $exists: false }, 'archive.fileId': current.archiveFileId, 'import.status': current.status },
-    { $set: { 'import.status': 'queued', 'import.errors': [], 'import.deliveryId': new Types.ObjectId().toString() }, $unset: { 'import.finishedAt': '', 'import.heartbeatAt': '' } },
+    {
+      ...importDelivery(id, current.id, current.deliveryId),
+      ...LIVE,
+      holds: { $size: 0 },
+      'removingGroups.0': { $exists: false },
+      'archive.fileId': current.archiveFileId,
+      'import.status': current.status
+    },
+    {
+      $set: { 'import.status': 'queued', 'import.errors': [], 'import.deliveryId': new Types.ObjectId().toString() },
+      $unset: { 'import.finishedAt': '', 'import.heartbeatAt': '' }
+    },
     { returnDocument: 'after' }
   );
   if (!resumed) throw new ConflictError('The import changed meanwhile — reload and try again');

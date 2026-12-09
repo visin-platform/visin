@@ -2,10 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@visin/frontend-core';
 import { callApi, callsConfig } from './callApi';
 
-const config = vi.hoisted(() => ({ CHAT_SERVICE_URL: 'http://chat.example.test/' }));
+const config = vi.hoisted(() => ({ CHAT_PUBLIC_URL: 'http://chat.example.test/' }));
 vi.mock('../config/ConfigProvider', () => ({ getGlobalConfig: () => config }));
 
-const reply = (body: unknown, status = 200) => new Response(body === undefined ? null : JSON.stringify(body), { status });
+const reply = (body: unknown, status = 200) =>
+  new Response(body === undefined ? null : JSON.stringify(body), { status });
 let send: ReturnType<typeof vi.fn<typeof fetch>>;
 
 beforeEach(() => {
@@ -19,7 +20,10 @@ const call = () => ({ url: String(send.mock.calls[0]![0]), init: send.mock.calls
 describe('callApi', () => {
   it('asks for the ICE servers and for the current call', async () => {
     expect(await callApi.iceServers()).toEqual({ ok: true });
-    expect(call()).toMatchObject({ url: 'http://chat.example.test/api/chat/calls/ice-servers', init: { credentials: 'include' } });
+    expect(call()).toMatchObject({
+      url: 'http://chat.example.test/api/chat/calls/ice-servers',
+      init: { credentials: 'include' }
+    });
     send.mockClear();
     await callApi.currentCall();
     expect(call().url).toBe('http://chat.example.test/api/chat/calls/current');
@@ -27,7 +31,10 @@ describe('callApi', () => {
 
   it('places, answers, declines and ends a call as this tab', async () => {
     await callApi.startCall('c1', 'tab-device-1');
-    expect(call()).toMatchObject({ url: 'http://chat.example.test/api/chat/conversations/c1/calls', init: { method: 'POST' } });
+    expect(call()).toMatchObject({
+      url: 'http://chat.example.test/api/chat/conversations/c1/calls',
+      init: { method: 'POST' }
+    });
     expect(JSON.parse(String(call().init.body))).toEqual({ deviceId: 'tab-device-1' });
     send.mockClear();
     await callApi.acceptCall('k1', 'tab-device-1');

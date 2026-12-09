@@ -17,8 +17,7 @@ vi.mock('../services/runEvaluationService', () => ({
 import { epochService } from '../services/epochService';
 import { runEvaluationService } from '../services/runEvaluationService';
 
-const makeFile = (name: string, content: string): File =>
-  new File([content], name, { type: 'application/json' });
+const makeFile = (name: string, content: string): File => new File([content], name, { type: 'application/json' });
 
 beforeEach(() => {
   vi.clearAllMocks();

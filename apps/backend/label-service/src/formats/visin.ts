@@ -19,12 +19,14 @@ interface NativeLine {
 export const visin: FormatModule = {
   id: 'visin',
   name: 'Visin',
-  description: 'annotations.jsonl, class-index mask PNGs and job.json. Lossless; keeps classes and where each box came from.',
+  description:
+    'annotations.jsonl, class-index mask PNGs and job.json. Lossless; keeps classes and where each box came from.',
   boxes: true,
   masks: true,
 
   async detect({ names }) {
-    return names.some((name) => /(^|\/)job\.json$/i.test(name)) && names.some((name) => /(^|\/)annotations\.jsonl$/i.test(name))
+    return names.some((name) => /(^|\/)job\.json$/i.test(name)) &&
+      names.some((name) => /(^|\/)annotations\.jsonl$/i.test(name))
       ? 100
       : 0;
   },
@@ -53,7 +55,12 @@ export const visin: FormatModule = {
           })
         );
         return frame.mask
-          ? [{ name: `masks/${frame.stem}.png`, data: encodeGrayscalePng(frame.mask.width, frame.mask.height, frame.mask.data) }]
+          ? [
+              {
+                name: `masks/${frame.stem}.png`,
+                data: encodeGrayscalePng(frame.mask.width, frame.mask.height, frame.mask.data)
+              }
+            ]
           : [];
       },
       finish() {
@@ -88,7 +95,10 @@ export const visin: FormatModule = {
     // Mask values are maskIndexes, which can leave holes; the holes get a name no
     // job class will match so the positions still line up.
     const top = classEntries.reduce((max, entry) => Math.max(max, entry.maskIndex), 0);
-    const classes = Array.from({ length: top }, (_, i) => classEntries.find((entry) => entry.maskIndex === i + 1)?.name ?? '');
+    const classes = Array.from(
+      { length: top },
+      (_, i) => classEntries.find((entry) => entry.maskIndex === i + 1)?.name ?? ''
+    );
     const nameOfKey = new Map(classEntries.map((entry) => [entry.key, entry.name]));
 
     const linesName = names.find((name) => /(^|\/)annotations\.jsonl$/i.test(name));
@@ -112,7 +122,9 @@ export const visin: FormatModule = {
       }
       const frame: ImportedFrame = {
         stem,
-        ...(Array.isArray(entry.objects) && entry.objects.length === 0 && !entry.mask ? { negative: true as const } : {}),
+        ...(Array.isArray(entry.objects) && entry.objects.length === 0 && !entry.mask
+          ? { negative: true as const }
+          : {}),
         boxes: (entry.objects || [])
           .filter((object) => Array.isArray(object.bbox) && object.bbox.length === 4)
           .map((object) => ({

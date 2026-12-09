@@ -1,31 +1,38 @@
-import { ok, routeParam } from '@visin/backend-core';
-import type { RunsQuery } from '../validation/adminControlSchemas';
-import type { Request, Response } from 'express';
+import { handler, routeParam } from '@visin/backend-core';
 import * as policies from '../services/adminPolicy';
 import * as runs from '../services/adminRunService';
 import * as profiles from '../services/assistantProfiles';
+import {
+  globalPolicyBodySchema,
+  policyParamsSchema,
+  runParamsSchema,
+  runsQuerySchema,
+  userPolicyBodySchema
+} from '../validation/adminControlSchemas';
+import { platformProfileInput } from '../validation/assistantSchemas';
 
-export async function getPolicy(req: Request, res: Response): Promise<void> {
-  ok(res, await policies.getPolicy(routeParam(req)));
-}
+export const getGlobalPolicy = handler({}, () => policies.getPolicy());
 
-export async function savePolicy(req: Request, res: Response): Promise<void> {
-  ok(res, await policies.savePolicy(req.user!.id, routeParam(req), req.body));
-}
+export const getUserPolicy = handler({ params: policyParamsSchema }, ({ params }) => policies.getPolicy(params.id));
 
-export async function listRuns(req: Request, res: Response): Promise<void> {
-  ok(res, await runs.runsReport(req.query as unknown as RunsQuery));
-}
+export const saveGlobalPolicy = handler({ body: globalPolicyBodySchema }, ({ body, req }) =>
+  policies.savePolicy(req.user!.id, undefined, body)
+);
 
-export async function cancelRun(req: Request, res: Response): Promise<void> {
+export const saveUserPolicy = handler(
+  { params: policyParamsSchema, body: userPolicyBodySchema },
+  ({ params, body, req }) => policies.savePolicy(req.user!.id, params.id, body)
+);
+
+export const listRuns = handler({ query: runsQuerySchema }, ({ query }) => runs.runsReport(query));
+
+export const cancelRun = handler({ params: runParamsSchema }, async ({ req }) => {
   await runs.cancelRun(routeParam(req));
-  ok(res, { cancelled: true });
-}
+  return { cancelled: true };
+});
 
-export async function getPlatformProfile(_req: Request, res: Response): Promise<void> {
-  ok(res, await profiles.getPlatformProfile());
-}
+export const getPlatformProfile = handler({}, () => profiles.getPlatformProfile());
 
-export async function savePlatformProfile(req: Request, res: Response): Promise<void> {
-  ok(res, await profiles.savePlatformProfile(req.body));
-}
+export const savePlatformProfile = handler({ body: platformProfileInput }, ({ body }) =>
+  profiles.savePlatformProfile(body)
+);

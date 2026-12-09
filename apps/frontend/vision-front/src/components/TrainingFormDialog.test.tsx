@@ -124,7 +124,7 @@ describe('TrainingFormDialog', () => {
     const hub = { source: 'hf' as const, id: 'org/roads', name: 'org/roads', revision: 'abc123' };
     const visin = { source: 'visin' as const, id: 'd1', name: 'Road scenes' };
 
-    it('names the run\'s dataset, with where it came from, as a fact and not as a field', () => {
+    it("names the run's dataset, with where it came from, as a fact and not as a field", () => {
       render(<TrainingFormDialog {...baseProps} isEditing dataset={hub} />);
 
       const section = screen.getByRole('region', { name: 'Dataset' });

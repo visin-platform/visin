@@ -45,16 +45,24 @@ const TrainingOverviewTab: React.FC<TrainingOverviewTabProps> = ({
   // Calculate chart data
   const lastEpoch = epochs[epochs.length - 1];
   const classMetrics = lastEpoch?.results?.metrics?.per_class || {};
-  const epochNumbers = epochs.map(e => e.epoch);
-  const trainStandardIoU = epochs.map(e => (e.results?.train_standard as EpochConditionResults | undefined)?.mean_iou ?? null);
-  const valStandardIoU = epochs.map(e => (e.results?.val_standard as EpochConditionResults | undefined)?.mean_iou ?? null);
+  const epochNumbers = epochs.map((e) => e.epoch);
+  const trainStandardIoU = epochs.map(
+    (e) => (e.results?.train_standard as EpochConditionResults | undefined)?.mean_iou ?? null
+  );
+  const valStandardIoU = epochs.map(
+    (e) => (e.results?.val_standard as EpochConditionResults | undefined)?.mean_iou ?? null
+  );
 
   if (isInferenceRun(training)) {
     // A model judging frames has no epochs, classes or IoU to chart: its own progress and running rates instead.
     return (
       <Box>
         <Stack spacing={3}>
-          <RunNotes notes={training.notes} canEdit={canEdit && Boolean(onSaveNotes)} onSave={onSaveNotes ?? (async () => undefined)} />
+          <RunNotes
+            notes={training.notes}
+            canEdit={canEdit && Boolean(onSaveNotes)}
+            onSave={onSaveNotes ?? (async () => undefined)}
+          />
           {training.provenance && <ProvenanceCard provenance={training.provenance} />}
           <InferenceRunOverview training={training} epochs={epochs} />
         </Stack>
@@ -68,7 +76,11 @@ const TrainingOverviewTab: React.FC<TrainingOverviewTabProps> = ({
         {/* Training Overview Card */}
         <TrainingOverviewCard training={training} epochs={epochs} />
         {training.projectId && <RunStanding trainingId={training._id} projectId={training.projectId} />}
-        <RunNotes notes={training.notes} canEdit={canEdit && Boolean(onSaveNotes)} onSave={onSaveNotes ?? (async () => undefined)} />
+        <RunNotes
+          notes={training.notes}
+          canEdit={canEdit && Boolean(onSaveNotes)}
+          onSave={onSaveNotes ?? (async () => undefined)}
+        />
         {training.provenance && <ProvenanceCard provenance={training.provenance} />}
 
         <Grid container spacing={3}>
@@ -127,26 +139,27 @@ const TrainingOverviewTab: React.FC<TrainingOverviewTabProps> = ({
             <ClassF1Chart epochs={epochs} />
           </ChartCard>
           {/* Standard Training IoU Over Epochs */}
-          {epochs.length > 0 && (trainStandardIoU.some(v => v !== null) || valStandardIoU.some(v => v !== null)) && (
-            <ChartCard
-              title="Standard Training IoU Over Epochs"
-              color="info"
-              descriptionGap={3}
-              description="Standard IoU metrics using the official evaluation protocol over training epochs."
-            >
-              <Box sx={{ width: '100%', height: 300 }}>
-                <LineChart
-                  xAxis={[{ data: epochNumbers, label: 'Epoch' }]}
-                  series={[
-                    { data: trainStandardIoU, label: 'Training IoU', color: colors.slot(0), showMark: false },
-                    { data: valStandardIoU, label: 'Validation IoU', color: colors.slot(1), showMark: false }
-                  ]}
-                  margin={{ top: 10, bottom: 40, left: 60, right: 10 }}
-                  slotProps={{ legend: { position: { vertical: 'top', horizontal: 'end' } } }}
-                />
-              </Box>
-            </ChartCard>
-          )}
+          {epochs.length > 0 &&
+            (trainStandardIoU.some((v) => v !== null) || valStandardIoU.some((v) => v !== null)) && (
+              <ChartCard
+                title="Standard Training IoU Over Epochs"
+                color="info"
+                descriptionGap={3}
+                description="Standard IoU metrics using the official evaluation protocol over training epochs."
+              >
+                <Box sx={{ width: '100%', height: 300 }}>
+                  <LineChart
+                    xAxis={[{ data: epochNumbers, label: 'Epoch' }]}
+                    series={[
+                      { data: trainStandardIoU, label: 'Training IoU', color: colors.slot(0), showMark: false },
+                      { data: valStandardIoU, label: 'Validation IoU', color: colors.slot(1), showMark: false }
+                    ]}
+                    margin={{ top: 10, bottom: 40, left: 60, right: 10 }}
+                    slotProps={{ legend: { position: { vertical: 'top', horizontal: 'end' } } }}
+                  />
+                </Box>
+              </ChartCard>
+            )}
 
           {/* Training Time Metrics */}
           <Grid size={{ xs: 12, md: 12 }}>

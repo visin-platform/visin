@@ -1,8 +1,5 @@
 import React from 'react';
-import {
-  Button,
-  CircularProgress
-} from '@mui/material';
+import { Button, CircularProgress } from '@mui/material';
 import { CloudUpload as CloudUploadIcon } from '@mui/icons-material';
 
 interface ConfigUploadButtonProps {
@@ -11,11 +8,7 @@ interface ConfigUploadButtonProps {
   onFileChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
 }
 
-const ConfigUploadButton: React.FC<ConfigUploadButtonProps> = ({
-  uploading,
-  fileInputRef,
-  onFileChange
-}) => {
+const ConfigUploadButton: React.FC<ConfigUploadButtonProps> = ({ uploading, fileInputRef, onFileChange }) => {
   return (
     <>
       <Button

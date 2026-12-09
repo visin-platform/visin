@@ -1,4 +1,3 @@
-import { visionApi } from '../config/visionApi';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -17,16 +16,7 @@ import {
   ListItemText
 } from '@mui/material';
 import { ContentCopy as ContentCopyIcon, Save as SaveIcon } from '@mui/icons-material';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  ApiError,
-  OwnerChip,
-  TransferOwnershipDialog,
-  VisibilitySwitch,
-  useCompactLayout,
-  type OwnerGroup,
-  type OwnerRef, unwrap, type ApiResponse } from '@visin/frontend-core';
-import { projectService } from '../services/projectService';
+import { OwnerChip, TransferOwnershipDialog, VisibilitySwitch, useCompactLayout } from '@visin/frontend-core';
 import { Project, ProjectStorage, UpdateProjectData } from '../types/Project';
 import { useAuth } from '../contexts/AuthContext';
 import TaxonomyEditor from './taxonomy/TaxonomyEditor';
@@ -35,6 +25,8 @@ import CostingEditor from './taxonomy/CostingEditor';
 import StorageEditor from './project/StorageEditor';
 import ProjectCoverPicker from './project/ProjectCoverPicker';
 import { ProjectCosting, ProjectTaxonomy } from '../types/taxonomy';
+import { useProjectGroups } from '../queries/useProjectGroups';
+import { useTransferProject, useUpdateProject } from '../queries/useProjects';
 
 interface ProjectSettingsProps {
   project: Project;
@@ -67,7 +59,6 @@ const SECTION_OFFSET = 80;
 const sectionSx = { mb: 3 } as const;
 
 const ProjectSettings: React.FC<ProjectSettingsProps> = ({ project, discovered, onMoveToTrash }) => {
-  const queryClient = useQueryClient();
   const compact = useCompactLayout();
   const { user } = useAuth();
   const [activeSection, setActiveSection] = useState<string>('settings-details');
@@ -78,12 +69,7 @@ const ProjectSettings: React.FC<ProjectSettingsProps> = ({ project, discovered, 
   const [editSlug, setEditSlug] = useState(project.slug || '');
   const [editDescription, setEditDescription] = useState(project.description || '');
   const [editorGroupIds, setEditorGroupIds] = useState<string[]>(project.editorGroupIds || []);
-  const { data: groups = [], isError: groupsFailed } = useQuery({
-    queryKey: ['project-groups', user?.id],
-    queryFn: async () => {
-      return unwrap(await visionApi.get<ApiResponse<OwnerGroup[]>>('/write-capabilities/groups'));
-    }
-  });
+  const { data: groups = [], isError: groupsFailed } = useProjectGroups();
   const groupOptions = [...new Set([...groups.map((group) => group.id), ...editorGroupIds])];
   const [editIsPublic, setEditIsPublic] = useState(project.visibility === 'public');
   const [editTaxonomy, setEditTaxonomy] = useState<ProjectTaxonomy>(project.taxonomy ?? {});
@@ -99,29 +85,15 @@ const ProjectSettings: React.FC<ProjectSettingsProps> = ({ project, discovered, 
     return () => clearTimeout(timer);
   }, [saved]);
 
-  const updateProjectMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: UpdateProjectData }) => projectService.updateProject(id, data),
+  const updateProjectMutation = useUpdateProject(project._id, {
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['projects'] });
-      queryClient.invalidateQueries({ queryKey: ['project'] });
-      queryClient.invalidateQueries({ queryKey: ['write-capabilities'] });
       setProjectUpdateError(null);
       setSaved(true);
     },
-    onError: (error: ApiError | Error) => {
-      setProjectUpdateError(error.message || 'Failed to update project');
-    }
+    onError: (error) => setProjectUpdateError(error.message || 'Failed to update project')
   });
 
-  const transferMutation = useMutation({
-    mutationFn: (owner: OwnerRef) => projectService.transferProject(project._id, owner),
-    onSuccess: () => {
-      setTransferOpen(false);
-      queryClient.invalidateQueries({ queryKey: ['projects'] });
-      queryClient.invalidateQueries({ queryKey: ['project'] });
-      queryClient.invalidateQueries({ queryKey: ['write-capabilities'] });
-    }
-  });
+  const transferMutation = useTransferProject(project._id, { onSuccess: () => setTransferOpen(false) });
 
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -150,16 +122,14 @@ const ProjectSettings: React.FC<ProjectSettingsProps> = ({ project, discovered, 
       updateData.slug = editSlug.trim();
     }
 
-    updateProjectMutation.mutate({
-      id: project._id,
-      data: updateData
-    });
+    updateProjectMutation.mutate(updateData);
   };
 
   const goTo = (id: string) => setActiveSection(id);
   const sections = SECTIONS.filter(
     (section) =>
-      (section.id !== 'settings-ownership' || project.permissions.own) && (section.id !== 'settings-trash' || !!onMoveToTrash)
+      (section.id !== 'settings-ownership' || project.permissions.own) &&
+      (section.id !== 'settings-trash' || !!onMoveToTrash)
   );
 
   // Settings drafts survive section switches; one Save submits them together.
@@ -230,7 +200,13 @@ const ProjectSettings: React.FC<ProjectSettingsProps> = ({ project, discovered, 
       </Box>
       <Box sx={{ minWidth: 0 }}>
         {/* Project Settings */}
-        <Card hidden={activeSection !== 'settings-details'} id="settings-details" component="section" aria-labelledby="settings-details-title" sx={sectionSx}>
+        <Card
+          hidden={activeSection !== 'settings-details'}
+          id="settings-details"
+          component="section"
+          aria-labelledby="settings-details-title"
+          sx={sectionSx}
+        >
           <CardContent>
             <Typography id="settings-details-title" variant="h6" sx={{ mb: 3 }}>
               Details
@@ -303,7 +279,13 @@ const ProjectSettings: React.FC<ProjectSettingsProps> = ({ project, discovered, 
             </Box>
           </CardContent>
         </Card>
-        <Card hidden={activeSection !== 'settings-cover'} id="settings-cover" component="section" aria-labelledby="settings-cover-title" sx={sectionSx}>
+        <Card
+          hidden={activeSection !== 'settings-cover'}
+          id="settings-cover"
+          component="section"
+          aria-labelledby="settings-cover-title"
+          sx={sectionSx}
+        >
           <CardContent>
             <Typography id="settings-cover-title" variant="h6" sx={{ mb: 1 }}>
               Cover
@@ -311,7 +293,13 @@ const ProjectSettings: React.FC<ProjectSettingsProps> = ({ project, discovered, 
             <ProjectCoverPicker project={project} />
           </CardContent>
         </Card>
-        <Card hidden={activeSection !== 'settings-access'} id="settings-access" component="section" aria-labelledby="settings-access-title" sx={sectionSx}>
+        <Card
+          hidden={activeSection !== 'settings-access'}
+          id="settings-access"
+          component="section"
+          aria-labelledby="settings-access-title"
+          sx={sectionSx}
+        >
           <CardContent>
             <Typography id="settings-access-title" variant="h6" sx={{ mb: 3 }}>
               Access and keys
@@ -345,9 +333,19 @@ const ProjectSettings: React.FC<ProjectSettingsProps> = ({ project, discovered, 
             </Box>
           </CardContent>
         </Card>
-        {project.permissions.contribute && <Box hidden={activeSection !== 'settings-access'}><PipelineKeys projectId={project._id} /></Box>}
+        {project.permissions.contribute && (
+          <Box hidden={activeSection !== 'settings-access'}>
+            <PipelineKeys projectId={project._id} />
+          </Box>
+        )}
         {/* Result vocabulary */}
-        <Card hidden={activeSection !== 'settings-labels'} id="settings-labels" component="section" aria-labelledby="settings-labels-title" sx={sectionSx}>
+        <Card
+          hidden={activeSection !== 'settings-labels'}
+          id="settings-labels"
+          component="section"
+          aria-labelledby="settings-labels-title"
+          sx={sectionSx}
+        >
           <CardContent>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
               <Typography id="settings-labels-title" variant="h6">
@@ -373,7 +371,13 @@ const ProjectSettings: React.FC<ProjectSettingsProps> = ({ project, discovered, 
             />
           </CardContent>
         </Card>
-        <Card hidden={activeSection !== 'settings-monitoring'} id="settings-monitoring" component="section" aria-labelledby="settings-monitoring-title" sx={sectionSx}>
+        <Card
+          hidden={activeSection !== 'settings-monitoring'}
+          id="settings-monitoring"
+          component="section"
+          aria-labelledby="settings-monitoring-title"
+          sx={sectionSx}
+        >
           <CardContent>
             <Typography id="settings-monitoring-title" variant="h6" sx={{ mb: 2 }}>
               Run monitoring
@@ -390,7 +394,13 @@ const ProjectSettings: React.FC<ProjectSettingsProps> = ({ project, discovered, 
           </CardContent>
         </Card>
         {/* Compute costs */}
-        <Card hidden={activeSection !== 'settings-costs'} id="settings-costs" component="section" aria-labelledby="settings-costs-title" sx={sectionSx}>
+        <Card
+          hidden={activeSection !== 'settings-costs'}
+          id="settings-costs"
+          component="section"
+          aria-labelledby="settings-costs-title"
+          sx={sectionSx}
+        >
           <CardContent>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
               <Typography id="settings-costs-title" variant="h6">
@@ -411,7 +421,13 @@ const ProjectSettings: React.FC<ProjectSettingsProps> = ({ project, discovered, 
           </CardContent>
         </Card>
         {/* Where big files live */}
-        <Card hidden={activeSection !== 'settings-storage'} id="settings-storage" component="section" aria-labelledby="settings-storage-title" sx={sectionSx}>
+        <Card
+          hidden={activeSection !== 'settings-storage'}
+          id="settings-storage"
+          component="section"
+          aria-labelledby="settings-storage-title"
+          sx={sectionSx}
+        >
           <CardContent>
             <Typography id="settings-storage-title" variant="h6" sx={{ mb: 1 }}>
               Storage
@@ -423,7 +439,13 @@ const ProjectSettings: React.FC<ProjectSettingsProps> = ({ project, discovered, 
           </CardContent>
         </Card>
         {project.permissions.own && (
-          <Card hidden={activeSection !== 'settings-ownership'} id="settings-ownership" component="section" aria-labelledby="settings-ownership-title" sx={sectionSx}>
+          <Card
+            hidden={activeSection !== 'settings-ownership'}
+            id="settings-ownership"
+            component="section"
+            aria-labelledby="settings-ownership-title"
+            sx={sectionSx}
+          >
             <CardContent>
               <Typography id="settings-ownership-title" variant="h6" sx={{ mb: 1 }}>
                 Ownership
@@ -450,7 +472,13 @@ const ProjectSettings: React.FC<ProjectSettingsProps> = ({ project, discovered, 
           </Card>
         )}
         {onMoveToTrash && (
-          <Card hidden={activeSection !== 'settings-trash'} id="settings-trash" component="section" aria-labelledby="settings-trash-title" sx={sectionSx}>
+          <Card
+            hidden={activeSection !== 'settings-trash'}
+            id="settings-trash"
+            component="section"
+            aria-labelledby="settings-trash-title"
+            sx={sectionSx}
+          >
             <CardContent>
               <Typography id="settings-trash-title" variant="h6" sx={{ mb: 1 }}>
                 Trash

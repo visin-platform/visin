@@ -4,7 +4,15 @@ import type { Training } from '../../types';
 import { StatusChip } from './TrainingStatusChip';
 
 const run = (patch: Partial<Training> = {}): Training =>
-  ({ _id: 't1', uuid: 'u1', name: 'baseline', status: 'completed', createdAt: '', updatedAt: '', ...patch }) as Training;
+  ({
+    _id: 't1',
+    uuid: 'u1',
+    name: 'baseline',
+    status: 'completed',
+    createdAt: '',
+    updatedAt: '',
+    ...patch
+  }) as Training;
 const metrics = (epochCount: number) => ({
   totalTime: 100,
   epochCount,
@@ -23,7 +31,16 @@ describe('StatusChip', () => {
   });
 
   it('counts an inference run in frames, never in epochs', () => {
-    render(<StatusChip training={run({ status: 'running', kind: 'inference', metrics: metrics(17), progress: { done: 40, total: 4110, unit: 'frame' } })} />);
+    render(
+      <StatusChip
+        training={run({
+          status: 'running',
+          kind: 'inference',
+          metrics: metrics(17),
+          progress: { done: 40, total: 4110, unit: 'frame' }
+        })}
+      />
+    );
     expect(screen.getByText(`running · 40 / ${(4110).toLocaleString()} frames`)).toBeInTheDocument();
     expect(screen.queryByText(/epoch/)).not.toBeInTheDocument();
   });
@@ -47,7 +64,9 @@ describe('StatusChip', () => {
   });
 
   it('says how long a stalled run has been quiet, with no live dot', () => {
-    render(<StatusChip training={run({ status: 'stalled', lastSeenAt: new Date(Date.now() - 5 * 60_000).toISOString() })} />);
+    render(
+      <StatusChip training={run({ status: 'stalled', lastSeenAt: new Date(Date.now() - 5 * 60_000).toISOString() })} />
+    );
     expect(screen.getByText(/stalled — last heard 5 min ago/)).toBeInTheDocument();
     expect(screen.queryByTestId('live-dot')).not.toBeInTheDocument();
   });

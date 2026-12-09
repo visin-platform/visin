@@ -34,8 +34,7 @@ export const CostingEditor: React.FC<CostingEditorProps> = ({ value, onChange, d
   return (
     <Box>
       <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 2 }}>
-        Optional. Leave blank and this project simply does not show costs — training
-        time is still recorded either way.
+        Optional. Leave blank and this project simply does not show costs — training time is still recorded either way.
       </Typography>
 
       <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', mb: 2 }}>
@@ -44,7 +43,7 @@ export const CostingEditor: React.FC<CostingEditorProps> = ({ value, onChange, d
           type="number"
           label="CPU rate per hour"
           value={value.cpuRatePerHour ?? ''}
-          onChange={e => patch({ cpuRatePerHour: asRate(e.target.value) })}
+          onChange={(e) => patch({ cpuRatePerHour: asRate(e.target.value) })}
           disabled={disabled}
           slotProps={{ htmlInput: { min: 0, step: 0.001 } }}
           sx={{ flex: '1 1 160px' }}
@@ -54,7 +53,7 @@ export const CostingEditor: React.FC<CostingEditorProps> = ({ value, onChange, d
           type="number"
           label="GPU rate per hour"
           value={value.gpuRatePerHour ?? ''}
-          onChange={e => patch({ gpuRatePerHour: asRate(e.target.value) })}
+          onChange={(e) => patch({ gpuRatePerHour: asRate(e.target.value) })}
           disabled={disabled}
           slotProps={{ htmlInput: { min: 0, step: 0.001 } }}
           sx={{ flex: '1 1 160px' }}
@@ -64,12 +63,14 @@ export const CostingEditor: React.FC<CostingEditorProps> = ({ value, onChange, d
           size="small"
           label="Currency"
           value={value.currency ?? 'EUR'}
-          onChange={e => patch({ currency: e.target.value })}
+          onChange={(e) => patch({ currency: e.target.value })}
           disabled={disabled}
           sx={{ flex: '1 1 120px' }}
         >
-          {CURRENCIES.map(code => (
-            <MenuItem key={code} value={code}>{code}</MenuItem>
+          {CURRENCIES.map((code) => (
+            <MenuItem key={code} value={code}>
+              {code}
+            </MenuItem>
           ))}
         </TextField>
       </Box>
@@ -77,8 +78,8 @@ export const CostingEditor: React.FC<CostingEditorProps> = ({ value, onChange, d
       {resolved ? (
         <Alert severity="success" variant="outlined">
           A 10-hour training would cost{' '}
-          <strong>{formatCost(10 * (resolved.cpuRatePerHour + resolved.gpuRatePerHour), resolved.currency)}</strong>{' '}
-          — CPU {formatCost(10 * resolved.cpuRatePerHour, resolved.currency)}, GPU{' '}
+          <strong>{formatCost(10 * (resolved.cpuRatePerHour + resolved.gpuRatePerHour), resolved.currency)}</strong> —
+          CPU {formatCost(10 * resolved.cpuRatePerHour, resolved.currency)}, GPU{' '}
           {formatCost(10 * resolved.gpuRatePerHour, resolved.currency)}.
         </Alert>
       ) : (

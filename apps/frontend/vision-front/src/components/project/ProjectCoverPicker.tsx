@@ -12,12 +12,10 @@ import {
   DialogTitle,
   Typography
 } from '@mui/material';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ApiError } from '@visin/frontend-core';
-import { projectService } from '../../services/projectService';
-import { visualizationService } from '../../services/visualizationService';
-import type { ApiResponse, Visualization, VisualizationsGroupedResponse } from '../../types';
+import type { Visualization } from '../../types';
 import type { Project } from '../../types/Project';
+import { useUpdateProject } from '../../queries/useProjects';
+import { useCoverFrames } from '../../queries/useVisualizations';
 
 /** Frames offered per run, from the newest runs: enough to find a good picture, not a page of everything. */
 const FRAMES_PER_RUN = 6;
@@ -33,24 +31,12 @@ interface ProjectCoverPickerProps {
  * borrows the cover of the dataset the runs trained on. Saved at once, like a transfer: it is not part of the form.
  */
 const ProjectCoverPicker: React.FC<ProjectCoverPickerProps> = ({ project }) => {
-  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Masks and ground truth often read as black squares; a type filter lets the owner look at overlays alone.
   const [type, setType] = useState('');
 
-  const frames = useQuery({
-    queryKey: ['project-cover-frames', project._id],
-    queryFn: async () =>
-      (await visualizationService.getVisualizationsByTraining('', {
-        projectId: project._id,
-        includeUrls: true,
-        perTraining: FRAMES_PER_RUN,
-        limit: RUNS_OFFERED,
-        page: 1
-      })) as ApiResponse<VisualizationsGroupedResponse>,
-    enabled: open
-  });
+  const frames = useCoverFrames(project._id, FRAMES_PER_RUN, RUNS_OFFERED, open);
 
   const all: Visualization[] = useMemo(
     () =>
@@ -62,15 +48,12 @@ const ProjectCoverPicker: React.FC<ProjectCoverPickerProps> = ({ project }) => {
   const types = useMemo(() => [...new Set(all.map((frame) => frame.type))].sort(), [all]);
   const options = type ? all.filter((frame) => frame.type === type) : all;
 
-  const save = useMutation({
-    mutationFn: (cover: { visualizationUuid: string } | null) => projectService.updateProject(project._id, { cover }),
+  const save = useUpdateProject(project._id, {
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['project'] });
-      queryClient.invalidateQueries({ queryKey: ['projects'] });
       setOpen(false);
       setError(null);
     },
-    onError: (failure: ApiError | Error) => setError(failure.message || 'Could not change the picture')
+    onError: (failure) => setError(failure.message || 'Could not change the picture')
   });
 
   const chosen = project.cover?.visualizationUuid;
@@ -116,7 +99,7 @@ const ProjectCoverPicker: React.FC<ProjectCoverPickerProps> = ({ project }) => {
             {chosen ? 'Change picture' : 'Choose a picture'}
           </Button>
           {chosen && (
-            <Button color="inherit" disabled={save.isPending} onClick={() => save.mutate(null)}>
+            <Button color="inherit" disabled={save.isPending} onClick={() => save.mutate({ cover: null })}>
               Use the dataset’s cover
             </Button>
           )}
@@ -166,7 +149,7 @@ const ProjectCoverPicker: React.FC<ProjectCoverPickerProps> = ({ project }) => {
                     <ButtonBase
                       key={frame.visualization_uuid}
                       disabled={save.isPending}
-                      onClick={() => save.mutate({ visualizationUuid: frame.visualization_uuid })}
+                      onClick={() => save.mutate({ cover: { visualizationUuid: frame.visualization_uuid } })}
                       aria-label={`Use ${caption || frame.filename}`}
                       aria-pressed={frame.visualization_uuid === chosen}
                       sx={{

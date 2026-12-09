@@ -8,7 +8,7 @@ import { getGlobalConfig } from '../config/ConfigProvider';
  */
 const adminApi = createApiClient({
   baseUrl: () => {
-    const base = getGlobalConfig().ADMIN_SERVICE_URL;
+    const base = getGlobalConfig().ADMIN_PUBLIC_URL;
     if (!base) throw new Error('Admin API is not configured');
     return `${base.replace(/\/$/, '')}/api/admin`;
   }

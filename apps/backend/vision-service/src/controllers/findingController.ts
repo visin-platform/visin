@@ -1,8 +1,11 @@
-import { Response } from 'express';
-import { UnauthorizedError, ok } from '@visin/backend-core';
+import type { Request } from 'express';
+import { created, handler, respond, routeParam, UnauthorizedError } from '@visin/backend-core';
 import * as findingService from '../services/findingService';
-import { AuthRequest } from '../middleware/authMiddleware';
-import type { ExportFindingQuery, ListFindingsQuery } from '../validation/findingSchemas';
+import {
+  createFindingBodySchema,
+  exportFindingQuerySchema,
+  listFindingsQuerySchema
+} from '../validation/findingSchemas';
 
 /**
  * Who is writing, as the record should name them.
@@ -12,7 +15,7 @@ import type { ExportFindingQuery, ListFindingsQuery } from '../validation/findin
  * "Claude" rather than an opaque id. A request with no key is a person in the
  * app.
  */
-const authorOf = (req: AuthRequest): findingService.Author => {
+const authorOf = (req: Request): findingService.Author => {
   if (!req.user?.id) throw new UnauthorizedError('Not authenticated');
 
   return req.apiKey
@@ -20,17 +23,11 @@ const authorOf = (req: AuthRequest): findingService.Author => {
     : { kind: 'person', label: req.user.name || req.user.email || 'You', userId: req.user.id };
 };
 
-export const getFindings = async (req: AuthRequest, res: Response): Promise<void> => {
-  const filters = req.query as unknown as ListFindingsQuery;
+export const getFindings = handler({ query: listFindingsQuerySchema }, ({ query, req }) =>
+  findingService.listFindings(req.user?.id, query)
+);
 
-  ok(res, await findingService.listFindings(req.user?.id, filters));
-};
-
-export const getFindingById = async (req: AuthRequest, res: Response): Promise<void> => {
-  const { id } = req.params as { id: string };
-
-  ok(res, await findingService.getFinding(id, req.user?.id));
-};
+export const getFindingById = handler({}, ({ req }) => findingService.getFinding(routeParam(req), req.user?.id));
 
 /**
  * The finding as a `.tex` section.
@@ -39,28 +36,19 @@ export const getFindingById = async (req: AuthRequest, res: Response): Promise<v
  * serves the app's download button and an assistant asking for it over MCP —
  * one of those needs a Blob and the other needs a string.
  */
-export const exportFinding = async (req: AuthRequest, res: Response): Promise<void> => {
-  const { id } = req.params as { id: string };
-  const { selectBy, direction, metrics } = req.query as unknown as ExportFindingQuery;
+export const exportFinding = handler({ query: exportFindingQuerySchema }, ({ query, req }) =>
+  findingService.exportFindingAsLatex(routeParam(req), req.user?.id, {
+    selectBy: query.selectBy,
+    direction: query.direction,
+    metrics: query.metrics
+  })
+);
 
-  const exported = await findingService.exportFindingAsLatex(id, req.user?.id, {
-    selectBy,
-    direction,
-    metrics
-  });
+export const createFinding = handler({ body: createFindingBodySchema }, async ({ body, req }) =>
+  created(await findingService.createFinding(body, authorOf(req)), 'Finding recorded')
+);
 
-  ok(res, exported);
-};
-
-export const createFinding = async (req: AuthRequest, res: Response): Promise<void> => {
-  const finding = await findingService.createFinding(req.body, authorOf(req));
-
-  res.status(201).json({ success: true, message: 'Finding recorded', data: finding });
-};
-
-export const deleteFinding = async (req: AuthRequest, res: Response): Promise<void> => {
-  const { id } = req.params as { id: string };
-  await findingService.deleteFinding(id, req.user?.id);
-
-  res.json({ success: true, message: 'Finding deleted' });
-};
+export const deleteFinding = handler({}, async ({ req }) => {
+  await findingService.deleteFinding(routeParam(req), req.user?.id);
+  return respond(undefined, { message: 'Finding deleted' });
+});

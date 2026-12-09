@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { PageHeader, ShareButton, onImage, usePageTitle } from '@visin/frontend-core';
-import { useQuery } from '@tanstack/react-query';
+import { PageHeader, ShareButton, onImage, usePageTitle, errorMessage } from '@visin/frontend-core';
 import { useSearchParams, Link } from 'react-router-dom';
 import {
   Box,
@@ -15,12 +14,10 @@ import {
   DialogContent,
   IconButton
 } from '@mui/material';
-import {
-  Close as CloseIcon
-} from '@mui/icons-material';
-import { visualizationService } from '../services/visualizationService';
-import { Visualization, VisualizationSummary, VisualizationsPaginatedResponse } from '../types';
+import { Close as CloseIcon } from '@mui/icons-material';
+import { Visualization } from '../types';
 import { formatDateTime } from '../utils';
+import { useComparedGalleries, useComparedRuns } from '../queries/useVisualizations';
 
 /** Most images of one type loaded per training. */
 const GALLERY_LIMIT = 200;
@@ -38,27 +35,7 @@ export const TrainingVisualizationsComparisonPage: React.FC = () => {
   const trainingIds = React.useMemo(() => (idsParam ? idsParam.split(',').filter(Boolean) : []), [idsParam]);
 
   // Which trainings, and what they have: counts and types only, no images.
-  const {
-    data: trainings = [],
-    isLoading: loading,
-    error: queryError
-  } = useQuery({
-    queryKey: ['visualizations-summary', 'compare', idsParam],
-    queryFn: async (): Promise<VisualizationSummary[]> => {
-      if (!idsParam) {
-        throw new Error('No training IDs provided in URL');
-      }
-      if (trainingIds.length < 2) {
-        throw new Error('At least 2 training IDs are required for comparison');
-      }
-      const rows = new Map((await visualizationService.getVisualizationSummary()).map((row) => [row._id, row]));
-      const selected = trainingIds.map((id) => rows.get(id)).filter((row): row is VisualizationSummary => Boolean(row));
-      if (selected.length === 0) {
-        throw new Error('No trainings found with the provided IDs');
-      }
-      return selected;
-    }
-  });
+  const { data: trainings = [], isLoading: loading, error: queryError } = useComparedRuns(idsParam, trainingIds);
 
   const availableTypes = React.useMemo(
     () => [...new Set(trainings.flatMap((row) => row.types.map(({ type }) => type)))].sort(),
@@ -66,26 +43,9 @@ export const TrainingVisualizationsComparisonPage: React.FC = () => {
   );
 
   // The selected type's images, per training, fetched side by side.
-  const { data: galleries = {} } = useQuery({
-    queryKey: ['visualizations', 'compare', idsParam, selectedType],
-    queryFn: async (): Promise<Record<string, Visualization[]>> => {
-      const pages = await Promise.all(
-        trainings.map(async (row) => {
-          if (!row.types.some(({ type }) => type === selectedType)) return [row._id, []] as const;
-          const response = await visualizationService.getVisualizationsByTraining(row.uuid, {
-            type: selectedType!,
-            limit: GALLERY_LIMIT,
-            includeUrls: true
-          }) as VisualizationsPaginatedResponse;
-          return [row._id, response.data.visualizations] as const;
-        })
-      );
-      return Object.fromEntries(pages);
-    },
-    enabled: trainings.length > 0 && !!selectedType
-  });
+  const { data: galleries = {} } = useComparedGalleries(idsParam, selectedType, trainings, GALLERY_LIMIT);
 
-  const error = queryError instanceof Error ? queryError.message : (queryError ? 'Failed to load comparison data' : null);
+  const error = queryError ? errorMessage(queryError, 'Failed to load comparison data') : null;
 
   // Auto-select first type once data loads
   useEffect(() => {
@@ -116,10 +76,7 @@ export const TrainingVisualizationsComparisonPage: React.FC = () => {
 
   return (
     <Container maxWidth="xl" sx={{ pb: 4 }}>
-      <PageHeader
-        title="Training Visualizations Comparison"
-        actions={<ShareButton url={window.location.href} />}
-      />
+      <PageHeader title="Training Visualizations Comparison" actions={<ShareButton url={window.location.href} />} />
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
           {error}
@@ -145,19 +102,22 @@ export const TrainingVisualizationsComparisonPage: React.FC = () => {
                 {trainings.map((t) => (
                   <Card key={t._id} variant="outlined" sx={{ flex: '1 1 200px' }}>
                     <CardContent sx={{ p: 2 }}>
-                      <Link 
-                        to={`/trainings/${t._id}`}
-                        style={{ textDecoration: 'none', color: 'inherit' }}
-                      >
-                        <Typography variant="subtitle2" sx={{
-                          fontWeight: 600
-                        }}>
+                      <Link to={`/trainings/${t._id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+                        <Typography
+                          variant="subtitle2"
+                          sx={{
+                            fontWeight: 600
+                          }}
+                        >
                           {t.name}
                         </Typography>
                       </Link>
-                      <Typography variant="caption" sx={{
-                        color: "text.secondary"
-                      }}>
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          color: 'text.secondary'
+                        }}
+                      >
                         {t.total} visualizations
                       </Typography>
                     </CardContent>
@@ -174,7 +134,7 @@ export const TrainingVisualizationsComparisonPage: React.FC = () => {
                 Select Visualization Type
               </Typography>
               <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                {availableTypes.map(type => (
+                {availableTypes.map((type) => (
                   <Button
                     key={type}
                     size="small"
@@ -195,22 +155,36 @@ export const TrainingVisualizationsComparisonPage: React.FC = () => {
                 <Typography variant="h6" sx={{ mb: 3 }}>
                   {selectedType} Comparison
                 </Typography>
-                
-                <Box sx={{ 
-                  display: 'grid', 
-                  gridTemplateColumns: `repeat(${trainings.length}, 1fr)`, 
-                  gap: 2,
-                  overflowX: 'auto'
-                }}>
+
+                <Box
+                  sx={{
+                    display: 'grid',
+                    gridTemplateColumns: `repeat(${trainings.length}, 1fr)`,
+                    gap: 2,
+                    overflowX: 'auto'
+                  }}
+                >
                   {trainings.map((trainingData) => {
                     const vizForType = galleries[trainingData._id] || [];
                     return (
                       <Box key={trainingData._id}>
-                        <Link 
+                        <Link
                           to={`/trainings/${trainingData._id}`}
                           style={{ textDecoration: 'none', color: 'inherit' }}
                         >
-                          <Typography variant="subtitle2" sx={{ mb: 2, fontWeight: 600, textAlign: 'center', position: 'sticky', top: 0, bgcolor: 'background.paper', py: 1, zIndex: 1 }}>
+                          <Typography
+                            variant="subtitle2"
+                            sx={{
+                              mb: 2,
+                              fontWeight: 600,
+                              textAlign: 'center',
+                              position: 'sticky',
+                              top: 0,
+                              bgcolor: 'background.paper',
+                              py: 1,
+                              zIndex: 1
+                            }}
+                          >
                             {trainingData.name}
                           </Typography>
                         </Link>
@@ -224,10 +198,11 @@ export const TrainingVisualizationsComparisonPage: React.FC = () => {
                                     <Typography
                                       variant="caption"
                                       sx={{
-                                        display: "block",
+                                        display: 'block',
                                         mb: 1,
                                         fontWeight: 600
-                                      }}>
+                                      }}
+                                    >
                                       Epoch {viz.epoch}
                                     </Typography>
                                     <Box
@@ -248,10 +223,11 @@ export const TrainingVisualizationsComparisonPage: React.FC = () => {
                                     <Typography
                                       variant="caption"
                                       sx={{
-                                        display: "block",
-                                        color: "text.secondary",
+                                        display: 'block',
+                                        color: 'text.secondary',
                                         mt: 0.5
-                                      }}>
+                                      }}
+                                    >
                                       {formatDateTime(viz.uploadedAt)}
                                     </Typography>
                                   </CardContent>
@@ -261,10 +237,11 @@ export const TrainingVisualizationsComparisonPage: React.FC = () => {
                             <Typography
                               variant="body2"
                               sx={{
-                                color: "text.secondary",
+                                color: 'text.secondary',
                                 textAlign: 'center',
                                 py: 2
-                              }}>
+                              }}
+                            >
                               No {selectedType} visualizations
                             </Typography>
                           )}
@@ -279,13 +256,17 @@ export const TrainingVisualizationsComparisonPage: React.FC = () => {
         </>
       )}
       {/* Image Modal */}
-      <Dialog
-        open={imageModalOpen}
-        onClose={handleCloseImageModal}
-        maxWidth="lg"
-        fullWidth
-      >
-        <DialogContent sx={{ p: 0, position: 'relative', height: '90vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <Dialog open={imageModalOpen} onClose={handleCloseImageModal} maxWidth="lg" fullWidth>
+        <DialogContent
+          sx={{
+            p: 0,
+            position: 'relative',
+            height: '90vh',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center'
+          }}
+        >
           <IconButton
             aria-label="Close image"
             onClick={handleCloseImageModal}
@@ -296,9 +277,9 @@ export const TrainingVisualizationsComparisonPage: React.FC = () => {
               bgcolor: onImage.scrim,
               color: onImage.ink,
               '&:hover': {
-                bgcolor: onImage.scrimStrong,
+                bgcolor: onImage.scrimStrong
               },
-              zIndex: 1,
+              zIndex: 1
             }}
           >
             <CloseIcon />
@@ -311,7 +292,7 @@ export const TrainingVisualizationsComparisonPage: React.FC = () => {
               sx={{
                 width: '100%',
                 height: '100%',
-                objectFit: 'cover',
+                objectFit: 'cover'
               }}
             />
           )}

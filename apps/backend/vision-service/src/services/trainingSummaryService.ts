@@ -73,7 +73,8 @@ export function directionOf(
 export async function getTrainingSummary(trainingId: string, userId: string | undefined) {
   const training = await Training.findOne({ _id: trainingId, deletedAt: null }).lean();
   if (!training) throw new NotFoundError('Training not found');
-  if (!(await checkProjectAccess(userId, training.projectId))) return denyProjectRead(userId, training.projectId, 'Training');
+  if (!(await checkProjectAccess(userId, training.projectId)))
+    return denyProjectRead(userId, training.projectId, 'Training');
 
   const [epochs, project] = await Promise.all([
     Epoch.find({ trainingId: training._id.toString(), deletedAt: null })

@@ -22,7 +22,10 @@ describe('ShareButton', () => {
   it('drops the tag by itself after a moment', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
-      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: vi.fn().mockResolvedValue(undefined) } });
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: vi.fn().mockResolvedValue(undefined) }
+      });
       render(<ShareButton url="https://api.example.test/share/project" />);
       fireEvent.click(screen.getByRole('button', { name: 'Share' }));
       await screen.findByRole('status');

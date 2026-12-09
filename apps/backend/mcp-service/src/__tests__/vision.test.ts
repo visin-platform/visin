@@ -21,10 +21,10 @@ const lastCall = () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  process.env.VISION_INTERNAL_URL = 'http://vision-service:4010';
+  process.env.VISION_SERVICE_URL = 'http://vision-service:4010';
 });
 
-afterAll(() => delete process.env.VISION_INTERNAL_URL);
+afterAll(() => delete process.env.VISION_SERVICE_URL);
 
 describe('routing', () => {
   it('sends every call to vision-service with the forwarded key', async () => {
@@ -327,7 +327,12 @@ describe('suites and rankings', () => {
   });
 
   it('validates and forwards judge pair and disagreement queries with a longer computation deadline', async () => {
-    called.mockResolvedValue({ evaluationA: 'e1', evaluationB: 'e2', suite: { slug: 'road-test', version: 1, digest: 'd' }, fields: [] });
+    called.mockResolvedValue({
+      evaluationA: 'e1',
+      evaluationB: 'e2',
+      suite: { slug: 'road-test', version: 1, digest: 'd' },
+      fields: []
+    });
     expect((await vision.compareJudges('k', 'e1', 'e2')).evaluationA).toBe('e1');
     expect(lastCall().path).toBe('/evaluations/e1/compare/e2');
     expect(called.mock.calls[0][6]).toBe(60_000);

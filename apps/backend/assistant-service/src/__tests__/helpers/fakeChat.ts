@@ -57,7 +57,11 @@ export async function appendMessage(input: Request): Promise<Stored> {
   try {
     message = (await Message.create({
       ...rest,
-      ...(assistantRequest ? (assistantRequest.screen ? { screenRequest: assistantRequest } : { assistantRequest }) : {}),
+      ...(assistantRequest
+        ? assistantRequest.screen
+          ? { screenRequest: assistantRequest }
+          : { assistantRequest }
+        : {}),
       seq: conversation.seq
     } as never)) as unknown as Stored;
   } catch (error) {
@@ -68,7 +72,10 @@ export async function appendMessage(input: Request): Promise<Stored> {
     }
     throw error;
   }
-  await Conversation.updateOne({ _id: input.conversationId, lastMessageSeq: { $lt: message.seq } }, { $max: { lastMessageSeq: message.seq } });
+  await Conversation.updateOne(
+    { _id: input.conversationId, lastMessageSeq: { $lt: message.seq } },
+    { $max: { lastMessageSeq: message.seq } }
+  );
   // A worker looks for the question it may carry (in a deployment, Redis carries the signal across).
   if (assistantRequest) notify('worker');
   return message;
@@ -87,14 +94,18 @@ const reply = (status: number, data: unknown = {}, message?: string): Reply => (
 });
 const refusal = (error: unknown): Reply => {
   if (error instanceof HttpError) return reply(error.statusCode, undefined, error.message);
-  if ((error as { status?: number }).status) return reply((error as { status: number }).status, undefined, (error as Error).message);
+  if ((error as { status?: number }).status)
+    return reply((error as { status: number }).status, undefined, (error as Error).message);
   throw error;
 };
 const person = (user: string) => ({ id: user, email: `${user}@test.invalid`, name: user });
 
 async function create(user: string, input: { kind: string; title?: string; handles?: string[]; assistantId?: string }) {
   if (input.kind === 'assistant') {
-    const wanted = await resolveAssistant({ userId: user, ...(input.assistantId ? { assistantId: input.assistantId } : {}) });
+    const wanted = await resolveAssistant({
+      userId: user,
+      ...(input.assistantId ? { assistantId: input.assistantId } : {})
+    });
     if (input.assistantId && !wanted) return reply(404, undefined, 'Assistant is unavailable');
     const bindingKey = `assistant:${wanted?.id || 'default'}:${user}`;
     const existing = await Conversation.findOne({ bindingKey, deletedAt: null });
@@ -147,23 +158,36 @@ async function send(user: string, id: string, input: Record<string, any>) {
   let c;
   try {
     // Who may write in a conversation is chat's rule, which this service keeps a copy of for its own routes.
-    c = await authorize({ user: { id: user }, headers: {} } as never, id, true);
+    c = await authorize({ id: user, forwardHeaders: {} }, id, true);
   } catch (error) {
     return refusal(error);
   }
   const existing = await Message.findOne({ conversationId: id, clientId: input.clientId, senderId: user });
   if (existing) return reply(200, existing.toObject());
-  if (input.assistantId && c.kind === 'assistant') return reply(400, undefined, 'This private thread already has its assistant');
+  if (input.assistantId && c.kind === 'assistant')
+    return reply(400, undefined, 'This private thread already has its assistant');
   const { assistantId: invocation, screen, context, ...rest } = input;
   const source = rest.replyTo ? await Message.findOne({ _id: rest.replyTo, conversationId: id }) : null;
   if (rest.replyTo && !source) return reply(400, undefined, 'Reply is not in your visible conversation');
   const quote = source
-    ? { messageId: source.id, senderName: source.senderName, body: (source.body || 'Message').slice(0, 500), kind: source.kind }
+    ? {
+        messageId: source.id,
+        senderName: source.senderName,
+        body: (source.body || 'Message').slice(0, 500),
+        kind: source.kind
+      }
     : undefined;
   let question;
   try {
     const prepare = (assistantId: string | null | undefined) =>
-      prepareQuestion({ person: person(user), conversationId: id, assistantId, invocation, membershipVersion: c.membershipVersion, screen });
+      prepareQuestion({
+        person: person(user),
+        conversationId: id,
+        assistantId,
+        invocation,
+        membershipVersion: c.membershipVersion,
+        screen
+      });
     question = c.kind === 'assistant' || invocation ? await prepare(c.assistantId) : undefined;
     if (question?.bindAssistantId && c.kind === 'assistant') {
       const bound = await Conversation.findOneAndUpdate(
@@ -202,17 +226,20 @@ async function unsend(user: string, id: string, messageId: string) {
   if (!message) return reply(404, undefined, 'Message not found');
   await Message.updateOne(
     { _id: messageId },
-    { $set: { unsentAt: new Date(), body: '', assistantCancelled: true }, $unset: { attachments: 1, quote: 1, assistantRequest: 1, screenRequest: 1 }, $inc: { revision: 1 } }
+    {
+      $set: { unsentAt: new Date(), body: '', assistantCancelled: true },
+      $unset: { attachments: 1, quote: 1, assistantRequest: 1, screenRequest: 1 },
+      $inc: { revision: 1 }
+    }
   );
   await cancelMessageRuns({ conversationId: id, messageId });
   return reply(200, (await Message.findById(messageId))!.toObject());
 }
 
-
 async function topic(user: string, id: string) {
   let c;
   try {
-    c = await authorize({ user: { id: user }, headers: {} } as never, id, true);
+    c = await authorize({ id: user, forwardHeaders: {} }, id, true);
   } catch (error) {
     return refusal(error);
   }
@@ -237,11 +264,14 @@ async function topic(user: string, id: string) {
 
 async function readMessages(user: string, id: string) {
   try {
-    await authorize({ user: { id: user }, headers: {} } as never, id);
+    await authorize({ id: user, forwardHeaders: {} }, id);
   } catch (error) {
     return refusal(error);
   }
-  return reply(200, (await Message.find({ conversationId: id }).sort({ seq: 1 })).map((message) => message.toObject()));
+  return reply(
+    200,
+    (await Message.find({ conversationId: id }).sort({ seq: 1 })).map((message) => message.toObject())
+  );
 }
 
 /** The chat routes a test of this service uses, answered as chat answers them. Anything else is not chat's to answer here. */
@@ -257,17 +287,22 @@ export async function chatRequest(path: string, user: string, body: any, method:
   if (method === 'POST' && (m = route.match(/^\/conversations\/([^/]+)\/topic$/))) return topic(user, m[1]);
   if (method === 'GET' && (m = route.match(/^\/conversations\/([^/]+)$/))) {
     try {
-      return reply(200, (await authorize({ user: { id: user }, headers: {} } as never, m[1])).toObject());
+      return reply(200, (await authorize({ id: user, forwardHeaders: {} }, m[1])).toObject());
     } catch (error) {
       return refusal(error);
     }
   }
-  if (method === 'POST' && (m = route.match(/^\/conversations\/([^/]+)\/membership$/))) return membership(user, m[1], body.action);
-  if (method === 'POST' && (m = route.match(/^\/conversations\/([^/]+)\/messages\/([^/]+)\/unsend$/))) return unsend(user, m[1], m[2]);
+  if (method === 'POST' && (m = route.match(/^\/conversations\/([^/]+)\/membership$/)))
+    return membership(user, m[1], body.action);
+  if (method === 'POST' && (m = route.match(/^\/conversations\/([^/]+)\/messages\/([^/]+)\/unsend$/)))
+    return unsend(user, m[1], m[2]);
   if (method === 'POST' && (m = route.match(/^\/conversations\/([^/]+)\/participants$/))) {
     await Conversation.updateOne(
       { _id: m[1] },
-      { $push: { participants: { userId: body.handle, name: body.handle, state: 'invited', role: 'member' } }, $inc: { membershipVersion: 1 } }
+      {
+        $push: { participants: { userId: body.handle, name: body.handle, state: 'invited', role: 'member' } },
+        $inc: { membershipVersion: 1 }
+      }
     );
     return reply(200);
   }
@@ -289,16 +324,36 @@ async function internal(path: string, body: any): Promise<{ status: number; data
   let m: RegExpMatchArray | null;
   try {
     if (path === '/messages') {
-      const message = await appendMessage({ ...body, evidence: body.evidence?.map((e: { at: string }) => ({ ...e, at: new Date(e.at) })), thoughts: body.thoughts?.map((t: { at: string }) => ({ ...t, at: new Date(t.at) })) });
+      const message = await appendMessage({
+        ...body,
+        evidence: body.evidence?.map((e: { at: string }) => ({ ...e, at: new Date(e.at) })),
+        thoughts: body.thoughts?.map((t: { at: string }) => ({ ...t, at: new Date(t.at) }))
+      });
       return { status: 200, data: { id: message.id } };
     }
     if (path === '/messages/cancel-requests') {
       if (body.messageId) await Message.updateOne({ _id: body.messageId }, CANCELLED);
       else if (body.assistantId)
-        await Message.updateMany({ $or: [{ 'assistantRequest.assistantId': body.assistantId }, { 'screenRequest.assistantId': body.assistantId }] }, CANCELLED);
+        await Message.updateMany(
+          {
+            $or: [
+              { 'assistantRequest.assistantId': body.assistantId },
+              { 'screenRequest.assistantId': body.assistantId }
+            ]
+          },
+          CANCELLED
+        );
       else
         await Message.updateMany(
-          { conversationId: body.conversationId, senderId: body.senderId, $or: [{ assistantRequest: { $exists: true } }, { screenRequest: { $exists: true } }, { _id: { $in: body.messageIds } }] },
+          {
+            conversationId: body.conversationId,
+            senderId: body.senderId,
+            $or: [
+              { assistantRequest: { $exists: true } },
+              { screenRequest: { $exists: true } },
+              { _id: { $in: body.messageIds } }
+            ]
+          },
           CANCELLED
         );
       return { status: 200, data: {} };
@@ -313,7 +368,12 @@ async function internal(path: string, body: any): Promise<{ status: number; data
     }
     if ((m = path.match(/^\/conversations\/([^/]+)\/context$/))) {
       const updated = await Conversation.updateOne(
-        { _id: m[1], kind: 'assistant', deletedAt: null, participants: { $elemMatch: { userId: body.userId, state: 'active' } } },
+        {
+          _id: m[1],
+          kind: 'assistant',
+          deletedAt: null,
+          participants: { $elemMatch: { userId: body.userId, state: 'active' } }
+        },
         { $set: { trainingIds: body.trainingIds, trainingLabels: body.trainingLabels } }
       );
       return { status: 200, data: { updated: updated.matchedCount > 0 } };
@@ -321,7 +381,10 @@ async function internal(path: string, body: any): Promise<{ status: number; data
     if ((m = path.match(/^\/conversations\/([^/]+)\/shared-assistants$/))) {
       const saved = await Conversation.findOneAndUpdate(
         { _id: m[1], __v: body.expectedVersion, deletedAt: null },
-        { $set: { sharedAssistantIds: body.botIds, sharedAssistants: body.policy }, $inc: { membershipVersion: 1, __v: 1 } },
+        {
+          $set: { sharedAssistantIds: body.botIds, sharedAssistants: body.policy },
+          $inc: { membershipVersion: 1, __v: 1 }
+        },
         { returnDocument: 'after' }
       );
       if (saved && body.announce)
@@ -346,7 +409,7 @@ export async function createChatIndexes() {
   await Message.collection.createIndex({ conversationId: 1, seq: -1 }, { unique: true });
 }
 
-/** Chat's internal API on a port of its own; the assistant service is pointed at it by `CHAT_INTERNAL_URL`. */
+/** Chat's internal API on a port of its own; the assistant service is pointed at it by `CHAT_SERVICE_URL`. */
 export async function startFakeChat(): Promise<{ url: string; close: () => Promise<void> }> {
   const server: Server = createServer((req, res) => {
     let raw = '';
@@ -354,7 +417,10 @@ export async function startFakeChat(): Promise<{ url: string; close: () => Promi
     req.on('end', async () => {
       const prefix = '/api/chat/internal/assistant';
       const authorized = req.headers['x-internal-token'] === process.env.INTERNAL_SERVICE_TOKEN;
-      const result = authorized && req.url?.startsWith(prefix) ? await internal(req.url.slice(prefix.length), raw ? JSON.parse(raw) : {}) : { status: 401, data: undefined, message: 'Unauthorized' };
+      const result =
+        authorized && req.url?.startsWith(prefix)
+          ? await internal(req.url.slice(prefix.length), raw ? JSON.parse(raw) : {})
+          : { status: 401, data: undefined, message: 'Unauthorized' };
       res.writeHead(result.status, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ success: result.status < 400, data: result.data, message: result.message }));
     });

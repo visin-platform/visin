@@ -57,7 +57,7 @@ describe('OAuth refresh grant authority on standalone MongoDB', () => {
     process.env.JWT_SECRET = 'oauth-rotation-test-secret';
     // The token endpoint names its issuer and resource from configuration, as a
     // deployment must: there is no hosted address to fall back on.
-    process.env.AUTH_SERVICE_PUBLIC_URL = 'https://auth-api.example.test';
+    process.env.AUTH_PUBLIC_URL = 'https://auth-api.example.test';
     process.env.MCP_PUBLIC_URL = input.resource;
     mongo = await MongoMemoryServer.create();
     await mongoose.connect(mongo.getUri());

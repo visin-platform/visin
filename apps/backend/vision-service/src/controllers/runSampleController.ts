@@ -1,14 +1,11 @@
-import { routeParam, ok } from '@visin/backend-core';
-import type { Request, Response } from 'express';
+import { handler, routeParam } from '@visin/backend-core';
 import { listRunSamples, writeRunSamples } from '../services/runSampleService';
-import type { ListRunSamplesQuery } from '../validation/runSampleSchemas';
+import { listRunSamplesQuerySchema, runSampleBatchSchema } from '../validation/runSampleSchemas';
 
-export async function getRunSamples(req: Request, res: Response): Promise<void> {
-  const data = await listRunSamples(routeParam(req), req.user?.id, req.query as unknown as ListRunSamplesQuery);
-  ok(res, data);
-}
+export const getRunSamples = handler({ query: listRunSamplesQuerySchema }, ({ query, req }) =>
+  listRunSamples(routeParam(req), req.user?.id, query)
+);
 
-export async function postRunSamples(req: Request, res: Response): Promise<void> {
-  const data = await writeRunSamples(routeParam(req), req.user?.id, req.body.samples);
-  ok(res, data);
-}
+export const postRunSamples = handler({ body: runSampleBatchSchema }, ({ body, req }) =>
+  writeRunSamples(routeParam(req), req.user?.id, body.samples)
+);

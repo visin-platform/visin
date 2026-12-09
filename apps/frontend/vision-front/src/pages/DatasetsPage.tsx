@@ -35,18 +35,19 @@ import {
   Panel,
   type OwnerGroup,
   type OwnerRole,
-  usePageTitle
+  usePageTitle,
+  errorMessage
 } from '@visin/frontend-core';
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useDatasetDownload } from '../hooks/useDatasetDownload';
 import DatasetFormDialog, { DatasetFormValues } from '../components/dataset/DatasetFormDialog';
 import DatasetTrash from '../components/dataset/DatasetTrash';
-import { createDataset, Dataset, listDatasets, listMyGroups } from '../services/datasetService';
-import { isActive, useDatasetUpload, startUpload } from '../services/datasetUploads';
+import { createDataset, Dataset } from '../services/datasetService';
+import { isActive, useDatasetUpload } from '../services/datasetUploads';
 import { formatBytes } from '../utils/datasetMapping';
 import { formatDate } from '../utils';
+import { useDatasetCache, useDatasetGroups, useDatasetList } from '../queries/useDatasets';
 
 const PAGE_SIZE = 24;
 
@@ -145,7 +146,7 @@ const DatasetCard: React.FC<DatasetCardProps> = ({ dataset, userId, groups, down
 export const DatasetsPage: React.FC = () => {
   usePageTitle('Datasets - Vision');
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
+  const cache = useDatasetCache();
   const { isAuthenticated, user } = useAuth();
   const [params, setParams] = useSearchParams();
   const owner = params.get('owner') ?? '';
@@ -180,17 +181,8 @@ export const DatasetsPage: React.FC = () => {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const {
-    data,
-    isLoading,
-    error: loadError
-  } = useQuery({
-    queryKey: ['datasets', search, owner, page],
-    queryFn: () => listDatasets({ search: search || undefined, owner: owner || undefined, page, limit: PAGE_SIZE }),
-    placeholderData: keepPreviousData,
-    enabled: !inTrash
-  });
-  const groups = useQuery({ queryKey: ['dataset-groups'], queryFn: listMyGroups, enabled: isAuthenticated });
+  const { data, isLoading, error: loadError } = useDatasetList(search, owner, page, PAGE_SIZE, !inTrash);
+  const groups = useDatasetGroups(isAuthenticated);
   const ownerGroups: OwnerGroup[] = (groups.data ?? []).map((group) => ({
     id: group.id,
     name: group.name,
@@ -213,12 +205,12 @@ export const DatasetsPage: React.FC = () => {
     setError(null);
     try {
       const created = await createDataset(fields);
-      startUpload(created, file!, queryClient);
+      cache.upload(created, file!);
       setCreating(false);
-      await queryClient.invalidateQueries({ queryKey: ['datasets'] });
+      await cache.refreshList();
       navigate(`/datasets/${created._id}`, { state: { chooseGroups: true } });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create dataset');
+      setError(errorMessage(err, 'Failed to create dataset'));
     } finally {
       setBusy(false);
     }
@@ -300,7 +292,7 @@ export const DatasetsPage: React.FC = () => {
           </Stack>
           {(error || loadError) && (
             <Alert severity="error" sx={{ mb: 2 }}>
-              {error || (loadError instanceof Error ? loadError.message : 'Failed to load datasets')}
+              {error || errorMessage(loadError, 'Failed to load datasets')}
             </Alert>
           )}
 

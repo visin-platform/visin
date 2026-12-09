@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('../config/ConfigProvider', () => ({
-  getGlobalConfig: () => ({ AUTH_SERVICE_URL: 'http://auth-api.test' })
+  getGlobalConfig: () => ({ AUTH_PUBLIC_URL: 'http://auth-api.test' })
 }));
 
 import { profileService } from './profileService';
@@ -13,9 +13,11 @@ describe('profileService.updateProfile', () => {
   });
 
   it('PUTs the profile data and returns the response', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ success: true, user: { id: 'u1', firstName: 'A' } }), { status: 200 })
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        new Response(JSON.stringify({ success: true, user: { id: 'u1', firstName: 'A' } }), { status: 200 })
+      );
     vi.stubGlobal('fetch', fetchMock);
 
     const result = await profileService.updateProfile({ firstName: 'A' });
@@ -29,19 +31,22 @@ describe('profileService.updateProfile', () => {
   });
 
   it('rethrows on failure', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ message: 'Invalid name' }), { status: 400 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response(JSON.stringify({ message: 'Invalid name' }), { status: 400 }))
+    );
 
     await expect(profileService.updateProfile({ firstName: '' })).rejects.toThrow('Invalid name');
   });
 
-  it('falls back to an empty base URL when AUTH_SERVICE_URL is unconfigured', async () => {
+  it('falls back to an empty base URL when AUTH_PUBLIC_URL is unconfigured', async () => {
     vi.doMock('../config/ConfigProvider', () => ({ getGlobalConfig: () => ({}) }));
     vi.resetModules();
     const { profileService: freshProfileService } = await import('./profileService');
 
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ success: true, user: { id: 'u1' } }), { status: 200 })
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response(JSON.stringify({ success: true, user: { id: 'u1' } }), { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
 
     await freshProfileService.updateProfile({ firstName: 'A' });
@@ -58,9 +63,14 @@ describe('profileService pictures', () => {
   });
 
   it('PUTs the image itself, as what it is, and returns the picture address', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ success: true, data: { picture: 'https://auth.example.test/auth/avatars/u1?v=1' } }), { status: 200 })
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        new Response(
+          JSON.stringify({ success: true, data: { picture: 'https://auth.example.test/auth/avatars/u1?v=1' } }),
+          { status: 200 }
+        )
+      );
     vi.stubGlobal('fetch', fetchMock);
     const image = new Blob(['pixels'], { type: 'image/webp' });
 

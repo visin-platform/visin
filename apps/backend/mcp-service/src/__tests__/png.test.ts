@@ -16,7 +16,16 @@ describe('decodeGrey', () => {
   });
 
   it.each([0, 4])('reads 16-bit grey stored with filter %i, scaled to 8 bits', (filter) => {
-    const decoded = decodeGrey(png({ rows: [[0, 32768, 65535], [257, 514, 65535 - 257]], depth: 16, filter }));
+    const decoded = decodeGrey(
+      png({
+        rows: [
+          [0, 32768, 65535],
+          [257, 514, 65535 - 257]
+        ],
+        depth: 16,
+        filter
+      })
+    );
     expect([...decoded!.values]).toEqual([0, 128, 255, 1, 2, 254]);
   });
 
@@ -29,9 +38,24 @@ describe('decodeGrey', () => {
   });
 
   it('reads a palette of greys as their levels, and leaves a coloured palette alone', () => {
-    const greys: Array<[number, number, number]> = [[0, 0, 0], [1, 1, 1], [2, 2, 2]];
+    const greys: Array<[number, number, number]> = [
+      [0, 0, 0],
+      [1, 1, 1],
+      [2, 2, 2]
+    ];
     expect([...decodeGrey(png({ rows: [[2, 0, 1]], colour: 3, palette: greys }))!.values]).toEqual([2, 0, 1]);
-    expect(decodeGrey(png({ rows: [[0, 1]], colour: 3, palette: [[0, 0, 0], [200, 10, 10]] }))).toBeUndefined();
+    expect(
+      decodeGrey(
+        png({
+          rows: [[0, 1]],
+          colour: 3,
+          palette: [
+            [0, 0, 0],
+            [200, 10, 10]
+          ]
+        })
+      )
+    ).toBeUndefined();
     expect(decodeGrey(png({ rows: [[0, 5]], colour: 3, palette: greys }))).toBeUndefined();
     expect(decodeGrey(png({ rows: [[0]], colour: 3 }))).toBeUndefined();
   });
@@ -67,7 +91,12 @@ describe('decodeGrey', () => {
 
 describe('encodeRgbPng', () => {
   it('writes an RGB PNG with valid checksums that reads back as the pixels given', () => {
-    const pixels = [[10, 20, 30], [40, 50, 60], [10, 20, 30], [255, 0, 7]];
+    const pixels = [
+      [10, 20, 30],
+      [40, 50, 60],
+      [10, 20, 30],
+      [255, 0, 7]
+    ];
     const file = encodeRgbPng(2, 2, Uint8Array.from(pixels.flat()));
     expect(file.subarray(1, 4).toString()).toBe('PNG');
     expect(rgbPixels(file)).toEqual(pixels);

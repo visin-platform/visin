@@ -109,7 +109,7 @@ describe.each(SCHEMES)('%s scheme contrast', (name) => {
     expect(contrast(palette.primary.contrastText, palette.primary.main)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('the main action\'s text passes AA on every stop of its gradient', () => {
+  it("the main action's text passes AA on every stop of its gradient", () => {
     for (const stop of Object.values(schemes[name].accent)) {
       expect(contrast(palette.primary.contrastText, stop)).toBeGreaterThanOrEqual(4.5);
     }

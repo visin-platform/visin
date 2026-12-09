@@ -1,35 +1,40 @@
-import type { Request, Response } from 'express';
+import { handler, paramId, respond, routeParam, callerOf } from '@visin/backend-core';
 import * as service from '../services/messageService';
-import { paramId, ok, routeParam } from '@visin/backend-core';
-import type { SearchQuery } from '../validation/messageSchemas';
+import {
+  historyQuerySchema,
+  messageParamsSchema,
+  reactionSchema,
+  readSchema,
+  searchQuerySchema,
+  sendSchema
+} from '../validation/messageSchemas';
 
-export async function listMessages(req: Request, res: Response): Promise<void> {
-  const data = await service.listMessages(req, paramId(req), (req.query as { before?: number }).before);
-  ok(res, data);
-}
+export const listMessages = handler({ query: historyQuerySchema }, ({ query, req }) =>
+  service.listMessages(callerOf(req), paramId(req), query.before)
+);
 
-export async function searchMessages(req: Request, res: Response): Promise<void> {
-  const data = await service.searchMessages(req, paramId(req), req.query as unknown as SearchQuery);
-  ok(res, data);
-}
+export const searchMessages = handler({ query: searchQuerySchema }, ({ query, req }) =>
+  service.searchMessages(callerOf(req), paramId(req), query)
+);
 
-export async function sendMessage(req: Request, res: Response): Promise<void> {
-  const result = await service.sendMessage(req, paramId(req), req.body);
-  ok(res, result.message, result.created ? 201 : 200);
-}
+export const sendMessage = handler({ body: sendSchema }, async ({ body, req }) => {
+  const result = await service.sendMessage(callerOf(req), paramId(req), body);
+  return respond(result.message, { status: result.created ? 201 : 200 });
+});
 
-export async function markRead(req: Request, res: Response): Promise<void> {
-  await service.markRead(req, paramId(req), req.body.seq);
-  ok(res);
-}
+export const markRead = handler({ body: readSchema }, async ({ body, req }) => {
+  await service.markRead(callerOf(req), paramId(req), body.seq);
+});
 
-export async function react(req: Request, res: Response): Promise<void> {
-  ok(res, await service.react(req, paramId(req), routeParam(req, 'messageId'), req.body));
-}
-export async function editQuestion(req: Request, res: Response): Promise<void> {
-  const result = await service.editQuestion(req, paramId(req), routeParam(req, 'messageId'), req.body);
-  ok(res, result.message, result.created ? 201 : 200);
-}
-export async function unsend(req: Request, res: Response): Promise<void> {
-  ok(res, await service.unsend(req, paramId(req), routeParam(req, 'messageId')));
-}
+export const react = handler({ params: messageParamsSchema, body: reactionSchema }, ({ body, req }) =>
+  service.react(callerOf(req), paramId(req), routeParam(req, 'messageId'), body)
+);
+
+export const editQuestion = handler({ params: messageParamsSchema, body: sendSchema }, async ({ body, req }) => {
+  const result = await service.editQuestion(callerOf(req), paramId(req), routeParam(req, 'messageId'), body);
+  return respond(result.message, { status: result.created ? 201 : 200 });
+});
+
+export const unsend = handler({ params: messageParamsSchema }, ({ req }) =>
+  service.unsend(callerOf(req), paramId(req), routeParam(req, 'messageId'))
+);

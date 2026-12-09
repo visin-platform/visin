@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import { ObservabilityBootstrap } from './components/ObservabilityBootstrap';
 import { ConfigProvider } from './config/ConfigProvider';
-import { registerServiceWorker } from './pwa';
+import { registerServiceWorker } from './utils/pwa';
 
 const element = document.getElementById('shell-root');
 if (element) {

@@ -16,7 +16,16 @@ const setup = (options: { debounceMs?: number } = {}) => {
   } satisfies AutosaveApi;
   const store = { save: vi.fn(async () => undefined), clear: vi.fn(async () => undefined) } satisfies AutosaveStore;
   const onStatus = vi.fn();
-  const autosave = new Autosave({ taskId: 't1', doc, api, store, debounceMs: 1000, elapsedMs: () => 4200, onStatus, ...options });
+  const autosave = new Autosave({
+    taskId: 't1',
+    doc,
+    api,
+    store,
+    debounceMs: 1000,
+    elapsedMs: () => 4200,
+    onStatus,
+    ...options
+  });
   return { doc, api, store, onStatus, autosave };
 };
 
@@ -121,7 +130,9 @@ describe('Autosave', () => {
   it('sends a change made during a request after it returns, never alongside it', async () => {
     const { doc, api, autosave } = setup();
     let release: () => void = () => undefined;
-    api.saveObjects.mockImplementationOnce(() => new Promise<undefined>((resolve) => (release = () => resolve(undefined))));
+    api.saveObjects.mockImplementationOnce(
+      () => new Promise<undefined>((resolve) => (release = () => resolve(undefined)))
+    );
     doc.addBox(box('a'));
 
     const first = autosave.flush();
@@ -147,7 +158,9 @@ describe('Autosave', () => {
 
   it('keeps the work and retries with backoff when the network fails', async () => {
     const { doc, api, autosave, onStatus } = setup();
-    api.saveObjects.mockRejectedValueOnce(new TypeError('Failed to fetch')).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    api.saveObjects
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'));
     doc.addBox(box('a'));
 
     expect(await autosave.flush()).toBe(false);
@@ -192,7 +205,10 @@ describe('Autosave', () => {
 
   it('markDirty sends what was restored from a local copy', async () => {
     const { doc, api, autosave } = setup();
-    doc.load([box('a')], Uint8Array.from({ length: 100 }, (_, i) => (i === 0 ? 1 : 0)));
+    doc.load(
+      [box('a')],
+      Uint8Array.from({ length: 100 }, (_, i) => (i === 0 ? 1 : 0))
+    );
 
     autosave.markDirty();
     await vi.advanceTimersByTimeAsync(1100);
@@ -252,7 +268,10 @@ describe('Autosave', () => {
   describe('a copy of another annotator’s labels', () => {
     const copied = () => {
       const doc = new EditorDocument(10, 10);
-      doc.load([box('theirs')], Uint8Array.from({ length: 100 }, (_, i) => (i < 5 ? 2 : 0)));
+      doc.load(
+        [box('theirs')],
+        Uint8Array.from({ length: 100 }, (_, i) => (i < 5 ? 2 : 0))
+      );
       const api = {
         saveObjects: vi.fn(async () => undefined),
         saveMask: vi.fn(async () => undefined),
@@ -279,7 +298,10 @@ describe('Autosave', () => {
       doc.addBox(box('mine'));
       await vi.advanceTimersByTimeAsync(1100);
 
-      expect((api.saveObjects.mock.calls[0] as unknown as [string, BoxObject[]])[1].map((entry) => entry.id)).toEqual(['theirs', 'mine']);
+      expect((api.saveObjects.mock.calls[0] as unknown as [string, BoxObject[]])[1].map((entry) => entry.id)).toEqual([
+        'theirs',
+        'mine'
+      ]);
       expect(api.saveMask).toHaveBeenCalledTimes(1);
     });
 

@@ -148,7 +148,7 @@ function registerTools(server: McpServer, caller: Caller): void {
       description:
         'The rendered frames attached to a training run — prediction overlays, ground-truth ' +
         'comparisons, segmentation maps — with the id needed to actually view one. Use to find ' +
-        'something worth looking at before calling view_visualizations. A model\'s outputs are the ' +
+        "something worth looking at before calling view_visualizations. A model's outputs are the " +
         'kinds "segment", "mask" and "confidence"; give the epoch to see that checkpoint\'s frames.',
       inputSchema: {
         training: z.string().describe('Training id or uuid, from list_trainings'),
@@ -157,7 +157,7 @@ function registerTools(server: McpServer, caller: Caller): void {
           .int()
           .min(0)
           .optional()
-          .describe('Only this epoch\'s frames. Without it, the newest frames of any epoch come first.'),
+          .describe("Only this epoch's frames. Without it, the newest frames of any epoch come first."),
         type: z
           .string()
           .optional()
@@ -176,7 +176,9 @@ function registerTools(server: McpServer, caller: Caller): void {
 
         if (visualizations.length === 0) {
           if (epoch !== undefined && types.length > 0) {
-            return ok(`No frames${type ? ` of kind ${type}` : ''} at epoch ${epoch}. This run has these kinds: ${types.join(', ')}.`);
+            return ok(
+              `No frames${type ? ` of kind ${type}` : ''} at epoch ${epoch}. This run has these kinds: ${types.join(', ')}.`
+            );
           }
           return ok(
             types.length > 0
@@ -219,7 +221,7 @@ function registerTools(server: McpServer, caller: Caller): void {
         training: z
           .string()
           .optional()
-          .describe('The training id the frames belong to, so a mask\'s classes are named from its stored weights'),
+          .describe("The training id the frames belong to, so a mask's classes are named from its stored weights"),
         visualizations: z
           .array(z.string())
           .min(1)
@@ -271,10 +273,7 @@ function registerTools(server: McpServer, caller: Caller): void {
           return ok(['None of those frames could be shown:', ...captions].join('\n'));
         }
 
-        return okWithImages(
-          [`Showing ${count(images.length)} frame(s):`, ...captions].join('\n'),
-          images
-        );
+        return okWithImages([`Showing ${count(images.length)} frame(s):`, ...captions].join('\n'), images);
       } catch (error) {
         return explain(error);
       }
@@ -310,7 +309,10 @@ function registerTools(server: McpServer, caller: Caller): void {
           .sort((a, b) => (b.epoch ?? -1) - (a.epoch ?? -1) || Number(b.format === 'pth') - Number(a.format === 'pth'));
         const chosen = model ? models.find((entry) => entry._id === model) : served[0];
         if (!chosen) {
-          if (model) return ok(`This run has no stored model ${model}. Its models: ${models.map((entry) => `${entry.filename ?? entry.format} [${entry._id}]`).join(', ')}.`);
+          if (model)
+            return ok(
+              `This run has no stored model ${model}. Its models: ${models.map((entry) => `${entry.filename ?? entry.format} [${entry._id}]`).join(', ')}.`
+            );
           const why = models.map((entry) => {
             const reason = entry.status !== 'ready' ? `is ${entry.status ?? 'not verified'}` : 'has no licence stated';
             return `${entry.filename ?? `${entry.format} checkpoint`} ${reason}`;
@@ -343,7 +345,9 @@ function registerTools(server: McpServer, caller: Caller): void {
           );
         }
         lines.push(
-          classes.length ? `Classes: ${classes.map((entry) => `${entry.index} ${entry.name}`).join(', ')}.` : 'Classes: not named by the weights.'
+          classes.length
+            ? `Classes: ${classes.map((entry) => `${entry.index} ${entry.name}`).join(', ')}.`
+            : 'Classes: not named by the weights.'
         );
         const transforms = info.modelInfo?.transforms;
         if (transforms && typeof transforms === 'object') {
@@ -353,7 +357,9 @@ function registerTools(server: McpServer, caller: Caller): void {
           if (parts.length) lines.push(`Preprocessing: ${parts.join(', ')}.`);
         }
 
-        const dataset = (ref: { id?: string; name?: string; revision?: string; archiveRevision?: string } | null | undefined) => {
+        const dataset = (
+          ref: { id?: string; name?: string; revision?: string; archiveRevision?: string } | null | undefined
+        ) => {
           if (!ref) return 'a dataset the upload did not name';
           const revision = ref.archiveRevision ?? ref.revision;
           return `${ref.name ?? ref.id ?? 'an unnamed dataset'}${revision ? ` @ ${revision}` : ''}`;
@@ -372,12 +378,18 @@ function registerTools(server: McpServer, caller: Caller): void {
 
         const reported = numericResults(metrics.results ?? {});
         if (reported.length) {
-          lines.push('', `What epoch ${metrics.epoch} reported: ${reported.map(([path, value]) => `${path} ${metric(value)}`).join(', ')}.`);
+          lines.push(
+            '',
+            `What epoch ${metrics.epoch} reported: ${reported.map(([path, value]) => `${path} ${metric(value)}`).join(', ')}.`
+          );
         }
         if (metrics.evaluations.length) {
           const tests = metrics.evaluations.map((evaluation) => {
             const samples = Object.values(evaluation.sampleCounts ?? {}).reduce((sum, value) => sum + value, 0);
-            const details = [evaluation.executedAt ? day(evaluation.executedAt) : undefined, samples ? plural(samples, 'sample') : undefined].filter(Boolean);
+            const details = [
+              evaluation.executedAt ? day(evaluation.executedAt) : undefined,
+              samples ? plural(samples, 'sample') : undefined
+            ].filter(Boolean);
             return `${evaluation.suite ? `${evaluation.suite.slug}@${evaluation.suite.version}` : 'a test without a suite'}${details.length ? ` (${details.join(', ')})` : ''}`;
           });
           lines.push(`Tests of this checkpoint: ${tests.join('; ')}. get_test_results gives the per-condition detail.`);
@@ -387,7 +399,10 @@ function registerTools(server: McpServer, caller: Caller): void {
 
         const others = served.filter((entry) => entry !== chosen && entry.epoch !== chosen.epoch);
         if (!model && others.length) {
-          lines.push('', `Other checkpoints: ${others.map((entry) => `${entry.filename ?? entry.format}, epoch ${entry.epoch ?? '?'} [${entry._id}]`).join('; ')}.`);
+          lines.push(
+            '',
+            `Other checkpoints: ${others.map((entry) => `${entry.filename ?? entry.format}, epoch ${entry.epoch ?? '?'} [${entry._id}]`).join('; ')}.`
+          );
         }
         return ok(lines.join('\n'));
       } catch (error) {

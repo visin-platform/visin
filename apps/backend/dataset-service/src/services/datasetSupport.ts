@@ -22,7 +22,10 @@ export const assertNotHeld = (dataset: IDataset, action: string): void => {
 };
 
 export const signedUrls = (fileIds: (string | undefined)[]) =>
-  files.getDownloadUrls(fileIds.filter((fileId): fileId is string => Boolean(fileId)), DOWNLOAD_URL_MINUTES);
+  files.getDownloadUrls(
+    fileIds.filter((fileId): fileId is string => Boolean(fileId)),
+    DOWNLOAD_URL_MINUTES
+  );
 
 /** What a client may see: no storage paths, holds reduced to a count. */
 export const toDatasetView = (
@@ -43,15 +46,23 @@ export const toDatasetView = (
   credit: dataset.credit,
   trashedAt: dataset.trashedAt,
   source: dataset.source ? sourceView(dataset.source) : undefined,
-  archive: dataset.archive ? { filename: dataset.archive.filename, size: dataset.archive.size, uploadedAt: dataset.archive.uploadedAt } : undefined,
-  uploading: dataset.pendingUpload ? { filename: dataset.pendingUpload.filename, size: dataset.pendingUpload.size } : undefined,
+  archive: dataset.archive
+    ? { filename: dataset.archive.filename, size: dataset.archive.size, uploadedAt: dataset.archive.uploadedAt }
+    : undefined,
+  uploading: dataset.pendingUpload
+    ? { filename: dataset.pendingUpload.filename, size: dataset.pendingUpload.size }
+    : undefined,
   contents: dataset.contents,
-  scan: dataset.scan ? { status: dataset.scan.status, error: dataset.scan.error, finishedAt: dataset.scan.finishedAt } : undefined,
+  scan: dataset.scan
+    ? { status: dataset.scan.status, error: dataset.scan.error, finishedAt: dataset.scan.finishedAt }
+    : undefined,
   // A group being removed is gone as far as readers are concerned.
   groups: dataset.groups.filter((group) => !dataset.removingGroups?.includes(group.name)),
   imageCount:
     dataset.imageCount -
-    dataset.groups.filter((group) => dataset.removingGroups?.includes(group.name)).reduce((sum, group) => sum + group.images, 0),
+    dataset.groups
+      .filter((group) => dataset.removingGroups?.includes(group.name))
+      .reduce((sum, group) => sum + group.images, 0),
   removingGroups: dataset.removingGroups ?? [],
   coverUrl,
   coverPath: dataset.coverPath,
@@ -79,10 +90,17 @@ export const toDatasetView = (
 });
 
 /** The caller's view of one dataset; group lookups are memoized by `access`. */
-export const viewFor = async (access: DatasetAccess, dataset: IDataset, coverUrl?: string, owners?: Map<string, OwnerIdentity>) => {
+export const viewFor = async (
+  access: DatasetAccess,
+  dataset: IDataset,
+  coverUrl?: string,
+  owners?: Map<string, OwnerIdentity>
+) => {
   // `owners` is what a whole list asked for at once; a single dataset asks for itself. A group's members
   // also see its name when it has no public page.
-  const { id: _id, ...shown } = (owners ?? (await lookupOwnerIdentities([dataset.owner]))).get(dataset.owner.id) ?? { id: '' };
+  const { id: _id, ...shown } = (owners ?? (await lookupOwnerIdentities([dataset.owner]))).get(dataset.owner.id) ?? {
+    id: ''
+  };
   let identity: Partial<OwnerIdentity> = shown;
   if (dataset.owner.kind === 'group') {
     const name = (await access.myGroups()).find((group) => group.groupId === dataset.owner.id)?.name;
@@ -95,7 +113,9 @@ export const withCovers = async (access: DatasetAccess, datasets: IDataset[]) =>
   const { urls } = await signedUrls(datasets.map((dataset) => dataset.coverFileId));
   const owners = await lookupOwnerIdentities(datasets.map((dataset) => dataset.owner));
   return Promise.all(
-    datasets.map((dataset) => viewFor(access, dataset, dataset.coverFileId ? urls[dataset.coverFileId] : undefined, owners))
+    datasets.map((dataset) =>
+      viewFor(access, dataset, dataset.coverFileId ? urls[dataset.coverFileId] : undefined, owners)
+    )
   );
 };
 

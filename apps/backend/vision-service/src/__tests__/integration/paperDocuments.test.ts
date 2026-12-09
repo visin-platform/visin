@@ -9,7 +9,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import { BadRequestError, errorHandler } from '@visin/backend-core';
 import { getUserGroups } from '../../clients/projectGroupsClient';
 import { lookupOwnerIdentities } from '../../clients/ownerIdentityClient';
-import { deleteFile, getFileStream, putFile } from '../../clients/fileServiceClient';
+import { tryDeleteFile, streamFile, putFile } from '../../clients/fileServiceClient';
 import { getPaperForAssistant, readPaper, searchPaper } from '../../controllers/paperDocumentController';
 import { identityContextMiddleware } from '../../middleware/requestIdentityContext';
 import { projectTokenContext } from '../../middleware/projectTokenContext';
@@ -35,8 +35,8 @@ vi.mock('../../services/paperPdfFetch', () => ({ fetchPdf: vi.fn() }));
 vi.mock('../../clients/fileServiceClient', async () => ({
   ...(await vi.importActual<object>('../../clients/fileServiceClient')),
   putFile: vi.fn(),
-  getFileStream: vi.fn(),
-  deleteFile: vi.fn(async () => true)
+  streamFile: vi.fn(),
+  tryDeleteFile: vi.fn(async () => true)
 }));
 
 const OWNER = '000000000000000000000001';
@@ -91,10 +91,10 @@ describe('paper documents, with in-memory MongoDB', () => {
     vi.mocked(putFile)
       .mockReset()
       .mockImplementation(async (fileId, bytes) => void stored.set(fileId, bytes));
-    vi.mocked(getFileStream)
+    vi.mocked(streamFile)
       .mockReset()
       .mockImplementation(async (fileId) => Readable.from([stored.get(fileId) ?? Buffer.alloc(0)]));
-    vi.mocked(deleteFile).mockClear();
+    vi.mocked(tryDeleteFile).mockClear();
   });
   afterEach(async () => {
     await Promise.all(Object.values(mongoose.connection.collections).map((collection) => collection.deleteMany({})));
@@ -160,7 +160,11 @@ describe('paper documents, with in-memory MongoDB', () => {
     });
     return { status: response.status };
   };
-  const sendPdf = async (path: string, bytes: Buffer | string, { method = 'PUT', user = OWNER, type = 'application/pdf' } = {}) => {
+  const sendPdf = async (
+    path: string,
+    bytes: Buffer | string,
+    { method = 'PUT', user = OWNER, type = 'application/pdf' } = {}
+  ) => {
     const unsigned = [
       { alg: 'HS256', typ: 'JWT' },
       {
@@ -258,7 +262,10 @@ describe('paper documents, with in-memory MongoDB', () => {
       await sendPdf(`/papers/${draft._id}/pdf`, pdfWithPages(PAGES));
       await indexPaper(draft, { force: true });
       expect(fetchPdf).not.toHaveBeenCalled();
-      expect((await call(`/papers/${draft._id}/document`)).body.data).toMatchObject({ uploaded: true, status: 'ready' });
+      expect((await call(`/papers/${draft._id}/document`)).body.data).toMatchObject({
+        uploaded: true,
+        status: 'ready'
+      });
     });
 
     it('is not replaced by a read from an address that finishes later', async () => {
@@ -272,7 +279,10 @@ describe('paper documents, with in-memory MongoDB', () => {
       finish({ bytes: pdfWithPages(['Another paper entirely.']), finalUrl: 'https://papers.example.test/a.pdf' });
       await reading;
 
-      expect(await PaperDocument.findOne({ paperId: String(draft._id) })).toMatchObject({ uploaded: true, pageCount: 3 });
+      expect(await PaperDocument.findOne({ paperId: String(draft._id) })).toMatchObject({
+        uploaded: true,
+        pageCount: 3
+      });
       expect((await PaperPage.findOne({ paperId: String(draft._id), n: 1 }))!.text).toContain('camera and LiDAR');
     });
 
@@ -287,7 +297,10 @@ describe('paper documents, with in-memory MongoDB', () => {
       fail(new BadRequestError('That address did not return a PDF'));
       await reading;
 
-      expect((await call(`/papers/${draft._id}/document`)).body.data).toMatchObject({ status: 'ready', uploaded: true });
+      expect((await call(`/papers/${draft._id}/document`)).body.data).toMatchObject({
+        status: 'ready',
+        uploaded: true
+      });
     });
 
     it('is replaced by a newer upload, and the file it replaced is deleted', async () => {
@@ -297,13 +310,15 @@ describe('paper documents, with in-memory MongoDB', () => {
 
       await sendPdf(`/papers/${draft._id}/pdf`, pdfWithPages(['A corrected version.']));
       expect(await PaperPage.countDocuments({ paperId: String(draft._id) })).toBe(1);
-      expect(deleteFile).toHaveBeenCalledWith(first);
+      expect(tryDeleteFile).toHaveBeenCalledWith(first);
     });
 
     it('is refused when it is not a PDF, and leaves the paper as it was', async () => {
       const draft = await paper({ pdfUrl: undefined });
       expect((await sendPdf(`/papers/${draft._id}/pdf`, 'just words')).status).toBe(400);
-      expect((await sendPdf(`/papers/${draft._id}/pdf`, '%PDF-1.7 but broken')).body.message).toBe('That PDF could not be read');
+      expect((await sendPdf(`/papers/${draft._id}/pdf`, '%PDF-1.7 but broken')).body.message).toBe(
+        'That PDF could not be read'
+      );
       expect(await PaperDocument.countDocuments({ paperId: String(draft._id) })).toBe(0);
       // Another content type is not read as a file at all.
       expect((await sendPdf(`/papers/${draft._id}/pdf`, pdfWithPages(PAGES), { type: 'text/plain' })).status).toBe(400);
@@ -319,7 +334,7 @@ describe('paper documents, with in-memory MongoDB', () => {
       const draft = await paper();
       await sendPdf(`/papers/${draft._id}/pdf`, pdfWithPages(PAGES));
       expect((await sendPdf(`/papers/${draft._id}/pdf`, '', { method: 'DELETE' })).status).toBe(200);
-      expect(deleteFile).toHaveBeenCalled();
+      expect(tryDeleteFile).toHaveBeenCalled();
       await vi.waitFor(() => expect(fetchPdf).toHaveBeenCalledTimes(1));
       // Nothing uploaded, nothing to remove.
       expect((await sendPdf(`/papers/${draft._id}/pdf`, '', { method: 'DELETE' })).status).toBe(404);
@@ -386,8 +401,17 @@ describe('paper documents, with in-memory MongoDB', () => {
 
   it('lists for an assistant only the papers the person may read, and finds one by its words', async () => {
     const own = await paper({ title: 'Lidar fusion at night' });
-    const theirs = await paper({ title: 'Lidar draft by someone else', owner: { kind: 'user', id: STRANGER }, createdBy: STRANGER });
-    const open = await paper({ title: 'Public lidar survey', owner: { kind: 'user', id: STRANGER }, createdBy: STRANGER, visibility: 'public' });
+    const theirs = await paper({
+      title: 'Lidar draft by someone else',
+      owner: { kind: 'user', id: STRANGER },
+      createdBy: STRANGER
+    });
+    const open = await paper({
+      title: 'Public lidar survey',
+      owner: { kind: 'user', id: STRANGER },
+      createdBy: STRANGER,
+      visibility: 'public'
+    });
     const trashed = await paper({ title: 'Lidar in the trash', trashedAt: new Date() });
 
     const ids = async (path: string, user: string | '' = OWNER) =>
@@ -424,7 +448,7 @@ describe('paper documents, with in-memory MongoDB', () => {
     expect(unsized.status).toBe(200);
     expect(unsized.headers.get('content-length')).toBeNull();
 
-    vi.mocked(getFileStream).mockResolvedValueOnce(
+    vi.mocked(streamFile).mockResolvedValueOnce(
       new Readable({
         read() {
           this.destroy(new Error('disk gone'));
@@ -526,7 +550,7 @@ describe('paper documents, with in-memory MongoDB', () => {
       const json = vi.fn();
       const asKey = {
         params: { id: String(draft._id) },
-        query: { q: 'mIoU' },
+        query: { q: 'mIoU', from: '1' },
         user: { id: OWNER }
       } as unknown as express.Request;
       const run = (handler: (req: express.Request, res: express.Response) => Promise<void>) =>
@@ -554,6 +578,6 @@ describe('paper documents, with in-memory MongoDB', () => {
     await purgeExpiredTrash();
 
     expect(await PaperDocument.countDocuments({ paperId: String(gone._id) })).toBe(0);
-    expect(deleteFile).toHaveBeenCalledWith(fileId);
+    expect(tryDeleteFile).toHaveBeenCalledWith(fileId);
   });
 });

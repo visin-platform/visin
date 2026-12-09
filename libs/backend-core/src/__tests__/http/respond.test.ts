@@ -1,6 +1,7 @@
-import express from 'express';
+import express, { type Response } from 'express';
+import { vi, type Mock } from 'vitest';
 import type { AddressInfo } from 'net';
-import { ok, routeParam } from '../../http/respond';
+import { ok, reply, routeParam } from '../../http/respond';
 
 it('answers with the success envelope, at the status asked for, and reads a route parameter', async () => {
   const app = express();
@@ -26,4 +27,26 @@ it('answers with the success envelope, at the status asked for, and reads a rout
   } finally {
     server.close();
   }
+});
+
+describe('reply', () => {
+  const response = () => {
+    const res = { status: vi.fn(), json: vi.fn() };
+    res.status.mockReturnValue(res);
+    return res as unknown as Response & { status: Mock; json: Mock };
+  };
+
+  it('puts fields beside success, on a 200 without setting a status', () => {
+    const res = response();
+    reply(res, { message: 'Done', token: 't' });
+    expect(res.status).not.toHaveBeenCalled();
+    expect(res.json).toHaveBeenCalledWith({ success: true, message: 'Done', token: 't' });
+  });
+
+  it('says it failed on a refusal', () => {
+    const res = response();
+    reply(res, { message: 'Too many' }, 429);
+    expect(res.status).toHaveBeenCalledWith(429);
+    expect(res.json).toHaveBeenCalledWith({ success: false, message: 'Too many' });
+  });
 });

@@ -19,7 +19,8 @@ export const requireApiKey = (req: Request, _res: Response, next: NextFunction):
  * Middleware factory: validate a signed URL token for browser-direct requests.
  * Expects ?token=...&expires=... query params alongside the :fileId route param.
  */
-export const requireSignedToken = (operation: TokenOperation) =>
+export const requireSignedToken =
+  (operation: TokenOperation) =>
   (req: Request, _res: Response, next: NextFunction): void => {
     const { token, expires } = req.query as { token?: string; expires?: string };
     const fileId = [req.params.fileId].flat().join('/');
@@ -35,7 +36,8 @@ export const requireSignedToken = (operation: TokenOperation) =>
     }
 
     const reservation = operation === 'upload' ? req.query.reservation : '';
-    if (typeof reservation !== 'string' || (operation === 'upload' && !/^[a-f0-9-]{36}$/.test(reservation))) throw new ForbiddenError('Missing upload reservation');
+    if (typeof reservation !== 'string' || (operation === 'upload' && !/^[a-f0-9-]{36}$/.test(reservation)))
+      throw new ForbiddenError('Missing upload reservation');
 
     // A malformed token (wrong length/hex) makes crypto.timingSafeEqual throw;
     // treat that the same as a plain invalid token rather than a server error.

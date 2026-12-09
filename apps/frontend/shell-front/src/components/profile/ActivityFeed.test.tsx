@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('../../services/exploreApi', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../services/exploreApi')>()),
-  exploreApi: { activity: vi.fn() },
+  exploreApi: { activity: vi.fn() }
 }));
 
 import { ActivityFeed } from './ActivityFeed';
@@ -43,9 +43,14 @@ describe('ActivityFeed', () => {
       { kind: 'project.created', at: ago(1), project },
       { kind: 'training.run', at: ago(2), project, count: 9 },
       { kind: 'training.run', at: ago(3), project: { id: 'p2', name: 'Night driving' }, count: 1 },
-      { kind: 'evaluation.recorded', at: ago(4), project, evaluation: { id: 'e1', status: 'completed', suite: { slug: 'cityscapes', version: 2 } } },
+      {
+        kind: 'evaluation.recorded',
+        at: ago(4),
+        project,
+        evaluation: { id: 'e1', status: 'completed', suite: { slug: 'cityscapes', version: 2 } }
+      },
       { kind: 'evaluation.recorded', at: ago(5), project, evaluation: { id: 'e2', status: 'failed' } },
-      { kind: 'dataset.created', at: ago(6), dataset: { id: 'd1', name: 'Harbour frames', imageCount: 12 } },
+      { kind: 'dataset.created', at: ago(6), dataset: { id: 'd1', name: 'Harbour frames', imageCount: 12 } }
     ];
     activity.mockResolvedValue(items);
     renderFeed();
@@ -57,9 +62,12 @@ describe('ActivityFeed', () => {
       expect.stringMatching(/^Ran a training in Night driving/),
       expect.stringMatching(/^Recorded an evaluation on cityscapes@2 in Window ablations/),
       expect.stringMatching(/^Recorded a failed evaluation in Window ablations/),
-      expect.stringMatching(/^Created the dataset Harbour frames/),
+      expect.stringMatching(/^Created the dataset Harbour frames/)
     ]);
-    expect(screen.getAllByRole('link', { name: 'Window ablations' })[0]).toHaveAttribute('href', '/projects/window-ablations');
+    expect(screen.getAllByRole('link', { name: 'Window ablations' })[0]).toHaveAttribute(
+      'href',
+      '/projects/window-ablations'
+    );
     // No slug: the id opens it.
     expect(screen.getByRole('link', { name: 'Night driving' })).toHaveAttribute('href', '/projects/p2');
     expect(screen.getByRole('link', { name: 'Harbour frames' })).toHaveAttribute('href', '/datasets/d1');
@@ -67,8 +75,18 @@ describe('ActivityFeed', () => {
 
   it('says whether a person or an assistant wrote a finding, in words', async () => {
     activity.mockResolvedValue([
-      { kind: 'finding.posted', at: ago(1), project, finding: { id: 'f1', title: 'window16 wins', authorKind: 'assistant', authorLabel: 'Claude' } },
-      { kind: 'finding.posted', at: ago(2), project, finding: { id: 'f2', title: 'A person said', authorKind: 'person', authorLabel: 'Ann' } },
+      {
+        kind: 'finding.posted',
+        at: ago(1),
+        project,
+        finding: { id: 'f1', title: 'window16 wins', authorKind: 'assistant', authorLabel: 'Claude' }
+      },
+      {
+        kind: 'finding.posted',
+        at: ago(2),
+        project,
+        finding: { id: 'f2', title: 'A person said', authorKind: 'person', authorLabel: 'Ann' }
+      }
     ]);
     renderFeed();
 
@@ -86,7 +104,11 @@ describe('ActivityFeed', () => {
     activity.mockResolvedValue([
       { kind: 'project.created', at: ago(2), project },
       { kind: 'project.created', at: ago(26), project: { id: 'p2', name: 'Yesterday project' } },
-      { kind: 'project.created', at: new Date(2026, 7, 1, 12).toISOString(), project: { id: 'p3', name: 'Old project' } },
+      {
+        kind: 'project.created',
+        at: new Date(2026, 7, 1, 12).toISOString(),
+        project: { id: 'p3', name: 'Old project' }
+      }
     ]);
     renderFeed();
 
@@ -106,7 +128,7 @@ describe('ActivityFeed', () => {
   it('puts two lines of one day under one heading', async () => {
     activity.mockResolvedValue([
       { kind: 'project.created', at: ago(1), project },
-      { kind: 'training.run', at: ago(2), project, count: 2 },
+      { kind: 'training.run', at: ago(2), project, count: 2 }
     ]);
     renderFeed();
 

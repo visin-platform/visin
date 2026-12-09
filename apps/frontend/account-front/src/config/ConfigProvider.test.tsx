@@ -4,7 +4,7 @@ import { ConfigProvider, useConfig } from './ConfigProvider';
 
 const Probe = () => {
   const config = useConfig();
-  return <div>{config.AUTH_SERVICE_URL ?? 'no-url'}</div>;
+  return <div>{config.AUTH_PUBLIC_URL ?? 'no-url'}</div>;
 };
 
 describe('ConfigProvider', () => {

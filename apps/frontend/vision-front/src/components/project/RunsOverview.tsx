@@ -1,15 +1,14 @@
 import React from 'react';
 import { Box, Button, Link, Paper, Skeleton, Typography, useTheme } from '@mui/material';
 import { AnimatedLine, LineChart, type AnimatedLineProps, type MarkElementProps } from '@mui/x-charts/LineChart';
-import { useQuery } from '@tanstack/react-query';
 import { Link as RouterLink } from 'react-router-dom';
 import { livePalette, useChartColors } from '@visin/frontend-core';
-import { getBestRun } from '../../services/bestRunService';
 import { humanize } from '../../taxonomy/humanize';
 import { useTaxonomy } from '../../taxonomy/useTaxonomy';
 import { formatRelativeTime } from '../../utils';
 import { StatusChip } from '../trainings/TrainingStatusChip';
 import { barShare, progressOverTime } from './runsProgress';
+import { useBestRun } from '../../queries/useBestRun';
 
 /** The runs series is dots only: a line between unrelated runs would read as a trend. */
 const RunLine = (props: AnimatedLineProps) =>
@@ -40,11 +39,7 @@ const RunsOverview: React.FC<RunsOverviewProps> = ({ projectId, onSeeAll }) => {
   const taxonomy = useTaxonomy();
   const colors = useChartColors();
   const theme = useTheme();
-  const { data, isLoading } = useQuery({
-    queryKey: ['best-run', projectId, null],
-    queryFn: () => getBestRun({ projectId }),
-    retry: false
-  });
+  const { data, isLoading } = useBestRun(projectId);
 
   const ranking = data?.ranking;
   const best = data?.best;

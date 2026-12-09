@@ -45,7 +45,7 @@ beforeAll(async () => {
     const listening = app.listen(0, '127.0.0.1', () => resolve(listening));
   });
   base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
-  process.env.FILE_SERVICE_URL = base;
+  process.env.FILE_PUBLIC_URL = base;
 });
 beforeEach(() => {
   directory = fs.mkdtempSync(path.join(os.tmpdir(), 'upload-safety-'));
@@ -295,8 +295,8 @@ describe('separate writer processes and crash recovery', () => {
     worker = spawn(
       process.execPath,
       [
-        '-r',
-        'ts-node/register',
+        '--import',
+        'tsx',
         '-e',
         `
       const {PassThrough}=require('node:stream');
@@ -315,8 +315,7 @@ describe('separate writer processes and crash recovery', () => {
       {
         env: {
           ...process.env,
-          TEST_MONGODB_URI: `mongodb://${mongoose.connection.host}:${mongoose.connection.port}/${mongoose.connection.name}`,
-          TS_NODE_PROJECT: path.resolve(__dirname, '../../../tsconfig.json')
+          TEST_MONGODB_URI: `mongodb://${mongoose.connection.host}:${mongoose.connection.port}/${mongoose.connection.name}`
         },
         stdio: ['ignore', 'ignore', 'pipe', 'ipc']
       }

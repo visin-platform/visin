@@ -1,14 +1,13 @@
 import { useParams } from 'react-router-dom';
 import { Box, Button, Skeleton, Typography } from '@mui/material';
 import { ChatBubbleOutlined } from '@mui/icons-material';
-import { useQuery } from '@tanstack/react-query';
 import { useTrackVisit } from '@visin/frontend-core';
 import { usePageMeta } from '../hooks/usePageMeta';
-import { exploreApi } from '../services/exploreApi';
 import { ProfileHeader } from '../components/profile/ProfileHeader';
 import { ProfileLists } from '../components/profile/ProfileLists';
 import { useChatDock } from '../components/chat/chatDock';
-import { homeApi } from '../services/homeApi';
+import { useMyGroups } from '../queries/useHome';
+import { usePublicGroup } from '../queries/useProfile';
 
 const shell = {
   width: '100%',
@@ -25,10 +24,10 @@ const shell = {
  */
 export function GroupProfilePage({ now }: { now?: Date }) {
   const { handle = '' } = useParams();
-  const group = useQuery({ queryKey: ['group-profile', handle], queryFn: () => exploreApi.group(handle) });
+  const group = usePublicGroup(handle);
   const chat = useChatDock();
   // Its channel is for its members; nobody else is offered a way in.
-  const myGroups = useQuery({ queryKey: ['home', 'my-groups'], queryFn: homeApi.myGroups, enabled: chat.available });
+  const myGroups = useMyGroups(chat.available);
   const member = Boolean(group.data && myGroups.data?.some((mine) => mine.id === group.data?.id));
   const page = group.data ?? undefined;
   usePageMeta(

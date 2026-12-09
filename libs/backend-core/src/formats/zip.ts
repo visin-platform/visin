@@ -148,7 +148,11 @@ const dosDateTime = (date: Date): { time: number; day: number } => ({
 });
 
 /** One entry as it goes into an archive at `offset`: its local header with the name, its body, and what the directory records. */
-const packEntry = (name: string, content: Buffer | string, offset: number): { header: Buffer; body: Buffer; written: Written } => {
+const packEntry = (
+  name: string,
+  content: Buffer | string,
+  offset: number
+): { header: Buffer; body: Buffer; written: Written } => {
   const data = typeof content === 'string' ? Buffer.from(content, 'utf8') : content;
   // Images are already compressed; deflating them again only costs CPU.
   const stored = /\.(png|jpe?g|webp)$/i.test(name);

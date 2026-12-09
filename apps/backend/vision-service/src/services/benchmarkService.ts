@@ -1,7 +1,7 @@
 import { assertResourceWrite, requireActor, assertEpochWrite } from './writeAccessService';
 import { QueryFilter } from 'mongoose';
 import { tokenProjectId } from '../middleware/projectTokenContext';
-import { ForbiddenError, NotFoundError, logger } from '@visin/backend-core';
+import { ForbiddenError, NotFoundError, logger, paginationOf, errorMessage } from '@visin/backend-core';
 import Benchmark, { IBenchmark } from '../models/Benchmark';
 import Epoch from '../models/Epoch';
 import Training, { ITraining } from '../models/Training';
@@ -53,9 +53,7 @@ export const getBenchmarks = async (
   // Every benchmark inherits a live training’s project; legacy orphans are hidden.
   else {
     const visibleTrainingIds = await getVisibleTrainingIds(userId);
-    query.$or = [
-      { training_id: { $in: visibleTrainingIds } }
-    ];
+    query.$or = [{ training_id: { $in: visibleTrainingIds } }];
   }
 
   const skip = (page - 1) * limit;
@@ -82,7 +80,7 @@ export const getBenchmarks = async (
 
       trainingMap = new Map(trainings.map((training) => [training._id.toString(), training]));
     } catch (populateError) {
-      logger.warn('Failed to fetch training data for benchmarks', { error: (populateError as Error).message });
+      logger.warn('Failed to fetch training data for benchmarks', { error: errorMessage(populateError) });
       // Continue without training data
     }
   }
@@ -94,7 +92,7 @@ export const getBenchmarks = async (
 
   return {
     benchmarks: benchmarksWithTraining,
-    pagination: { page, limit, total, pages: Math.ceil(total / limit) }
+    pagination: paginationOf({ page, limit, total })
   };
 };
 
@@ -195,7 +193,7 @@ async function saveBenchmark(
     try {
       await Training.findOneAndUpdate({ uuid: data.training_uuid, deletedAt: null }, { updatedAt: new Date() });
     } catch (updateError) {
-      logger.warn('Failed to update training timestamp', { error: (updateError as Error).message });
+      logger.warn('Failed to update training timestamp', { error: errorMessage(updateError) });
       // Don't fail the request if timestamp update fails
     }
   }
@@ -241,9 +239,7 @@ export const getBenchmarkStats = async (
   } else {
     // Aggregate only benchmarks belonging to visible trainings.
     const visibleTrainingIds = await getVisibleTrainingIds(userId);
-    query.$or = [
-      { training_id: { $in: visibleTrainingIds } }
-    ];
+    query.$or = [{ training_id: { $in: visibleTrainingIds } }];
   }
 
   const benchmarks = await Benchmark.find(query);

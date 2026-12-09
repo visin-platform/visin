@@ -2,16 +2,22 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 
 vi.mock('../services/jobService', () => ({
-  listJobs: vi.fn(),
+  listJobs: vi.fn()
 }));
 vi.mock('../services/datasetService', () => ({
-  listDatasets: vi.fn(),
+  listDatasets: vi.fn()
 }));
 
 // Signed in unless a test says otherwise — anonymous is the exception here.
-const authState = { isAuthenticated: true, isLoading: false, user: { email: 'w@x.com' }, login: vi.fn(), logout: vi.fn() };
+const authState = {
+  isAuthenticated: true,
+  isLoading: false,
+  user: { email: 'w@x.com' },
+  login: vi.fn(),
+  logout: vi.fn()
+};
 vi.mock('../contexts/AuthContext', () => ({
-  useAuth: () => authState,
+  useAuth: () => authState
 }));
 
 import { listJobs } from '../services/jobService';
@@ -21,7 +27,14 @@ import { renderWithProviders } from '../test/renderWithProviders';
 
 const mockedList = listJobs as ReturnType<typeof vi.fn>;
 const mockedDatasets = listDatasets as ReturnType<typeof vi.fn>;
-const managed = { _id: 'd1', name: 'Road', owner: { kind: 'group', id: 'g1' }, visibility: 'private', imageCount: 5, groups: [] };
+const managed = {
+  _id: 'd1',
+  name: 'Road',
+  owner: { kind: 'group', id: 'g1' },
+  visibility: 'private',
+  imageCount: 5,
+  groups: []
+};
 
 const job = {
   _id: 'j1',
@@ -32,9 +45,9 @@ const job = {
   description: 'Label the road scene',
   classes: [
     { key: 'car', name: 'Car', color: '#2a78d6', tools: ['box', 'mask'], maskIndex: 1 },
-    { key: 'road', name: 'Road', color: '#eb6834', tools: ['mask'], maskIndex: 2 },
+    { key: 'road', name: 'Road', color: '#eb6834', tools: ['mask'], maskIndex: 2 }
   ],
-  sensors: [{ key: 'camera', group: 'camera', kind: 'image' }],
+  sensors: [{ key: 'camera', group: 'camera', kind: 'image' }]
 };
 
 beforeEach(() => {
@@ -75,7 +88,7 @@ describe('JobsPage', () => {
 
   it('shows how many frames are done', async () => {
     mockedList.mockResolvedValue([
-      { ...job, progress: { tasks: 600, completed: 134, done: 134, skipped: 3, myDone: 87 } },
+      { ...job, progress: { tasks: 600, completed: 134, done: 134, skipped: 3, myDone: 87 } }
     ]);
     renderWithProviders(<JobsPage />);
 
@@ -94,10 +107,15 @@ describe('JobsPage', () => {
         classes: [{ key: 'sign', name: 'Sign', color: '#1baf7a', tools: ['box'], maskIndex: 1 }],
         sensors: [
           { key: 'camera', group: 'c', kind: 'image' },
-          { key: 'lidar', group: 'l', kind: 'image' },
-        ],
+          { key: 'lidar', group: 'l', kind: 'image' }
+        ]
       },
-      { ...job, _id: 'j2', name: 'Roads', classes: [{ key: 'road', name: 'Road', color: '#eb6834', tools: ['mask'], maskIndex: 1 }] },
+      {
+        ...job,
+        _id: 'j2',
+        name: 'Roads',
+        classes: [{ key: 'road', name: 'Road', color: '#eb6834', tools: ['mask'], maskIndex: 1 }]
+      }
     ]);
     renderWithProviders(<JobsPage />);
 
@@ -140,7 +158,7 @@ describe('JobsPage', () => {
     expect(screen.getByText(/asks people to draw boxes and masks/)).toBeInTheDocument();
   });
 
-  it("shows a visitor the public jobs to browse, and never asks which datasets they manage", async () => {
+  it('shows a visitor the public jobs to browse, and never asks which datasets they manage', async () => {
     authState.isAuthenticated = false;
     try {
       mockedList.mockResolvedValue([job]);

@@ -20,15 +20,19 @@ import { canReadSuite, permissionOnSuiteProject, readableSuite } from './suiteSe
 /** A manager of the suite's project; to anyone who cannot read the suite, it is not found. */
 async function moderatedSuite(slug: string, version: number, actor: string): Promise<ISuite> {
   const suite = await readableSuite(slug, version, actor);
-  if (!isWithinTokenScope(undefined, suite.projectId)) throw new ForbiddenError('A credential limited to one project cannot moderate another project\'s suite');
+  if (!isWithinTokenScope(undefined, suite.projectId))
+    throw new ForbiddenError("A credential limited to one project cannot moderate another project's suite");
   if (!atLeast(await permissionOnSuiteProject(suite, actor), 'manage')) {
-    throw new ForbiddenError('Manage access to the suite\'s project is required to approve or hide results');
+    throw new ForbiddenError("Manage access to the suite's project is required to approve or hide results");
   }
   return suite;
 }
 
 /** An evaluation judged on a suite the caller manages; any other reads as not found, so no result is confirmed. */
-async function moderated(id: string, userId: string | undefined): Promise<{ evaluation: IEvaluation; suite: ISuite; actor: string }> {
+async function moderated(
+  id: string,
+  userId: string | undefined
+): Promise<{ evaluation: IEvaluation; suite: ISuite; actor: string }> {
   const actor = requireActor(userId);
   const evaluation = isValidObjectId(id) ? await Evaluation.findOne({ _id: id, deletedAt: null }) : null;
   const suite = evaluation?.suite ? await Suite.findById(evaluation.suite.id) : null;
@@ -38,7 +42,9 @@ async function moderated(id: string, userId: string | undefined): Promise<{ eval
 }
 
 async function recordFor(evaluation: IEvaluation, actor: string, visibility: 'public' | 'private'): Promise<void> {
-  const project = isValidObjectId(evaluation.projectId) ? await Project.findById(evaluation.projectId).select('owner') : null;
+  const project = isValidObjectId(evaluation.projectId)
+    ? await Project.findById(evaluation.projectId).select('owner')
+    : null;
   if (project) recordVisibility(evaluation, project, actor, visibility);
 }
 
@@ -56,7 +62,11 @@ export async function approveEvaluation(id: string, userId: string | undefined):
 }
 
 /** Take a published result off the board, whichever project it came from; the reason is kept with it. */
-export async function hideEvaluation(id: string, userId: string | undefined, reason: string): Promise<{ hidden: boolean }> {
+export async function hideEvaluation(
+  id: string,
+  userId: string | undefined,
+  reason: string
+): Promise<{ hidden: boolean }> {
   const { evaluation, actor } = await moderated(id, userId);
   if (!evaluation.publishedAt) throw new ConflictError('Only a published result can be hidden from a leaderboard.');
   if (evaluation.hiddenAt) return { hidden: true };
@@ -104,23 +114,33 @@ export async function listSubmissions(slug: string, version: number, userId: str
     .select('checkpoint projectId validation.scores publishedAt verifiedAt hiddenAt hiddenReason')
     .sort({ publishedAt: -1 })
     .limit(200);
-  const projectIds = [...new Set(rows.map(row => row.projectId))].filter(id => isValidObjectId(id));
-  const projects = new Map((await Project.find({ _id: { $in: projectIds } }).select('name slug').lean()).map(project => [project._id.toString(), { name: project.name, slug: project.slug }]));
-  const headline = suite.protocol.metrics.find(metric => metric.headline)!;
+  const projectIds = [...new Set(rows.map((row) => row.projectId))].filter((id) => isValidObjectId(id));
+  const projects = new Map(
+    (
+      await Project.find({ _id: { $in: projectIds } })
+        .select('name slug')
+        .lean()
+    ).map((project) => [project._id.toString(), { name: project.name, slug: project.slug }])
+  );
+  const headline = suite.protocol.metrics.find((metric) => metric.headline)!;
   const view = (row: IEvaluation): Submission => {
     const value = row.validation.scores?.overall?.[headline.key];
     return {
       evaluationId: row._id.toString(),
       checkpoint: publicCheckpoint(row.checkpoint),
       project: projects.get(row.projectId),
-      ...(typeof value === 'number' ? { headline: { key: headline.key, value, ...(headline.unit ? { unit: headline.unit } : {}) } } : {}),
+      ...(typeof value === 'number'
+        ? { headline: { key: headline.key, value, ...(headline.unit ? { unit: headline.unit } : {}) } }
+        : {}),
       publishedAt: row.publishedAt,
-      ...(row.hiddenAt ? { hidden: { at: row.hiddenAt, ...(row.hiddenReason ? { reason: row.hiddenReason } : {}) } } : {})
+      ...(row.hiddenAt
+        ? { hidden: { at: row.hiddenAt, ...(row.hiddenReason ? { reason: row.hiddenReason } : {}) } }
+        : {})
     };
   };
   return {
     suite: { slug: suite.slug, version: suite.version, submissions: suite.submissions ?? 'open' },
-    pending: rows.filter(row => !row.verifiedAt && !row.hiddenAt).map(view),
-    hidden: rows.filter(row => row.hiddenAt).map(view)
+    pending: rows.filter((row) => !row.verifiedAt && !row.hiddenAt).map(view),
+    hidden: rows.filter((row) => row.hiddenAt).map(view)
   };
 }

@@ -5,7 +5,8 @@ import { linkProps } from './navLinks';
 import type { AppLayoutNavItem, AppLayoutUser } from './types';
 
 /** The letter on a user's avatar when they have no picture, or a person icon when they have no name. */
-export const userInitial = (user?: AppLayoutUser | null): ReactNode => user?.name?.charAt(0) || <Person fontSize="small" />;
+export const userInitial = (user?: AppLayoutUser | null): ReactNode =>
+  user?.name?.charAt(0) || <Person fontSize="small" />;
 
 interface AccountMenuProps {
   /** The avatar the menu opens from; the menu is open while this is set. */
@@ -33,7 +34,9 @@ export function AccountMenu({ anchor, onClose, user, menuItems, accountHome, ren
   const accountMenuItems = [
     <MenuItem
       key="who"
-      {...(accountHome ? { ...linkProps(accountHome), onClick: onClose, title: 'Account settings' } : { disabled: true })}
+      {...(accountHome
+        ? { ...linkProps(accountHome), onClick: onClose, title: 'Account settings' }
+        : { disabled: true })}
       sx={{ gap: 1.5, py: 1.25, '&.Mui-disabled': { opacity: 1 } }}
     >
       <Avatar src={user?.picture} alt="" sx={{ width: 36, height: 36, bgcolor: 'secondary.main' }}>

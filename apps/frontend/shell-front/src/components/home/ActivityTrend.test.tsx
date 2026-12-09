@@ -1,4 +1,4 @@
-import { activityWeeks } from './activity';
+import { activityWeeks } from './activityWeeks';
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ActivityTrend, CountValue } from './ActivityTrend';

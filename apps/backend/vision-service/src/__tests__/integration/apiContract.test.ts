@@ -29,10 +29,10 @@ vi.mock('../../clients/fileServiceClient', async () => {
     getSignedUrl: vi.fn(async function (fileId: string) {
       return { signedUrl: `https://files.invalid/${fileId}` };
     }),
-    getUploadSignedUrl: vi.fn(async function () {
-      return 'https://files.invalid/upload';
+    getUploadUrl: vi.fn(async function () {
+      return { url: 'https://files.invalid/upload', expiresMs: 0 };
     }),
-    getFileMetadata: vi.fn(async function () {
+    getMetadata: vi.fn(async function () {
       return { size: 1 };
     })
   }))();

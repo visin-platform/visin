@@ -1,4 +1,4 @@
-import { HttpError, logger } from '@visin/backend-core';
+import { HttpError, logger, errorMessage } from '@visin/backend-core';
 import { Dataset } from '../models/Dataset';
 import * as files from '../clients/fileServiceClient';
 import { NonRetryableImportError } from '../utils/boundedZip';
@@ -50,7 +50,7 @@ export const runScan = async (datasetId: string, fileId: string, scanId?: string
     } catch (err) {
       // Not reaching file-service says nothing about the zip: let the worker retry.
       if (isTransportError(err)) throw err;
-      const detail = (err as Error).message;
+      const detail = errorMessage(err);
       logger.warn('Archive is not a readable zip', { datasetId, error: detail });
       throw new NonRetryableImportError(`The uploaded file is not a readable zip archive (${detail})`);
     }

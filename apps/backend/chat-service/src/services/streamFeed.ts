@@ -18,7 +18,12 @@ export const liveDrafts = (conversationId: string, userId: string) =>
     .lean();
 
 /** The next messages the viewer may see after `after`, oldest first. */
-export const messagesAfter = (conversation: AuthorizedConversation, conversationId: string, userId: string, after: number) =>
+export const messagesAfter = (
+  conversation: AuthorizedConversation,
+  conversationId: string,
+  userId: string,
+  after: number
+) =>
   Message.find({
     conversationId,
     $and: [historyFilter(conversation, userId), { seq: { $gt: after } }]

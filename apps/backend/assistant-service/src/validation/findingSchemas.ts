@@ -1,5 +1,4 @@
-import { z } from 'zod';
-import { objectIdSchema as id } from '@visin/backend-core';
+import { objectIdSchema as id, z } from '@visin/backend-core';
 
 export const saveFindingSchema = z
   .object({

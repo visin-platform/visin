@@ -1,13 +1,11 @@
-import { ApiError } from '@visin/frontend-core';
+import { ApiError, errorMessage } from '@visin/frontend-core';
 
 /** When a daily allowance returns, in the visitor's own clock: a time today, or a day and time after that. */
 export function resetTime(resetAt?: string, now = new Date()): string {
   const at = resetAt ? new Date(resetAt) : null;
   if (!at || Number.isNaN(at.getTime())) return 'tomorrow';
   const time = at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  return at.toDateString() === now.toDateString()
-    ? time
-    : `${at.toLocaleDateString([], { weekday: 'short' })} ${time}`;
+  return at.toDateString() === now.toDateString() ? time : `${at.toLocaleDateString([], { weekday: 'short' })} ${time}`;
 }
 
 /**
@@ -33,5 +31,5 @@ export function refusalMessage(error: unknown, dailyLimit: number): string {
     }
     if (error.status === 403 && /verif/i.test(error.message)) return 'Please complete the check again.';
   }
-  return error instanceof Error ? error.message : 'Could not submit the question';
+  return errorMessage(error, 'Could not submit the question');
 }

@@ -1,15 +1,14 @@
-import type { Request, Response } from 'express';
+import { created, handler, paramId, callerOf } from '@visin/backend-core';
 import { downloadUrls, reserveUpload } from '../services/attachments';
-import { paramId, ok } from '@visin/backend-core';
+import { attachmentTicketSchema, attachmentUrlsSchema } from '../validation/attachmentSchemas';
 
 /** POST /conversations/:id/attachments: where to upload one file. The file is named in a message once it is there. */
-export async function ticket(req: Request, res: Response): Promise<void> {
-  ok(res, await reserveUpload(req, paramId(req), req.body), 201);
-}
+export const ticket = handler({ body: attachmentTicketSchema }, async ({ body, req }) =>
+  created(await reserveUpload(callerOf(req), paramId(req), body))
+);
 
 /** POST /conversations/:id/attachment-urls: signed addresses to read files of messages this person can see. */
-export async function urls(req: Request, res: Response): Promise<void> {
-  const { fileIds } = req.body;
+export const urls = handler({ body: attachmentUrlsSchema }, ({ body, req, res }) => {
   res.set('Cache-Control', 'no-store');
-  ok(res, await downloadUrls(req, paramId(req), fileIds));
-}
+  return downloadUrls(callerOf(req), paramId(req), body.fileIds);
+});

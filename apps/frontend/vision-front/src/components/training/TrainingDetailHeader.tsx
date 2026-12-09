@@ -30,28 +30,31 @@ const TrainingDetailHeader: React.FC<TrainingDetailHeaderProps> = ({
   <Box sx={{ mb: 3 }}>
     <Box
       sx={{
-        display: "flex",
+        display: 'flex',
         flexDirection: 'row',
-        justifyContent: "space-between",
+        justifyContent: 'space-between',
         alignItems: 'flex-start',
         gap: { xs: 1, md: 2 }
-      }}>
+      }}
+    >
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Box
           sx={{
-            display: "flex",
-            alignItems: "center",
+            display: 'flex',
+            alignItems: 'center',
             gap: 2,
             mb: 1,
-            flexWrap: "wrap"
-          }}>
+            flexWrap: 'wrap'
+          }}
+        >
           <Typography
             variant="h5"
             component="h1"
             sx={{
-              fontWeight: "bold",
+              fontWeight: 'bold',
               fontSize: { xs: '1.25rem', sm: '1.5rem' }
-            }}>
+            }}
+          >
             {training.name}
           </Typography>
           <StatusChip training={training} />
@@ -64,16 +67,17 @@ const TrainingDetailHeader: React.FC<TrainingDetailHeaderProps> = ({
         <Typography
           variant="body2"
           sx={{
-            color: "text.secondary",
+            color: 'text.secondary',
             maxWidth: 600,
             mb: 1.5,
             display: { xs: 'none', sm: 'block' }
-          }}>
+          }}
+        >
           {training.description || 'No description provided'}
         </Typography>
 
         {training.tags && training.tags.length > 0 && (
-          <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap" }}>
+          <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: 'wrap' }}>
             {training.tags.map((tag) => (
               <Chip key={tag} label={tag} size="small" variant="outlined" />
             ))}
@@ -84,16 +88,16 @@ const TrainingDetailHeader: React.FC<TrainingDetailHeaderProps> = ({
       <Box data-guide="training-actions" sx={{ flexShrink: 0 }}>
         <ResponsiveActions
           menuLabel={`More actions for ${training.name}`}
-        actions={[
-          { label: 'Refresh', icon: <RefreshIcon />, onClick: onRefresh, disabled: isLoading },
-          ...(onUse ? [{ label: 'Use this', icon: <CodeIcon />, onClick: onUse }] : []),
-          ...(isAuthenticated
-            ? [
-                { label: 'Edit', icon: <EditIcon />, onClick: onEdit, disabled: isLoading },
-                { label: 'Delete', icon: <DeleteIcon />, onClick: onDeleteClick, disabled: isLoading, danger: true }
-              ]
-            : [])
-        ]}
+          actions={[
+            { label: 'Refresh', icon: <RefreshIcon />, onClick: onRefresh, disabled: isLoading },
+            ...(onUse ? [{ label: 'Use this', icon: <CodeIcon />, onClick: onUse }] : []),
+            ...(isAuthenticated
+              ? [
+                  { label: 'Edit', icon: <EditIcon />, onClick: onEdit, disabled: isLoading },
+                  { label: 'Delete', icon: <DeleteIcon />, onClick: onDeleteClick, disabled: isLoading, danger: true }
+                ]
+              : [])
+          ]}
         />
       </Box>
     </Box>

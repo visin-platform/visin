@@ -1,6 +1,14 @@
 import { createHash, randomBytes } from 'node:crypto';
 import mongoose from 'mongoose';
-import { ApiKey, BadRequestError, ConflictError, ForbiddenError, NotFoundError, escapeRegex } from '@visin/backend-core';
+import {
+  ApiKey,
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  escapeRegex,
+  groupsCollection
+} from '@visin/backend-core';
 import { Session } from '../models/Session';
 import { User } from '../models/User';
 import {
@@ -138,7 +146,9 @@ export async function createUser(actor: AdminActor, { email, password, firstName
       signupMethod: 'password',
       passwordHash: await hashPassword(password),
       roles: [],
-      adminHistory: [{ actorId: actor.id, at: new Date(), reason: 'Administrator created account', changes: { created: true } }]
+      adminHistory: [
+        { actorId: actor.id, at: new Date(), reason: 'Administrator created account', changes: { created: true } }
+      ]
     });
     return { _id: user.id, email, firstName, lastName, roles: [], status: 'active', adminRevision: 0 };
   } catch (error) {
@@ -297,8 +307,7 @@ export async function revokeUserKey(id: unknown, keyId: unknown) {
 
 export async function listUserMemberships(id: unknown) {
   const user = await account(id);
-  return mongoose.connection
-    .collection('groups')
+  return groupsCollection()
     .find(
       { 'members.userId': user.id, deletedAt: null },
       { projection: { name: 1, members: { $elemMatch: { userId: user.id } } } }

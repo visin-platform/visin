@@ -1,12 +1,8 @@
 import React from 'react';
 import { PageHeader, usePageTitle } from '@visin/frontend-core';
-import {
-  Container,
-  IconButton,
-  Alert
-} from '@mui/material';
+import { Container, IconButton, Alert } from '@mui/material';
 import { Refresh as RefreshIcon } from '@mui/icons-material';
-import { useConfigsPage } from '../hooks/useConfigsPage';
+import { useConfigsPage } from '../queries/useConfigsPage';
 import ConfigsTable from '../components/configs/ConfigsTable';
 import ConfigDetailsDialog from '../components/configs/ConfigDetailsDialog';
 import ConfigUploadButton from '../components/configs/ConfigUploadButton';
@@ -38,9 +34,10 @@ const ConfigsPage: React.FC = () => {
         title="Configs Library"
         subtitle={
           <>
-            A config is the record of what a run was configured with, so it is read-only once uploaded — a training&apos;s
-            config is set by the pipeline that reports it. Configs are publicly shared, including when cited by a private
-            project. Upload only non-confidential configurations; remove passwords, API keys, and other secrets first.
+            A config is the record of what a run was configured with, so it is read-only once uploaded — a
+            training&apos;s config is set by the pipeline that reports it. Configs are publicly shared, including when
+            cited by a private project. Upload only non-confidential configurations; remove passwords, API keys, and
+            other secrets first.
           </>
         }
         actions={

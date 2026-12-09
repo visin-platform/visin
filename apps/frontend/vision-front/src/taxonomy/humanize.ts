@@ -29,8 +29,8 @@ const KNOWN_CASINGS: Record<string, string> = {
 export const humanize = (key: string): string =>
   key
     .split(/[\s_]+/)
-    .filter(part => part.length > 0)
-    .map(part => {
+    .filter((part) => part.length > 0)
+    .map((part) => {
       const known = KNOWN_CASINGS[part.toLowerCase()];
       if (known) {
         return known;

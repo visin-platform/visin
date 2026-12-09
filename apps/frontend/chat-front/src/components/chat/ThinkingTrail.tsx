@@ -23,7 +23,11 @@ function Mark({ done }: { done: boolean }) {
  */
 export function ThinkingTrail({ entries, seconds }: { entries: TrailEntry[]; seconds?: (index: number) => number }) {
   return (
-    <Stack component="ol" spacing={0.75} sx={{ m: 0, p: 0, pl: 1.25, listStyle: 'none', borderLeft: 2, borderColor: 'divider' }}>
+    <Stack
+      component="ol"
+      spacing={0.75}
+      sx={{ m: 0, p: 0, pl: 1.25, listStyle: 'none', borderLeft: 2, borderColor: 'divider' }}
+    >
       {entries.map((entry, index) =>
         entry.kind === 'thought' ? (
           <Typography

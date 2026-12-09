@@ -9,7 +9,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 export const LARGE_PAYLOAD_PREFIXES = ['/api/epochs', '/api/benchmarks', '/api/trainings', '/api/evaluations'];
 
 export const bodyLimitFor = (path: string): '50mb' | '1mb' =>
-  LARGE_PAYLOAD_PREFIXES.some(prefix => path.startsWith(prefix)) ? '50mb' : '1mb';
+  LARGE_PAYLOAD_PREFIXES.some((prefix) => path.startsWith(prefix)) ? '50mb' : '1mb';
 
 export const jsonBody = (req: Request, res: Response, next: NextFunction): void =>
   express.json({ limit: bodyLimitFor(req.path) })(req, res, next);

@@ -30,7 +30,6 @@ services:
       # Asked to delete a dataset's labeling jobs before the dataset is deleted.
       - LABEL_SERVICE_URL=${LABEL_SERVICE_URL}
       - FILE_SERVICE_URL=${FILE_SERVICE_URL}
-      - FILE_SERVICE_INTERNAL_URL=${FILE_SERVICE_INTERNAL_URL:-}
       - FILE_SERVICE_API_KEY=${FILE_SERVICE_API_KEY}
       - CORS_ORIGIN=${CORS_ORIGIN}
       # The MCP server OAuth access tokens must be minted for; unset, they are refused.

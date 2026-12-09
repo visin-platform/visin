@@ -14,11 +14,11 @@ interface LoggedInUserProps {
 
 const LoggedInUser: React.FC<LoggedInUserProps> = ({ user, onContinue, onLogout }) => (
   <Box sx={{ width: '100%' }}>
-    <Paper 
-      elevation={0} 
-      sx={{ 
-        p: 3, 
-        mb: 4, 
+    <Paper
+      elevation={0}
+      sx={{
+        p: 3,
+        mb: 4,
         bgcolor: 'background.default',
         borderRadius: 3,
         border: '1px solid',
@@ -28,17 +28,17 @@ const LoggedInUser: React.FC<LoggedInUserProps> = ({ user, onContinue, onLogout 
         alignItems: 'center'
       }}
     >
-      <Avatar 
-        src={user.picture} 
-        alt={user.name} 
-        sx={{ 
-          width: 80, 
-          height: 80, 
+      <Avatar
+        src={user.picture}
+        alt={user.name}
+        sx={{
+          width: 80,
+          height: 80,
           mb: 2,
           border: '4px solid',
           borderColor: 'background.paper',
           boxShadow: 2
-        }} 
+        }}
       />
       <Typography
         variant="h6"
@@ -46,26 +46,33 @@ const LoggedInUser: React.FC<LoggedInUserProps> = ({ user, onContinue, onLogout 
         sx={{
           fontWeight: 700,
           color: 'text.primary'
-        }}>
+        }}
+      >
         {user.name}
       </Typography>
-      <Typography variant="body2" sx={{
-        color: 'text.secondary'
-      }}>
+      <Typography
+        variant="body2"
+        sx={{
+          color: 'text.secondary'
+        }}
+      >
         {user.email}
       </Typography>
     </Paper>
 
-    <Stack spacing={2} sx={{
-      width: "100%"
-    }}>
-      <Button 
-        variant="contained" 
+    <Stack
+      spacing={2}
+      sx={{
+        width: '100%'
+      }}
+    >
+      <Button
+        variant="contained"
         size="large"
-        onClick={onContinue} 
+        onClick={onContinue}
         endIcon={<ArrowForward />}
-        sx={{ 
-          py: 1.5, 
+        sx={{
+          py: 1.5,
           borderRadius: 2,
           textTransform: 'none',
           fontSize: '1rem',
@@ -78,14 +85,14 @@ const LoggedInUser: React.FC<LoggedInUserProps> = ({ user, onContinue, onLogout 
       >
         Continue to App
       </Button>
-      <Button 
-        variant="outlined" 
+      <Button
+        variant="outlined"
         color="inherit"
         size="large"
-        onClick={onLogout} 
+        onClick={onLogout}
         startIcon={<Logout />}
-        sx={{ 
-          py: 1.5, 
+        sx={{
+          py: 1.5,
           borderRadius: 2,
           textTransform: 'none',
           fontSize: '1rem',

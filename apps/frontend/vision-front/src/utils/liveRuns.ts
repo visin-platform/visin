@@ -9,7 +9,7 @@ export const anyRunning = (trainings: Pick<Training, 'status'>[] | undefined): b
 
 /** `refetchInterval` for a query that returns runs: poll while one is running, never otherwise. */
 export const pollWhileRunning =
-  <T,>(pick: (data: T | undefined) => Pick<Training, 'status'>[] | undefined) =>
+  <T>(pick: (data: T | undefined) => Pick<Training, 'status'>[] | undefined) =>
   (query: { state: { data: T | undefined } }): number | false =>
     anyRunning(pick(query.state.data)) ? LIVE_POLL_MS : false;
 

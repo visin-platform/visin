@@ -1,22 +1,7 @@
 import React from 'react';
-import {
-  Box,
-  Button,
-  Divider,
-  IconButton,
-  MenuItem,
-  TextField,
-  Typography,
-  Tooltip
-} from '@mui/material';
+import { Box, Button, Divider, IconButton, MenuItem, TextField, Typography, Tooltip } from '@mui/material';
 import { Add as AddIcon, Delete as DeleteIcon } from '@mui/icons-material';
-import {
-  MetricDirection,
-  ProjectTaxonomy,
-  TaskType,
-  TaxonomyMetric,
-  TaxonomyTerm
-} from '../../types/taxonomy';
+import { MetricDirection, ProjectTaxonomy, TaskType, TaxonomyMetric, TaxonomyTerm } from '../../types/taxonomy';
 import { glossaryFor } from '../../taxonomy/glossary';
 import { humanize } from '../../taxonomy/humanize';
 import { PALETTE } from '../../taxonomy/resolveTaxonomy';
@@ -63,18 +48,20 @@ const TermRows: React.FC<{
   const update = (index: number, patch: Partial<TaxonomyTerm>) =>
     onChange(terms.map((term, i) => (i === index ? { ...term, ...patch } : term)));
 
-  const missing = discovered.filter(key => !terms.some(term => term.key === key));
+  const missing = discovered.filter((key) => !terms.some((term) => term.key === key));
 
   return (
     <Box sx={{ mb: 2 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-        <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>{label}</Typography>
+        <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+          {label}
+        </Typography>
         <Box sx={{ display: 'flex', gap: 1 }}>
           {missing.length > 0 && (
             <Tooltip title="Add the values already present in this project's data">
               <Button
                 size="small"
-                onClick={() => onChange([...terms, ...missing.map(key => ({ key }))])}
+                onClick={() => onChange([...terms, ...missing.map((key) => ({ key }))])}
                 disabled={disabled}
               >
                 Add {missing.length} from data
@@ -102,7 +89,7 @@ const TermRows: React.FC<{
               size="small"
               label="Key (as reported)"
               value={term.key}
-              onChange={e => update(index, { key: e.target.value })}
+              onChange={(e) => update(index, { key: e.target.value })}
               disabled={disabled}
               sx={{ flex: 1 }}
             />
@@ -111,7 +98,7 @@ const TermRows: React.FC<{
               label="Display name"
               value={term.label ?? ''}
               placeholder={term.key ? humanize(term.key) : ''}
-              onChange={e => update(index, { label: e.target.value || undefined })}
+              onChange={(e) => update(index, { label: e.target.value || undefined })}
               disabled={disabled}
               sx={{ flex: 1 }}
             />
@@ -120,7 +107,7 @@ const TermRows: React.FC<{
               type="color"
               label="Colour"
               value={term.color ?? PALETTE[index % PALETTE.length]}
-              onChange={e => update(index, { color: e.target.value })}
+              onChange={(e) => update(index, { color: e.target.value })}
               disabled={disabled}
               sx={{ width: 90 }}
               slotProps={{ inputLabel: { shrink: true } }}
@@ -151,7 +138,9 @@ const MetricRows: React.FC<{
   return (
     <Box sx={{ mb: 2 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-        <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>Metrics</Typography>
+        <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+          Metrics
+        </Typography>
         <Button
           size="small"
           startIcon={<AddIcon />}
@@ -162,9 +151,8 @@ const MetricRows: React.FC<{
         </Button>
       </Box>
       <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1 }}>
-        Direction is the one thing your data cannot say. Set it for anything where a
-        lower number is better — a loss, an error rate, a latency — or the best value
-        gets highlighted the wrong way round.
+        Direction is the one thing your data cannot say. Set it for anything where a lower number is better — a loss, an
+        error rate, a latency — or the best value gets highlighted the wrong way round.
       </Typography>
       {metrics.map((metric, index) => (
         <Box key={index} sx={{ mb: 1.5 }}>
@@ -173,7 +161,7 @@ const MetricRows: React.FC<{
               size="small"
               label="Key (as reported)"
               value={metric.key}
-              onChange={e => update(index, { key: e.target.value })}
+              onChange={(e) => update(index, { key: e.target.value })}
               disabled={disabled}
               sx={{ flex: 1 }}
             />
@@ -182,7 +170,7 @@ const MetricRows: React.FC<{
               label="Display name"
               value={metric.label ?? ''}
               placeholder={metric.key ? humanize(metric.key) : ''}
-              onChange={e => update(index, { label: e.target.value || undefined })}
+              onChange={(e) => update(index, { label: e.target.value || undefined })}
               disabled={disabled}
               sx={{ flex: 1 }}
             />
@@ -191,12 +179,14 @@ const MetricRows: React.FC<{
               size="small"
               label="Direction"
               value={metric.direction ?? 'higher'}
-              onChange={e => update(index, { direction: e.target.value as MetricDirection })}
+              onChange={(e) => update(index, { direction: e.target.value as MetricDirection })}
               disabled={disabled}
               sx={{ minWidth: 160 }}
             >
-              {DIRECTIONS.map(d => (
-                <MenuItem key={d.value} value={d.value}>{d.label}</MenuItem>
+              {DIRECTIONS.map((d) => (
+                <MenuItem key={d.value} value={d.value}>
+                  {d.label}
+                </MenuItem>
               ))}
             </TextField>
             <TextField
@@ -204,7 +194,7 @@ const MetricRows: React.FC<{
               type="number"
               label="Decimals"
               value={metric.decimals ?? 4}
-              onChange={e => update(index, { decimals: Number(e.target.value) })}
+              onChange={(e) => update(index, { decimals: Number(e.target.value) })}
               disabled={disabled}
               sx={{ width: 100 }}
             />
@@ -223,7 +213,7 @@ const MetricRows: React.FC<{
             label="What it means"
             value={metric.description ?? ''}
             placeholder={glossaryFor(metric.key) ?? 'One sentence, shown when someone hovers the name'}
-            onChange={e => update(index, { description: e.target.value || undefined })}
+            onChange={(e) => update(index, { description: e.target.value || undefined })}
             disabled={disabled}
             slotProps={{ htmlInput: { maxLength: 300 } }}
           />
@@ -245,8 +235,8 @@ export const TaxonomyEditor: React.FC<TaxonomyEditorProps> = ({
   return (
     <Box>
       <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 2 }}>
-        All optional. Anything you leave blank is read from your results, so a project
-        fed entirely through the API works without filling in any of this.
+        All optional. Anything you leave blank is read from your results, so a project fed entirely through the API
+        works without filling in any of this.
       </Typography>
 
       <TextField
@@ -254,7 +244,7 @@ export const TaxonomyEditor: React.FC<TaxonomyEditorProps> = ({
         size="small"
         label="Result to rank runs on"
         value={value.primaryMetric ?? ''}
-        onChange={e => patch({ primaryMetric: e.target.value.trim() || undefined })}
+        onChange={(e) => patch({ primaryMetric: e.target.value.trim() || undefined })}
         disabled={disabled}
         placeholder="val.mean_iou"
         helperText="Decides which run is shown as the best. Leave blank and Visin picks a validation score from what your runs report."
@@ -267,7 +257,7 @@ export const TaxonomyEditor: React.FC<TaxonomyEditorProps> = ({
         size="small"
         label="Task type"
         value={value.taskType ?? ''}
-        onChange={e => patch({ taskType: (e.target.value || undefined) as TaskType | undefined })}
+        onChange={(e) => patch({ taskType: (e.target.value || undefined) as TaskType | undefined })}
         disabled={disabled}
         helperText="Only seeds sensible metric defaults; it never limits what you can report."
         sx={{ mb: 2 }}
@@ -275,7 +265,7 @@ export const TaxonomyEditor: React.FC<TaxonomyEditorProps> = ({
         <MenuItem value="">
           <em>Not set</em>
         </MenuItem>
-        {TASK_TYPES.map(t => (
+        {TASK_TYPES.map((t) => (
           <MenuItem key={t.value} value={t.value}>
             {t.label} — {t.hint}
           </MenuItem>
@@ -287,7 +277,7 @@ export const TaxonomyEditor: React.FC<TaxonomyEditorProps> = ({
         size="small"
         label="Name for the condition axis"
         value={value.conditionLabel ?? ''}
-        onChange={e => patch({ conditionLabel: e.target.value || undefined })}
+        onChange={(e) => patch({ conditionLabel: e.target.value || undefined })}
         disabled={disabled}
         placeholder="Condition"
         helperText='What your results are grouped by — "Weather", "Scenario", "Site", "Split"…'
@@ -299,7 +289,7 @@ export const TaxonomyEditor: React.FC<TaxonomyEditorProps> = ({
       <TermRows
         label={`${value.conditionLabel || 'Condition'}s`}
         terms={value.conditions ?? []}
-        onChange={conditions => patch({ conditions: conditions.length ? conditions : undefined })}
+        onChange={(conditions) => patch({ conditions: conditions.length ? conditions : undefined })}
         disabled={disabled}
         discovered={discovered?.conditions}
       />
@@ -307,7 +297,7 @@ export const TaxonomyEditor: React.FC<TaxonomyEditorProps> = ({
       <TermRows
         label="Classes"
         terms={value.classes ?? []}
-        onChange={classes => patch({ classes: classes.length ? classes : undefined })}
+        onChange={(classes) => patch({ classes: classes.length ? classes : undefined })}
         disabled={disabled}
         discovered={discovered?.classes}
       />
@@ -317,7 +307,7 @@ export const TaxonomyEditor: React.FC<TaxonomyEditorProps> = ({
           <Divider sx={{ mb: 2 }} />
           <MetricRows
             metrics={value.metrics ?? []}
-            onChange={metrics => patch({ metrics: metrics.length ? metrics : undefined })}
+            onChange={(metrics) => patch({ metrics: metrics.length ? metrics : undefined })}
             disabled={disabled}
           />
           <TextField
@@ -325,11 +315,11 @@ export const TaxonomyEditor: React.FC<TaxonomyEditorProps> = ({
             size="small"
             label="Summary metrics"
             value={(value.overallMetrics ?? []).join(', ')}
-            onChange={e =>
+            onChange={(e) =>
               patch({
                 overallMetrics: e.target.value
                   .split(',')
-                  .map(key => key.trim())
+                  .map((key) => key.trim())
                   .filter(Boolean)
               })
             }

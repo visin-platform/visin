@@ -6,6 +6,7 @@ import type { Bbox } from '../../editor/boxes';
 import { decodeMaskRle } from '../../editor/maskCodec';
 import { ImageNeededError } from '../../localModel/client';
 import type { LocalModel } from '../../localModel/useLocalModel';
+import { errorMessage } from '@visin/frontend-core';
 
 interface SegmentToolOptions {
   item: WorkItem | null;
@@ -22,7 +23,16 @@ interface SegmentToolOptions {
  * The segment tool's state: the clicks and box the annotator gave, the mask the model drew from them, and keeping
  * it. Everything resets when the frame changes or the annotator leaves the tool.
  */
-export const useSegmentTool = ({ item, taskId, tool, model, doc, activeClass, frameBlob, onError }: SegmentToolOptions) => {
+export const useSegmentTool = ({
+  item,
+  taskId,
+  tool,
+  model,
+  doc,
+  activeClass,
+  frameBlob,
+  onError
+}: SegmentToolOptions) => {
   const [samPoints, setSamPoints] = useState<SamPoint[]>([]);
   const [samBox, setSamBox] = useState<Bbox | null>(null);
   const [samPreview, setSamPreview] = useState<{ width: number; height: number; data: Uint8Array } | null>(null);
@@ -60,7 +70,12 @@ export const useSegmentTool = ({ item, taskId, tool, model, doc, activeClass, fr
       try {
         const id = item.task._id;
         const send = async (withImage: boolean) =>
-          model.segment({ imageId: id, ...(withImage ? { image: await frameBlob() } : {}), points, ...(box ? { box } : {}) });
+          model.segment({
+            imageId: id,
+            ...(withImage ? { image: await frameBlob() } : {}),
+            points,
+            ...(box ? { box } : {})
+          });
         let result;
         try {
           result = await send(imageSentRef.current !== id);
@@ -72,7 +87,7 @@ export const useSegmentTool = ({ item, taskId, tool, model, doc, activeClass, fr
         if (request !== samRequest.current) return;
         setSamPreview(decodeMaskRle(result.rle));
       } catch (err) {
-        if (request === samRequest.current) onError((err as Error).message);
+        if (request === samRequest.current) onError(errorMessage(err));
       } finally {
         if (request === samRequest.current) setSamBusy(false);
       }

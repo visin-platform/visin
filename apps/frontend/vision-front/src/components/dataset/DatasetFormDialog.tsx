@@ -13,14 +13,14 @@ import {
   Typography
 } from '@mui/material';
 import { UploadFile as UploadFileIcon } from '@mui/icons-material';
-import { useQuery } from '@tanstack/react-query';
 import { OwnerPicker, VisibilitySwitch, type OwnerGroup, type OwnerRef, type OwnerRole } from '@visin/frontend-core';
-import { DatasetFields, DatasetVisibility, listLicenses, listMyGroups } from '../../services/datasetService';
+import { DatasetFields, DatasetVisibility } from '../../services/datasetService';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatBytes } from '../../utils/datasetMapping';
 import { declaredLicenseOf, EMPTY_LICENSE_DRAFT, licenseDraftOf, type LicenseDraft } from '../../utils/licenseDraft';
 import type { DataLicense } from '../../types/license';
 import LicenseFields from './LicenseFields';
+import { useDatasetGroups, useDatasetLicenses } from '../../queries/useDatasets';
 
 export interface DatasetFormValues extends DatasetFields {
   file?: File;
@@ -48,7 +48,17 @@ const SUBMIT = { create: 'Create and upload', edit: 'Save', replace: 'Upload' } 
  * dialog because the three share their fields. It only collects the choice: the
  * upload itself runs in the corner (UploadPanel), so the dialog closes at once.
  */
-const DatasetFormDialog: React.FC<DatasetFormDialogProps> = ({ open, mode, initial, busy, error, resume, canShare = true, onCancel, onSubmit }) => {
+const DatasetFormDialog: React.FC<DatasetFormDialogProps> = ({
+  open,
+  mode,
+  initial,
+  busy,
+  error,
+  resume,
+  canShare = true,
+  onCancel,
+  onSubmit
+}) => {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const { user } = useAuth();
@@ -77,9 +87,13 @@ const DatasetFormDialog: React.FC<DatasetFormDialogProps> = ({ open, mode, initi
     }
   }, [open, initial, user?.id]);
 
-  const groups = useQuery({ queryKey: ['dataset-groups'], queryFn: listMyGroups, enabled: open && mode === 'create' });
-  const licenses = useQuery({ queryKey: ['dataset-licenses'], queryFn: listLicenses, enabled: open && mode !== 'replace', staleTime: Infinity });
-  const ownerGroups: OwnerGroup[] = (groups.data ?? []).map((group) => ({ id: group.id, name: group.name, role: group.role as OwnerRole }));
+  const groups = useDatasetGroups(open && mode === 'create');
+  const licenses = useDatasetLicenses(open && mode !== 'replace');
+  const ownerGroups: OwnerGroup[] = (groups.data ?? []).map((group) => ({
+    id: group.id,
+    name: group.name,
+    role: group.role as OwnerRole
+  }));
   // Making it public takes owning it: yours, or a group's whose owner you are.
   const canMakePublic =
     mode === 'create'
@@ -107,9 +121,15 @@ const DatasetFormDialog: React.FC<DatasetFormDialogProps> = ({ open, mode, initi
       description: description.trim(),
       // Editing says it either way, so clearing the choice takes a declaration back; a new dataset says nothing.
       ...(mode === 'edit' ? { license: declared.license, credit: credit.trim() } : {}),
-      ...(mode === 'create' ? { ...(declared.license ? { license: declared.license } : {}), ...(credit.trim() ? { credit: credit.trim() } : {}) } : {}),
+      ...(mode === 'create'
+        ? {
+            ...(declared.license ? { license: declared.license } : {}),
+            ...(credit.trim() ? { credit: credit.trim() } : {})
+          }
+        : {}),
       // Someone who may edit but not share leaves it as it was, public or not.
-      visibility: mode === 'edit' && !canShare ? (initial?.visibility ?? 'private') : canMakePublic ? visibility : 'private',
+      visibility:
+        mode === 'edit' && !canShare ? (initial?.visibility ?? 'private') : canMakePublic ? visibility : 'private',
       ...(mode === 'create' ? { owner } : {}),
       file: file ?? undefined
     });
@@ -123,7 +143,14 @@ const DatasetFormDialog: React.FC<DatasetFormDialogProps> = ({ open, mode, initi
           <Stack spacing={2} sx={{ mt: 1 }}>
             {showDetails && (
               <>
-                <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} disabled={busy} required autoFocus />
+                <TextField
+                  label="Name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  disabled={busy}
+                  required
+                  autoFocus
+                />
                 <TextField
                   label="Description"
                   value={description}
@@ -166,8 +193,8 @@ const DatasetFormDialog: React.FC<DatasetFormDialogProps> = ({ open, mode, initi
             {mode === 'replace' && resume && !busy && (
               <Alert severity="info">
                 Choose {resume.filename}
-                {resume.size ? ` (${formatBytes(resume.size)})` : ''} again and the upload continues from where it stopped. A
-                different file starts a new upload.
+                {resume.size ? ` (${formatBytes(resume.size)})` : ''} again and the upload continues from where it
+                stopped. A different file starts a new upload.
               </Alert>
             )}
             {needsFile && (
@@ -182,10 +209,17 @@ const DatasetFormDialog: React.FC<DatasetFormDialogProps> = ({ open, mode, initi
                 >
                   {file ? `${file.name} — ${formatBytes(file.size)}` : 'Choose .zip file'}
                 </Button>
-                <input ref={fileInput} type="file" accept=".zip,application/zip" hidden onChange={chooseFile} data-testid="dataset-zip-input" />
+                <input
+                  ref={fileInput}
+                  type="file"
+                  accept=".zip,application/zip"
+                  hidden
+                  onChange={chooseFile}
+                  data-testid="dataset-zip-input"
+                />
                 <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>
-                  The zip uploads in the corner of the page, so you can keep working. It stays downloadable whole;
-                  once it is up you choose which folders to show as images.
+                  The zip uploads in the corner of the page, so you can keep working. It stays downloadable whole; once
+                  it is up you choose which folders to show as images.
                 </Typography>
               </Box>
             )}

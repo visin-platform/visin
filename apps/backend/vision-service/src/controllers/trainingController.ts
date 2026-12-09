@@ -1,6 +1,7 @@
 import { heartbeatTraining as recordHeartbeat } from '../services/trainingHeartbeatService';
-import { Request, Response } from 'express';
-import { logger, sendStoredFile, ok, routeParam } from '@visin/backend-core';
+import type { Request, Response } from 'express';
+import type { z } from '@visin/backend-core';
+import { created, handler, logger, respond, routeParam, sendStoredFile } from '@visin/backend-core';
 import {
   addModelReference,
   createModelUpload,
@@ -9,179 +10,108 @@ import {
   setModelDemo
 } from '../services/trainingModelService';
 import { reprDigest } from '../services/visinModels';
-import { getFileStream } from '../clients/fileServiceClient';
+import { streamFile } from '../clients/fileServiceClient';
 import { getBestRun } from '../services/bestRunService';
-import type { BestRunQuery } from '../validation/bestRunSchemas';
+import { bestRunQuerySchema } from '../validation/bestRunSchemas';
 import { getTrainingSummary } from '../services/trainingSummaryService';
 import { buildModelCard } from '../services/modelCardService';
-import type { ModelCardQuery, ModelUploadBody } from '../validation/artifactSchemas';
+import {
+  modelCardQuerySchema,
+  modelDemoBodySchema,
+  modelLinkSchema,
+  modelUploadBodySchema
+} from '../validation/artifactSchemas';
 import { describeModelOutputs } from '../services/modelOutputsService';
-import { AuthRequest } from '../middleware/authMiddleware';
 import { trainingService } from '../services/trainingService';
-import type {
-  GetDeletedTrainingsQuery,
-  GetTrainingsQuery,
-  GetTrainingStatsQuery,
-  GetTrainingWithEpochsQuery
+import {
+  compareTrainingsBodySchema,
+  createTrainingBodySchema,
+  getDeletedTrainingsQuerySchema,
+  getTrainingsQuerySchema,
+  getTrainingStatsQuerySchema,
+  getTrainingWithEpochsQuerySchema,
+  updateTrainingBodySchema
 } from '../validation/trainingSchemas';
 
-// Get all trainings
-export const getTrainings = async (req: AuthRequest, res: Response): Promise<void> => {
-  const userId = req.user?.id;
-  const { page, limit, search, status, datasetId, dataset, projectId, access, tags, excludeTags, ids, sortBy, order } =
-    req.query as unknown as GetTrainingsQuery;
+/** The list of runs a query asks for, as one caller may see it. Shared with the signed-out list. */
+export const listTrainingsFor = (
+  service: typeof trainingService,
+  userId: string | undefined,
+  { page, limit, sortBy, order, dataset, datasetId, ...filters }: z.output<typeof getTrainingsQuerySchema>
+) => service.getTrainings(userId, { ...filters, datasetId: datasetId ?? dataset }, { page, limit, sortBy, order });
 
-  const result = await trainingService.getTrainings(
-    userId,
-    { search, status, datasetId: datasetId ?? dataset, projectId, access, tags, excludeTags, ids },
-    { page, limit, sortBy, order }
-  );
-
-  ok(res, result);
-};
+export const getTrainings = handler({ query: getTrainingsQuerySchema }, ({ query, req }) =>
+  listTrainingsFor(trainingService, req.user?.id, query)
+);
 
 // Every tag in use on the runs the caller can see
-export const getTrainingTags = async (req: AuthRequest, res: Response): Promise<void> => {
-  const tags = await trainingService.getTrainingTags(req.user?.id);
+export const getTrainingTags = handler({}, ({ req }) => trainingService.getTrainingTags(req.user?.id));
 
-  ok(res, tags);
-};
+export const getTrainingById = handler({}, ({ req }) => trainingService.getTrainingById(routeParam(req), req.user?.id));
 
-// Get training by ID
-export const getTrainingById = async (req: AuthRequest, res: Response): Promise<void> => {
-  const id = routeParam(req);
-  const userId = req.user?.id;
+export const getTrainingByUuid = handler({}, ({ req }) =>
+  trainingService.getTrainingByUuid(routeParam(req, 'uuid'), req.user?.id)
+);
 
-  const training = await trainingService.getTrainingById(id, userId);
+export const getTrainingWithEpochs = handler({ query: getTrainingWithEpochsQuerySchema }, ({ query, req }) =>
+  trainingService.getTrainingWithEpochs(routeParam(req), req.user?.id, query.sortBy, query.order, query.sample)
+);
 
-  ok(res, training);
-};
+export const createTraining = handler({ body: createTrainingBodySchema }, async ({ body, req }) => {
+  // API tokens take precedence over a project named in the body.
+  const trainingData = { ...body, projectId: req.projectId || body.projectId };
+  return created(await trainingService.createTraining(req.user!.id, trainingData), 'Training created successfully');
+});
 
-// Get training by UUID
-export const getTrainingByUuid = async (req: AuthRequest, res: Response): Promise<void> => {
-  const uuid = routeParam(req, 'uuid');
-  const userId = req.user?.id;
+export const updateTraining = handler({ body: updateTrainingBodySchema }, async ({ body, req }) =>
+  respond(await trainingService.updateTraining(routeParam(req), req.user!.id, body), {
+    message: 'Training updated successfully'
+  })
+);
 
-  const training = await trainingService.getTrainingByUuid(uuid, userId);
-
-  ok(res, training);
-};
-
-// Get training with epochs
-export const getTrainingWithEpochs = async (req: AuthRequest, res: Response): Promise<void> => {
-  const { id } = req.params;
-  const userId = req.user?.id;
-  const { sortBy, order, sample } = req.query as unknown as GetTrainingWithEpochsQuery;
-
-  const result = await trainingService.getTrainingWithEpochs(id as string, userId, sortBy, order, sample);
-
-  ok(res, result);
-};
-
-// Create training
-export const createTraining = async (req: AuthRequest, res: Response): Promise<void> => {
-  const userId = req.user!.id;
-
-  // Determine effective projectId: API tokens take precedence, otherwise use request body
-  const effectiveProjectId = req.projectId || req.body.projectId;
-
-  const trainingData = {
-    ...req.body,
-    projectId: effectiveProjectId
-  };
-
-  const savedTraining = await trainingService.createTraining(userId, trainingData);
-
-  res.status(201).json({
-    success: true,
-    message: 'Training created successfully',
-    data: savedTraining
-  });
-};
-
-// Update training
-export const updateTraining = async (req: AuthRequest, res: Response): Promise<void> => {
-  const userId = req.user!.id;
-  const { id } = req.params;
-  const updatedTraining = await trainingService.updateTraining(id as string, userId, req.body);
-
-  res.json({
-    success: true,
-    message: 'Training updated successfully',
-    data: updatedTraining
-  });
-};
-
-// Delete training
-export const deleteTraining = async (req: AuthRequest, res: Response): Promise<void> => {
-  const userId = req.user!.id;
-  const { id } = req.params;
-  await trainingService.deleteTraining(id as string, userId);
-
-  res.json({
-    success: true,
-    message: 'Training and associated data deleted successfully'
-  });
-};
+export const deleteTraining = handler({}, async ({ req }) => {
+  await trainingService.deleteTraining(routeParam(req), req.user!.id);
+  return respond(undefined, { message: 'Training and associated data deleted successfully' });
+});
 
 // Get deleted trainings the caller could restore
-export const getDeletedTrainings = async (req: AuthRequest, res: Response): Promise<void> => {
-  const { page, limit } = req.query as unknown as GetDeletedTrainingsQuery;
-  const result = await trainingService.getDeletedTrainings(req.user!.id, { page, limit });
-
-  ok(res, result);
-};
+export const getDeletedTrainings = handler({ query: getDeletedTrainingsQuerySchema }, ({ query, req }) =>
+  trainingService.getDeletedTrainings(req.user!.id, { page: query.page, limit: query.limit })
+);
 
 // Restore a deleted training with the epochs and test results its delete removed
-export const restoreTraining = async (req: AuthRequest, res: Response): Promise<void> => {
-  const { id } = req.params;
-  const training = await trainingService.restoreTraining(id as string, req.user!.id);
+export const restoreTraining = handler({}, async ({ req }) =>
+  respond(await trainingService.restoreTraining(routeParam(req), req.user!.id), {
+    message: 'Training restored successfully'
+  })
+);
 
-  res.json({
-    success: true,
-    message: 'Training restored successfully',
-    data: training
-  });
-};
+export const getTrainingStats = handler({ query: getTrainingStatsQuerySchema }, ({ query, req }) =>
+  trainingService.getTrainingStats(req.user?.id, query)
+);
 
-// Get training statistics
-export const getTrainingStats = async (req: Request, res: Response): Promise<void> => {
-  const { status, datasetId, projectId, tags } = req.query as unknown as GetTrainingStatsQuery;
+export const compareTrainings = handler({ body: compareTrainingsBodySchema }, ({ body, req }) =>
+  trainingService.compareTrainings(req.user?.id, body.trainingIds)
+);
 
-  const result = await trainingService.getTrainingStats(req.user?.id, { status, datasetId, projectId, tags });
-
-  ok(res, result);
-};
-
-// Compare trainings
-export const compareTrainings = async (req: Request, res: Response): Promise<void> => {
-  const { trainingIds } = req.body;
-  const result = await trainingService.compareTrainings(req.user?.id, trainingIds);
-
-  ok(res, result);
-};
-
-export const heartbeatTraining = async (req: Request, res: Response): Promise<void> => {
-  ok(res, await recordHeartbeat(routeParam(req), req.user?.id));
-};
+export const heartbeatTraining = handler({}, ({ req }) => recordHeartbeat(routeParam(req), req.user?.id));
 
 // Link a Hub model to a run
-export const addTrainingModel = async (req: Request, res: Response): Promise<void> => {
-  const { created, models } = await addModelReference(routeParam(req), req.user?.id, req.body);
-  ok(res, models, created ? 201 : 200);
-};
+export const addTrainingModel = handler({ body: modelLinkSchema }, async ({ body, req }) => {
+  const { created: isNew, models } = await addModelReference(routeParam(req), req.user?.id, body);
+  return respond(models, { status: isNew ? 201 : 200 });
+});
 
 // Reserve an upload for a model file of this run
-export const createTrainingModelUpload = async (req: Request, res: Response): Promise<void> => {
-  const data = await createModelUpload(routeParam(req), req.user?.id, req.body as ModelUploadBody);
-  ok(res, data, 201);
-};
+export const createTrainingModelUpload = handler({ body: modelUploadBodySchema }, async ({ body, req }) =>
+  created(await createModelUpload(routeParam(req), req.user?.id, body))
+);
 
 /**
  * A stored model's file as the response, resumable, for a caller that takes one response as the data (a dataspace
  * connector's data plane) and follows no link inside it.
  */
-export const downloadTrainingModel = async (req: AuthRequest, res: Response): Promise<void> => {
+export const downloadTrainingModel = async (req: Request, res: Response): Promise<void> => {
   const training = await trainingService.getTrainingById(routeParam(req), req.user?.id);
   const model = servableModel(training, routeParam(req, 'modelId'));
   // A resume is not a second download: count the request that starts at the beginning.
@@ -201,39 +131,34 @@ export const downloadTrainingModel = async (req: AuthRequest, res: Response): Pr
     size: model.size,
     version: model.verifiedAt ?? training.updatedAt,
     headers: { 'Repr-Digest': reprDigest(model.sha256!) },
-    open: (range) => getFileStream(model.fileId, range),
+    open: (range) => streamFile(model.fileId, { range }),
     logContext: { trainingId: String(training._id), modelId: String(model._id) }
   });
 };
 
 /** What a stored model produced on its frames, and the scores and provenance of its checkpoint, as JSON. */
-export const getModelOutputs = async (req: AuthRequest, res: Response): Promise<void> => {
+export const getModelOutputs = handler({}, async ({ req }) => {
   const training = await trainingService.getTrainingById(routeParam(req), req.user?.id);
-  ok(res, await describeModelOutputs(training, routeParam(req, 'modelId'), req.user?.id));
-};
+  return describeModelOutputs(training, routeParam(req, 'modelId'), req.user?.id);
+});
 
 // Unlink a model from a run
-export const removeTrainingModel = async (req: Request, res: Response): Promise<void> => {
-  ok(res, await removeModelReference(routeParam(req), req.user?.id, routeParam(req, 'modelId')));
-};
+export const removeTrainingModel = handler({}, ({ req }) =>
+  removeModelReference(routeParam(req), req.user?.id, routeParam(req, 'modelId'))
+);
 
 // The README for a Hub model repo, written from what this run recorded
-export const getModelCard = async (req: Request, res: Response): Promise<void> => {
-  const readme = await buildModelCard(routeParam(req), req.user?.id, req.query as unknown as ModelCardQuery);
-  ok(res, { readme });
-};
+export const getModelCard = handler({ query: modelCardQuerySchema }, async ({ query, req }) => ({
+  readme: await buildModelCard(routeParam(req), req.user?.id, query)
+}));
 
 // Link, or unlink, a model's demo Space
-export const setTrainingModelDemo = async (req: Request, res: Response): Promise<void> => {
-  ok(res, await setModelDemo(routeParam(req), req.user?.id, routeParam(req, 'modelId'), req.body.space));
-};
+export const setTrainingModelDemo = handler({ body: modelDemoBodySchema }, ({ body, req }) =>
+  setModelDemo(routeParam(req), req.user?.id, routeParam(req, 'modelId'), body.space)
+);
 
 // How a run did, in one call
-export const getSummary = async (req: Request, res: Response): Promise<void> => {
-  ok(res, await getTrainingSummary(routeParam(req), req.user?.id));
-};
+export const getSummary = handler({}, ({ req }) => getTrainingSummary(routeParam(req), req.user?.id));
 
 // The run that did best on a project or a dataset
-export const getBest = async (req: Request, res: Response): Promise<void> => {
-  ok(res, await getBestRun(req.user?.id, req.query as unknown as BestRunQuery));
-};
+export const getBest = handler({ query: bestRunQuerySchema }, ({ query, req }) => getBestRun(req.user?.id, query));

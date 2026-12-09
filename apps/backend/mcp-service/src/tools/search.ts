@@ -139,7 +139,9 @@ function registerSearchTools(server: McpServer, caller: Caller): void {
           }),
           // Suites by their name, slug, description or task: the server matches a substring, so one request per term.
           attempt(suites, async () => {
-            for (const found of await Promise.all(unique.map((term) => vision.listSuites(key, { search: term, limit: each }))))
+            for (const found of await Promise.all(
+              unique.map((term) => vision.listSuites(key, { search: term, limit: each }))
+            ))
               for (const suite of found.suites)
                 suites.lines.set(
                   `${suite.slug}@${suite.version}`,

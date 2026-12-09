@@ -72,8 +72,8 @@ services:
     <<: *common
     ports: ['${COMPOSE_BIND:-0.0.0.0}:3016:80']
     environment:
-      ADMIN_SERVICE_URL: ${PUBLIC_HOST:-http://localhost}:5016
-      AUTH_SERVICE_URL: ${PUBLIC_HOST:-http://localhost}:5001
+      ADMIN_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5016
+      AUTH_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5001
       AUTH_FRONT_URL: ${PUBLIC_HOST:-http://localhost}:3004
       SHELL_FRONT_URL: ${PUBLIC_HOST:-http://localhost}:3010
       GRAFANA_URL: ${GRAFANA_URL:-}
@@ -142,7 +142,7 @@ services:
       # Blank disables issuing user API keys; nothing else changes.
       API_KEY_ENCRYPTION_SECRET: ${API_KEY_ENCRYPTION_SECRET:-}
       # OAuth issuer + consent redirect: browser-reachable addresses.
-      AUTH_SERVICE_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5001
+      AUTH_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5001
       AUTH_FRONT_URL: ${PUBLIC_HOST:-http://localhost}:3004
       MCP_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5009
       # The web app's address: where the preview pages for shared links send people on to.
@@ -159,7 +159,7 @@ services:
       SERVICE_NAME: file-service
       FILE_SERVICE_DATA_DIR: /data
       # Browser-facing: this is what signed upload/download URLs are built from.
-      FILE_SERVICE_URL: ${PUBLIC_HOST:-http://localhost}:5002
+      FILE_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5002
     volumes:
       - file_data:/data
 
@@ -179,7 +179,7 @@ services:
       # The web app's address: where the preview pages for shared links send people on to.
       SHELL_FRONT_URL: ${PUBLIC_HOST:-http://localhost}:3010
       # This service's own address, as a browser reaches it: where group pictures are served from.
-      GROUP_SERVICE_URL: ${PUBLIC_HOST:-http://localhost}:5006
+      GROUP_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5006
 
   vision-service:
     build: ./apps/backend/vision-service
@@ -191,9 +191,9 @@ services:
       <<: [*app-env, *file-creds]
       PORT: 4010
       SERVICE_NAME: vision-service
-      VISION_API_URL: ${PUBLIC_HOST:-http://localhost}:4010
+      VISION_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:4010
       # Internal: /internal/* calls, container to container.
-      FILE_SERVICE_INTERNAL_URL: http://file-service:5002
+      FILE_SERVICE_URL: http://file-service:5002
       # Project editor groups are read from group-service on every signed-in request.
       GROUP_SERVICE_URL: http://group-service:5006
       # Where the names and avatars of project owners come from.
@@ -216,7 +216,7 @@ services:
       PORT: 5008
       SERVICE_NAME: label-service
       GROUP_SERVICE_URL: http://group-service:5006
-      FILE_SERVICE_INTERNAL_URL: http://file-service:5002
+      FILE_SERVICE_URL: http://file-service:5002
       # The datasets a job's tasks are built from.
       DATASET_SERVICE_URL: http://dataset-service:5010
 
@@ -242,7 +242,7 @@ services:
       AUTH_SERVICE_URL: http://auth-service:5001
       # The web app's address: where the preview pages for shared links send people on to.
       SHELL_FRONT_URL: ${PUBLIC_HOST:-http://localhost}:3010
-      FILE_SERVICE_INTERNAL_URL: http://file-service:5002
+      FILE_SERVICE_URL: http://file-service:5002
       # The MCP server OAuth access tokens must be minted for; unset, they are refused.
       MCP_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5009
       # Import queue; Redis is shared, deployed separately, reached over visinnet.
@@ -258,13 +258,11 @@ services:
       <<: *app-env
       PORT: 5009
       SERVICE_NAME: mcp-service
-      VISION_INTERNAL_URL: http://vision-service:4010
       VISION_SERVICE_URL: http://vision-service:4010
-      DATASET_INTERNAL_URL: http://dataset-service:5010
       DATASET_SERVICE_URL: http://dataset-service:5010
       # Both are read by connecting assistants, so both must be reachable.
       MCP_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5009
-      AUTH_SERVICE_URL: ${PUBLIC_HOST:-http://localhost}:5001
+      AUTH_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5001
 
   chat-service:
     build: ./apps/backend/chat-service
@@ -275,14 +273,14 @@ services:
     environment:
       <<: [*app-env, *file-creds]
       # Files in messages go to the file service, which the browser then uploads to directly.
-      FILE_SERVICE_INTERNAL_URL: http://file-service:5002
+      FILE_SERVICE_URL: http://file-service:5002
       PORT: 5012
       SERVICE_NAME: chat-service
       AUTH_SERVICE_URL: http://auth-service:5001
       GROUP_SERVICE_URL: http://group-service:5006
       VISION_SERVICE_URL: http://vision-service:4010
       # The assistants are their own service. Chat starts, and people talk to each other, without it.
-      ASSISTANT_INTERNAL_URL: http://assistant-service:5018
+      ASSISTANT_SERVICE_URL: http://assistant-service:5018
       # Seals the push signing keys kept in the database.
       API_KEY_ENCRYPTION_SECRET: ${API_KEY_ENCRYPTION_SECRET:-}
       # Calls and notifications need nothing set, and chat works without either. Notifications sign themselves
@@ -308,7 +306,7 @@ services:
     depends_on: *needs-mongo
     environment:
       <<: [*app-env, *file-creds]
-      FILE_SERVICE_INTERNAL_URL: http://file-service:5002
+      FILE_SERVICE_URL: http://file-service:5002
       PORT: 5018
       SERVICE_NAME: assistant-service
       TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
@@ -318,8 +316,8 @@ services:
       AUTH_SERVICE_URL: http://auth-service:5001
       GROUP_SERVICE_URL: http://group-service:5006
       VISION_SERVICE_URL: http://vision-service:4010
-      MCP_INTERNAL_URL: http://mcp-service:5009/mcp
-      CHAT_INTERNAL_URL: http://chat-service:5012
+      MCP_SERVICE_URL: http://mcp-service:5009
+      CHAT_SERVICE_URL: http://chat-service:5012
       API_KEY_ENCRYPTION_SECRET: ${API_KEY_ENCRYPTION_SECRET:-}
       # With Redis, a worker finds a new question at once; without it, at its next look (a second).
       REDIS_URL: ${REDIS_URL:-redis://redis:6379}
@@ -339,7 +337,7 @@ services:
     depends_on: *needs-mongo
     environment:
       <<: [*app-env, *file-creds]
-      FILE_SERVICE_INTERNAL_URL: http://file-service:5002
+      FILE_SERVICE_URL: http://file-service:5002
       PORT: 5018
       SERVICE_NAME: assistant-worker
       # Stated, because NODE_ENV here may be development, whose default drain is 5s: a stop lets answers finish.
@@ -347,8 +345,8 @@ services:
       AUTH_SERVICE_URL: http://auth-service:5001
       GROUP_SERVICE_URL: http://group-service:5006
       VISION_SERVICE_URL: http://vision-service:4010
-      MCP_INTERNAL_URL: http://mcp-service:5009/mcp
-      CHAT_INTERNAL_URL: http://chat-service:5012
+      MCP_SERVICE_URL: http://mcp-service:5009
+      CHAT_SERVICE_URL: http://chat-service:5012
       API_KEY_ENCRYPTION_SECRET: ${API_KEY_ENCRYPTION_SECRET:-}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379}
 
@@ -387,10 +385,10 @@ services:
     <<: *common
     ports: ['${COMPOSE_BIND:-0.0.0.0}:3014:80']
     environment:
-      AUTH_SERVICE_URL: ${PUBLIC_HOST:-http://localhost}:5001
+      AUTH_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5001
       AUTH_FRONT_URL: ${PUBLIC_HOST:-http://localhost}:3004
-      CHAT_SERVICE_URL: ${PUBLIC_HOST:-http://localhost}:5012
-      ASSISTANT_SERVICE_URL: ${PUBLIC_HOST:-http://localhost}:5018
+      CHAT_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5012
+      ASSISTANT_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5018
       # Where an administrator's "Set up" link goes: Admin's Vivi setup, or Account when Admin is not set.
       ACCOUNT_FRONT_URL: ${PUBLIC_HOST:-http://localhost}:3007
       ADMIN_FRONT_URL: ${PUBLIC_HOST:-http://localhost}:3016
@@ -407,9 +405,9 @@ services:
       # "Open the app" goes to shell-front, which renders every app on one page.
       SHELL_FRONT_URL: ${PUBLIC_HOST:-http://localhost}:3010
       MCP_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5009
-      VISION_API_URL: ${PUBLIC_HOST:-http://localhost}:4010
-      DATASET_API_URL: ${PUBLIC_HOST:-http://localhost}:5010
-      AUTH_SERVICE_URL: ${PUBLIC_HOST:-http://localhost}:5001
+      VISION_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:4010
+      DATASET_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5010
+      AUTH_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5001
       # This page's own address, for its canonical link, Open Graph tags and sitemap.
       LANDING_FRONT_URL: ${PUBLIC_HOST:-http://localhost}:3000
 
@@ -420,8 +418,8 @@ services:
     ports: ['${COMPOSE_BIND:-0.0.0.0}:3004:80']
     environment:
       FARO_COLLECTOR_URL: ${FARO_COLLECTOR_URL:-}
-      AUTH_SERVICE_URL: ${PUBLIC_HOST:-http://localhost}:5001
-      VISION_API_URL: ${PUBLIC_HOST:-http://localhost}:4010
+      AUTH_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5001
+      VISION_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:4010
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
 
   account-front:
@@ -430,14 +428,14 @@ services:
     <<: *common
     ports: ['${COMPOSE_BIND:-0.0.0.0}:3007:80']
     environment:
-      AUTH_SERVICE_URL: ${PUBLIC_HOST:-http://localhost}:5001
+      AUTH_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5001
       AUTH_FRONT_URL: ${PUBLIC_HOST:-http://localhost}:3004
-      GROUP_SERVICE_URL: ${PUBLIC_HOST:-http://localhost}:5006
+      GROUP_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5006
       VISION_FRONT_URL: ${PUBLIC_HOST:-http://localhost}:3012
       LABEL_FRONT_URL: ${PUBLIC_HOST:-http://localhost}:3008
       MCP_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5009
       # Account's Analyst section, for administrators, reads and writes the analyst's settings here.
-      ASSISTANT_SERVICE_URL: ${PUBLIC_HOST:-http://localhost}:5018
+      ASSISTANT_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5018
 
   label-front:
     build: ./apps/frontend/label-front
@@ -445,11 +443,11 @@ services:
     <<: *common
     ports: ['${COMPOSE_BIND:-0.0.0.0}:3008:80']
     environment:
-      AUTH_SERVICE_URL: ${PUBLIC_HOST:-http://localhost}:5001
+      AUTH_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5001
       AUTH_FRONT_URL: ${PUBLIC_HOST:-http://localhost}:3004
       ACCOUNT_FRONT_URL: ${PUBLIC_HOST:-http://localhost}:3007
       CHAT_FRONT_URL: ${PUBLIC_HOST:-http://localhost}:3014
-      LABEL_SERVICE_URL: ${PUBLIC_HOST:-http://localhost}:5008
+      LABEL_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5008
       VISION_FRONT_URL: ${PUBLIC_HOST:-http://localhost}:3012
 
   vision-front:
@@ -458,9 +456,9 @@ services:
     <<: *common
     ports: ['${COMPOSE_BIND:-0.0.0.0}:3012:80']
     environment:
-      VISION_API_URL: ${PUBLIC_HOST:-http://localhost}:4010
-      DATASET_API_URL: ${PUBLIC_HOST:-http://localhost}:5010
-      AUTH_SERVICE_URL: ${PUBLIC_HOST:-http://localhost}:5001
+      VISION_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:4010
+      DATASET_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5010
+      AUTH_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5001
       AUTH_FRONT_URL: ${PUBLIC_HOST:-http://localhost}:3004
       ACCOUNT_FRONT_URL: ${PUBLIC_HOST:-http://localhost}:3007
       CHAT_FRONT_URL: ${PUBLIC_HOST:-http://localhost}:3014
@@ -478,25 +476,25 @@ services:
     ports: ['${COMPOSE_BIND:-0.0.0.0}:3010:80']
     environment:
       FARO_COLLECTOR_URL: ${FARO_COLLECTOR_URL:-}
-      AUTH_SERVICE_URL: ${PUBLIC_HOST:-http://localhost}:5001
+      AUTH_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5001
       AUTH_FRONT_URL: ${PUBLIC_HOST:-http://localhost}:3004
       VISION_FRONT_URL: ${PUBLIC_HOST:-http://localhost}:3012
       LABEL_FRONT_URL: ${PUBLIC_HOST:-http://localhost}:3008
       ACCOUNT_FRONT_URL: ${PUBLIC_HOST:-http://localhost}:3007
       CHAT_FRONT_URL: ${PUBLIC_HOST:-http://localhost}:3014
-      CHAT_SERVICE_URL: ${PUBLIC_HOST:-http://localhost}:5012
+      CHAT_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5012
       # Asked whether to offer Account's Analyst section and the guest bot, and where a person edits their bots.
-      ASSISTANT_SERVICE_URL: ${PUBLIC_HOST:-http://localhost}:5018
+      ASSISTANT_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5018
       # Read by the home and Explore pages; unset, the parts they feed are left out.
-      VISION_API_URL: ${PUBLIC_HOST:-http://localhost}:4010
-      DATASET_API_URL: ${PUBLIC_HOST:-http://localhost}:5010
-      LABEL_SERVICE_URL: ${PUBLIC_HOST:-http://localhost}:5008
-      GROUP_SERVICE_URL: ${PUBLIC_HOST:-http://localhost}:5006
+      VISION_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:4010
+      DATASET_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5010
+      LABEL_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5008
+      GROUP_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5006
       # Docs and About, linked from a visitor's top bar.
       LANDING_FRONT_URL: ${PUBLIC_HOST:-http://localhost}:3000
       # Administration in the account menu: admin-service says whether the viewer is a platform administrator.
       ADMIN_FRONT_URL: ${PUBLIC_HOST:-http://localhost}:3016
-      ADMIN_SERVICE_URL: ${PUBLIC_HOST:-http://localhost}:5016
+      ADMIN_PUBLIC_URL: ${PUBLIC_HOST:-http://localhost}:5016
 
 volumes:
   mongodb_data:

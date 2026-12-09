@@ -1,11 +1,10 @@
 import { Link as RouterLink, useLocation, useSearchParams } from 'react-router-dom';
 import { Box, Pagination, PaginationItem, Tab, Tabs, Typography } from '@mui/material';
-import { useQuery } from '@tanstack/react-query';
 import { useConfig } from '../config/ConfigProvider';
 import { usePageMeta } from '../hooks/usePageMeta';
-import { exploreApi } from '../services/exploreApi';
 import { HomeSection, SectionBody } from '../components/home/HomeSection';
 import { GroupRow, PersonRow } from '../components/profile/DirectoryRows';
+import { useDirectoryGroups, useDirectoryPeople } from '../queries/useDirectory';
 
 const PAGE_SIZE = 24;
 
@@ -28,23 +27,15 @@ export function PeoplePage() {
   const config = useConfig();
   const { pathname } = useLocation();
   const [params] = useSearchParams();
-  const people = Boolean(config.AUTH_SERVICE_URL);
-  const groups = Boolean(config.GROUP_SERVICE_URL);
+  const people = Boolean(config.AUTH_PUBLIC_URL);
+  const groups = Boolean(config.GROUP_PUBLIC_URL);
   // A kind that is not configured falls back to the other, so the page is never a dead end.
   const showGroups = groups && (pathname === GROUPS_PATH || !people);
   const page = pageOf(params.get('page'));
   const base = showGroups ? GROUPS_PATH : PEOPLE_PATH;
 
-  const peopleList = useQuery({
-    queryKey: ['directory', 'people', page],
-    queryFn: () => exploreApi.directoryPeople(page, PAGE_SIZE),
-    enabled: people && !showGroups
-  });
-  const groupList = useQuery({
-    queryKey: ['directory', 'groups', page],
-    queryFn: () => exploreApi.directoryGroups(page, PAGE_SIZE),
-    enabled: showGroups
-  });
+  const peopleList = useDirectoryPeople(page, PAGE_SIZE, people && !showGroups);
+  const groupList = useDirectoryGroups(page, PAGE_SIZE, showGroups);
   const current = showGroups ? groupList : peopleList;
   const pagination = current.data?.pagination;
   const empty = current.isSuccess && (current.data.pagination.total === 0 || page > current.data.pagination.pages);

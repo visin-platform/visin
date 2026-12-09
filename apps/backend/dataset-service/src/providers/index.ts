@@ -26,7 +26,9 @@ export interface SourceProvider<S extends DatasetSource> {
   info(source: S): Promise<unknown>;
 }
 
-export const sourceProviders: { [K in DatasetSourceProvider]: SourceProvider<Extract<DatasetSource, { provider: K }>> } = {
+export const sourceProviders: {
+  [K in DatasetSourceProvider]: SourceProvider<Extract<DatasetSource, { provider: K }>>;
+} = {
   [HUB]: { name: HUB_NAME, view: hubSourceView, info: hubSummary }
 };
 

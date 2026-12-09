@@ -40,7 +40,14 @@ export interface CreateBaseAppOptions {
  * preflight answers from a fixed list (`corsAllowedHeaders`). `X-Request-Id`
  * lets a caller name the request it is tracing.
  */
-export const STANDARD_CORS_ALLOWED_HEADERS = ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Request-Id', 'traceparent', 'tracestate'];
+export const STANDARD_CORS_ALLOWED_HEADERS = [
+  'Content-Type',
+  'Authorization',
+  'X-Requested-With',
+  'X-Request-Id',
+  'traceparent',
+  'tracestate'
+];
 
 /**
  * Builds an Express app with the baseline middleware every Visin service
@@ -108,7 +115,12 @@ export function createBaseApp(options: CreateBaseAppOptions = {}): Express {
     })
   );
 
-  const allowedOrigins = options.corsOrigins ?? (process.env.CORS_ORIGIN ?? '').split(',').map(s => s.trim()).filter(Boolean);
+  const allowedOrigins =
+    options.corsOrigins ??
+    (process.env.CORS_ORIGIN ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
 
   const restrictedCors = cors({
     origin: (origin, callback) => {
@@ -141,7 +153,7 @@ export function createBaseApp(options: CreateBaseAppOptions = {}): Express {
     app.use(restrictedCors);
   } else {
     const isPublic = (path: string): boolean =>
-      publicPaths.some(entry =>
+      publicPaths.some((entry) =>
         typeof entry === 'string' ? path === entry || path.startsWith(`${entry}/`) : entry.test(path)
       );
     const publicCors = cors({
@@ -153,9 +165,7 @@ export function createBaseApp(options: CreateBaseAppOptions = {}): Express {
     });
 
     // One or the other, never both, or the allowlist rejects it anyway.
-    app.use((req, res, next) =>
-      isPublic(req.path) ? publicCors(req, res, next) : restrictedCors(req, res, next)
-    );
+    app.use((req, res, next) => (isPublic(req.path) ? publicCors(req, res, next) : restrictedCors(req, res, next)));
   }
 
   if (options.json !== false) {

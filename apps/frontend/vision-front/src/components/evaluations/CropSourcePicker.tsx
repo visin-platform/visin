@@ -1,8 +1,7 @@
 import React from 'react';
 import { Alert, Box, MenuItem, TextField, Typography } from '@mui/material';
-import { useQuery } from '@tanstack/react-query';
-import { listDatasets } from '../../services/datasetService';
 import LicenseChip from '../licensing/LicenseChip';
+import { useImageDatasets } from '../../queries/useEvaluations';
 
 export interface CropSource {
   datasetId: string;
@@ -13,8 +12,11 @@ export interface CropSource {
  * Where crops are cut from: an image dataset and one of its groups, chosen by the reader. Frames are matched by name,
  * so the dataset's terms are shown beside the choice and the match is said to be unverified.
  */
-const CropSourcePicker: React.FC<{ value: CropSource; onChange: (value: CropSource) => void }> = ({ value, onChange }) => {
-  const datasets = useQuery({ queryKey: ['judge-image-datasets'], queryFn: () => listDatasets({ page: 1, limit: 100 }) });
+const CropSourcePicker: React.FC<{ value: CropSource; onChange: (value: CropSource) => void }> = ({
+  value,
+  onChange
+}) => {
+  const datasets = useImageDatasets();
   const dataset = datasets.data?.datasets.find((item) => item._id === value.datasetId);
   return (
     <>
@@ -68,7 +70,10 @@ const CropSourcePicker: React.FC<{ value: CropSource; onChange: (value: CropSour
         </Typography>
       )}
       {dataset && (
-        <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1, mb: 1 }} aria-label="Terms of the selected image dataset">
+        <Box
+          sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1, mb: 1 }}
+          aria-label="Terms of the selected image dataset"
+        >
           <Typography variant="body2" color="text.secondary">
             Image dataset licence
           </Typography>
@@ -81,8 +86,8 @@ const CropSourcePicker: React.FC<{ value: CropSource; onChange: (value: CropSour
         </Box>
       )}
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
-        Crops use recorded bounding boxes in original-image pixels. Frames are matched by name in the selected dataset; that
-        match is not verified against the suite. An unavailable frame or box is shown as missing.
+        Crops use recorded bounding boxes in original-image pixels. Frames are matched by name in the selected dataset;
+        that match is not verified against the suite. An unavailable frame or box is shown as missing.
       </Typography>
     </>
   );

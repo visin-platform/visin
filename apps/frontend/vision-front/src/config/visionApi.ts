@@ -4,10 +4,10 @@ import { getGlobalConfig } from './ConfigProvider';
 function getVisionApiUrl(): string {
   try {
     const config = getGlobalConfig();
-    return config.VISION_API_URL || 'http://localhost:4010';
+    return config.VISION_PUBLIC_URL || 'http://localhost:4010';
   } catch {
     // Fallback during initialization or HMR
-    return import.meta.env.VITE_VISION_API_URL || 'http://localhost:4010';
+    return import.meta.env.VITE_VISION_PUBLIC_URL || 'http://localhost:4010';
   }
 }
 

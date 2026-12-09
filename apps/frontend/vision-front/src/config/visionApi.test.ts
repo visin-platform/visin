@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('./ConfigProvider', () => ({
-  getGlobalConfig: () => ({ VISION_API_URL: 'http://vision-api.test' })
+  getGlobalConfig: () => ({ VISION_PUBLIC_URL: 'http://vision-api.test' })
 }));
 
 import { visionApi } from './visionApi';
@@ -54,7 +54,9 @@ describe('visionApi', () => {
   });
 
   it('throws a plain Error with the server message on a non-ok response', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ message: 'Project not found' }), { status: 404 }));
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response(JSON.stringify({ message: 'Project not found' }), { status: 404 }));
     vi.stubGlobal('fetch', fetchMock);
 
     await expect(visionApi.get('/projects/x')).rejects.toThrow('Project not found');
@@ -99,9 +101,11 @@ describe('visionApi', () => {
   });
 
   it('download returns the file and the name the server gave, and sends the cookie', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response('a,b', { status: 200, headers: { 'content-disposition': 'attachment; filename="ZOD.csv"' } })
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        new Response('a,b', { status: 200, headers: { 'content-disposition': 'attachment; filename="ZOD.csv"' } })
+      );
     vi.stubGlobal('fetch', fetchMock);
 
     const { blob, filename } = await visionApi.download('/comparisons/c1/export?format=csv');
@@ -118,7 +122,9 @@ describe('visionApi', () => {
     vi.stubGlobal('fetch', fetchMock);
     expect((await visionApi.download('/x')).filename).toBeNull();
 
-    fetchMock.mockResolvedValue(new Response(JSON.stringify({ message: 'Only a comparison of trainings can be exported' }), { status: 400 }));
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ message: 'Only a comparison of trainings can be exported' }), { status: 400 })
+    );
     await expect(visionApi.download('/x')).rejects.toThrow('Only a comparison of trainings can be exported');
     fetchMock.mockResolvedValue(new Response('not json', { status: 500 }));
     await expect(visionApi.download('/x')).rejects.toThrow('Download failed (500)');
@@ -139,7 +145,11 @@ describe('visionApi', () => {
       vi.fn().mockResolvedValue(new Response(JSON.stringify({ message: 'Already stored' }), { status: 409 }))
     );
 
-    await expect(visionApi.post('/projects', {})).rejects.toMatchObject({ name: 'ApiError', status: 409, message: 'Already stored' });
+    await expect(visionApi.post('/projects', {})).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 409,
+      message: 'Already stored'
+    });
   });
 
   it('falls back to import.meta.env when getGlobalConfig throws (init/HMR)', async () => {
@@ -147,7 +157,7 @@ describe('visionApi', () => {
     vi.doMock('./ConfigProvider', () => ({
       getGlobalConfig: () => {
         throw new Error('not initialized');
-      },
+      }
     }));
     const { visionApi: freshVisionApi } = await import('./visionApi');
 

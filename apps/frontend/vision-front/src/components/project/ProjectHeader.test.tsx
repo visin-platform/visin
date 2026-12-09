@@ -29,9 +29,7 @@ describe('ProjectHeader', () => {
   it('shares the canonical id even if a legacy slug looks like another project id', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
-    render(
-      <ProjectHeader project={{ ...project, slug: 'abcdefabcdefabcdefabcdef' }} />
-    );
+    render(<ProjectHeader project={{ ...project, slug: 'abcdefabcdefabcdefabcdef' }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Share' }));
     await screen.findByRole('status');
     expect(writeText).toHaveBeenCalledWith('https://vision.example.test/api/public/share/projects/p1');

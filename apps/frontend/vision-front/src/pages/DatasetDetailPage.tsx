@@ -2,7 +2,6 @@ import { PageSkeleton } from '../components/common/PageSkeleton';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Box, Button, CircularProgress, Container, Paper, Stack, Typography } from '@mui/material';
 import { Delete as DeleteIcon } from '@mui/icons-material';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   TransferOwnershipDialog,
@@ -10,7 +9,8 @@ import {
   type OwnerGroup,
   type OwnerRef,
   type OwnerRole,
-  usePageTitle
+  usePageTitle,
+  errorMessage
 } from '@visin/frontend-core';
 import PageBreadcrumbs from '../components/common/PageBreadcrumbs';
 import DatasetContentsCard from '../components/dataset/DatasetContentsCard';
@@ -39,9 +39,7 @@ import {
   trashDataset,
   transferDataset,
   discardUpload,
-  getDataset,
   ImportMapping,
-  listMyGroups,
   removeGroup,
   resumeImport,
   scanArchive,
@@ -49,8 +47,9 @@ import {
   startImport,
   updateDataset
 } from '../services/datasetService';
-import { isActive, startUpload, useDatasetUpload } from '../services/datasetUploads';
+import { isActive, useDatasetUpload } from '../services/datasetUploads';
 import { datasetSnippets } from '../utils/useSnippets';
+import { useDataset, useDatasetCache, useDatasetGroups } from '../queries/useDatasets';
 
 const isImporting = (dataset?: Dataset): boolean =>
   dataset?.import?.status === 'queued' || dataset?.import?.status === 'running';
@@ -70,13 +69,11 @@ const isSettlingCancel = (dataset?: Dataset): boolean =>
   Boolean(dataset.import.finishedAt) &&
   Date.now() - new Date(dataset.import.finishedAt!).getTime() < CANCEL_SETTLE_MS;
 
-const errorText = (err: unknown, fallback: string): string => (err instanceof Error ? err.message : fallback);
-
 const DatasetDetailPage: React.FC = () => {
   const { id = '' } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
-  const queryClient = useQueryClient();
+  const cache = useDatasetCache();
   const { user } = useAuth();
   const arrival = location.state as { chooseGroups?: boolean; uploadError?: string } | null;
 
@@ -91,23 +88,15 @@ const DatasetDetailPage: React.FC = () => {
   const upload = useDatasetUpload(id);
   const sending = isActive(upload);
 
+  // Poll only while an import or a scan runs; both report on the dataset.
   const {
     data: dataset,
     isLoading,
     error
-  } = useQuery({
-    queryKey: ['dataset', id],
-    queryFn: () => getDataset(id),
-    enabled: Boolean(id),
-    // Poll only while an import or a scan runs; both report on the dataset.
-    refetchInterval: (query) =>
-      isImporting(query.state.data) ||
-      isScanning(query.state.data) ||
-      isRemovingGroups(query.state.data) ||
-      isSettlingCancel(query.state.data)
-        ? 3000
-        : false
-  });
+  } = useDataset(
+    id,
+    (current) => isImporting(current) || isScanning(current) || isRemovingGroups(current) || isSettlingCancel(current)
+  );
   usePageTitle(dataset ? `${dataset.name} - Datasets - Vision` : 'Dataset - Vision');
   useTrackVisit(
     dataset ? { kind: 'dataset', id: dataset._id, name: dataset.name, path: `/datasets/${dataset._id}` } : null
@@ -162,7 +151,7 @@ const DatasetDetailPage: React.FC = () => {
   /* oxlint-enable react-hooks/exhaustive-deps */
 
   // Names the owning group on the chip, and lists where a transfer can go.
-  const groups = useQuery({ queryKey: ['dataset-groups'], queryFn: listMyGroups, enabled: Boolean(user) });
+  const groups = useDatasetGroups(Boolean(user));
   const ownerGroups: OwnerGroup[] = (groups.data ?? []).map((group) => ({
     id: group.id,
     name: group.name,
@@ -178,17 +167,17 @@ const DatasetDetailPage: React.FC = () => {
   const removing = dataset?.removingGroups?.join('\n') ?? '';
   useEffect(() => {
     if (importStatus && importStatus !== 'queued' && importStatus !== 'running') {
-      queryClient.invalidateQueries({ queryKey: ['dataset-items', id] });
+      cache.refreshItems(id);
     }
-  }, [importStatus, id, queryClient]);
+  }, [importStatus, id, cache]);
   // A group starting or finishing its removal changes what the grid holds.
   useEffect(() => {
-    queryClient.invalidateQueries({ queryKey: ['dataset-items', id] });
-  }, [removing, id, queryClient]);
+    cache.refreshItems(id);
+  }, [removing, id, cache]);
 
   const refresh = (next?: Dataset) => {
-    if (next) queryClient.setQueryData(['dataset', id], next);
-    queryClient.invalidateQueries({ queryKey: ['datasets'] });
+    if (next) cache.put(next);
+    cache.refreshList();
   };
 
   /** Run a dialog's action; on success close it, or move on to `next`. */
@@ -199,7 +188,7 @@ const DatasetDetailPage: React.FC = () => {
       await action();
       setDialog(next);
     } catch (err) {
-      setActionError(errorText(err, fallback));
+      setActionError(errorMessage(err, fallback));
     } finally {
       setBusy(false);
     }
@@ -222,13 +211,12 @@ const DatasetDetailPage: React.FC = () => {
     run(async () => {
       const moved = await transferDataset(id, owner);
       refresh(moved);
-      queryClient.invalidateQueries({ queryKey: ['datasets'] });
     }, 'Failed to transfer the dataset');
 
   // The upload runs in the corner; the dialog closes at once.
   const handleReplace = ({ file }: DatasetFormValues) =>
     run(async () => {
-      startUpload(dataset!, file!, queryClient);
+      cache.upload(dataset!, file!);
       setMapWhenReady(true);
     }, 'Failed to start the upload');
 
@@ -239,7 +227,7 @@ const DatasetDetailPage: React.FC = () => {
     try {
       refresh(await setCover(id, item?._id ?? null));
     } catch (err) {
-      setActionError(errorText(err, 'Failed to change the cover'));
+      setActionError(errorMessage(err, 'Failed to change the cover'));
     } finally {
       setCoverBusy(false);
     }
@@ -262,7 +250,7 @@ const DatasetDetailPage: React.FC = () => {
   const handleDelete = () =>
     run(async () => {
       await trashDataset(id);
-      queryClient.invalidateQueries({ queryKey: ['datasets'] });
+      cache.refreshList();
       navigate('/datasets');
     }, 'Failed to move the dataset to the trash');
 
@@ -271,7 +259,7 @@ const DatasetDetailPage: React.FC = () => {
     return (
       <Container maxWidth="xl" sx={{ pb: 4 }}>
         <Alert severity="error" sx={{ mb: 2 }}>
-          {errorText(error, 'Dataset not found')}
+          {errorMessage(error, 'Dataset not found')}
         </Alert>
         <Button variant="contained" onClick={() => navigate('/datasets')}>
           Back to datasets

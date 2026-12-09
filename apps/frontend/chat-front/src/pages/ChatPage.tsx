@@ -1,5 +1,5 @@
 import GuestVivi from '../components/GuestVivi';
-import { guestChatAvailable, useGuestCapabilities } from '../components/guest/useGuestCapabilities';
+import { guestChatAvailable, useGuestCapabilities } from '../queries/useGuestCapabilities';
 import { AppearanceDialog } from '../appearance/AppearanceDialog';
 import { appearanceSx } from '../appearance/chatAppearance';
 import { Alert, Box, Button, CircularProgress, Stack, Typography } from '@mui/material';

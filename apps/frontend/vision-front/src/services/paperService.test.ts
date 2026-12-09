@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockedApi = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() }));
 vi.mock('../config/visionApi', () => ({ visionApi: mockedApi, visionApiOrigin: () => 'https://vision-api.test/' }));
-vi.mock('../config/ConfigProvider', () => ({ getGlobalConfig: () => ({ AUTH_SERVICE_URL: 'https://auth.test' }) }));
+vi.mock('../config/ConfigProvider', () => ({ getGlobalConfig: () => ({ AUTH_PUBLIC_URL: 'https://auth.test' }) }));
 
 import { paperService } from './paperService';
 
@@ -64,7 +64,11 @@ describe('paperService', () => {
   });
 
   it('searches people with a public page in the auth service', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ success: true, data: [{ id: 'u1', handle: 'ann', name: 'Ann' }] }) });
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ success: true, data: [{ id: 'u1', handle: 'ann', name: 'Ann' }] })
+    });
     vi.stubGlobal('fetch', fetchMock);
 
     await expect(paperService.searchPeople('an')).resolves.toEqual([{ id: 'u1', handle: 'ann', name: 'Ann' }]);

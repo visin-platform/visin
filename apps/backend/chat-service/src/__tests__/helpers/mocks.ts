@@ -63,7 +63,9 @@ vi.mock('../../services/assistantClient', () => ({
       }
     })
   ),
-  resolve: vi.fn(async (input: { assistantId?: string }) => (input.assistantId ? { id: input.assistantId, name: 'Bot' } : null)),
+  resolve: vi.fn(async (input: { assistantId?: string }) =>
+    input.assistantId ? { id: input.assistantId, name: 'Bot' } : null
+  ),
   cancelRuns: vi.fn(async () => undefined),
   cancelMessageRuns: vi.fn(async () => undefined),
   capabilities: vi.fn(async () => ({

@@ -24,21 +24,39 @@ const PaperResultsList: React.FC<{ results: PaperResult[] }> = ({ results }) => 
         <Box
           component="li"
           key={`${result.kind}-${result.ref ?? index}`}
-          sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 1.5, py: 1, border: '1px solid', borderColor: 'divider', borderRadius: 2 }}
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1.5,
+            px: 1.5,
+            py: 1,
+            border: '1px solid',
+            borderColor: 'divider',
+            borderRadius: 2
+          }}
         >
           <Box aria-hidden sx={{ display: 'flex', color: result.available ? 'primary.main' : 'text.disabled' }}>
             {result.available ? icon : <LockOutlined fontSize="small" />}
           </Box>
           <Box sx={{ minWidth: 0, flex: 1 }}>
             {result.available && path ? (
-              <Link component={RouterLink} to={path} underline="hover" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
+              <Link
+                component={RouterLink}
+                to={path}
+                underline="hover"
+                sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}
+              >
                 {result.name ?? result.ref}
               </Link>
             ) : (
               <Typography sx={{ fontWeight: 600, color: 'text.secondary' }}>
                 {label} no longer public
                 {result.ref && (
-                  <Typography component="span" variant="body2" sx={{ ml: 1, fontWeight: 400, overflowWrap: 'anywhere' }}>
+                  <Typography
+                    component="span"
+                    variant="body2"
+                    sx={{ ml: 1, fontWeight: 400, overflowWrap: 'anywhere' }}
+                  >
                     ({result.ref})
                   </Typography>
                 )}

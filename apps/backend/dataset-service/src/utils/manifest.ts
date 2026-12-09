@@ -9,7 +9,9 @@ const stemOf = (value: string): string => stemAndVariant(value).stem;
 const toAttributes = (row: Record<string, unknown>, filenameKey: string): Record<string, string> =>
   Object.fromEntries(
     Object.entries(row)
-      .filter(([key, value]) => key !== filenameKey && value !== null && value !== undefined && typeof value !== 'object')
+      .filter(
+        ([key, value]) => key !== filenameKey && value !== null && value !== undefined && typeof value !== 'object'
+      )
       .map(([key, value]) => [key, String(value)])
   );
 
@@ -19,7 +21,10 @@ const toAttributes = (row: Record<string, unknown>, filenameKey: string): Record
  * scalar column becomes an attribute — a label job's `stratum` is one.
  */
 export const parseManifest = (content: string, format: 'csv' | 'jsonl'): ManifestRow[] => {
-  const lines = content.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const lines = content
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
   if (lines.length === 0) throw new Error('Manifest is empty');
 
   if (format === 'jsonl') {

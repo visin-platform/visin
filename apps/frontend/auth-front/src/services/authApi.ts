@@ -1,7 +1,7 @@
 import { createApiClient, ApiError } from '@visin/frontend-core';
 import { getGlobalConfig } from '../config/ConfigProvider';
 
-const client = createApiClient({ baseUrl: () => getGlobalConfig().AUTH_SERVICE_URL || '' });
+const client = createApiClient({ baseUrl: () => getGlobalConfig().AUTH_PUBLIC_URL || '' });
 
 export interface SetupStatus {
   /** True while the instance has no users — the first visitor creates the owner. */
@@ -18,8 +18,7 @@ export interface Credentials {
 }
 
 /** Turns any failure into the server's own message, which is written for users. */
-const messageFor = (error: unknown, fallback: string): string =>
-  error instanceof ApiError ? error.message : fallback;
+const messageFor = (error: unknown, fallback: string): string => (error instanceof ApiError ? error.message : fallback);
 
 export const getSetupStatus = async (): Promise<SetupStatus> => {
   const data = await client.get<{ success: boolean } & SetupStatus>('/auth/setup-status', {

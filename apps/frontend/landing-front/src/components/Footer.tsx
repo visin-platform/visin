@@ -1,7 +1,7 @@
 import { Box, Container, Divider, Link, Stack, Typography } from '@mui/material';
 import GitHubIcon from './GitHubIcon';
-import { GITHUB_URL } from '../content';
-import { INK } from '../theme';
+import { GITHUB_URL } from '../config/content';
+import { INK } from '../config/theme';
 
 const FOOTER_LINKS = [
   { label: 'Product', href: '/about#product' },
@@ -51,7 +51,12 @@ export default function Footer({ appUrl }: FooterProps) {
               ))}
             </Stack>
             <Stack spacing={1.25}>
-              <Link href={appUrl} underline="none" variant="body2" sx={{ color: 'inherit', '&:hover': { color: '#fff' } }}>
+              <Link
+                href={appUrl}
+                underline="none"
+                variant="body2"
+                sx={{ color: 'inherit', '&:hover': { color: '#fff' } }}
+              >
                 Explore
               </Link>
               <Link
@@ -60,7 +65,13 @@ export default function Footer({ appUrl }: FooterProps) {
                 rel="noopener noreferrer"
                 underline="none"
                 variant="body2"
-                sx={{ color: 'inherit', display: 'inline-flex', alignItems: 'center', gap: 0.75, '&:hover': { color: '#fff' } }}
+                sx={{
+                  color: 'inherit',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 0.75,
+                  '&:hover': { color: '#fff' }
+                }}
               >
                 <GitHubIcon sx={{ fontSize: 16 }} />
                 GitHub

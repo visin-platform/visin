@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { logger } from '../utils/logger';
-import { preferredMicrophone } from '../services/audioDevices';
-import { MAX_VOICE_MS, recordingFormat, type RecordingFormat } from '../services/voice';
+import { preferredMicrophone } from '../calls/audioDevices';
+import { MAX_VOICE_MS, recordingFormat, type RecordingFormat } from '../utils/voice';
+import { errorMessage } from '@visin/frontend-core';
 
 /** A finished recording, ready to upload. */
 export interface VoiceRecording {
@@ -256,7 +257,7 @@ export function useVoiceRecorder(
         }
       }, TICK_MS);
     } catch (cause) {
-      logger.warn('Voice recording could not start', { error: (cause as Error).message });
+      logger.warn('Voice recording could not start', { error: errorMessage(cause) });
       media.getTracks().forEach((track) => track.stop());
       meter.current?.close();
       meter.current = null;

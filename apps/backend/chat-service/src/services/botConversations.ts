@@ -11,8 +11,7 @@ export async function repairBotDirect(conversation: ReturnType<typeof Conversati
     return conversation;
   const owner = conversation.participants.find((person) => person.userId === actor);
   const recipient = conversation.participants.find((person) => person.userId !== actor);
-  if (owner?.state !== 'active' || !recipient || !['active', 'invited'].includes(recipient.state))
-    return conversation;
+  if (owner?.state !== 'active' || !recipient || !['active', 'invited'].includes(recipient.state)) return conversation;
   const bot = await Assistant.findOne({ profileUserId: recipient.userId });
   if (!bot) return conversation;
   const repaired = await Conversation.findOneAndUpdate(
@@ -38,9 +37,17 @@ export async function repairBotDirect(conversation: ReturnType<typeof Conversati
   if (repaired) return repaired;
   // Listing and loading messages can repair the same thread concurrently.
   const current = await Conversation.findOne({
-    _id: conversation._id, kind: 'assistant', assistantId: bot.id, createdBy: actor, deletedAt: null
+    _id: conversation._id,
+    kind: 'assistant',
+    assistantId: bot.id,
+    createdBy: actor,
+    deletedAt: null
   });
-  if (current?.participants.length === 1 && current.participants[0].userId === actor && current.participants[0].state === 'active')
+  if (
+    current?.participants.length === 1 &&
+    current.participants[0].userId === actor &&
+    current.participants[0].state === 'active'
+  )
     return current;
   throw new NotFoundError('Conversation changed; reopen it');
 }

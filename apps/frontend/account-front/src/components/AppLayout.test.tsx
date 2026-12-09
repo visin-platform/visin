@@ -6,15 +6,15 @@ import AppLayout from './AppLayout';
 const mockLogout = vi.fn();
 let mockUser: { name?: string; email?: string; picture?: string } | null = {
   name: 'Test User',
-  email: 'test@example.com',
+  email: 'test@example.com'
 };
 
 vi.mock('../contexts/AuthContext', () => ({
-  useAuth: () => ({ user: mockUser, logout: mockLogout }),
+  useAuth: () => ({ user: mockUser, logout: mockLogout })
 }));
 
 vi.mock('../config/ConfigProvider', () => ({
-  getGlobalConfig: () => ({ VISION_FRONT_URL: 'https://vision.test', LABEL_FRONT_URL: 'https://label.test' }),
+  getGlobalConfig: () => ({ VISION_FRONT_URL: 'https://vision.test', LABEL_FRONT_URL: 'https://label.test' })
 }));
 
 let mockCanConfigureAnalyst = false;

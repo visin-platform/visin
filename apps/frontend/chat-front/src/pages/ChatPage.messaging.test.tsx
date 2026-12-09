@@ -13,7 +13,7 @@ it('asks visitors to sign in without fetching private messages, where guest Vivi
   expect(vi.mocked(api).mock.calls.every(([path]) => path === '/guest/capabilities')).toBe(true);
 });
 
-it('gives visitors just Vivi\'s chat where guest Vivi is on, with no sign-in wall above it', async () => {
+it("gives visitors just Vivi's chat where guest Vivi is on, with no sign-in wall above it", async () => {
   state.authenticated = false;
   const before = vi.mocked(api).getMockImplementation()!;
   vi.mocked(api).mockImplementation(async (path: string, body?: unknown) =>

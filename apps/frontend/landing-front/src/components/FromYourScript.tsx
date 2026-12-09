@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Box, Button, Chip, Container, Grid, Stack, Typography, useMediaQuery } from '@mui/material';
 import { ArrowForward, CheckCircleOutlined, Replay } from '@mui/icons-material';
 import { chartSeries } from '@visin/frontend-core';
-import { SCRIPT_DISCOVERED, SCRIPT_POINTS, SCRIPT_SNIPPET } from '../content';
-import { INK, MONO } from '../theme';
+import { SCRIPT_DISCOVERED, SCRIPT_POINTS, SCRIPT_SNIPPET } from '../config/content';
+import { INK, MONO } from '../config/theme';
 
 const EPOCHS = 60;
 const STEP_MS = 90;
@@ -66,7 +66,9 @@ function Arrivals() {
 
   const done = epoch >= EPOCHS;
   const shown = Math.max(epoch, 1);
-  const path = Array.from({ length: shown + 1 }, (_, e) => `${xOf(e).toFixed(1)},${yOf(valMiou(e)).toFixed(1)}`).join(' L');
+  const path = Array.from({ length: shown + 1 }, (_, e) => `${xOf(e).toFixed(1)},${yOf(valMiou(e)).toFixed(1)}`).join(
+    ' L'
+  );
 
   return (
     <Box
@@ -91,11 +93,24 @@ function Arrivals() {
         />
       </Stack>
 
-      <Stack direction="row" spacing={3} sx={{ mb: 1, fontFamily: MONO, fontSize: '0.8rem', color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
+      <Stack
+        direction="row"
+        spacing={3}
+        sx={{
+          mb: 1,
+          fontFamily: MONO,
+          fontSize: '0.8rem',
+          color: 'text.secondary',
+          fontVariantNumeric: 'tabular-nums'
+        }}
+      >
         <span>train.loss {trainLoss(epoch).toFixed(3)}</span>
         <span>
           {/* Ink, not the line's colour: that is too light for small text on white. */}
-          val.mean_iou <Box component="strong" sx={{ color: 'text.primary' }}>{valMiou(epoch).toFixed(4)}</Box>
+          val.mean_iou{' '}
+          <Box component="strong" sx={{ color: 'text.primary' }}>
+            {valMiou(epoch).toFixed(4)}
+          </Box>
         </span>
       </Stack>
 
@@ -123,7 +138,15 @@ function Arrivals() {
         <circle cx={xOf(epoch)} cy={yOf(valMiou(epoch))} r="3" fill={LINE} />
         {done && (
           <g>
-            <line x1={xOf(bestEpoch)} x2={xOf(bestEpoch)} y1={yOf(valMiou(bestEpoch))} y2="100" stroke={LINE} strokeWidth="0.8" strokeDasharray="2 2" />
+            <line
+              x1={xOf(bestEpoch)}
+              x2={xOf(bestEpoch)}
+              y1={yOf(valMiou(bestEpoch))}
+              y2="100"
+              stroke={LINE}
+              strokeWidth="0.8"
+              strokeDasharray="2 2"
+            />
             <text x={xOf(bestEpoch) - 4} y={yOf(valMiou(bestEpoch)) - 6} textAnchor="end" {...AXIS} fill={INK}>
               best, epoch {bestEpoch}
             </text>
@@ -132,7 +155,16 @@ function Arrivals() {
       </Box>
 
       {/* Found in the first post, before anyone configured anything. */}
-      <Box sx={{ mt: 2, pt: 2, borderTop: '1px solid', borderColor: 'divider', opacity: epoch >= 1 ? 1 : 0, transition: 'opacity .4s ease' }}>
+      <Box
+        sx={{
+          mt: 2,
+          pt: 2,
+          borderTop: '1px solid',
+          borderColor: 'divider',
+          opacity: epoch >= 1 ? 1 : 0,
+          transition: 'opacity .4s ease'
+        }}
+      >
         <Typography variant="overline" sx={{ color: 'text.secondary', fontWeight: 700, letterSpacing: 1 }}>
           Read from the first epoch
         </Typography>
@@ -149,7 +181,15 @@ function Arrivals() {
       </Box>
 
       {canPlay && done && (
-        <Button size="small" startIcon={<Replay />} onClick={() => { setEpoch(0); setPlaying(true); }} sx={{ mt: 1.5 }}>
+        <Button
+          size="small"
+          startIcon={<Replay />}
+          onClick={() => {
+            setEpoch(0);
+            setPlaying(true);
+          }}
+          sx={{ mt: 1.5 }}
+        >
           Replay
         </Button>
       )}

@@ -1,6 +1,11 @@
-vi.mock('../../hooks/useWriteCapabilities', async () => {
+vi.mock('../../queries/useWriteCapabilities', async () => {
   const { useAuth } = await import('../../contexts/AuthContext');
-  return { useWriteCapabilities: () => { const { isAuthenticated } = useAuth(); return (id?: string) => !!id && isAuthenticated; } };
+  return {
+    useWriteCapabilities: () => {
+      const { isAuthenticated } = useAuth();
+      return (id?: string) => !!id && isAuthenticated;
+    }
+  };
 });
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
@@ -17,7 +22,7 @@ vi.mock('react-router-dom', async () => {
 
 let authState: { isAuthenticated: boolean } = { isAuthenticated: true };
 vi.mock('../../contexts/AuthContext', () => ({
-  useAuth: () => authState,
+  useAuth: () => authState
 }));
 
 vi.mock('../../services/comparisonService', () => ({
@@ -25,16 +30,16 @@ vi.mock('../../services/comparisonService', () => ({
     getComparisons: vi.fn(),
     createComparison: vi.fn(),
     updateComparison: vi.fn(),
-    deleteComparison: vi.fn(),
-  },
+    deleteComparison: vi.fn()
+  }
 }));
 vi.mock('../../services/trainingService', () => ({
-  trainingService: { getTrainings: vi.fn() },
+  trainingService: { getTrainings: vi.fn() }
 }));
 vi.mock('../../components/comparison/TrainingSelector', () => ({
   default: ({ onTrainingToggle }: { onTrainingToggle: (id: string) => void }) => (
     <button onClick={() => onTrainingToggle('t1')}>select-t1</button>
-  ),
+  )
 }));
 
 import { comparisonService } from '../../services/comparisonService';
@@ -58,7 +63,7 @@ const comparison = (overrides: Record<string, unknown> = {}) => ({
   type: 'trainings',
   itemIds: ['t1', 't2'],
   createdAt: '2026-01-01T00:00:00.000Z',
-  ...overrides,
+  ...overrides
 });
 
 beforeEach(() => {
@@ -66,11 +71,11 @@ beforeEach(() => {
   authState = { isAuthenticated: true };
   mockedComparison.getComparisons.mockResolvedValue({
     success: true,
-    data: { comparisons: [], pagination: {} as never },
+    data: { comparisons: [], pagination: {} as never }
   } as never);
   mockedTraining.getTrainings.mockResolvedValue({
     success: true,
-    data: { trainings: [], pagination: {} as never },
+    data: { trainings: [], pagination: {} as never }
   } as never);
 });
 
@@ -92,7 +97,7 @@ describe('ProjectComparisonsTab', () => {
   it('lists comparisons and navigates to the detail page on row click', async () => {
     mockedComparison.getComparisons.mockResolvedValue({
       success: true,
-      data: { comparisons: [comparison()], pagination: {} as never },
+      data: { comparisons: [comparison()], pagination: {} as never }
     } as never);
     renderTab();
 
@@ -106,7 +111,7 @@ describe('ProjectComparisonsTab', () => {
     authState = { isAuthenticated: false };
     mockedComparison.getComparisons.mockResolvedValue({
       success: true,
-      data: { comparisons: [comparison()], pagination: {} as never },
+      data: { comparisons: [comparison()], pagination: {} as never }
     } as never);
     renderTab();
 
@@ -144,7 +149,7 @@ describe('ProjectComparisonsTab', () => {
   it('opens the edit modal pre-filled and submits an update', async () => {
     mockedComparison.getComparisons.mockResolvedValue({
       success: true,
-      data: { comparisons: [comparison()], pagination: {} as never },
+      data: { comparisons: [comparison()], pagination: {} as never }
     } as never);
     mockedComparison.updateComparison.mockResolvedValue({ success: true, data: comparison() } as never);
     renderTab();
@@ -155,13 +160,18 @@ describe('ProjectComparisonsTab', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Update' }));
 
-    await waitFor(() => expect(mockedComparison.updateComparison).toHaveBeenCalledWith('c1', expect.objectContaining({ name: 'Comparison 1' })));
+    await waitFor(() =>
+      expect(mockedComparison.updateComparison).toHaveBeenCalledWith(
+        'c1',
+        expect.objectContaining({ name: 'Comparison 1' })
+      )
+    );
   });
 
   it('deletes a comparison via the confirmation dialog', async () => {
     mockedComparison.getComparisons.mockResolvedValue({
       success: true,
-      data: { comparisons: [comparison()], pagination: {} as never },
+      data: { comparisons: [comparison()], pagination: {} as never }
     } as never);
     mockedComparison.deleteComparison.mockResolvedValue({ success: true } as never);
     renderTab();

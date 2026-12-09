@@ -69,7 +69,11 @@ describe('finding a dataset by its words', () => {
     const teamId = await groupDataset('Team driving');
 
     const found = async (search: string, user?: string) =>
-      ((await call(`/api/datasets?search=${encodeURIComponent(search)}`, { user })).body.data.datasets as { name: string }[])
+      (
+        (await call(`/api/datasets?search=${encodeURIComponent(search)}`, { user })).body.data.datasets as {
+          name: string;
+        }[]
+      )
         .map((row) => row.name)
         .sort();
     // A word only the description has, and a part of a name.
@@ -84,10 +88,12 @@ describe('finding a dataset by its words', () => {
     expect(await found('submarine', OWNER)).toEqual([]);
     const terms = (values: unknown, user = STRANGER) =>
       call(`/api/datasets?searchTerms=${encodeURIComponent(JSON.stringify(values))}`, { user });
-    expect((await terms(['kit', 'feathers'])).body.data.datasets.map((row: { name: string }) => row.name).sort())
-      .toEqual(['Birds', 'KITTI']);
-    expect((await terms(['driving', '.*'])).body.data.datasets.map((row: { name: string }) => row.name))
-      .toEqual(['KITTI']);
+    expect(
+      (await terms(['kit', 'feathers'])).body.data.datasets.map((row: { name: string }) => row.name).sort()
+    ).toEqual(['Birds', 'KITTI']);
+    expect((await terms(['driving', '.*'])).body.data.datasets.map((row: { name: string }) => row.name)).toEqual([
+      'KITTI'
+    ]);
     expect((await terms([])).status).toBe(400);
     expect((await terms(['x', 'y', 'z', 'a', 'b', 'c', 'd'])).status).toBe(400);
     expect(teamId).toBeTruthy();

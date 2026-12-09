@@ -10,8 +10,13 @@ describe('run evaluation lifecycle', () => {
     mongo = await MongoMemoryServer.create();
     await mongoose.connect(mongo.getUri());
   }, 120_000);
-  afterEach(async () => { await Evaluation.deleteMany({}); });
-  afterAll(async () => { await mongoose.disconnect(); await mongo?.stop(); });
+  afterEach(async () => {
+    await Evaluation.deleteMany({});
+  });
+  afterAll(async () => {
+    await mongoose.disconnect();
+    await mongo?.stop();
+  });
 
   it('treats an empty scope as no work, preserving all records', async () => {
     await recordTests([{ projectId: 'p', trainingId: 'run', test_uuid: 'test' }]);
@@ -25,12 +30,17 @@ describe('run evaluation lifecycle', () => {
     await recordTests([
       { projectId: 'p', trainingId: 'run', test_uuid: 'run' },
       { projectId: 'p', epoch_uuid: 'epoch', test_uuid: 'epoch', deletedAt: new Date() },
-      { projectId: 'p', trainingId: 'run', test_uuid: 'ranked', suite: { id: 's', slug: 's', version: 1, digest: 'd' } },
+      {
+        projectId: 'p',
+        trainingId: 'run',
+        test_uuid: 'ranked',
+        suite: { id: 's', slug: 's', version: 1, digest: 'd' }
+      },
       { projectId: 'p', trainingId: 'other', test_uuid: 'other' }
     ]);
     await purgeRunEvaluations({ trainingIds: ['run'], epochUuids: ['epoch'] });
-    expect((await Evaluation.find()).map(row => row.uuid).sort()).toEqual(['other', 'ranked']);
+    expect((await Evaluation.find()).map((row) => row.uuid).sort()).toEqual(['other', 'ranked']);
     await purgeRunEvaluations({ trainingIds: ['other'] });
-    expect((await Evaluation.find()).map(row => row.uuid)).toEqual(['ranked']);
+    expect((await Evaluation.find()).map((row) => row.uuid)).toEqual(['ranked']);
   });
 });

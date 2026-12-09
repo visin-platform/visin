@@ -42,9 +42,9 @@ it('creates bot profiles dynamically and keeps legacy assistants private', async
 });
 it('rejects human handle collisions and supports manager unpublishing and pausing', async () => {
   const { manager, bot } = await publish();
-  await expect(saveAssistantProfile(manager, bot.id, profileInput.parse({ handle: 'manager', public: true }))).rejects.toThrow(
-    'already taken'
-  );
+  await expect(
+    saveAssistantProfile(manager, bot.id, profileInput.parse({ handle: 'manager', public: true }))
+  ).rejects.toThrow('already taken');
   expect((await mongoose.connection.collection('users').findOne({ handle: 'manager' }))?.kind).not.toBe('assistant');
   expect((await request(`/assistants/${bot.id}`, manager, { name: 'Research helper', paused: true })).status).toBe(200);
   expect((await mongoose.connection.collection('users').findOne({ assistantId: bot.id }))?.assistantPaused).toBe(true);
@@ -105,13 +105,22 @@ it('repairs an interrupted public-profile removal on a manager retry', async () 
 it('answers in a private chat with a public bot, without shared-assistant consent', async () => {
   await enableAnalyst();
   const { bot } = await publish();
-  const opened = await request('/conversations', 'bob', { kind: 'assistant', title: 'Research helper', assistantId: bot.id });
+  const opened = await request('/conversations', 'bob', {
+    kind: 'assistant',
+    title: 'Research helper',
+    assistantId: bot.id
+  });
   expect(opened.status).toBe(201);
   expect(opened.body.data).toMatchObject({ kind: 'assistant', assistantId: bot.id });
   const id = String(opened.body.data._id);
-  expect((await request(`/conversations/${id}/messages`, 'bob', {
-    body: 'Hello', clientId: 'bot-handle-question'
-  })).status).toBe(201);
+  expect(
+    (
+      await request(`/conversations/${id}/messages`, 'bob', {
+        body: 'Hello',
+        clientId: 'bot-handle-question'
+      })
+    ).status
+  ).toBe(201);
   const worker = startWorker();
   worker();
   await worker.tick();

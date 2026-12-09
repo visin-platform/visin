@@ -2,10 +2,13 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../../hooks/useGuestVivi', () => ({ useGuestVivi: () => false }));
+vi.mock('../../queries/useGuestVivi', () => ({ useGuestVivi: () => false }));
 vi.mock('../../config/ConfigProvider', () => ({ useConfig: () => ({ CHAT_FRONT_URL: 'http://chat.test' }) }));
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: true }) }));
-vi.mock('../../remotes', () => ({ remoteChatPanel: () => () => <div>Embedded conversations</div>, forgetChatPanel: vi.fn() }));
+vi.mock('../../federation/remotes', () => ({
+  remoteChatPanel: () => () => <div>Embedded conversations</div>,
+  forgetChatPanel: vi.fn()
+}));
 
 import { ChatButton, ChatProvider } from './ChatDock';
 import { ScreenCue } from './ScreenCue';
@@ -28,7 +31,11 @@ const mount = (path = '/projects') =>
 const ask = (detail: unknown) => act(() => void window.dispatchEvent(new CustomEvent('visin:screen', { detail })));
 const note = () => screen.queryByRole('status');
 const reducedMotion = (reduced: boolean) =>
-  vi.stubGlobal('matchMedia', (query: string) => ({ matches: reduced && query.includes('reduce'), addEventListener() {}, removeEventListener() {} }));
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: reduced && query.includes('reduce'),
+    addEventListener() {},
+    removeEventListener() {}
+  }));
 
 beforeEach(() => {
   localStorage.clear();
@@ -62,7 +69,8 @@ describe('ScreenCue', () => {
 
   it('offers no undo for a frame opened in place, or for a page that is already open', () => {
     mount('/datasets');
-    const handler = (event: Event) => ((event as CustomEvent).detail.result = { ok: true, summary: 'Opened loaded frame' });
+    const handler = (event: Event) =>
+      ((event as CustomEvent).detail.result = { ok: true, summary: 'Opened loaded frame' });
     window.addEventListener('visin:page-action', handler);
     ask({ id: 'a1', place: 'action', params: { action: 'open_frame', id: ID } });
     window.removeEventListener('visin:page-action', handler);

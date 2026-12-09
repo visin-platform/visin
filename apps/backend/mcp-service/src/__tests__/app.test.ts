@@ -33,7 +33,7 @@ afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
 beforeEach(() => {
   vi.clearAllMocks();
   process.env.MCP_PUBLIC_URL = 'https://mcp.example.test';
-  process.env.AUTH_SERVICE_URL = 'https://auth-api.example.test';
+  process.env.AUTH_PUBLIC_URL = 'https://auth-api.example.test';
   verify.mockResolvedValue({
     ok: true,
     userId: 'u1',

@@ -1,5 +1,5 @@
 import { z } from '@visin/backend-core';
-import { paginationSchema, sortOrderSchema } from './common';
+import { paginationSchema, sortOrderSchema, freeform } from './common';
 
 const COMPARISON_SORT_FIELDS = ['name', 'type', 'createdAt', 'updatedAt', 'uuid', 'itemCount'] as const;
 const COMPARISON_TYPES = ['trainings', 'tests', 'benchmarks', 'epochs'] as const;
@@ -32,14 +32,14 @@ export const createComparisonBodySchema = z.object({
     .min(1, 'Item IDs array is required and must not be empty')
     .max(50, 'Maximum 50 items can be compared at once'),
   projectId: z.string().trim().optional(),
-  metadata: z.unknown().optional()
+  metadata: freeform.optional()
 });
 
 export const updateComparisonBodySchema = z.object({
   name: z.string().trim().min(1).optional(),
   description: z.string().trim().optional(),
   itemIds: z.array(z.string()).max(50, 'Maximum 50 items can be compared at once').optional(),
-  metadata: z.unknown().optional()
+  metadata: freeform.optional()
 });
 
 export const exportComparisonQuerySchema = z.object({

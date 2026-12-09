@@ -32,7 +32,7 @@ describe('optional sign-in monitoring', () => {
   it('waits for monitoring initialization before rendering API consumers', async () => {
     mock.config = {
       FARO_COLLECTOR_URL: 'https://telemetry.example.test/collect',
-      VISION_API_URL: 'https://vision.example.test'
+      VISION_PUBLIC_URL: 'https://vision.example.test'
     };
     render(
       <StrictMode>

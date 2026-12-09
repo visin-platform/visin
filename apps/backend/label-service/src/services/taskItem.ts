@@ -11,8 +11,7 @@ import { getJob } from './jobService';
 import { taskSet } from './taskGeneration';
 
 export type SensorView =
-  | { key: string; kind: 'image'; url: string }
-  | { key: string; kind: 'points'; points: ITaskPoint[] };
+  { key: string; kind: 'image'; url: string } | { key: string; kind: 'points'; points: ITaskPoint[] };
 
 export interface TaskImages {
   // `stem` is the frame's filename in the dataset — the name a labeler quotes
@@ -124,7 +123,7 @@ const buildTaskItem = async (task: ILabelTask, userId?: string, total?: number):
   const maskFiles = [mine?.mask?.fileId, latest?.mask?.fileId, suggestion?.mask?.fileId].filter(
     (fileId): fileId is string => Boolean(fileId)
   );
-  const urls = await files.getDownloadUrls([
+  const { urls } = await files.getDownloadUrls([
     task.frame.fileId,
     ...sensors.flatMap((sensor) => (sensor.fileId ? [sensor.fileId] : [])),
     ...maskFiles
@@ -252,11 +251,7 @@ export const getTaskItem = async (taskId: string, userId?: string): Promise<Task
  * without knowing whether it exists, and "you have reached the end" is not an
  * error worth an error response.
  */
-export const getTaskItemAtIndex = async (
-  jobId: string,
-  index: number,
-  userId?: string
-): Promise<TaskItem | null> => {
+export const getTaskItemAtIndex = async (jobId: string, index: number, userId?: string): Promise<TaskItem | null> => {
   const job = await getJob(jobId);
   await getJobReadAccess(job, userId);
   const task = await LabelTask.findOne(taskSet(job)).sort({ order: 1 }).skip(index);

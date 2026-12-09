@@ -22,7 +22,9 @@ const row = (id: string, label: string, over: Record<string, unknown> = {}) => (
 const queue = (over: Partial<SuiteSubmissions> = {}): SuiteSubmissions => ({
   suite: { slug: 'road-test', version: 1, submissions: 'approval' },
   pending: [row('e1', 'Theirs')],
-  hidden: [row('e2', 'Hidden one', { hidden: { at: '2026-10-03T00:00:00.000Z', reason: 'Scores do not match the paper' } })],
+  hidden: [
+    row('e2', 'Hidden one', { hidden: { at: '2026-10-03T00:00:00.000Z', reason: 'Scores do not match the paper' } })
+  ],
   ...over
 });
 
@@ -37,7 +39,7 @@ describe('SubmissionsPanel', () => {
   });
 
   it('shows nothing to someone who may not manage the suite, because the API refuses them', async () => {
-    suites.submissions.mockRejectedValue(new Error('Manage access to the suite\'s project is required'));
+    suites.submissions.mockRejectedValue(new Error("Manage access to the suite's project is required"));
     renderWithClient(<SubmissionsPanel suite={suite} />);
     await waitFor(() => expect(suites.submissions).toHaveBeenCalledWith('road-test', '1'));
     expect(screen.queryByText('Who can publish here')).not.toBeInTheDocument();
@@ -82,7 +84,9 @@ describe('SubmissionsPanel', () => {
     const dialog = await screen.findByRole('dialog');
     await userEvent.type(within(dialog).getByLabelText(/Reason/), 'x');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Hide' }));
-    expect(await within(dialog).findByText('Only a published result can be hidden from a leaderboard.')).toBeInTheDocument();
+    expect(
+      await within(dialog).findByText('Only a published result can be hidden from a leaderboard.')
+    ).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
@@ -99,7 +103,9 @@ describe('SubmissionsPanel', () => {
   });
 
   it('draws no empty lists', async () => {
-    suites.submissions.mockResolvedValue(queue({ pending: [], hidden: [], suite: { slug: 'road-test', version: 1, submissions: 'open' } }));
+    suites.submissions.mockResolvedValue(
+      queue({ pending: [], hidden: [], suite: { slug: 'road-test', version: 1, submissions: 'open' } })
+    );
     renderWithClient(<SubmissionsPanel suite={{ ...suite, submissions: 'open' }} />);
     expect(await screen.findByText(/A manager of any public project can publish its results here/)).toBeInTheDocument();
     expect(screen.queryByText('Not verified')).not.toBeInTheDocument();

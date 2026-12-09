@@ -46,7 +46,9 @@ describe('ProjectAnalystNotes', () => {
     fireEvent.change(box, { target: { value: 'Metric is val mIoU\nBaseline is run a' } });
     fireEvent.click(save);
     await waitFor(() =>
-      expect(service.updateProject).toHaveBeenCalledWith('p1', { analystNotes: 'Metric is val mIoU\nBaseline is run a' })
+      expect(service.updateProject).toHaveBeenCalledWith('p1', {
+        analystNotes: 'Metric is val mIoU\nBaseline is run a'
+      })
     );
     await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['project'] }));
   });

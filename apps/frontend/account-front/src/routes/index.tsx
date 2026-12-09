@@ -10,11 +10,14 @@ const AppRoutes = () => {
       <Route path="" element={<Navigate to="account" replace />} />
       <Route path="invite" element={<GroupInvitationPage />} />
       <Route path="login" element={<LoginRedirect />} />
-      <Route path="account/*" element={
-        <ProtectedRoute>
-          <AccountPage />
-        </ProtectedRoute>
-      } />
+      <Route
+        path="account/*"
+        element={
+          <ProtectedRoute>
+            <AccountPage />
+          </ProtectedRoute>
+        }
+      />
     </Routes>
   );
 };

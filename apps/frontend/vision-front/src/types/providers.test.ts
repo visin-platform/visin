@@ -14,8 +14,16 @@ describe('the registries keyed by the lists of kinds', () => {
     expect(sorted(Object.keys(modelLinkCheckpoints))).toEqual(sorted(MODEL_LINK_PROVIDERS));
   });
 
-  it('turn a run\'s model link into the checkpoint form of the kind it stands for', () => {
-    const link = { _id: 'l1', provider: 'hf', kind: 'model', repo: 'acme/clft', revision: 'a'.repeat(40), path: 'best.pt', addedAt: '2026-10-01T00:00:00Z' } as const;
+  it("turn a run's model link into the checkpoint form of the kind it stands for", () => {
+    const link = {
+      _id: 'l1',
+      provider: 'hf',
+      kind: 'model',
+      repo: 'acme/clft',
+      revision: 'a'.repeat(40),
+      path: 'best.pt',
+      addedAt: '2026-10-01T00:00:00Z'
+    } as const;
     const stands = modelLinkCheckpoints[link.provider];
     expect(stands.checkpoint(link)).toEqual({ kind: 'hf', repo: 'acme/clft', commit: 'a'.repeat(40), path: 'best.pt' });
     expect(checkpointForms[stands.kind].build(stands.answers(link))).toEqual(stands.checkpoint(link));

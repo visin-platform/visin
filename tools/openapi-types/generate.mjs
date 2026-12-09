@@ -21,6 +21,14 @@ const TARGETS = [
   {
     spec: 'apps/backend/vision-service/docs/openapi.yml',
     out: 'apps/frontend/vision-front/src/types/generated/visionApi.d.ts'
+  },
+  {
+    spec: 'apps/backend/vision-service/docs/openapi.yml',
+    out: 'apps/frontend/shell-front/src/types/generated/visionApi.d.ts'
+  },
+  {
+    spec: 'apps/backend/label-service/docs/openapi.yml',
+    out: 'apps/frontend/label-front/src/types/generated/labelApi.d.ts'
   }
 ];
 

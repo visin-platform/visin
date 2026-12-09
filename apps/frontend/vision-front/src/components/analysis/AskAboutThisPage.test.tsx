@@ -30,7 +30,7 @@ describe('AskAboutThisPage', () => {
     expect(seen).toEqual([{ kind: 'assistant', title: 'Road scenes', page: '/datasets/d1?tab=images' }]);
   });
 
-  it('outside the shell, goes to the shell\'s chat with the page named in the address', async () => {
+  it("outside the shell, goes to the shell's chat with the page named in the address", async () => {
     config.SHELL_FRONT_URL = 'https://app.example.test';
     window.history.replaceState(null, '', '/suites/road/2');
     const assign = vi.fn();

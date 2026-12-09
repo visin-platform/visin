@@ -4,9 +4,9 @@ import {
   NotFoundError,
   createGroupServiceClient,
   fetchWithTimeout,
-  requireEnv
+  requireEnv,
+  type Caller
 } from '@visin/backend-core';
-import type { Request } from 'express';
 import { repairBotDirect } from './botConversations';
 import { liveConversation } from './liveConversation';
 import { Conversation, type ChatConversation } from '../models/Conversation';
@@ -15,14 +15,11 @@ export { assistantBinding, liveConversation } from './liveConversation';
 
 export const groups = createGroupServiceClient('chat-service');
 export function endpoint(service: string): string {
-  return (process.env[`${service}_INTERNAL_URL`] || requireEnv(`${service}_SERVICE_URL`)).replace(/\/$/, '');
+  return requireEnv(`${service}_SERVICE_URL`).replace(/\/$/, '');
 }
-export async function peer<T>(service: string, path: string, req: Request): Promise<T> {
+export async function peer<T>(service: string, path: string, caller: Pick<Caller, 'forwardHeaders'>): Promise<T> {
   const response = await fetchWithTimeout(`${endpoint(service)}${path}`, {
-    headers: {
-      ...(req.headers.cookie ? { cookie: req.headers.cookie } : {}),
-      ...(req.headers.authorization ? { authorization: req.headers.authorization } : {})
-    },
+    headers: caller.forwardHeaders,
     timeoutMs: 10000,
     serviceName: `${service.toLowerCase()}-service`
   });
@@ -49,27 +46,27 @@ export const accessCache = (groupIds?: Iterable<string>): AccessCache => ({
   groupIds: groupIds ? new Set(groupIds) : undefined,
   projects: new Map()
 });
-export async function authorize(req: Request, id: string, write = false) {
+export async function authorize(caller: Caller, id: string, write = false) {
   const conversation = await Conversation.findOne({ _id: id, ...liveConversation });
   if (!conversation) throw new NotFoundError('Conversation not found');
-  await checkAccess(req, conversation, write);
-  return repairBotDirect(conversation, req.user!.id);
+  await checkAccess(caller, conversation, write);
+  return repairBotDirect(conversation, caller.id);
 }
 /** The checks of `authorize` for a conversation already loaded. Throws NotFound/Forbidden. */
 export async function checkAccess<C extends ChatConversation>(
-  req: Request,
+  caller: Caller,
   conversation: C,
   write = false,
   cache: AccessCache = accessCache()
 ): Promise<C> {
-  const actor = req.user!.id;
+  const actor = caller.id;
   const member = conversation.participants.find((p) => p.userId === actor);
   const isGroupMember = async (groupId: string) =>
     cache.groupIds ? cache.groupIds.has(groupId) : (await groups.checkMembership(groupId, actor)).member;
   const project = (projectId: string) => {
     let pending = cache.projects.get(projectId);
     if (!pending) {
-      pending = peer<Project>('VISION', `/api/projects/${projectId}`, req);
+      pending = peer<Project>('VISION', `/api/projects/${projectId}`, caller);
       cache.projects.set(projectId, pending);
     }
     return pending;
@@ -125,8 +122,8 @@ export async function publicPerson(
 }
 
 /** Only contacts whose roster the current user may already read. Never an account directory. */
-export async function sharedContacts(req: Request, groupId?: string): Promise<{ id: string; name: string }[]> {
-  const memberships = await groups.getMyGroups(req.user!.id);
+export async function sharedContacts(caller: Caller, groupId?: string): Promise<{ id: string; name: string }[]> {
+  const memberships = await groups.getMyGroups(caller.id);
   if (groupId && !memberships.some((membership) => membership.groupId === groupId))
     throw new NotFoundError('Only members of this group can view its contacts');
   const contacts = new Map<string, { id: string; name: string }>();
@@ -135,12 +132,12 @@ export async function sharedContacts(req: Request, groupId?: string): Promise<{ 
       .filter((membership) => !groupId || membership.groupId === groupId)
       .slice(0, 20)
       .map((membership) =>
-        peer<{ members: { userId: string; email?: string }[] }>('GROUP', `/api/groups/${membership.groupId}`, req)
+        peer<{ members: { userId: string; email?: string }[] }>('GROUP', `/api/groups/${membership.groupId}`, caller)
       )
   );
   for (const group of rosters) {
     for (const member of group.members) {
-      if (member.userId !== req.user!.id)
+      if (member.userId !== caller.id)
         contacts.set(member.userId, { id: member.userId, name: member.email || `Member ${member.userId.slice(-6)}` });
     }
   }

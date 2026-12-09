@@ -15,7 +15,13 @@ const info = getInfo as ReturnType<typeof vi.fn>;
 const detectCall = detect as ReturnType<typeof vi.fn>;
 const segmentCall = segment as ReturnType<typeof vi.fn>;
 
-const INFO = { name: 'visin-infer', version: '0.1.0', device: 'RTX 4070', classes: ['car'], supports: { detect: true, segment: true } };
+const INFO = {
+  name: 'visin-infer',
+  version: '0.1.0',
+  device: 'RTX 4070',
+  classes: ['car'],
+  supports: { detect: true, segment: true }
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -27,13 +33,24 @@ describe('useLocalModel', () => {
   it('ignores a failed call to a server that has been replaced', async () => {
     info.mockResolvedValue(INFO);
     let rejectOld: (error: Error) => void = () => undefined;
-    detectCall.mockImplementationOnce(() => new Promise((_resolve, reject) => { rejectOld = reject; }));
+    detectCall.mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectOld = reject;
+        })
+    );
     const { result } = renderHook(() => useLocalModel());
-    await act(async () => { await result.current.connect({ url: 'http://one:8000' }); });
+    await act(async () => {
+      await result.current.connect({ url: 'http://one:8000' });
+    });
     let oldCall: Promise<unknown>;
-    act(() => { oldCall = result.current.detect(new Blob(['x'])); });
+    act(() => {
+      oldCall = result.current.detect(new Blob(['x']));
+    });
     const assertion = expect(oldCall!).rejects.toThrow('old server');
-    await act(async () => { await result.current.connect({ url: 'http://two:8000' }); });
+    await act(async () => {
+      await result.current.connect({ url: 'http://two:8000' });
+    });
     await act(async () => {
       rejectOld(new ModelError('unreachable', 'old server'));
       await assertion;

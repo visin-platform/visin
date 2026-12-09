@@ -36,7 +36,10 @@ const open = (): Promise<IDBDatabase | null> =>
     }
   });
 
-const run = async <T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBRequest<T>): Promise<T | undefined> => {
+const run = async <T>(
+  mode: IDBTransactionMode,
+  work: (store: IDBObjectStore) => IDBRequest<T>
+): Promise<T | undefined> => {
   const db = await open();
   if (!db) return undefined;
   return new Promise<T | undefined>((resolve) => {
@@ -62,7 +65,8 @@ export const saveDraft = async (draft: LocalDraft): Promise<void> => {
 };
 
 export const loadDraft = async (taskId: string): Promise<LocalDraft | undefined> =>
-  (await run<LocalDraft | undefined>('readonly', (store) => store.get(taskId) as IDBRequest<LocalDraft | undefined>)) ?? undefined;
+  (await run<LocalDraft | undefined>('readonly', (store) => store.get(taskId) as IDBRequest<LocalDraft | undefined>)) ??
+  undefined;
 
 export const clearDraft = async (taskId: string): Promise<void> => {
   await run('readwrite', (store) => store.delete(taskId));

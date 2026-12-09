@@ -40,10 +40,16 @@ it('fits the last plan to what is left of the day, not to the whole day', () => 
   const full = reservationFor(false, 8, 0, TOOL_REQUEST_BYTES);
   // Half the default day spent: the full question no longer fits, six rounds do.
   const plans = budgetPlans(800_000, 8, false, 0, TOOL_REQUEST_BYTES, false, 300_000);
-  expect(plans.at(-1)).toEqual({ screen: false, toolRounds: 6, reserve: reservationFor(false, 6, 0, TOOL_REQUEST_BYTES) });
+  expect(plans.at(-1)).toEqual({
+    screen: false,
+    toolRounds: 6,
+    reserve: reservationFor(false, 6, 0, TOOL_REQUEST_BYTES)
+  });
   expect(plans.at(-1)!.reserve).toBeLessThan(full);
   // Less than the fewest rounds left is no plan that fits: only the ones the atomic reservation will refuse.
-  expect(budgetPlans(800_000, 8, false, 0, TOOL_REQUEST_BYTES, false, 50_000).every((plan) => plan.reserve > 50_000)).toBe(true);
+  expect(
+    budgetPlans(800_000, 8, false, 0, TOOL_REQUEST_BYTES, false, 50_000).every((plan) => plan.reserve > 50_000)
+  ).toBe(true);
 });
 it('has no plan for a limit below the fewest rounds', () => {
   expect(budgetPlans(TOKENS_PER_ROUND, 8, true)).toEqual([]);
@@ -57,7 +63,12 @@ it('reserves image tokens on every possible provider round and reduces rounds to
 
 it('plans a turn that may look at frames first, and gives the frames up before the question', () => {
   const roomy = budgetPlans(10_000_000, 8, false, 0, undefined, true);
-  expect(roomy[0]).toEqual({ screen: false, toolRounds: 8, reserve: reservationFor(false, 8, 0, undefined, true), frames: true });
+  expect(roomy[0]).toEqual({
+    screen: false,
+    toolRounds: 8,
+    reserve: reservationFor(false, 8, 0, undefined, true),
+    frames: true
+  });
   expect(roomy[0].reserve).toBe(8 * (TOKENS_PER_ROUND + FRAME_IMAGES * FRAME_TOKENS_PER_ROUND));
   expect(roomy[1]).toEqual({ screen: false, toolRounds: 8, reserve: 8 * TOKENS_PER_ROUND });
   // A day with room for the question but not for frames too still answers, without them.

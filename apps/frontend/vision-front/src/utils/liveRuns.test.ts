@@ -4,7 +4,9 @@ import { LIVE_POLL_MS, anyRunning, pollWhileRunning, secondsPerEpoch } from './l
 describe('anyRunning', () => {
   it('is true while any run is training, and false for none, or for nothing yet', () => {
     expect(anyRunning([{ status: 'completed' }, { status: 'running' }])).toBe(true);
-    expect(anyRunning([{ status: 'completed' }, { status: 'failed' }, { status: 'stalled' }, { status: 'pending' }])).toBe(false);
+    expect(
+      anyRunning([{ status: 'completed' }, { status: 'failed' }, { status: 'stalled' }, { status: 'pending' }])
+    ).toBe(false);
     expect(anyRunning([])).toBe(false);
     expect(anyRunning(undefined)).toBe(false);
   });
@@ -22,7 +24,15 @@ describe('pollWhileRunning', () => {
 
 describe('secondsPerEpoch', () => {
   const run = (epochCount: number, totalTime: number) => ({
-    metrics: { totalTime, epochCount, maxEpoch: epochCount, lastEpochTimestamp: null, cpuCost: 0, gpuCost: 0, totalCost: 0 }
+    metrics: {
+      totalTime,
+      epochCount,
+      maxEpoch: epochCount,
+      lastEpochTimestamp: null,
+      cpuCost: 0,
+      gpuCost: 0,
+      totalCost: 0
+    }
   });
   it('is the average, and unknown before an epoch has finished or time has been recorded', () => {
     expect(secondsPerEpoch(run(10, 340))).toBe(34);

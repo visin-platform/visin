@@ -38,7 +38,11 @@ export const NAVIGATE_EVENT = 'visin:navigate';
 
 /** A path of this app that may be opened on request: `/x`, never `//x` (another site) or anything with a scheme. */
 export const isAppPath = (value: unknown): value is string =>
-  typeof value === 'string' && value.length <= 500 && value.startsWith('/') && !value.startsWith('//') && !value.includes('\\');
+  typeof value === 'string' &&
+  value.length <= 500 &&
+  value.startsWith('/') &&
+  !value.startsWith('//') &&
+  !value.includes('\\');
 
 export interface ChatDock {
   /** Chat is configured and someone is signed in. */

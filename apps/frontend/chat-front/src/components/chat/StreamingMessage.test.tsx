@@ -16,8 +16,17 @@ afterEach(() => {
 });
 
 const at = (secondsAgo: number) => new Date(NOW.getTime() - secondsAgo * 1000).toISOString();
-const run = (patch: Partial<Run> = {}): Run => ({ _id: 'r1', state: 'running', activity: 'Reading results and preparing an answer', ...patch });
-const note = (thought: string, secondsAgo: number): RunStep => ({ thought, startedAt: at(secondsAgo), endedAt: at(secondsAgo) });
+const run = (patch: Partial<Run> = {}): Run => ({
+  _id: 'r1',
+  state: 'running',
+  activity: 'Reading results and preparing an answer',
+  ...patch
+});
+const note = (thought: string, secondsAgo: number): RunStep => ({
+  thought,
+  startedAt: at(secondsAgo),
+  endedAt: at(secondsAgo)
+});
 
 it('shows the answer so far as its author’s message, and is not read out word by word', () => {
   render(<StreamingMessage text={'Validation **peaked** at epoch 42.'} name="Visin analyst" />);
@@ -37,7 +46,9 @@ it('grows as more text arrives', () => {
 });
 
 it('links the analyst to its profile where it has one, and to nothing where it has not', () => {
-  const { rerender } = render(<StreamingMessage text="Hi" name="Visin analyst" profile={{ handle: 'visin-analyst', picture: undefined }} />);
+  const { rerender } = render(
+    <StreamingMessage text="Hi" name="Visin analyst" profile={{ handle: 'visin-analyst', picture: undefined }} />
+  );
   expect(screen.getByRole('link', { name: 'View Visin analyst profile' })).toHaveAttribute('href', '/u/visin-analyst');
   rerender(<StreamingMessage text="Hi" name="Visin analyst" />);
   expect(screen.queryByRole('link')).not.toBeInTheDocument();
@@ -63,7 +74,9 @@ it('ticks off what is done, and shows what is being read now with the seconds it
 });
 
 it('counts on while a step is still running', () => {
-  render(<StreamingMessage text="" name="Visin analyst" run={run({ steps: [{ tool: 'get_training', startedAt: at(1) }] })} />);
+  render(
+    <StreamingMessage text="" name="Visin analyst" run={run({ steps: [{ tool: 'get_training', startedAt: at(1) }] })} />
+  );
   expect(screen.queryByText('1s')).not.toBeInTheDocument();
   act(() => void vi.advanceTimersByTime(3000));
   expect(screen.getByText('4s')).toBeInTheDocument();
@@ -73,7 +86,13 @@ it('says what it is doing between steps, and before there is any step', () => {
   const { rerender } = render(<StreamingMessage text="" name="Reviewer" run={run({ activity: 'Waiting' })} />);
   expect(screen.getByText('Reviewer')).toBeInTheDocument();
   expect(screen.getByText('Waiting')).toBeInTheDocument();
-  rerender(<StreamingMessage text="" name="Reviewer" run={run({ steps: [{ tool: 'get_project', startedAt: at(3), endedAt: at(2) }] })} />);
+  rerender(
+    <StreamingMessage
+      text=""
+      name="Reviewer"
+      run={run({ steps: [{ tool: 'get_project', startedAt: at(3), endedAt: at(2) }] })}
+    />
+  );
   expect(screen.getByText('Read the project')).toBeInTheDocument();
   expect(screen.getByText('Reading results and preparing an answer')).toBeInTheDocument();
   rerender(<StreamingMessage text="" name="Reviewer" run={run({ activity: '' })} />);
@@ -131,14 +150,18 @@ it('only grows as notes are written and joined to the trail: what is there is ne
   rerender(<StreamingMessage text="Now its curve." name="Visin analyst" run={run({ steps: [first, read] })} />);
   expect(screen.getByText('Now its curve.')).toBeInTheDocument();
   // ...and joins it once the analyst reads.
-  rerender(<StreamingMessage text="" name="Visin analyst" run={run({ steps: [first, read, note('Now its curve.', 5)] })} />);
+  rerender(
+    <StreamingMessage text="" name="Visin analyst" run={run({ steps: [first, read, note('Now its curve.', 5)] })} />
+  );
   expect(screen.getAllByText('Now its curve.')).toHaveLength(1);
   expect(screen.getByText('First the project.')).toBe(shown);
 });
 
 it('keeps a note in view between leaving the draft and joining the trail, and never shows it twice', () => {
   const first = note('First the project.', 9);
-  const { rerender } = render(<StreamingMessage text="Now its curve." name="Visin analyst" run={run({ steps: [first] })} />);
+  const { rerender } = render(
+    <StreamingMessage text="Now its curve." name="Visin analyst" run={run({ steps: [first] })} />
+  );
   // The draft is cleared before the note is added to the trail.
   rerender(<StreamingMessage text="" name="Visin analyst" run={run({ steps: [first] })} />);
   expect(screen.getByText('Now its curve.')).toBeInTheDocument();
@@ -149,6 +172,12 @@ it('keeps a note in view between leaving the draft and joining the trail, and ne
   rerender(<StreamingMessage text="" name="Visin analyst" run={run({ steps: both })} />);
   expect(screen.getAllByText('Now its curve.')).toHaveLength(1);
   // A read starts: what was being written is over.
-  rerender(<StreamingMessage text="" name="Visin analyst" run={run({ steps: [...both, { tool: 'get_training_curve', startedAt: at(4) }] })} />);
+  rerender(
+    <StreamingMessage
+      text=""
+      name="Visin analyst"
+      run={run({ steps: [...both, { tool: 'get_training_curve', startedAt: at(4) }] })}
+    />
+  );
   expect(screen.getAllByText('Now its curve.')).toHaveLength(1);
 });

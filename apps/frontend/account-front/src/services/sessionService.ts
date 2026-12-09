@@ -9,8 +9,7 @@ import { unwrap } from '@visin/frontend-core';
  * session cookie.
  */
 export const sessionService = {
-  list: async (): Promise<Session[]> =>
-    unwrap(await authApiClient.get<ApiResponse<Session[]>>('/auth/sessions')),
+  list: async (): Promise<Session[]> => unwrap(await authApiClient.get<ApiResponse<Session[]>>('/auth/sessions')),
 
   revoke: async (id: string): Promise<void> => {
     await authApiClient.delete<{ success: boolean; signedOut: boolean }>(`/auth/sessions/${id}`);

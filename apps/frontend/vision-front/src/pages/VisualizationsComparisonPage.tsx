@@ -1,19 +1,11 @@
 import React from 'react';
-import { PageHeader, usePageTitle } from '@visin/frontend-core';
-import {
-  Container,
-  Typography,
-  Box,
-  Paper,
-  Alert,
-  CircularProgress
-} from '@mui/material';
-import { useQuery } from '@tanstack/react-query';
+import { PageHeader, usePageTitle, errorMessage } from '@visin/frontend-core';
+import { Container, Typography, Box, Paper, Alert, CircularProgress } from '@mui/material';
 import { useSearchParams } from 'react-router-dom';
-import { visualizationService } from '../services/visualizationService';
 import { formatDateTime } from '../utils';
 import { Visualization } from '../types';
 import PageBreadcrumbs from '../components/common/PageBreadcrumbs';
+import { useVisualizationsByIds } from '../queries/useVisualizations';
 
 interface VisualizationGridProps {
   visualizations: Visualization[];
@@ -74,17 +66,7 @@ const VisualizationsComparisonPage: React.FC = () => {
   const visualizationIds = searchParams.get('ids')?.split(',') || [];
 
   // Fetch all visualizations
-  const { data: visualizationsData, isLoading, error } = useQuery({
-    queryKey: ['visualizationsComparison', visualizationIds],
-    queryFn: async () => {
-      const promises = visualizationIds.map(id =>
-        visualizationService.getVisualizationByUuid(id)
-      );
-      const results = await Promise.all(promises);
-      return results.map(r => r.data);
-    },
-    enabled: visualizationIds.length > 0
-  });
+  const { data: visualizationsData, isLoading, error } = useVisualizationsByIds(visualizationIds);
 
   const visualizations = visualizationsData || [];
 
@@ -112,21 +94,22 @@ const VisualizationsComparisonPage: React.FC = () => {
   if (error) {
     return (
       <Container maxWidth="lg" sx={{ pb: 4 }}>
-        <Alert severity="error">
-          Failed to load visualizations comparison: {error instanceof Error ? error.message : 'Unknown error'}
-        </Alert>
+        <Alert severity="error">Failed to load visualizations comparison: {errorMessage(error, 'Unknown error')}</Alert>
       </Container>
     );
   }
 
   // Group visualizations by type
-  const visualizationsByType = visualizations.reduce((acc: Record<string, Visualization[]>, viz: Visualization) => {
-    if (!acc[viz.type]) {
-      acc[viz.type] = [];
-    }
-    acc[viz.type].push(viz);
-    return acc;
-  }, {} as Record<string, Visualization[]>);
+  const visualizationsByType = visualizations.reduce(
+    (acc: Record<string, Visualization[]>, viz: Visualization) => {
+      if (!acc[viz.type]) {
+        acc[viz.type] = [];
+      }
+      acc[viz.type].push(viz);
+      return acc;
+    },
+    {} as Record<string, Visualization[]>
+  );
 
   return (
     <Container maxWidth="xl" sx={{ pb: 4 }}>
@@ -137,7 +120,10 @@ const VisualizationsComparisonPage: React.FC = () => {
         ]}
       />
       {/* Header */}
-      <PageHeader title="Visualizations Comparison" subtitle={`Comparing ${visualizations.length} visualization${visualizations.length !== 1 ? 's' : ''}`} />
+      <PageHeader
+        title="Visualizations Comparison"
+        subtitle={`Comparing ${visualizations.length} visualization${visualizations.length !== 1 ? 's' : ''}`}
+      />
       {/* Visualizations by Type */}
       {Object.entries(visualizationsByType).map(([type, typeVisualizations]) => (
         <Paper key={type} sx={{ mb: 4, p: 3 }}>

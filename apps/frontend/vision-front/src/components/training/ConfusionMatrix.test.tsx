@@ -20,7 +20,7 @@ describe('ConfusionMatrix', () => {
       <ConfusionMatrix
         confusionMatrix={[
           [100, 5],
-          [3, 2000],
+          [3, 2000]
         ]}
       />
     );
@@ -34,7 +34,10 @@ describe('ConfusionMatrix', () => {
   it('uses custom class names and title when provided', () => {
     render(
       <ConfusionMatrix
-        confusionMatrix={[[1, 0], [0, 1]]}
+        confusionMatrix={[
+          [1, 0],
+          [0, 1]
+        ]}
         classNames={['Cat', 'Dog']}
         title="My Matrix"
       />

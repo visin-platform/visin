@@ -16,16 +16,16 @@ import {
 } from '@mui/material';
 import { Article as ArticleIcon, Delete as DeleteIcon, Edit as EditIcon } from '@mui/icons-material';
 import { EmptyState, OwnerChip, ShareButton, usePageTitle } from '@visin/frontend-core';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import PaperAuthors from '../components/papers/PaperAuthors';
 import AskAboutPaper from '../components/papers/AskAboutPaper';
 import PaperLinks from '../components/papers/PaperLinks';
 import PaperReader from '../components/papers/PaperReader';
 import PaperResultsList from '../components/papers/PaperResultsList';
 import { useAuth } from '../contexts/AuthContext';
-import { usePaperDocument } from '../hooks/usePaperDocument';
+import { usePaperDocument } from '../queries/usePaperDocument';
 import { paperService } from '../services/paperService';
 import { formatDate } from '../utils';
+import { useAnswerAuthorship, usePaper, useTrashPaper } from '../queries/usePapers';
 
 /** The caller is named on the paper: asks them to confirm it, or lets them take their name off. */
 const AuthorshipPanel: React.FC<{ paperId: string; status: 'confirmed' | 'pending'; name: string }> = ({
@@ -33,18 +33,14 @@ const AuthorshipPanel: React.FC<{ paperId: string; status: 'confirmed' | 'pendin
   status,
   name
 }) => {
-  const queryClient = useQueryClient();
-  const answer = useMutation({
-    mutationFn: (linked: boolean) => paperService.answerAuthorship(paperId, linked),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['papers'] })
-  });
+  const answer = useAnswerAuthorship();
   if (status === 'confirmed') {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 2 }}>
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
           You are listed as “{name}”, and this paper is on your page.
         </Typography>
-        <Button size="small" disabled={answer.isPending} onClick={() => answer.mutate(false)}>
+        <Button size="small" disabled={answer.isPending} onClick={() => answer.mutate({ id: paperId, linked: false })}>
           Remove my name
         </Button>
         {answer.isError && <Alert severity="error">Could not save your answer</Alert>}
@@ -57,10 +53,19 @@ const AuthorshipPanel: React.FC<{ paperId: string; status: 'confirmed' | 'pendin
       sx={{ mb: 2 }}
       action={
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button size="small" variant="contained" disabled={answer.isPending} onClick={() => answer.mutate(true)}>
+          <Button
+            size="small"
+            variant="contained"
+            disabled={answer.isPending}
+            onClick={() => answer.mutate({ id: paperId, linked: true })}
+          >
             That’s me
           </Button>
-          <Button size="small" disabled={answer.isPending} onClick={() => answer.mutate(false)}>
+          <Button
+            size="small"
+            disabled={answer.isPending}
+            onClick={() => answer.mutate({ id: paperId, linked: false })}
+          >
             Not me
           </Button>
         </Box>
@@ -76,22 +81,11 @@ const PaperDetailPage: React.FC = () => {
   const { id = '' } = useParams<{ id: string }>();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const {
-    data: paper,
-    isLoading,
-    isError
-  } = useQuery({ queryKey: ['papers', 'one', id, user?.id], queryFn: () => paperService.get(id), retry: false });
+  const { data: paper, isLoading, isError } = usePaper(id, user?.id);
   usePageTitle(paper?.title ?? 'Paper');
   const pdf = usePaperDocument(paper ? id : '');
-  const trash = useMutation({
-    mutationFn: () => paperService.trash(id),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['papers'] });
-      navigate('/papers?tab=yours');
-    }
-  });
+  const trash = useTrashPaper(id, () => navigate('/papers?tab=yours'));
 
   if (isLoading) return <CircularProgress />;
   if (isError || !paper) {

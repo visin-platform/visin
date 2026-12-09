@@ -16,9 +16,11 @@ it('says what a search looked for beside what it did, as plain text', () => {
   expect(screen.getByText('Read the project')).toBeInTheDocument();
   expect(screen.queryAllByText(/“/)).toHaveLength(1);
 });
-it('never reads a search\'s words as markup', () => {
+it("never reads a search's words as markup", () => {
   const { container } = render(
-    <ThinkingTrail entries={[{ kind: 'read', tool: 'list_projects', done: false, detail: '<img src=x onerror=alert(1)>' }]} />
+    <ThinkingTrail
+      entries={[{ kind: 'read', tool: 'list_projects', done: false, detail: '<img src=x onerror=alert(1)>' }]}
+    />
   );
   expect(container.querySelector('img')).toBeNull();
   expect(screen.getByText(/<img src=x/)).toBeInTheDocument();

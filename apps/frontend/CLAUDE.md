@@ -3,6 +3,50 @@
 Rules for every web app under `apps/frontend/` and for `libs/frontend-core`. The repo-wide rules are in
 [AGENTS.md](../../AGENTS.md).
 
+### Folder layout
+
+Every front's `src/` is laid out the same way; `scripts/check-front-layout.mjs` (in `check:repo`) fails on anything
+else.
+
+- **At the root:** only `main.tsx`, `App.tsx` and its test, `vite-env.d.ts` and `index.css`.
+- `pages/`, `routes/`, `components/` (subfolders by feature), `config/`, `contexts/`, `federation/`, `test/`.
+- `services/`: HTTP calls and their response types, nothing else.
+- `queries/`: `queryClient.ts`, `keys.ts` and one `use<Resource>.ts` per resource. Components call these and never
+  `useQuery`, `useMutation` or `useQueryClient` themselves (the layout check fails on it).
+- Query keys come from `queries/keys.ts` (`queryKeys.papers(id)`; with no arguments, the prefix of all of them).
+  Lint (`visin/no-inline-query-key`) fails on a key spelled out anywhere else.
+- `hooks/`: hooks that read no server data; one that calls React Query belongs in `queries/`. `utils/`: pure helpers.
+  `types/`: shared types.
+- **Feature folders** hold one feature's own components, hooks and helpers: chat `appearance/`, label `editor/` and
+  `localModel/`, landing `docs/`, vision `costing/`, `providers/` and `taxonomy/`. `calls/` (chat) is where calling
+  lives. A new one is added to the check.
+- Tests sit beside what they test.
+
+### Build and test config
+
+- `vite.config.ts` is `defineFrontConfig({ root, port, federation, thresholds })` from `@visin/frontend-core/vite`;
+  vitest reads it too. Anything every front needs goes in the lib, and only what one front needs in its `overrides`.
+- `tsconfig.app.json` extends `@visin/frontend-core/tsconfig.front.json`.
+- The app's React Query client is `createAppQueryClient()` from `@visin/frontend-core/query`.
+
+### Page states and notices
+
+- **A query's loading, failed and empty states:** `<QueryState query={…} empty={<EmptyState … />}>` from
+  `@visin/frontend-core`, not another `isPending ? … : isError ? …` chain.
+- **An error's words:** `errorMessage(err, fallback)`, never `err instanceof Error ? err.message : …`.
+- **A short notice** ("Saved", "Copied"): `useToast()`. The page's root mounts one `<ToastHost />` (shell-front's
+  `App`, or a front's own `main.tsx`), never a `RemoteApp`.
+
+Older pages still write these by hand; move them over when you touch them.
+
+### Runtime files
+
+- `nginx.conf` and `docker-entrypoint.sh` are the same in every front. Change them in `scripts/front-runtime/` and run
+  `npm run front-runtime`; `check:repo` fails on a copy that differs.
+- A value the browser needs is a line in the front's `config.keys`; the entrypoint writes `config.json` from it.
+- A front's own locations go in `nginx.front.conf`, and its own start-up steps in `entrypoint.extras.sh` (copied by
+  its Dockerfile).
+
 ### Auth
 
 - **Fronts never touch the JWT.** auth-service keeps it in an httpOnly cookie; `createApiClient` sends
@@ -44,8 +88,10 @@ packages; mock your own module that wraps them instead.
   Colours are CSS variables switched by `data-color-scheme` on `<html>`, so the shell's switch restyles its remotes.
   - The choice is kept under `visin-mode`. Each front's `index.html` reads it in a pre-paint script that sets the
     attribute and `theme-color`; a new front needs the same script, or dark pages flash white.
-  - landing-front is light only, by design.
-- **No colour literals:** lint (`visin/no-color-literals`) fails on hex, `rgb()` and `hsl()` outside tests.
+  - landing-front is light only, by design. It draws its own dark bands, so it is exempt from `no-color-literals`;
+    the other colour rules apply to it.
+- **No colour literals:** lint (`visin/no-color-literals`) fails on hex, `rgb()` and `hsl()` outside tests and
+  frontend-core's `theme/`, where they are defined.
   - In `sx`: palette paths (`'text.secondary'`) and tokens (`ink`, `surface`, `glass`, `chrome`, `onImage`).
   - In JS: `livePalette(theme)`, never `theme.palette`, which holds the light values in both schemes
     (`visin/no-theme-palette`). Mix with `theme.alpha` or `tint`, never MUI's `alpha()`, which cannot parse a

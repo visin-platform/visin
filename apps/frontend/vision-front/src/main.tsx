@@ -2,7 +2,7 @@ import React from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { ConfigProvider } from './config/ConfigProvider';
 import App from './App';
-import { queryClient } from './queryClient';
+import { queryClient } from './queries/queryClient';
 import type { Root } from 'react-dom/client';
 
 // Initialize the app

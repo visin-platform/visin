@@ -9,11 +9,14 @@ export interface IRunSampleBatch {
   samples: RunSampleInput[];
 }
 
-const schema = new Schema<IRunSampleBatch>({
-  _id: { type: String, required: true },
-  trainingId: { type: String, required: true, index: true },
-  projectId: { type: String, required: true },
-  samples: { type: Schema.Types.Mixed, required: true }
-}, { timestamps: true });
+const schema = new Schema<IRunSampleBatch>(
+  {
+    _id: { type: String, required: true },
+    trainingId: { type: String, required: true, index: true },
+    projectId: { type: String, required: true },
+    samples: { type: Schema.Types.Mixed, required: true }
+  },
+  { timestamps: true }
+);
 
 export default mongoose.model<IRunSampleBatch>('run_sample_batch', schema);

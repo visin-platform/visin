@@ -26,12 +26,12 @@ export interface RawMask {
 
 export const encodeMaskRle = ({ width, height, data }: RawMask): Buffer => {
   const out: number[] = [];
-  for (let i = 0; i < data.length; ) {
+  for (let i = 0; i < data.length;) {
     const value = data[i];
     let end = i + 1;
     while (end < data.length && data[end] === value) end++;
     out.push(value);
-    for (let length = end - i; ; ) {
+    for (let length = end - i; ;) {
       if (length < 0x80) {
         out.push(length);
         break;
@@ -60,7 +60,7 @@ export const decodeMaskRle = (bytes: Buffer, maxPixels = MAX_PNG_PIXELS): RawMas
   }
   const data = new Uint8Array(width * height);
   let filled = 0;
-  for (let pos = HEADER_BYTES; pos < bytes.length; ) {
+  for (let pos = HEADER_BYTES; pos < bytes.length;) {
     const value = bytes[pos++];
     let length = 0;
     let shift = 0;

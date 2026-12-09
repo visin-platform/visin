@@ -1,6 +1,14 @@
 import { randomUUID } from 'crypto';
 import { QueryFilter, Types } from 'mongoose';
-import { BadGatewayError, BadRequestError, ConflictError, getUploadPolicy, logger, NotFoundError } from '@visin/backend-core';
+import {
+  BadGatewayError,
+  BadRequestError,
+  ConflictError,
+  getUploadPolicy,
+  logger,
+  NotFoundError,
+  errorMessage
+} from '@visin/backend-core';
 import { Dataset, IDataset } from '../models/Dataset';
 import * as files from '../clients/fileServiceClient';
 import { sourceView } from '../providers';
@@ -9,11 +17,17 @@ import { DatasetAccess, LIVE, readableDataset, requireDataset } from './accessSe
 import type { ArchiveUploadBody } from '../validation/datasetSchemas';
 import { DOWNLOAD_URL_MINUTES, isImportActive, assertNotHeld, viewFor } from './datasetSupport';
 
+// Long-lived: a multi-GB zip goes up in chunks over a slow link, and every chunk re-presents the same signature.
 const UPLOAD_URL_MINUTES = 240;
 
 const sanitizeFilename = (filename: string): string => {
   const base = filename.split(/[\\/]/).pop() || 'dataset.zip';
-  return base.replace(/[^A-Za-z0-9._-]/g, '_').replace(/^\.+/, '').slice(0, 120) || 'dataset.zip';
+  return (
+    base
+      .replace(/[^A-Za-z0-9._-]/g, '_')
+      .replace(/^\.+/, '')
+      .slice(0, 120) || 'dataset.zip'
+  );
 };
 
 /** The file an interrupted upload was sending, chosen again. One recorded before sizes were (no `size`) matches by name. */
@@ -23,7 +37,9 @@ const isSameFile = (pending: NonNullable<IDataset['pendingUpload']>, body: Archi
 
 /** Reservations and adoption compete with holds and imports on the same record. */
 const archiveMutation = (dataset: IDataset): QueryFilter<IDataset> => ({
-  _id: dataset._id, ...LIVE, holds: { $size: 0 },
+  _id: dataset._id,
+  ...LIVE,
+  holds: { $size: 0 },
   'import.status': { $nin: ['queued', 'running'] },
   'pendingUpload.fileId': dataset.pendingUpload?.fileId ?? { $exists: false },
   'pendingUpload.discarding': { $ne: true },
@@ -49,23 +65,38 @@ export const createArchiveUpload = async (access: DatasetAccess, id: string, bod
   const pending = dataset.pendingUpload;
   if (pending?.discarding) throw new ConflictError('This upload is being discarded. Retry discarding it first.');
   const policyFor = (fileId: string) => getUploadPolicy(fileId, 'application/zip', 'archive');
+  const uploadOptions = (fileId: string) => ({
+    mimetype: 'application/zip',
+    maxBytes: policyFor(fileId).maxBytes,
+    expiresInMinutes: UPLOAD_URL_MINUTES
+  });
   if (pending && isSameFile(pending, body)) {
     if (await files.getFileSize(pending.fileId)) return { uploaded: true, resumed: true };
     let upload: Awaited<ReturnType<typeof files.getUploadUrl>> | undefined;
     try {
-      upload = await files.getUploadUrl(pending.fileId, policyFor(pending.fileId).maxBytes, UPLOAD_URL_MINUTES);
+      upload = await files.getUploadUrl(pending.fileId, uploadOptions(pending.fileId));
     } catch (err) {
-      logger.warn('Could not resume a dataset upload; starting it again', { datasetId: id, error: (err as Error).message });
+      logger.warn('Could not resume a dataset upload; starting it again', {
+        datasetId: id,
+        error: errorMessage(err)
+      });
     }
     if (upload) {
-      const resumed = await Dataset.updateOne(archiveMutation(dataset), { $set: { 'pendingUpload.expiresAt': new Date(upload.expiresMs) } });
+      const resumed = await Dataset.updateOne(archiveMutation(dataset), {
+        $set: { 'pendingUpload.expiresAt': new Date(upload.expiresMs) }
+      });
       if (!resumed.matchedCount) throw archiveChanged();
-      return { uploadUrl: upload.url, expiresAt: new Date(upload.expiresMs).toISOString(), uploaded: false, resumed: true };
+      return {
+        uploadUrl: upload.url,
+        expiresAt: new Date(upload.expiresMs).toISOString(),
+        uploaded: false,
+        resumed: true
+      };
     }
   }
 
   const fileId = `${dataset.storagePrefix}archives/${randomUUID()}-${sanitizeFilename(body.filename)}`;
-  const upload = await files.getUploadUrl(fileId, policyFor(fileId).maxBytes, UPLOAD_URL_MINUTES);
+  const upload = await files.getUploadUrl(fileId, uploadOptions(fileId));
   const reservation = {
     fileId,
     filename: body.filename,
@@ -78,11 +109,18 @@ export const createArchiveUpload = async (access: DatasetAccess, id: string, bod
   // Delete only after winning adoption. A stale request must never remove a
   // pending archive another request has already adopted as the current one.
   if (pending) {
-    await files.deleteFile(pending.fileId).catch((err: Error) =>
-      logger.warn('Could not delete an abandoned dataset upload', { datasetId: id, error: err.message })
-    );
+    await files
+      .deleteFile(pending.fileId)
+      .catch((err: Error) =>
+        logger.warn('Could not delete an abandoned dataset upload', { datasetId: id, error: err.message })
+      );
   }
-  return { uploadUrl: upload.url, expiresAt: new Date(upload.expiresMs).toISOString(), uploaded: false, resumed: false };
+  return {
+    uploadUrl: upload.url,
+    expiresAt: new Date(upload.expiresMs).toISOString(),
+    uploaded: false,
+    resumed: false
+  };
 };
 
 /**
@@ -94,15 +132,20 @@ export const discardArchiveUpload = async (access: DatasetAccess, id: string) =>
   const pending = dataset.pendingUpload;
   if (pending) {
     const claimed = await Dataset.updateOne(
-      { _id: dataset._id, ...LIVE, 'pendingUpload.fileId': pending.fileId,
-        'archive.fileId': dataset.archive?.fileId ?? { $exists: false } },
+      {
+        _id: dataset._id,
+        ...LIVE,
+        'pendingUpload.fileId': pending.fileId,
+        'archive.fileId': dataset.archive?.fileId ?? { $exists: false }
+      },
       { $set: { 'pendingUpload.discarding': true } }
     );
     if (!claimed.matchedCount) throw archiveChanged();
     await files.deleteFile(pending.fileId);
     const discarded = await Dataset.findOneAndUpdate(
       { _id: dataset._id, 'pendingUpload.fileId': pending.fileId, 'pendingUpload.discarding': true },
-      { $unset: { pendingUpload: '' } }, { returnDocument: 'after' }
+      { $unset: { pendingUpload: '' } },
+      { returnDocument: 'after' }
     );
     if (!discarded) throw archiveChanged();
     logger.info('Dataset upload discarded', { datasetId: id });
@@ -149,10 +192,14 @@ export const completeArchiveUpload = async (access: DatasetAccess, id: string) =
   if (!size) throw new BadRequestError('The upload has not arrived — upload the zip again');
   const previous = dataset.archive?.fileId;
   const scan = { id: new Types.ObjectId().toString(), status: 'queued', fileId: pending.fileId };
-  const adopted = await Dataset.findOneAndUpdate(archiveMutation(dataset), {
-    $set: { archive: { fileId: pending.fileId, filename: pending.filename, size, uploadedAt: new Date() }, scan },
-    $unset: { pendingUpload: '', contents: '' }
-  }, { returnDocument: 'after' });
+  const adopted = await Dataset.findOneAndUpdate(
+    archiveMutation(dataset),
+    {
+      $set: { archive: { fileId: pending.fileId, filename: pending.filename, size, uploadedAt: new Date() }, scan },
+      $unset: { pendingUpload: '', contents: '' }
+    },
+    { returnDocument: 'after' }
+  );
   if (!adopted) throw archiveChanged();
   // Before the enqueue: a 503 from Redis leaves the scan for recovery, and
   // nothing would come back for the replaced zip's bytes.
@@ -186,9 +233,15 @@ export const getArchiveDownload = async (access: DatasetAccess, id: string) => {
     return { source, revision: source.revision };
   }
   const { urls, expiresMs } = await files.getDownloadUrls([dataset.archive.fileId], DOWNLOAD_URL_MINUTES);
-  return { ...(source ? { source } : {}), downloadUrl: urls[dataset.archive.fileId], filename: dataset.archive.filename,
-    size: dataset.archive.size, revision: source?.revision ?? dataset.archive.uploadedAt.toISOString(),
-    archiveRevision: dataset.archive.uploadedAt.toISOString(), expiresAt: new Date(expiresMs).toISOString() };
+  return {
+    ...(source ? { source } : {}),
+    downloadUrl: urls[dataset.archive.fileId],
+    filename: dataset.archive.filename,
+    size: dataset.archive.size,
+    revision: source?.revision ?? dataset.archive.uploadedAt.toISOString(),
+    archiveRevision: dataset.archive.uploadedAt.toISOString(),
+    expiresAt: new Date(expiresMs).toISOString()
+  };
 };
 
 /**
@@ -210,9 +263,14 @@ export const readArchive = async (
   range?: { start: number; end: number }
 ) => {
   try {
-    return range ? await files.getFileRange(archive.fileId, range.start, range.end) : await files.getFileStream(archive.fileId);
+    return range
+      ? await files.streamFile(archive.fileId, { range: { start: range.start, end: range.end } })
+      : await files.streamFile(archive.fileId);
   } catch (err) {
-    logger.error('Could not read a dataset zip from storage', { datasetId: archive.datasetId, error: (err as Error).message });
+    logger.error('Could not read a dataset zip from storage', {
+      datasetId: archive.datasetId,
+      error: errorMessage(err)
+    });
     throw new BadGatewayError('The zip could not be read from storage');
   }
 };

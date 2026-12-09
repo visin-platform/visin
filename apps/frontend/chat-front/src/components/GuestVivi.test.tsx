@@ -420,7 +420,7 @@ it('shows the answer as it is being written, then the finished one', async () =>
   expect(await screen.findByText('A public project answer', undefined, { timeout: 3000 })).toBeInTheDocument();
 });
 
-it("asks about the run a page shows, and offers questions about it and its images", async () => {
+it('asks about the run a page shows, and offers questions about it and its images', async () => {
   const run = 'aaaaaaaaaaaaaaaaaaaaaaaa';
   await ready();
   act(() =>

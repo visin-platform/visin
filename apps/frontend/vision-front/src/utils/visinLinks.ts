@@ -36,7 +36,11 @@ function decodeSegment(segment: string): string {
 }
 
 /** Where a cited result lives in the app. */
-export function resultPath(result: { kind: 'project' | 'training' | 'leaderboard'; ref?: string; project?: { id: string; slug?: string } }): string | null {
+export function resultPath(result: {
+  kind: 'project' | 'training' | 'leaderboard';
+  ref?: string;
+  project?: { id: string; slug?: string };
+}): string | null {
   if (!result.ref) return null;
   if (result.kind === 'project') return `/projects/${encodeURIComponent(result.ref)}`;
   if (result.kind === 'training') return `/trainings/${encodeURIComponent(result.ref)}`;

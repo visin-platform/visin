@@ -164,7 +164,8 @@ export function MessageActions({
         }}
       >
         {icon(`Reply to ${message.senderName}`, 'Reply', <Reply fontSize="small" />, () => onReply(message))}
-        {onEdit && icon('Edit question', 'Edit and ask again', <EditOutlined fontSize="small" />, () => onEdit(message))}
+        {onEdit &&
+          icon('Edit question', 'Edit and ask again', <EditOutlined fontSize="small" />, () => onEdit(message))}
         {canReact &&
           icon('React to message', 'React', <AddReactionOutlined fontSize="small" />, setReactions, {
             'aria-haspopup': 'dialog',
@@ -178,11 +179,7 @@ export function MessageActions({
       {/* The whole list is for a long press. With a mouse, what already sits beside the bubble is left out of it. */}
       <Menu anchorEl={menu} open={Boolean(menu)} onClose={close()}>
         {canReact && (
-          <Box
-            role="group"
-            aria-label="Quick reactions"
-            sx={{ display: 'flex', px: 0.5, pb: 0.5, ...besideOnly }}
-          >
+          <Box role="group" aria-label="Quick reactions" sx={{ display: 'flex', px: 0.5, pb: 0.5, ...besideOnly }}>
             {reactionButtons(close())}
           </Box>
         )}
@@ -211,7 +208,11 @@ export function MessageActions({
         )}
         {answer && onSave && (
           <MenuItem disabled={saved} onClick={close(() => onSave(message))}>
-            {saved ? <BookmarkAdded fontSize="small" sx={{ mr: 1 }} /> : <BookmarkAddOutlined fontSize="small" sx={{ mr: 1 }} />}
+            {saved ? (
+              <BookmarkAdded fontSize="small" sx={{ mr: 1 }} />
+            ) : (
+              <BookmarkAddOutlined fontSize="small" sx={{ mr: 1 }} />
+            )}
             {saved ? 'Saved as finding' : 'Save as finding'}
           </MenuItem>
         )}
@@ -229,11 +230,19 @@ export function MessageActions({
         anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
         transformOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       >
-        <Box role="dialog" aria-label="Message reactions" sx={{ display: 'flex', p: 0.5, flexWrap: 'wrap', maxWidth: 300 }}>
+        <Box
+          role="dialog"
+          aria-label="Message reactions"
+          sx={{ display: 'flex', p: 0.5, flexWrap: 'wrap', maxWidth: 300 }}
+        >
           {reactionButtons(() => setReactions(null))}
         </Box>
       </Popover>
-      <Dialog open={confirm} onClose={busy ? undefined : () => setConfirm(false)} aria-labelledby={`unsend-${message._id}`}>
+      <Dialog
+        open={confirm}
+        onClose={busy ? undefined : () => setConfirm(false)}
+        aria-labelledby={`unsend-${message._id}`}
+      >
         <DialogTitle id={`unsend-${message._id}`}>Unsend message?</DialogTitle>
         <DialogContent>
           <DialogContentText>The message will be removed from this conversation for everyone.</DialogContentText>

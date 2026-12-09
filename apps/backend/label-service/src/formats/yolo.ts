@@ -45,7 +45,8 @@ export const parseYamlNames = (text: string): string[] => {
 export const yolo: FormatModule = {
   id: 'yolo',
   name: 'YOLO',
-  description: 'One .txt per image with class cx cy w h, plus data.yaml. What YOLO training reads directly. Boxes only.',
+  description:
+    'One .txt per image with class cx cy w h, plus data.yaml. What YOLO training reads directly. Boxes only.',
   boxes: true,
   masks: false,
 
@@ -65,7 +66,12 @@ export const yolo: FormatModule = {
           const index = order.indexOf(object.classKey);
           if (index < 0) return [];
           const [x, y, w, h] = object.bbox;
-          const numbers = [(x + w / 2) / frame.width!, (y + h / 2) / frame.height!, w / frame.width!, h / frame.height!];
+          const numbers = [
+            (x + w / 2) / frame.width!,
+            (y + h / 2) / frame.height!,
+            w / frame.width!,
+            h / frame.height!
+          ];
           return [`${index} ${numbers.map((value) => Number(value.toFixed(6))).join(' ')}`];
         });
         return [{ name: `labels/${frame.stem}.txt`, data: lines.length ? `${lines.join('\n')}\n` : '' }];
@@ -73,7 +79,10 @@ export const yolo: FormatModule = {
       finish() {
         const names = job.classes.map((entry, index) => `  ${index}: ${JSON.stringify(entry.name)}`).join('\n');
         return [
-          { name: 'data.yaml', data: `# images are not part of this export; point path/train/val at them\npath: .\ntrain: images\nval: images\nnc: ${job.classes.length}\nnames:\n${names}\n` }
+          {
+            name: 'data.yaml',
+            data: `# images are not part of this export; point path/train/val at them\npath: .\ntrain: images\nval: images\nnc: ${job.classes.length}\nnames:\n${names}\n`
+          }
         ];
       }
     };
@@ -85,7 +94,12 @@ export const yolo: FormatModule = {
     const yamlFile = names.find((name) => /(^|\/)data\.ya?ml$/i.test(name));
     const listFile = names.find((name) => /(^|\/)(classes\.txt|obj\.names)$/i.test(name));
     if (yamlFile) classes = parseYamlNames((await read(yamlFile)).toString('utf8'));
-    else if (listFile) classes = (await read(listFile)).toString('utf8').split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    else if (listFile)
+      classes = (await read(listFile))
+        .toString('utf8')
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
 
     const frames: ImportedFrame[] = [];
     const unsized: string[] = [];
@@ -119,7 +133,11 @@ export const yolo: FormatModule = {
         }
         if (!bbox || !Number.isInteger(index) || index < 0) continue;
         highest = Math.max(highest, index);
-        boxes.push({ className: classes[index] || `class_${index}`, bbox: tidyBox(bbox), ...(score !== undefined ? { score } : {}) });
+        boxes.push({
+          className: classes[index] || `class_${index}`,
+          bbox: tidyBox(bbox),
+          ...(score !== undefined ? { score } : {})
+        });
       }
       frames.push({ stem, boxes, ...(text.trim() === '' ? { negative: true as const } : {}) });
     }

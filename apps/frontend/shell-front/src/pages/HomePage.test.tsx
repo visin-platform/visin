@@ -91,8 +91,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   dock.available = false;
   Object.assign(config, {
-    VISION_API_URL: 'https://vision-api.test',
-    LABEL_SERVICE_URL: 'https://label-api.test',
+    VISION_PUBLIC_URL: 'https://vision-api.test',
+    LABEL_PUBLIC_URL: 'https://label-api.test',
     VISION_FRONT_URL: 'https://vision.test',
     LABEL_FRONT_URL: 'https://label.test'
   });
@@ -120,7 +120,7 @@ describe('Invitations', () => {
   };
 
   it('shows invitations first, and joins one from the home page', async () => {
-    config.GROUP_SERVICE_URL = 'https://group-api.test';
+    config.GROUP_PUBLIC_URL = 'https://group-api.test';
     api.invitations.mockResolvedValue([invitation]);
     renderHome();
 
@@ -134,7 +134,7 @@ describe('Invitations', () => {
   });
 
   it('declines, and says so when an answer fails', async () => {
-    config.GROUP_SERVICE_URL = 'https://group-api.test';
+    config.GROUP_PUBLIC_URL = 'https://group-api.test';
     api.invitations.mockResolvedValue([invitation, { ...invitation, id: 'i2', groupName: 'Night team' }]);
     api.answerInvitation.mockRejectedValue(new Error('Invitation is invalid or expired'));
     renderHome();
@@ -146,7 +146,7 @@ describe('Invitations', () => {
   });
 
   it('is left out without group-service, or with nothing waiting', async () => {
-    delete config.GROUP_SERVICE_URL;
+    delete config.GROUP_PUBLIC_URL;
     renderHome();
     await screen.findByRole('region', { name: 'Recent trainings' });
     expect(api.invitations).not.toHaveBeenCalled();
@@ -298,7 +298,7 @@ describe('HomePage', () => {
   });
 
   it('leaves out labeling where label-service is not configured', async () => {
-    config.LABEL_SERVICE_URL = undefined;
+    config.LABEL_PUBLIC_URL = undefined;
     config.LABEL_FRONT_URL = undefined;
     renderHome();
 
@@ -309,7 +309,7 @@ describe('HomePage', () => {
   });
 
   it('leaves out trainings and projects where vision-service is not configured', async () => {
-    config.VISION_API_URL = undefined;
+    config.VISION_PUBLIC_URL = undefined;
     renderHome();
 
     await section('Labeling').findByRole('link', { name: /Crate outlines/ });

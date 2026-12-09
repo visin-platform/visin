@@ -22,7 +22,7 @@ describe('User model', () => {
       email: 'test@example.com',
       signupMethod: 'google',
       firstName: '  Test ',
-      lastName: ' User  ',
+      lastName: ' User  '
     });
 
     expect(user.firstName).toBe('Test');

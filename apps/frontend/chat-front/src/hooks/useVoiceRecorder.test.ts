@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { useVoiceRecorder } from './useVoiceRecorder';
-import { MAX_VOICE_MS } from '../services/voice';
+import { MAX_VOICE_MS } from '../utils/voice';
 
 /** Records "voice" and stops on request, or when the test ends it as a browser would. */
 class FakeRecorder {

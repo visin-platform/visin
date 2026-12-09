@@ -39,7 +39,9 @@ it("takes back one person's open questions in a conversation, and no one else's"
   const mine = await create('assistant', []);
   const first = await ask('alice', mine, 'api-cancel-2');
   // A person has one private chat with the assistant, so someone else's questions are in theirs.
-  const theirs = String((await request('/conversations', 'bob', { kind: 'assistant', title: 'Research', handles: [] })).body.data._id);
+  const theirs = String(
+    (await request('/conversations', 'bob', { kind: 'assistant', title: 'Research', handles: [] })).body.data._id
+  );
   const elsewhere = await ask('bob', theirs, 'api-cancel-3');
   await cancelRequests({ conversationId: mine, senderId: 'alice', messageIds: [] });
   expect((await pending(first)).cancelled).toBe(true);
@@ -72,12 +74,18 @@ it('acknowledges a request once it has become a run, and records a finding on a 
 it("keeps the runs an assistant chose with the person's own chat, and only there", async () => {
   const id = await create('assistant', []);
   const labels = [{ id: 'r1', name: 'Run one' }];
-  expect(await setConversationContext({ conversationId: id, userId: 'alice', trainingIds: ['r1'], trainingLabels: labels })).toBe(true);
+  expect(
+    await setConversationContext({ conversationId: id, userId: 'alice', trainingIds: ['r1'], trainingLabels: labels })
+  ).toBe(true);
   expect((await Conversation.findById(id))?.trainingIds).toEqual(['r1']);
   // Not their chat, and not a private assistant chat at all.
-  expect(await setConversationContext({ conversationId: id, userId: 'bob', trainingIds: [], trainingLabels: [] })).toBe(false);
+  expect(await setConversationContext({ conversationId: id, userId: 'bob', trainingIds: [], trainingLabels: [] })).toBe(
+    false
+  );
   const room = await create('room', ['bob']);
-  expect(await setConversationContext({ conversationId: room, userId: 'alice', trainingIds: [], trainingLabels: [] })).toBe(false);
+  expect(
+    await setConversationContext({ conversationId: room, userId: 'alice', trainingIds: [], trainingLabels: [] })
+  ).toBe(false);
 });
 
 it('saves a change to shared assistants as a new membership version, once, and refuses a stale one', async () => {
@@ -87,7 +95,12 @@ it('saves a change to shared assistants as a new membership version, once, and r
     conversationId: id,
     expectedVersion: before!.__v,
     botIds: ['bot-a'],
-    policy: { enabled: true, lockedOff: false, whoCanAdd: 'admins' as const, consents: [{ userId: 'alice', audience: 'room' }] }
+    policy: {
+      enabled: true,
+      lockedOff: false,
+      whoCanAdd: 'admins' as const,
+      consents: [{ userId: 'alice', audience: 'room' }]
+    }
   };
   const saved = await saveSharedAssistants(change);
   expect(saved?.membershipVersion).toBe(before!.membershipVersion + 1);

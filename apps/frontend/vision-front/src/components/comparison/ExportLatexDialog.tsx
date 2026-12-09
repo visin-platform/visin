@@ -52,7 +52,9 @@ const ExportLatexDialog: React.FC<ExportLatexDialogProps> = ({
           >
             {copied ? 'Copied!' : 'Copy All Tabs'}
           </Button>
-          <Button size="small" onClick={onClose}>Close</Button>
+          <Button size="small" onClick={onClose}>
+            Close
+          </Button>
         </Box>
       </Box>
     </DialogTitle>
@@ -66,14 +68,9 @@ const ExportLatexDialog: React.FC<ExportLatexDialogProps> = ({
       </Box>
 
       {[trainingLatex, testingLatex, benchmarkingLatex].map((latexCode, idx) => (
-        <Box
-          key={idx}
-          role="tabpanel"
-          hidden={activeTab !== idx}
-          sx={{ p: 3 }}
-        >
-          {activeTab === idx && (
-            latexCode ? (
+        <Box key={idx} role="tabpanel" hidden={activeTab !== idx} sx={{ p: 3 }}>
+          {activeTab === idx &&
+            (latexCode ? (
               <Paper
                 elevation={0}
                 sx={{
@@ -91,11 +88,8 @@ const ExportLatexDialog: React.FC<ExportLatexDialogProps> = ({
                 {latexCode}
               </Paper>
             ) : (
-              <Alert severity="info">
-                No data available for this section.
-              </Alert>
-            )
-          )}
+              <Alert severity="info">No data available for this section.</Alert>
+            ))}
         </Box>
       ))}
     </DialogContent>

@@ -3,7 +3,7 @@ import { act, screen, fireEvent, waitFor } from '@testing-library/react';
 
 vi.mock('../services/jobService', () => ({
   getJob: vi.fn(),
-  setModelClassMapping: vi.fn(),
+  setModelClassMapping: vi.fn()
 }));
 vi.mock('../contexts/AuthContext', async () => {
   const { authState } = await import('../test/workbenchHarness');
@@ -42,7 +42,7 @@ describe('the segment tool', () => {
       status: 'connected',
       info: { device: 'RTX 4070', classes: ['car'], supports: { detect: true, segment: true } },
       canDetect: false,
-      canSegment: true,
+      canSegment: true
     });
   const answer = (cells: number) => {
     const data = new Uint8Array(200 * 100);
@@ -67,14 +67,21 @@ describe('the segment tool', () => {
   it('does not restore a cleared prompt when its pending answer arrives', async () => {
     connected();
     let resolve: (value: ReturnType<typeof answer>) => void = () => undefined;
-    modelState.segment.mockImplementationOnce(() => new Promise((done) => { resolve = done; }));
+    modelState.segment.mockImplementationOnce(
+      () =>
+        new Promise((done) => {
+          resolve = done;
+        })
+    );
     open();
     await screen.findByText('Street scenes');
     key('s');
     fireEvent.click(screen.getByText('fake-sam-click'));
     await waitFor(() => expect(modelState.segment).toHaveBeenCalled());
     fireEvent.click(screen.getByText('fake-sam-clear'));
-    await act(async () => { resolve(answer(30)); });
+    await act(async () => {
+      resolve(answer(30));
+    });
     expect(screen.getByTestId('canvas')).toHaveAttribute('data-sam-preview', '-1');
   });
 

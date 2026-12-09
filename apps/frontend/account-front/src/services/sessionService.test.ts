@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('../config/ConfigProvider', () => ({
-  getGlobalConfig: () => ({ AUTH_SERVICE_URL: 'http://auth-api.test' })
+  getGlobalConfig: () => ({ AUTH_PUBLIC_URL: 'http://auth-api.test' })
 }));
 
 import { sessionService } from './sessionService';

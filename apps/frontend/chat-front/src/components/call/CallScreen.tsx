@@ -20,8 +20,8 @@ import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import type { ReactNode } from 'react';
 import { livePalette, onImage, tint } from '@visin/frontend-core';
 import { logger } from '../../utils/logger';
-import type { CallState } from '../../services/callEngine';
-import { preferredSpeaker, rememberMicrophone, rememberSpeaker } from '../../services/audioDevices';
+import type { CallState } from '../../calls/callEngine';
+import { preferredSpeaker, rememberMicrophone, rememberSpeaker } from '../../calls/audioDevices';
 import { AudioSettings } from './AudioSettings';
 import { cameraFit, formatElapsed, statusText } from './callFormat';
 import { useDraggable } from './useDraggable';
@@ -57,7 +57,11 @@ export interface CallScreenProps {
 /** Who the other person is, as a picture or their first letter. */
 function PersonAvatar({ name, picture, size }: { name: string; picture: string | null; size: number }) {
   return (
-    <Avatar src={picture ?? undefined} alt="" sx={{ width: size, height: size, fontSize: size * 0.42, bgcolor: onImage.chip, color: onImage.ink }}>
+    <Avatar
+      src={picture ?? undefined}
+      alt=""
+      sx={{ width: size, height: size, fontSize: size * 0.42, bgcolor: onImage.chip, color: onImage.ink }}
+    >
       {name.trim().charAt(0).toUpperCase()}
     </Avatar>
   );
@@ -245,7 +249,11 @@ function CallBar({
           <StopScreenShareIcon />
         </IconButton>
       )}
-      <IconButton aria-label="End" onClick={onHangUp} sx={{ color: onImage.ink, bgcolor: RED, '&:hover': { bgcolor: RED } }}>
+      <IconButton
+        aria-label="End"
+        onClick={onHangUp}
+        sx={{ color: onImage.ink, bgcolor: RED, '&:hover': { bgcolor: RED } }}
+      >
         <CallEndIcon />
       </IconButton>
     </Box>
@@ -403,7 +411,9 @@ export function CallScreen({
     if (!live || !element?.setSinkId) return;
     if (speakerId === null && !chosenSpeaker.current) return;
     if (speakerId !== null) chosenSpeaker.current = true;
-    element.setSinkId(speakerId ?? '').catch((error: Error) => logger.warn('Could not set the speaker', { error: error.message }));
+    element
+      .setSinkId(speakerId ?? '')
+      .catch((error: Error) => logger.warn('Could not set the speaker', { error: error.message }));
   }, [speakerId, live]);
 
   if (state.phase === 'idle') return null;
@@ -592,7 +602,14 @@ export function CallScreen({
                       aria-label="Flip camera"
                       size="small"
                       onClick={onFlipCamera}
-                      sx={{ position: 'absolute', right: 4, bottom: 4, color: onImage.ink, bgcolor: onImage.scrim, '&:hover': { bgcolor: onImage.scrimStrong } }}
+                      sx={{
+                        position: 'absolute',
+                        right: 4,
+                        bottom: 4,
+                        color: onImage.ink,
+                        bgcolor: onImage.scrim,
+                        '&:hover': { bgcolor: onImage.scrimStrong }
+                      }}
                     >
                       <FlipCameraAndroidIcon fontSize="small" />
                     </IconButton>
@@ -640,7 +657,11 @@ export function CallScreen({
                     color={state.sharingScreen ? onImage.ink : GLASS}
                     onClick={onToggleScreen}
                   >
-                    {state.sharingScreen ? <StopScreenShareIcon sx={{ color: onImage.backdrop }} /> : <ScreenShareIcon />}
+                    {state.sharingScreen ? (
+                      <StopScreenShareIcon sx={{ color: onImage.backdrop }} />
+                    ) : (
+                      <ScreenShareIcon />
+                    )}
                   </RoundButton>
                 )}
                 <RoundButton label="End" color={RED} onClick={onHangUp}>

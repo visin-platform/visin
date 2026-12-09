@@ -10,10 +10,21 @@ import { renderWithClient } from '../../test/renderWithClient';
 const COMMIT = '3f2a1c9d8e7b6a5f4e3d2c1b0a99887766554433';
 const source = { provider: 'hf' as const, repo: 'acme/zod-png', revision: COMMIT };
 const info = {
-  repo: 'acme/zod-png', revision: COMMIT, license: 'cc-by-sa-4.0', tags: ['zod', 'lidar'], taskCategories: ['image-segmentation'],
-  sizeCategories: ['10K<n<100K'], gated: false, fileCount: 3000, totalBytes: 5 * 1024 ** 3,
-  folders: [{ path: 'train', files: 2500, bytes: 4 * 1024 ** 3 }, { path: 'val', files: 500, bytes: 1024 ** 3 }],
-  files: Array.from({ length: 30 }, (_, i) => ({ path: `train/${i}.png`, size: 1024 })), truncated: true
+  repo: 'acme/zod-png',
+  revision: COMMIT,
+  license: 'cc-by-sa-4.0',
+  tags: ['zod', 'lidar'],
+  taskCategories: ['image-segmentation'],
+  sizeCategories: ['10K<n<100K'],
+  gated: false,
+  fileCount: 3000,
+  totalBytes: 5 * 1024 ** 3,
+  folders: [
+    { path: 'train', files: 2500, bytes: 4 * 1024 ** 3 },
+    { path: 'val', files: 500, bytes: 1024 ** 3 }
+  ],
+  files: Array.from({ length: 30 }, (_, i) => ({ path: `train/${i}.png`, size: 1024 })),
+  truncated: true
 };
 
 describe('HubDatasetCard', () => {
@@ -32,7 +43,10 @@ describe('HubDatasetCard', () => {
     expect(screen.getByText('3,000 files · 5.0 GB')).toBeInTheDocument();
     expect(screen.getByText('image-segmentation')).toBeInTheDocument();
     expect(screen.getByText('zod')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'acme/zod-png' })).toHaveAttribute('href', `https://huggingface.co/datasets/acme/zod-png/tree/${COMMIT}`);
+    expect(screen.getByRole('link', { name: 'acme/zod-png' })).toHaveAttribute(
+      'href',
+      `https://huggingface.co/datasets/acme/zod-png/tree/${COMMIT}`
+    );
     const folders = screen.getByLabelText('Top-level folders');
     expect(folders).toHaveTextContent('train · 2,500 files · 4.0 GB');
     expect(folders).toHaveTextContent('val · 500 files · 1.0 GB');
@@ -49,7 +63,15 @@ describe('HubDatasetCard', () => {
   });
 
   it('flags a gated repo and handles one with no files or folders', async () => {
-    service.getHubInfo.mockResolvedValue({ ...info, gated: true, folders: [], files: [], taskCategories: undefined, sizeCategories: undefined, license: undefined });
+    service.getHubInfo.mockResolvedValue({
+      ...info,
+      gated: true,
+      folders: [],
+      files: [],
+      taskCategories: undefined,
+      sizeCategories: undefined,
+      license: undefined
+    });
     renderWithClient(<HubDatasetCard datasetId="d1" source={source} />);
     expect(await screen.findByText('Gated: access must be requested')).toBeInTheDocument();
     expect(screen.queryByLabelText('Top-level folders')).not.toBeInTheDocument();
@@ -57,7 +79,9 @@ describe('HubDatasetCard', () => {
   });
 
   it('says why a private or missing repo cannot be shown, without failing the page', async () => {
-    service.getHubInfo.mockRejectedValue(new Error('This repo or commit is not on the Hub, or it is private. Only public repos can be shown here.'));
+    service.getHubInfo.mockRejectedValue(
+      new Error('This repo or commit is not on the Hub, or it is private. Only public repos can be shown here.')
+    );
     renderWithClient(<HubDatasetCard datasetId="d1" source={source} />);
     expect(await screen.findByText(/or it is private/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'acme/zod-png' })).toBeInTheDocument();

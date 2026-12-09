@@ -21,7 +21,7 @@ describe('resizeToAvatar', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
       drawImage: draw,
       fillRect: fill,
-      fillStyle: '',
+      fillStyle: ''
     } as unknown as CanvasRenderingContext2D);
     vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(((callback: BlobCallback, type?: string) =>
       callback(produced[type ?? ''] ?? null)) as ToBlob);

@@ -113,7 +113,7 @@ describe('administrator gateway', () => {
       '/api/groups/admin/groups/111111111111111111111111'
     ]);
   });
-  it('relays the owner\'s Retry-After', async () => {
+  it("relays the owner's Retry-After", async () => {
     const response = await request('/vivi/admin/runs?limited=1');
     expect(response.status).toBe(429);
     expect(response.headers.get('retry-after')).toBe('60');

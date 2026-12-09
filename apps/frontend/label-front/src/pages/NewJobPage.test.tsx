@@ -2,19 +2,19 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, fireEvent, waitFor } from '@testing-library/react';
 
 vi.mock('../services/datasetService', () => ({
-  listDatasets: vi.fn(),
+  listDatasets: vi.fn()
 }));
 vi.mock('../services/jobService', () => ({
   getMyGroups: vi.fn(),
   listJobs: vi.fn(),
   createJob: vi.fn(),
   materializeJob: vi.fn(),
-  transitionJob: vi.fn(),
+  transitionJob: vi.fn()
 }));
 const navigate = vi.fn();
 vi.mock('react-router-dom', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react-router-dom')>()),
-  useNavigate: () => navigate,
+  useNavigate: () => navigate
 }));
 
 import { listDatasets } from '../services/datasetService';
@@ -44,11 +44,18 @@ beforeEach(() => {
       groups: [
         { name: 'camera', images: 100, jsons: 0 },
         { name: 'lidar', images: 100, jsons: 0 },
-        { name: 'radar', images: 0, jsons: 100 },
-      ],
+        { name: 'radar', images: 0, jsons: 100 }
+      ]
     },
-    { _id: 'b2', name: 'Mine', owner: { kind: 'user', id: 'u1' }, visibility: 'public', imageCount: 10, groups: [{ name: 'frames', images: 10, jsons: 0 }] },
-    { _id: 'b3', name: 'Empty', owner: { kind: 'user', id: 'u1' }, visibility: 'private', imageCount: 0, groups: [] },
+    {
+      _id: 'b2',
+      name: 'Mine',
+      owner: { kind: 'user', id: 'u1' },
+      visibility: 'public',
+      imageCount: 10,
+      groups: [{ name: 'frames', images: 10, jsons: 0 }]
+    },
+    { _id: 'b3', name: 'Empty', owner: { kind: 'user', id: 'u1' }, visibility: 'private', imageCount: 0, groups: [] }
   ]);
 });
 
@@ -74,13 +81,18 @@ describe('guessSensors', () => {
       guessSensors([
         { name: 'cam_front_camera', images: 5, jsons: 0 },
         { name: 'lidar_depth', images: 5, jsons: 0 },
-        { name: 'radar', images: 0, jsons: 5 },
+        { name: 'radar', images: 0, jsons: 5 }
       ])
     ).toEqual({ camera: 'cam_front_camera', lidar: 'lidar_depth', radar: 'radar' });
   });
 
   it('falls back to the first image group, and leaves the others unset', () => {
-    expect(guessSensors([{ name: 'scenes', images: 5, jsons: 0 }, { name: 'meta', images: 0, jsons: 5 }])).toEqual({
+    expect(
+      guessSensors([
+        { name: 'scenes', images: 5, jsons: 0 },
+        { name: 'meta', images: 0, jsons: 5 }
+      ])
+    ).toEqual({
       camera: 'scenes',
       lidar: '',
       radar: ''
@@ -123,12 +135,12 @@ describe('NewJobPage wizard', () => {
       sensors: [
         { key: 'camera', group: 'camera', kind: 'image' },
         { key: 'lidar', group: 'lidar', kind: 'image' },
-        { key: 'radar', group: 'radar', kind: 'points' },
+        { key: 'radar', group: 'radar', kind: 'points' }
       ],
       classes: [
         { name: 'Car', tools: ['box', 'mask'] },
-        { name: 'Road', tools: ['mask'] },
-      ],
+        { name: 'Road', tools: ['mask'] }
+      ]
     });
     expect(mockedMaterialize).toHaveBeenCalledWith('j1', { kind: 'filter', seed: 42 });
     expect(await screen.findByText(/50 frames ready/)).toBeInTheDocument();
@@ -197,9 +209,9 @@ describe('NewJobPage wizard', () => {
         imageCount: 20,
         groups: [
           { name: 'camera', images: 10, jsons: 0 },
-          { name: 'radar_bev', images: 10, jsons: 0 },
-        ],
-      },
+          { name: 'radar_bev', images: 10, jsons: 0 }
+        ]
+      }
     ]);
     mockedCreate.mockResolvedValue({ _id: 'j9' });
     mockedMaterialize.mockResolvedValue({ tasks: 10, missing: [], sensors: { radar: 10 } });
@@ -216,7 +228,7 @@ describe('NewJobPage wizard', () => {
     await waitFor(() => expect(mockedCreate).toHaveBeenCalled());
     expect(mockedCreate.mock.calls[0][0].sensors).toEqual([
       { key: 'camera', group: 'camera', kind: 'image' },
-      { key: 'radar', group: 'radar_bev', kind: 'image' },
+      { key: 'radar', group: 'radar_bev', kind: 'image' }
     ]);
   });
 
@@ -266,10 +278,10 @@ describe('NewJobPage wizard', () => {
           name: 'Last month',
           classes: [
             { key: 'car', name: 'Car', tools: ['box', 'mask'] },
-            { key: 'sign', name: 'Sign', tools: ['box'] },
-          ],
+            { key: 'sign', name: 'Sign', tools: ['box'] }
+          ]
         },
-        { _id: 'empty', name: 'No classes', classes: [] },
+        { _id: 'empty', name: 'No classes', classes: [] }
       ]);
       await toClasses();
 
@@ -309,7 +321,9 @@ describe('NewJobPage wizard', () => {
       fireEvent.change(screen.getByLabelText('Seed'), { target: { value: '7' } });
       fireEvent.click(screen.getByRole('button', { name: 'Create draft & prepare frames' }));
 
-      await waitFor(() => expect(mockedMaterialize).toHaveBeenCalledWith('j1', { kind: 'filter', sampleN: 50, seed: 7 }));
+      await waitFor(() =>
+        expect(mockedMaterialize).toHaveBeenCalledWith('j1', { kind: 'filter', sampleN: 50, seed: 7 })
+      );
     });
 
     it('takes a list of frames, and reports the ones that matched no image', async () => {
@@ -322,7 +336,11 @@ describe('NewJobPage wizard', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Create draft & prepare frames' }));
 
       await waitFor(() =>
-        expect(mockedMaterialize).toHaveBeenCalledWith('j1', { kind: 'manifest', content: 'filename\na.png', format: 'jsonl' })
+        expect(mockedMaterialize).toHaveBeenCalledWith('j1', {
+          kind: 'manifest',
+          content: 'filename\na.png',
+          format: 'jsonl'
+        })
       );
       expect(await screen.findByText(/1 listed frames matched no image \(e\.g\. ghost\.png\)/)).toBeInTheDocument();
     });

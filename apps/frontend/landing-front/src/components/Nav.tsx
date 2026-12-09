@@ -16,8 +16,8 @@ import {
 } from '@mui/material';
 import { Menu as MenuIcon, Close } from '@mui/icons-material';
 import GitHubIcon from './GitHubIcon';
-import { GITHUB_URL } from '../content';
-import { INK } from '../theme';
+import { GITHUB_URL } from '../config/content';
+import { INK } from '../config/theme';
 
 // Absolute, so they also work from the docs: on the landing page itself a
 // link that differs only in its #fragment scrolls instead of reloading.
@@ -46,7 +46,11 @@ export default function Nav({ appUrl }: NavProps) {
     >
       <Container maxWidth="lg" disableGutters>
         <Toolbar sx={{ gap: 2, px: { xs: 2, sm: 3 } }}>
-          <Box component="a" href="/about#top" sx={{ display: 'flex', alignItems: 'center', gap: 1.5, color: 'inherit', textDecoration: 'none' }}>
+          <Box
+            component="a"
+            href="/about#top"
+            sx={{ display: 'flex', alignItems: 'center', gap: 1.5, color: 'inherit', textDecoration: 'none' }}
+          >
             <Box component="img" src="/logo.svg" alt="" sx={{ width: 30, height: 30 }} />
             <Typography variant="h6" sx={{ fontWeight: 700, letterSpacing: '-0.5px' }}>
               Visin

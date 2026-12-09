@@ -24,7 +24,9 @@ export function PendingAnalysis({ panel }: { panel: boolean }) {
         </Box>
       </Stack>
       <Divider />
-      <Box sx={{ flex: 1, overflow: 'auto', p: 2 }}><AnalysisHint /></Box>
+      <Box sx={{ flex: 1, overflow: 'auto', p: 2 }}>
+        <AnalysisHint />
+      </Box>
       {!enabled && <AnalystSetupNotice canConfigure={canConfigure} />}
       <AskingAbout about={about} onClear={clearAbout} />
       <Composer

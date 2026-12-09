@@ -59,10 +59,16 @@ describe('HubSourceDialog', () => {
   });
 
   it('leaves the command out when there is no zip to publish or the dataset is already on the Hub', () => {
-    const { unmount } = render(<HubSourceDialog open hasZip={false} datasetId="d1" busy={false} onCancel={vi.fn()} onSave={vi.fn()} />);
+    const { unmount } = render(
+      <HubSourceDialog open hasZip={false} datasetId="d1" busy={false} onCancel={vi.fn()} onSave={vi.fn()} />
+    );
     expect(screen.queryByText(/visin push/)).not.toBeInTheDocument();
     unmount();
-    renderDialog({ hasZip: true, datasetId: 'd1', current: { provider: 'hf', repo: 'acme/zod-png', revision: COMMIT } });
+    renderDialog({
+      hasZip: true,
+      datasetId: 'd1',
+      current: { provider: 'hf', repo: 'acme/zod-png', revision: COMMIT }
+    });
     expect(screen.queryByText(/visin push/)).not.toBeInTheDocument();
   });
 });

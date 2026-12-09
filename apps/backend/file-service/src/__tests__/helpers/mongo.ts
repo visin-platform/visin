@@ -9,6 +9,11 @@ export function useMongo() {
     await mongoose.connect(mongo.getUri());
     await FileUpload.init();
   }, 60_000);
-  beforeEach(async () => { await FileUpload.deleteMany({}); });
-  afterAll(async () => { await mongoose.disconnect(); await mongo.stop(); });
+  beforeEach(async () => {
+    await FileUpload.deleteMany({});
+  });
+  afterAll(async () => {
+    await mongoose.disconnect();
+    await mongo.stop();
+  });
 }

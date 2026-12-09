@@ -1,5 +1,4 @@
 import React, { useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
   Button,
@@ -22,6 +21,8 @@ import {
 } from '@mui/material';
 import { importLabels } from '../services/jobService';
 import { ImportReport, JobClass } from '../types';
+import { useRefreshJob } from '../queries/useJobs';
+import { errorMessage } from '@visin/frontend-core';
 
 export interface ImportDialogProps {
   open: boolean;
@@ -44,7 +45,7 @@ const NEW_CLASS = '+';
  * of half-finished imports to clean up; archives of labels are small.
  */
 const ImportDialog: React.FC<ImportDialogProps> = ({ open, jobId, classes, onClose }) => {
-  const queryClient = useQueryClient();
+  const refreshJob = useRefreshJob(jobId);
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [report, setReport] = useState<ImportReport | null>(null);
@@ -79,7 +80,7 @@ const ImportDialog: React.FC<ImportDialogProps> = ({ open, jobId, classes, onClo
       setReport(described);
       setChoices(Object.fromEntries(described.classes.map((plan) => [plan.name, plan.target ?? SKIP])));
     } catch (err) {
-      setError((err as Error).message);
+      setError(errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -92,10 +93,9 @@ const ImportDialog: React.FC<ImportDialogProps> = ({ open, jobId, classes, onClo
     try {
       const done = await importLabels(jobId, file, { as, dryRun: false, classMap: classMap() });
       setResult(done);
-      queryClient.invalidateQueries({ queryKey: ['job', jobId] });
-      queryClient.invalidateQueries({ queryKey: ['job-stats', jobId] });
+      refreshJob();
     } catch (err) {
-      setError((err as Error).message);
+      setError(errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -114,7 +114,9 @@ const ImportDialog: React.FC<ImportDialogProps> = ({ open, jobId, classes, onClo
             <Alert severity="success">
               Imported {result.boxes.toLocaleString()} boxes and {result.maskFrames.toLocaleString()} masks onto{' '}
               {result.frames.matched.toLocaleString()} frames
-              {result.as === 'suggestions' ? ' as suggestions — annotators confirm them as they work.' : ' as finished labels.'}
+              {result.as === 'suggestions'
+                ? ' as suggestions — annotators confirm them as they work.'
+                : ' as finished labels.'}
               {result.createdClasses.length > 0 && ` Added ${result.createdClasses.length} new class(es).`}
             </Alert>
           ) : (
@@ -148,7 +150,8 @@ const ImportDialog: React.FC<ImportDialogProps> = ({ open, jobId, classes, onClo
                   <Alert severity={nothingToImport ? 'warning' : 'info'}>
                     Looks like <strong>{report.formatName}</strong>: {report.frames.matched.toLocaleString()} of{' '}
                     {report.frames.inFile.toLocaleString()} frames in the file are in this job
-                    {report.frames.unmatched > 0 && ` (not in the job: ${report.frames.unmatchedSample.join(', ')}${report.frames.unmatched > report.frames.unmatchedSample.length ? ', …' : ''})`}
+                    {report.frames.unmatched > 0 &&
+                      ` (not in the job: ${report.frames.unmatchedSample.join(', ')}${report.frames.unmatched > report.frames.unmatchedSample.length ? ', …' : ''})`}
                     .
                   </Alert>
 
@@ -174,7 +177,9 @@ const ImportDialog: React.FC<ImportDialogProps> = ({ open, jobId, classes, onClo
                                 size="small"
                                 fullWidth
                                 value={choices[plan.name] ?? SKIP}
-                                onChange={(event) => setChoices((previous) => ({ ...previous, [plan.name]: event.target.value }))}
+                                onChange={(event) =>
+                                  setChoices((previous) => ({ ...previous, [plan.name]: event.target.value }))
+                                }
                                 slotProps={{ htmlInput: { 'aria-label': `class for ${plan.name}` } }}
                               >
                                 <MenuItem value={SKIP}>Leave out</MenuItem>

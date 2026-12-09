@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { describePlace, resolvePlace } from './screen';
+import { describePlace, resolvePlace } from './screenPlaces';
 
 /** What the analyst just did to the page, for the person watching to see, and to take back where it can be. */
 export interface ScreenCue {

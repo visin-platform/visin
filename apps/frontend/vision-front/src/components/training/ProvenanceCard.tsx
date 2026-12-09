@@ -72,7 +72,12 @@ const ProvenanceCard: React.FC<ProvenanceCardProps> = ({ provenance }) => {
         </Stack>
         {hasMore && (
           <>
-            <Button size="small" sx={{ mt: 1.5, ml: -1 }} onClick={() => setShowMore((open) => !open)} aria-expanded={showMore}>
+            <Button
+              size="small"
+              sx={{ mt: 1.5, ml: -1 }}
+              onClick={() => setShowMore((open) => !open)}
+              aria-expanded={showMore}
+            >
               {showMore
                 ? 'Hide command and packages'
                 : names.length > 0

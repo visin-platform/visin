@@ -122,8 +122,8 @@ beforeEach(() => {
   localStorage.clear();
   for (const key of Object.keys(config)) delete config[key];
   Object.assign(config, {
-    VISION_API_URL: 'https://vision-api.test',
-    DATASET_API_URL: 'https://dataset-api.test',
+    VISION_PUBLIC_URL: 'https://vision-api.test',
+    DATASET_PUBLIC_URL: 'https://dataset-api.test',
     LANDING_FRONT_URL: 'https://landing.test/'
   });
   Object.assign(authState, { isAuthenticated: false, isLoading: false });
@@ -172,7 +172,7 @@ describe('ExplorePage', () => {
     const view = renderPage('/?type=models');
     expect(await screen.findByText('Could not load models.')).toBeInTheDocument();
     view.unmount();
-    delete config.VISION_API_URL;
+    delete config.VISION_PUBLIC_URL;
     renderPage();
     expect(screen.queryByRole('button', { name: 'Models' })).not.toBeInTheDocument();
   });
@@ -182,7 +182,7 @@ describe('ExplorePage', () => {
     await screen.findByRole('link', { name: 'Window ablations' });
     expect(screen.queryByRole('link', { name: 'Browse people' })).not.toBeInTheDocument();
 
-    config.AUTH_SERVICE_URL = 'https://auth.test';
+    config.AUTH_PUBLIC_URL = 'https://auth.test';
     renderPage();
     expect(await screen.findByRole('link', { name: 'Browse people' })).toHaveAttribute('href', '/people');
   });
@@ -469,7 +469,7 @@ describe('ExplorePage', () => {
   });
 
   it('shows only what the configured services can feed', async () => {
-    delete config.VISION_API_URL;
+    delete config.VISION_PUBLIC_URL;
     renderPage();
 
     await screen.findByText('Harbour frames');
@@ -482,15 +482,15 @@ describe('ExplorePage', () => {
   });
 
   it('says so when no service is configured at all', () => {
-    delete config.VISION_API_URL;
-    delete config.DATASET_API_URL;
+    delete config.VISION_PUBLIC_URL;
+    delete config.DATASET_PUBLIC_URL;
     renderPage();
 
     expect(screen.getByText('Nothing to browse here yet.')).toBeInTheDocument();
   });
 
   it('leaves out datasets where that service is not configured', async () => {
-    delete config.DATASET_API_URL;
+    delete config.DATASET_PUBLIC_URL;
     renderPage();
 
     await screen.findByText('Night driving');

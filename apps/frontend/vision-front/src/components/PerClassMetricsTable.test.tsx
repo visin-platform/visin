@@ -4,7 +4,7 @@ import { PerClassMetricsTable } from './PerClassMetricsTable';
 import type { Epoch } from '../types';
 
 const makeEpoch = (perClass: Record<string, unknown> = {}): Epoch =>
-  ({ epoch: 1, results: { metrics: { per_class: perClass } } } as unknown as Epoch);
+  ({ epoch: 1, results: { metrics: { per_class: perClass } } }) as unknown as Epoch;
 
 describe('PerClassMetricsTable', () => {
   it('renders nothing when there are no epochs', () => {
@@ -20,10 +20,7 @@ describe('PerClassMetricsTable', () => {
   it('renders per-class metrics from the latest epoch, formatted to 4 decimals', () => {
     render(
       <PerClassMetricsTable
-        epochs={[
-          makeEpoch({}),
-          makeEpoch({ car: { iou: 0.812345, precision: 0.7, recall: 0.6, f1: 0.65 } }),
-        ]}
+        epochs={[makeEpoch({}), makeEpoch({ car: { iou: 0.812345, precision: 0.7, recall: 0.6, f1: 0.65 } })]}
       />
     );
 

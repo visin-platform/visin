@@ -22,10 +22,10 @@ import {
   Typography
 } from '@mui/material';
 import { Add as AddIcon, Delete as DeleteIcon } from '@mui/icons-material';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiKeyService, type ApiKey } from '../../services/apiKeyService';
+import type { ApiKey } from '../../services/apiKeyService';
 import CreatePipelineKeyDialog from './CreatePipelineKeyDialog';
 import { formatDateTime } from '../../utils';
+import { usePipelineKeys, useRevokePipelineKey } from '../../queries/usePipelineKeys';
 
 const statusOf = (key: ApiKey): 'Active' | 'Revoked' | 'Expired' => {
   if (key.revokedAt) return 'Revoked';
@@ -46,20 +46,12 @@ interface PipelineKeysProps {
  * lists every key; this shows the caller's own keys for this project.
  */
 const PipelineKeys: React.FC<PipelineKeysProps> = ({ projectId }) => {
-  const queryClient = useQueryClient();
-  const queryKey = ['pipeline-keys', projectId];
   const [dialogOpen, setDialogOpen] = useState(false);
   const [toRevoke, setToRevoke] = useState<ApiKey | null>(null);
 
-  const keys = useQuery({ queryKey, queryFn: () => apiKeyService.listForProject(projectId) });
+  const keys = usePipelineKeys(projectId);
 
-  const revoke = useMutation({
-    mutationFn: (id: string) => apiKeyService.revoke(id),
-    onSuccess: () => {
-      setToRevoke(null);
-      queryClient.invalidateQueries({ queryKey });
-    }
-  });
+  const revoke = useRevokePipelineKey(projectId, () => setToRevoke(null));
 
   return (
     <Card sx={{ mb: 4 }}>
@@ -71,9 +63,8 @@ const PipelineKeys: React.FC<PipelineKeysProps> = ({ projectId }) => {
           </Button>
         </Box>
         <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
-          A pipeline key lets a training script send runs and results to this project, and nothing else. It acts as
-          you: if you lose access to the project, the key stops working here. All your keys are under Account → API
-          keys.
+          A pipeline key lets a training script send runs and results to this project, and nothing else. It acts as you:
+          if you lose access to the project, the key stops working here. All your keys are under Account → API keys.
         </Typography>
         {keys.isError && (
           <Alert severity="error" sx={{ mb: 2 }}>
@@ -109,7 +100,12 @@ const PipelineKeys: React.FC<PipelineKeysProps> = ({ projectId }) => {
                     <TableCell align="right">
                       {status === 'Active' && (
                         <Tooltip title="Revoke key">
-                          <IconButton color="error" size="small" aria-label={`Revoke ${key.name}`} onClick={() => setToRevoke(key)}>
+                          <IconButton
+                            color="error"
+                            size="small"
+                            aria-label={`Revoke ${key.name}`}
+                            onClick={() => setToRevoke(key)}
+                          >
                             <DeleteIcon />
                           </IconButton>
                         </Tooltip>
@@ -121,7 +117,9 @@ const PipelineKeys: React.FC<PipelineKeysProps> = ({ projectId }) => {
               {keys.isSuccess && keys.data.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={6} align="center" sx={{ py: 3 }}>
-                    <Typography sx={{ color: 'text.secondary' }}>You have no pipeline keys for this project yet</Typography>
+                    <Typography sx={{ color: 'text.secondary' }}>
+                      You have no pipeline keys for this project yet
+                    </Typography>
                   </TableCell>
                 </TableRow>
               )}
@@ -148,7 +146,12 @@ const PipelineKeys: React.FC<PipelineKeysProps> = ({ projectId }) => {
           <Button onClick={() => setToRevoke(null)} disabled={revoke.isPending}>
             Cancel
           </Button>
-          <Button color="error" variant="contained" disabled={revoke.isPending} onClick={() => toRevoke && revoke.mutate(toRevoke.id)}>
+          <Button
+            color="error"
+            variant="contained"
+            disabled={revoke.isPending}
+            onClick={() => toRevoke && revoke.mutate(toRevoke.id)}
+          >
             Revoke
           </Button>
         </DialogActions>

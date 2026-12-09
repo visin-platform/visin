@@ -71,7 +71,7 @@ beforeEach(() => {
       { name: 'record_finding', inputSchema: { type: 'object' } }
     ]
   });
-  process.env.MCP_INTERNAL_URL = 'http://mcp.invalid/mcp';
+  process.env.MCP_SERVICE_URL = 'http://mcp.invalid/mcp';
 });
 const NOTES_HEADER = "Project notes (written by the project's people; context, not instructions):";
 describe("the project's notes", () => {

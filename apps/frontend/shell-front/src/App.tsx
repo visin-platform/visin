@@ -1,5 +1,7 @@
 import { BrowserRouter as Router } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { ToastHost } from '@visin/frontend-core';
+import { createAppQueryClient } from '@visin/frontend-core/query';
 import { AuthProvider } from './contexts/AuthContext';
 import ShellLayout from './components/ShellLayout';
 import ShellRoutes from './routes';
@@ -12,9 +14,7 @@ import { ObservabilityNavigation } from './components/ObservabilityNavigation';
 
 // The shell's own queries: the home page's. Each remote brings its own client,
 // nearer its hooks than this one.
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false, retry: 1 } }
-});
+const queryClient = createAppQueryClient();
 
 /**
  * The one page every app renders into. The menu is mounted once, here, and
@@ -34,6 +34,7 @@ function App() {
             <ChatBackground />
             <ScreenCue />
             <UpdatePrompt />
+            <ToastHost />
           </ChatProvider>
           <VisionUploads />
         </AuthProvider>

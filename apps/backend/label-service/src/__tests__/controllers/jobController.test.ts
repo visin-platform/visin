@@ -54,14 +54,6 @@ vi.mock('../../limits', async () => {
   const module = await (() => ({ IMPORT_MAX_BYTES: 1024, TASK_LEASE_MINUTES: 5 }))();
   return Object.assign({ default: module }, module);
 });
-vi.mock('../../services/groupAccessService', async () => {
-  const module = await (() => ({
-    requireUser: vi.fn(function (req: Request) {
-      return req.user;
-    })
-  }))();
-  return Object.assign({ default: module }, module);
-});
 
 vi.mock('../../services/jobAccessService', async () => {
   const module = await (() => ({ getJobReadAccess: vi.fn(), assertJobAdmin: vi.fn() }))();
@@ -110,7 +102,14 @@ const makeRes = (): MockRes => {
 };
 
 const makeReq = (overrides: Record<string, unknown> = {}): Request =>
-  ({ body: {}, query: {}, params: {}, user: { id: 'u1', email: 'user@x.com' }, ...overrides }) as unknown as Request;
+  ({
+    body: {},
+    query: {},
+    params: {},
+    headers: {},
+    user: { id: 'u1', email: 'user@x.com' },
+    ...overrides
+  }) as unknown as Request;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -136,22 +135,32 @@ describe('setModelClassMapping', () => {
   });
 });
 
+const newJob = {
+  name: 'J',
+  datasetId: 'd1',
+  sensors: [{ key: 'camera', group: 'camera' }],
+  classes: [{ name: 'car' }]
+};
+
 describe('createJob', () => {
   it('creates through the service, which checks the caller manages the dataset', async () => {
     mockedSvc.createJob.mockResolvedValue(job);
-    const req = makeReq({ body: { name: 'J', datasetId: 'd1' } });
+    const req = makeReq({ body: newJob });
     const res = makeRes();
 
     await ctrl.createJob(req, res);
 
-    expect(mockedSvc.createJob).toHaveBeenCalledWith(req.user, { name: 'J', datasetId: 'd1' });
+    expect(mockedSvc.createJob).toHaveBeenCalledWith(
+      expect.objectContaining(req.user!),
+      expect.objectContaining({ name: 'J', datasetId: 'd1' })
+    );
     expect(res.status).toHaveBeenCalledWith(201);
   });
 
   it('propagates a refusal', async () => {
     mockedSvc.createJob.mockRejectedValueOnce(new Error('forbidden'));
 
-    await expect(ctrl.createJob(makeReq({ body: { datasetId: 'd1' } }), makeRes())).rejects.toThrow('forbidden');
+    await expect(ctrl.createJob(makeReq({ body: newJob }), makeRes())).rejects.toThrow('forbidden');
   });
 });
 
@@ -356,7 +365,7 @@ describe('importLabels', () => {
   const upload = (chunks: Buffer[], overrides: Record<string, unknown> = {}): Request =>
     Object.assign(Readable.from(chunks), {
       params: { id: 'j1' },
-      query: { as: 'suggestions', dryRun: 'false', classMap: {} },
+      query: { as: 'suggestions', dryRun: 'false', classMap: '{}' },
       headers: {},
       user: { id: 'u1', email: 'user@x.com' },
       ...overrides

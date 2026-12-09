@@ -20,7 +20,12 @@ const point = (done: number, results: Record<string, unknown>): Epoch =>
 describe('InferenceProgressTable', () => {
   it('shows each point with its frame and the values it reported, a page at a time', () => {
     const epochs = Array.from({ length: 120 }, (_, index) =>
-      point(index + 1, { reject_rate: { sign: 0.1 + index / 1000 }, latency_ms: 9000 + index, frame_seconds: 12.5, ...(index === 0 ? {} : { degenerate_rate: 0.02 }) })
+      point(index + 1, {
+        reject_rate: { sign: 0.1 + index / 1000 },
+        latency_ms: 9000 + index,
+        frame_seconds: 12.5,
+        ...(index === 0 ? {} : { degenerate_rate: 0.02 })
+      })
     );
     render(<InferenceProgressTable epochs={epochs} />);
     const table = screen.getByRole('table', { name: 'Progress points' });
@@ -30,7 +35,11 @@ describe('InferenceProgressTable', () => {
     expect(first).toHaveTextContent('10.0%');
     expect(first).toHaveTextContent('9,000 ms');
     // A value the point did not report is a dash, never a zero.
-    expect(within(first).getAllByRole('cell').some((cell) => cell.textContent === '-')).toBe(true);
+    expect(
+      within(first)
+        .getAllByRole('cell')
+        .some((cell) => cell.textContent === '-')
+    ).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: /next page/i }));
     expect(within(table).getAllByRole('row')[1]).toHaveTextContent('frame_000051');
   });

@@ -48,7 +48,12 @@ const linkProps = (action: ResponsiveAction) =>
  * few as buttons with the rest behind a ⋮ menu, the way a native app keeps its
  * toolbar to what fits.
  */
-export function ResponsiveActions({ actions, keepOnPhone = 0, keepOnDesktop, menuLabel = 'More actions' }: ResponsiveActionsProps) {
+export function ResponsiveActions({
+  actions,
+  keepOnPhone = 0,
+  keepOnDesktop,
+  menuLabel = 'More actions'
+}: ResponsiveActionsProps) {
   const compact = useCompactLayout();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
 
@@ -98,7 +103,9 @@ export function ResponsiveActions({ actions, keepOnPhone = 0, keepOnDesktop, men
                 }}
                 sx={action.danger ? { color: 'error.main' } : undefined}
               >
-                {action.icon && <ListItemIcon sx={action.danger ? { color: 'inherit' } : undefined}>{action.icon}</ListItemIcon>}
+                {action.icon && (
+                  <ListItemIcon sx={action.danger ? { color: 'inherit' } : undefined}>{action.icon}</ListItemIcon>
+                )}
                 {action.label}
               </MenuItem>
             ))}

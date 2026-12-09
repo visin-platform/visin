@@ -210,7 +210,15 @@ export function createVisinNavigation(
 ): VisinNavigation {
   const local = new Set<VisinApp>(localApps === null ? [] : typeof localApps === 'string' ? [localApps] : localApps);
 
-  const toItems = ({ app, text, icon, path, signedInOnly, signedOutPath, requires }: NavSection): AppLayoutNavItem[] => {
+  const toItems = ({
+    app,
+    text,
+    icon,
+    path,
+    signedInOnly,
+    signedOutPath,
+    requires
+  }: NavSection): AppLayoutNavItem[] => {
     if (signedInOnly && !isAuthenticated) {
       return [];
     }
@@ -234,24 +242,26 @@ export function createVisinNavigation(
     return baseUrl ? [{ text, icon, href: `${stripTrailingSlash(baseUrl)}${target}` }] : [];
   };
 
-  const groups = NAV_GROUPS.flatMap(({ label, signedOutLabel, icon, sections, pages, signedInOnly }): AppLayoutNavGroup[] => {
-    if (signedInOnly && !isAuthenticated) {
-      return [];
-    }
-    const items = sections.flatMap(toItems);
-    if (items.length === 0) {
-      return [];
-    }
-    // Another app's pages never render on this one, so only local ones can match.
-    return [
-      {
-        label: !isAuthenticated && signedOutLabel ? signedOutLabel : label,
-        icon,
-        items,
-        match: pages && local.has(pages.app) ? pages.paths : []
+  const groups = NAV_GROUPS.flatMap(
+    ({ label, signedOutLabel, icon, sections, pages, signedInOnly }): AppLayoutNavGroup[] => {
+      if (signedInOnly && !isAuthenticated) {
+        return [];
       }
-    ];
-  });
+      const items = sections.flatMap(toItems);
+      if (items.length === 0) {
+        return [];
+      }
+      // Another app's pages never render on this one, so only local ones can match.
+      return [
+        {
+          label: !isAuthenticated && signedOutLabel ? signedOutLabel : label,
+          icon,
+          items,
+          match: pages && local.has(pages.app) ? pages.paths : []
+        }
+      ];
+    }
+  );
 
   return { groups, accountItems: ACCOUNT_SECTIONS.flatMap(toItems), menuItems: MENU_SECTIONS.flatMap(toItems) };
 }

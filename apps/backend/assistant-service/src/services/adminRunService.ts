@@ -72,9 +72,11 @@ export async function runsReport(query: RunsQuery) {
 export async function cancelRun(id: string): Promise<void> {
   const run = await AssistantRun.findOneAndUpdate(
     { _id: id, state: { $in: [...ACTIVE] } },
-    { $set: { state: 'cancelled', activity: 'Cancelled by administrator', finishedAt: new Date() }, $unset: { draft: 1 } }
+    {
+      $set: { state: 'cancelled', activity: 'Cancelled by administrator', finishedAt: new Date() },
+      $unset: { draft: 1 }
+    }
   );
   if (!run) throw new NotFoundError('Active run not found');
-  if (mongoose.isValidObjectId(run.messageId))
-    await cancelRequests({ messageId: run.messageId });
+  if (mongoose.isValidObjectId(run.messageId)) await cancelRequests({ messageId: run.messageId });
 }

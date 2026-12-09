@@ -93,13 +93,14 @@ stored suite, so a setup script can run every time without harm. Read a suite ba
 | `metrics`           | What is measured. Each has a `key`, a `direction` (`max` when larger is better, `min` for a loss or a latency), an optional `unit`, and a `range` a valid score stays inside. Exactly one is the `headline`, the one a ranking sorts by.                                                                               |
 | `aggregation`       | How the overall figure is formed. See below.                                                                                                                                                                                                                                                                           |
 | `input`             | Optional. The sensors, resolution, preprocessing, postprocessing and calibration the model was run with.                                                                                                                                                                                                               |
-| `evaluator`         | The package that produced the scores, and the oldest version that is acceptable. An evaluation that reports its package and version is compared with both: another package is `evaluator-mismatch`, an older version `evaluator-unsupported`.                                                                                                                                                                                                                                     |
+| `evaluator`         | The package that produced the scores, and the oldest version that is acceptable. An evaluation that reports its package and version is compared with both: another package is `evaluator-mismatch`, an older version `evaluator-unsupported`.                                                                          |
 
 <Callout kind="note" title="The data digest is compared with what the evaluator reports">
   An evaluation can send the identity of the data it read (`evidence.data`), and Visin compares it with this one: a
-  different digest or commit is `data-mismatch`. Sending it is optional; it marks the result observed. For `kind: "visin"`, `archiveSha256` is the SHA-256 of the dataset's
-  zip, which you can compute with `sha256sum dataset.zip`. Visin stores it as you give it and does not yet compare it
-  with the archive it holds, so keep it honest: it is what makes the suite name those exact bytes.
+  different digest or commit is `data-mismatch`. Sending it is optional; it marks the result observed. For `kind:
+  "visin"`, `archiveSha256` is the SHA-256 of the dataset's zip, which you can compute with `sha256sum dataset.zip`.
+  Visin stores it as you give it and does not yet compare it with the archive it holds, so keep it honest: it is what
+  makes the suite name those exact bytes.
 </Callout>
 
 A metric `key` is a name in a condition's `overall` block, and in the result's top-level `overall`:

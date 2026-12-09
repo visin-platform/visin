@@ -5,12 +5,7 @@ import NumberFormattingControls from './NumberFormattingControls';
 describe('NumberFormattingControls', () => {
   it('renders current decimals and multiplier values', () => {
     render(
-      <NumberFormattingControls
-        decimals={2}
-        multiplier={1}
-        onDecimalsChange={vi.fn()}
-        onMultiplierChange={vi.fn()}
-      />
+      <NumberFormattingControls decimals={2} multiplier={1} onDecimalsChange={vi.fn()} onMultiplierChange={vi.fn()} />
     );
     expect(screen.getByText('Number Format')).toBeInTheDocument();
     expect(screen.getByText('2')).toBeInTheDocument();

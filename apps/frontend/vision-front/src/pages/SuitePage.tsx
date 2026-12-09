@@ -17,9 +17,8 @@ import {
   TableRow,
   Typography
 } from '@mui/material';
-import { PageHeader, useCompactLayout, usePageTitle } from '@visin/frontend-core';
+import { PageHeader, useCompactLayout, usePageTitle, errorMessage } from '@visin/frontend-core';
 import AskAboutThisPage from '../components/analysis/AskAboutThisPage';
-import { useQuery } from '@tanstack/react-query';
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import { MobileListRow } from '../components/common/MobileList';
 import PageBreadcrumbs from '../components/common/PageBreadcrumbs';
@@ -33,10 +32,10 @@ import ObservedSwitch from '../components/evaluations/ObservedSwitch';
 import SubmissionsPanel from '../components/evaluations/SubmissionsPanel';
 import { SUBMISSION_POLICIES } from '../components/evaluations/submissionPolicies';
 import { useLeaderboardPagination } from '../hooks/useLeaderboardPagination';
-import { suiteService } from '../services/evaluationService';
 import type { Leaderboard, Suite } from '../types/evaluation';
 import { formatDate } from '../utils';
 import { tableFromBoard } from '../utils/leaderboardExport';
+import { useSuite, useSuiteLeaderboard } from '../queries/useSuites';
 
 const AGGREGATION_TEXT: Record<Suite['protocol']['aggregation'], string> = {
   'equal-mean-of-conditions': 'The mean of the condition scores, computed by Visin',
@@ -46,17 +45,35 @@ const AGGREGATION_TEXT: Record<Suite['protocol']['aggregation'], string> = {
 
 const ProtocolSummary: React.FC<{ suite: Suite }> = ({ suite }) => {
   const { protocol } = suite;
-  const headline = protocol.metrics.find(metric => metric.headline);
+  const headline = protocol.metrics.find((metric) => metric.headline);
   const rows: [string, React.ReactNode][] = [
     ['Task', protocol.task],
     ['Data', `${describeData(protocol.data)} · split ${protocol.split}`],
     ['Data terms', <DataTermsNote key="terms" terms={suite.dataTerms} />],
-    ['Conditions', protocol.conditions.map(condition => `${condition.name} (${condition.sampleCount})`).join(', ')],
-    ['Headline', headline ? `${headline.key} · ${headline.direction === 'max' ? 'higher' : 'lower'} is better${headline.unit ? ` · ${headline.unit}` : ''}` : '-'],
-    ['Other metrics', protocol.metrics.filter(metric => !metric.headline).map(metric => metric.key).join(', ') || 'None'],
+    ['Conditions', protocol.conditions.map((condition) => `${condition.name} (${condition.sampleCount})`).join(', ')],
+    [
+      'Headline',
+      headline
+        ? `${headline.key} · ${headline.direction === 'max' ? 'higher' : 'lower'} is better${headline.unit ? ` · ${headline.unit}` : ''}`
+        : '-'
+    ],
+    [
+      'Other metrics',
+      protocol.metrics
+        .filter((metric) => !metric.headline)
+        .map((metric) => metric.key)
+        .join(', ') || 'None'
+    ],
     ['Overall figure', AGGREGATION_TEXT[protocol.aggregation]],
-    ['Evaluator', `${protocol.evaluator.package}${protocol.evaluator.minVersion ? ` ≥ ${protocol.evaluator.minVersion}` : ''}`],
-    ['Publishing', SUBMISSION_POLICIES.find(item => item.value === suite.submissions)?.summary ?? 'A manager of any public project can publish its results here.'],
+    [
+      'Evaluator',
+      `${protocol.evaluator.package}${protocol.evaluator.minVersion ? ` ≥ ${protocol.evaluator.minVersion}` : ''}`
+    ],
+    [
+      'Publishing',
+      SUBMISSION_POLICIES.find((item) => item.value === suite.submissions)?.summary ??
+        'A manager of any public project can publish its results here.'
+    ],
     ['Protocol digest', suite.digest]
   ];
   return (
@@ -64,8 +81,12 @@ const ProtocolSummary: React.FC<{ suite: Suite }> = ({ suite }) => {
       <Box component="dl" sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '160px 1fr' }, gap: 1, m: 0 }}>
         {rows.map(([label, value]) => (
           <React.Fragment key={label}>
-            <Typography component="dt" variant="body2" color="text.secondary">{label}</Typography>
-            <Typography component="dd" variant="body2" sx={{ m: 0, overflowWrap: 'anywhere' }}>{value}</Typography>
+            <Typography component="dt" variant="body2" color="text.secondary">
+              {label}
+            </Typography>
+            <Typography component="dd" variant="body2" sx={{ m: 0, overflowWrap: 'anywhere' }}>
+              {value}
+            </Typography>
           </React.Fragment>
         ))}
       </Box>
@@ -79,7 +100,11 @@ interface Selection {
   toggle: (id: string) => void;
 }
 
-const Ranking: React.FC<{ board: Leaderboard; observed: boolean; selection: Selection }> = ({ board, observed, selection }) => {
+const Ranking: React.FC<{ board: Leaderboard; observed: boolean; selection: Selection }> = ({
+  board,
+  observed,
+  selection
+}) => {
   const compact = useCompactLayout();
   const { headline } = board.suite;
   const unit = headline.unit ? ` (${headline.unit})` : '';
@@ -95,12 +120,18 @@ const Ranking: React.FC<{ board: Leaderboard; observed: boolean; selection: Sele
     );
   }
   const who = (entry: Leaderboard['entries'][number]) =>
-    [entry.project?.name, formatDate(entry.receivedAt), entry.evidenceLevel === 'attested' || entry.evidenceLevel === 'reported' ? entry.evidenceLevel : undefined].filter(Boolean).join(' · ');
+    [
+      entry.project?.name,
+      formatDate(entry.receivedAt),
+      entry.evidenceLevel === 'attested' || entry.evidenceLevel === 'reported' ? entry.evidenceLevel : undefined
+    ]
+      .filter(Boolean)
+      .join(' · ');
 
   if (compact) {
     return (
       <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider', overflow: 'hidden' }}>
-        {board.entries.map(entry => (
+        {board.entries.map((entry) => (
           <MobileListRow
             key={entry.evaluationId}
             to={`/evaluations/${entry.evaluationId}`}
@@ -123,17 +154,24 @@ const Ranking: React.FC<{ board: Leaderboard; observed: boolean; selection: Sele
       <Table size="small" aria-label="Ranking">
         <TableHead>
           <TableRow>
-            <TableCell padding="checkbox"><span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>Select to compare</span></TableCell>
+            <TableCell padding="checkbox">
+              <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>
+                Select to compare
+              </span>
+            </TableCell>
             <TableCell>Rank</TableCell>
             <TableCell>Checkpoint</TableCell>
-            <TableCell align="right" sx={{ textTransform: 'none' }}>{headline.key}{unit}</TableCell>
+            <TableCell align="right" sx={{ textTransform: 'none' }}>
+              {headline.key}
+              {unit}
+            </TableCell>
             <TableCell align="right">Worst condition</TableCell>
             <TableCell align="right">Gap</TableCell>
             <TableCell align="right">Attempts</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
-          {board.entries.map(entry => (
+          {board.entries.map((entry) => (
             <TableRow key={entry.evaluationId} hover selected={selection.ids.includes(entry.evaluationId)}>
               <TableCell padding="checkbox">
                 <Checkbox
@@ -146,11 +184,17 @@ const Ranking: React.FC<{ board: Leaderboard; observed: boolean; selection: Sele
               </TableCell>
               <TableCell>{entry.rank}</TableCell>
               <TableCell>
-                <Link component={RouterLink} to={`/evaluations/${entry.evaluationId}`}>{checkpointLabel(entry.checkpoint)}</Link>
-                <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>{who(entry)}</Typography>
+                <Link component={RouterLink} to={`/evaluations/${entry.evaluationId}`}>
+                  {checkpointLabel(entry.checkpoint)}
+                </Link>
+                <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>
+                  {who(entry)}
+                </Typography>
               </TableCell>
               <TableCell align="right">{formatFixed(entry.summary.headline.value)}</TableCell>
-              <TableCell align="right">{entry.summary.worst.condition}: {formatFixed(entry.summary.worst.value)}</TableCell>
+              <TableCell align="right">
+                {entry.summary.worst.condition}: {formatFixed(entry.summary.worst.value)}
+              </TableCell>
               <TableCell align="right">{formatFixed(entry.summary.gap)}</TableCell>
               <TableCell align="right">{entry.attempts}</TableCell>
             </TableRow>
@@ -166,10 +210,12 @@ const Unranked: React.FC<{ board: Leaderboard }> = ({ board }) => {
   if (board.unranked.length === 0) return null;
   return (
     <section aria-labelledby="unranked-heading">
-      <Typography id="unranked-heading" variant="h6" gutterBottom>Not ranked</Typography>
+      <Typography id="unranked-heading" variant="h6" gutterBottom>
+        Not ranked
+      </Typography>
       {compact ? (
         <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider', overflow: 'hidden' }}>
-          {board.unranked.map(row => (
+          {board.unranked.map((row) => (
             <MobileListRow
               key={row.evaluationId}
               to={`/evaluations/${row.evaluationId}`}
@@ -191,10 +237,12 @@ const Unranked: React.FC<{ board: Leaderboard }> = ({ board }) => {
               </TableRow>
             </TableHead>
             <TableBody>
-              {board.unranked.map(row => (
+              {board.unranked.map((row) => (
                 <TableRow key={row.evaluationId}>
                   <TableCell>
-                    <Link component={RouterLink} to={`/evaluations/${row.evaluationId}`}>{checkpointLabel(row.checkpoint)}</Link>
+                    <Link component={RouterLink} to={`/evaluations/${row.evaluationId}`}>
+                      {checkpointLabel(row.checkpoint)}
+                    </Link>
                   </TableCell>
                   <TableCell>
                     <VerdictChip validation={{ version: 1, state: row.state, reasons: row.reasons, warnings: [] }} />
@@ -223,18 +271,30 @@ const SuitePage: React.FC = () => {
   const [picked, setPicked] = React.useState<string[]>([]);
   const selection: Selection = {
     ids: picked,
-    toggle: id => setPicked(previous => (previous.includes(id) ? previous.filter(item => item !== id) : previous.length < 2 ? [...previous, id] : previous))
+    toggle: (id) =>
+      setPicked((previous) =>
+        previous.includes(id)
+          ? previous.filter((item) => item !== id)
+          : previous.length < 2
+            ? [...previous, id]
+            : previous
+      )
   };
 
-  const suite = useQuery({ queryKey: ['suite', slug, version], queryFn: () => suiteService.get(slug, version) });
-  const board = useQuery({ queryKey: ['leaderboard', slug, version, page, unrankedPage, observed], queryFn: () => suiteService.leaderboard(slug, version, { page, unrankedPage, ...(observed ? { evidence: 'observed' as const } : {}) }) });
+  const suite = useSuite(slug, version);
+  const board = useSuiteLeaderboard(slug, version, page, unrankedPage, observed);
 
-  if (suite.isLoading || board.isLoading) return <Container maxWidth="xl"><CircularProgress /></Container>;
+  if (suite.isLoading || board.isLoading)
+    return (
+      <Container maxWidth="xl">
+        <CircularProgress />
+      </Container>
+    );
   if (suite.isError || !suite.data || board.isError || !board.data) {
     const failure = suite.error ?? board.error;
     return (
       <Container maxWidth="xl" sx={{ pb: 4 }}>
-        <Alert severity="error">{failure instanceof Error ? failure.message : 'Suite not found'}</Alert>
+        <Alert severity="error">{errorMessage(failure, 'Suite not found')}</Alert>
       </Container>
     );
   }
@@ -242,7 +302,12 @@ const SuitePage: React.FC = () => {
   const direction = board.data.suite.headline.direction === 'max' ? 'Higher' : 'Lower';
   return (
     <Container maxWidth="xl" sx={{ pb: 4 }}>
-      <PageBreadcrumbs items={[{ label: 'Suites', href: '/suites' }, { label: `${suite.data.slug}@${suite.data.version}`, current: true }]} />
+      <PageBreadcrumbs
+        items={[
+          { label: 'Suites', href: '/suites' },
+          { label: `${suite.data.slug}@${suite.data.version}`, current: true }
+        ]}
+      />
       <PageHeader
         title={suite.data.name}
         subtitle={suite.data.description ?? `${suite.data.slug}@${suite.data.version}`}
@@ -256,35 +321,58 @@ const SuitePage: React.FC = () => {
       />
       <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 3 }}>
         <section aria-labelledby="ranking-heading">
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-            <Typography id="ranking-heading" variant="h6" gutterBottom>Ranking</Typography>
+          <Box
+            sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}
+          >
+            <Typography id="ranking-heading" variant="h6" gutterBottom>
+              Ranking
+            </Typography>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
               {suite.data.protocol.samples && (
-                <Button size="small" component={RouterLink} to={`/suites/${slug}/${version}/judges${picked.length === 2 ? `?a=${encodeURIComponent(picked[0])}&b=${encodeURIComponent(picked[1])}` : ''}`}>
+                <Button
+                  size="small"
+                  component={RouterLink}
+                  to={`/suites/${slug}/${version}/judges${picked.length === 2 ? `?a=${encodeURIComponent(picked[0])}&b=${encodeURIComponent(picked[1])}` : ''}`}
+                >
                   Compare judges
                 </Button>
               )}
-              <Button size="small" disabled={picked.length !== 2} onClick={() => navigate(`/suites/${slug}/${version}/compare?a=${picked[0]}&b=${picked[1]}`)}>
+              <Button
+                size="small"
+                disabled={picked.length !== 2}
+                onClick={() => navigate(`/suites/${slug}/${version}/compare?a=${picked[0]}&b=${picked[1]}`)}
+              >
                 Compare{picked.length > 0 ? ` (${picked.length} of 2)` : ''}
               </Button>
               <LeaderboardExport table={tableFromBoard(board.data)} />
             </Box>
           </Box>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-            {direction} {board.data.suite.headline.key} is better. One row per checkpoint, from its latest ranked attempt, never its best.
-            Ranked among the {board.data.scope.candidates} evaluation{board.data.scope.candidates === 1 ? '' : 's'} of this suite you can read
+            {direction} {board.data.suite.headline.key} is better. One row per checkpoint, from its latest ranked
+            attempt, never its best. Ranked among the {board.data.scope.candidates} evaluation
+            {board.data.scope.candidates === 1 ? '' : 's'} of this suite you can read
             {board.data.scope.truncated ? ' (the most recent; there are more)' : ''}. Ties share a rank.
           </Typography>
           <ObservedSwitch checked={observed} onChange={setObserved} />
           <Ranking board={board.data} observed={observed} selection={selection} />
-          <LeaderboardPagination pagination={board.data.pagination} onChange={setPage} label="Ranked checkpoint pages" />
+          <LeaderboardPagination
+            pagination={board.data.pagination}
+            onChange={setPage}
+            label="Ranked checkpoint pages"
+          />
         </section>
         <Box>
           <Unranked board={board.data} />
-          <LeaderboardPagination pagination={board.data.unrankedPagination} onChange={page => setPage(page, 'unrankedPage')} label="Unranked checkpoint pages" />
+          <LeaderboardPagination
+            pagination={board.data.unrankedPagination}
+            onChange={(page) => setPage(page, 'unrankedPage')}
+            label="Unranked checkpoint pages"
+          />
         </Box>
         <section aria-labelledby="protocol-heading">
-          <Typography id="protocol-heading" variant="h6" gutterBottom>Protocol</Typography>
+          <Typography id="protocol-heading" variant="h6" gutterBottom>
+            Protocol
+          </Typography>
           <ProtocolSummary suite={suite.data} />
         </section>
         {suite.data.visibility === 'public' && <SubmissionsPanel suite={suite.data} />}

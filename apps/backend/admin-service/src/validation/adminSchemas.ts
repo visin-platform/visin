@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@visin/backend-core';
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid identifier');
 

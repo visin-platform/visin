@@ -1,7 +1,11 @@
 import router from '../../routes/authRoutes';
 
 type Layer = {
-  route?: { path: string; methods: Record<string, boolean>; stack: unknown[] };
+  route?: {
+    path: string;
+    methods: Record<string, boolean>;
+    stack: { handle: { requestSchemas?: { body?: unknown; params?: unknown } } }[];
+  };
 };
 
 const routes = (router.stack as Layer[])
@@ -10,10 +14,11 @@ const routes = (router.stack as Layer[])
     path: layer.route!.path,
     methods: Object.keys(layer.route!.methods),
     handlerCount: layer.route!.stack.length,
+    // The controller checks the request itself (backend-core's `handler`).
+    schemas: layer.route!.stack.at(-1)!.handle.requestSchemas
   }));
 
-const find = (method: string, path: string) =>
-  routes.find((r) => r.path === path && r.methods.includes(method));
+const find = (method: string, path: string) => routes.find((r) => r.path === path && r.methods.includes(method));
 
 describe('authRoutes', () => {
   it('registers all expected routes', () => {
@@ -41,10 +46,12 @@ describe('authRoutes', () => {
     expect(find('delete', '/api-keys/:id')).toBeDefined();
     expect(find('get', '/tool-usage')).toBeDefined();
     expect(find('get', '/tool-calls')).toBeDefined();
-    expect(find('post', '/profile/google')!.handlerCount).toBe(3);
+    expect(find('post', '/profile/google')!.handlerCount).toBe(2);
+    expect(find('post', '/profile/google')!.schemas?.body).toBeDefined();
     expect(find('get', '/sessions')!.handlerCount).toBe(2);
     expect(find('post', '/sessions/revoke-others')!.handlerCount).toBe(2);
-    expect(find('delete', '/sessions/:id')!.handlerCount).toBe(3);
+    expect(find('delete', '/sessions/:id')!.handlerCount).toBe(2);
+    expect(find('delete', '/sessions/:id')!.schemas?.params).toBeDefined();
     expect(find('put', '/bots/:userId/picture')!.handlerCount).toBe(4);
     expect(find('delete', '/bots/:userId/picture')!.handlerCount).toBe(3);
     expect(find('get', '/bots/:userId/picture')!.handlerCount).toBe(3);
@@ -56,7 +63,8 @@ describe('authRoutes', () => {
     // Every one of these mints, reveals or destroys a credential; none has a
     // public path. The owner is taken from the session and used to scope the
     // query, so there is no route here that can reach someone else's key.
-    expect(find('post', '/api-keys')!.handlerCount).toBe(4); // limiter + auth + validation + controller
+    expect(find('post', '/api-keys')!.handlerCount).toBe(3); // limiter + auth + controller
+    expect(find('post', '/api-keys')!.schemas?.body).toBeDefined();
     expect(find('get', '/api-keys')!.handlerCount).toBe(2);
     expect(find('post', '/api-keys/:id/reveal')!.handlerCount).toBe(3); // limiter + auth + controller
     expect(find('post', '/api-keys/:id/revoke')!.handlerCount).toBe(2);
@@ -75,16 +83,17 @@ describe('authRoutes', () => {
     expect(find('get', '/api-keys/:id/reveal')).toBeUndefined();
   });
 
-  it('keeps /validate public (validation + controller only, no auth middleware)', () => {
-    expect(find('post', '/validate')!.handlerCount).toBe(2);
+  it('keeps /validate public (the controller only, no auth middleware)', () => {
+    expect(find('post', '/validate')!.handlerCount).toBe(1);
   });
 
   it('keeps the password strategy routes public', () => {
     // Nobody can hold a session before signing in, so these cannot require one.
     expect(find('get', '/setup-status')!.handlerCount).toBe(1);
-    expect(find('post', '/setup')!.handlerCount).toBe(2);
-    expect(find('post', '/register')!.handlerCount).toBe(2);
-    expect(find('post', '/login')!.handlerCount).toBe(2);
+    for (const path of ['/setup', '/register', '/login']) {
+      expect(find('post', path)!.handlerCount).toBe(1);
+      expect(find('post', path)!.schemas?.body).toBeDefined();
+    }
   });
 
   it('protects mutating and profile routes with auth middleware', () => {
@@ -93,9 +102,10 @@ describe('authRoutes', () => {
     expect(find('post', '/logout')!.handlerCount).toBe(2);
     expect(find('get', '/profile')!.handlerCount).toBe(2);
     expect(find('get', '/verify')!.handlerCount).toBe(2);
-    // + validateRequest
-    expect(find('put', '/profile')!.handlerCount).toBe(3);
-    expect(find('post', '/profile/password')!.handlerCount).toBe(3);
+    expect(find('put', '/profile')!.handlerCount).toBe(2);
+    expect(find('put', '/profile')!.schemas?.body).toBeDefined();
+    expect(find('post', '/profile/password')!.handlerCount).toBe(2);
+    expect(find('post', '/profile/password')!.schemas?.body).toBeDefined();
   });
 
   it('gates admin routes behind the admin role', () => {
@@ -104,7 +114,8 @@ describe('authRoutes', () => {
   });
 
   it('gates internal token invalidation behind the internal service token', () => {
-    // requireInternalServiceToken + validateRequest + controller
-    expect(find('post', '/internal/invalidate-tokens')!.handlerCount).toBe(3);
+    // requireInternalServiceToken + controller
+    expect(find('post', '/internal/invalidate-tokens')!.handlerCount).toBe(2);
+    expect(find('post', '/internal/invalidate-tokens')!.schemas?.body).toBeDefined();
   });
 });

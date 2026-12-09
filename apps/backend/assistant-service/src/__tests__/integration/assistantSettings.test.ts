@@ -39,7 +39,7 @@ describe('analyst settings', () => {
 
   it('starts on but without a model, with the provider that has a key, and lists what only the operator can add', async () => {
     await makeAdmin();
-    delete process.env.MCP_INTERNAL_URL;
+    delete process.env.MCP_SERVICE_URL;
     // No key anywhere: Anthropic is shown first, and nothing can answer.
     expect((await request('/settings/assistant', ADMIN)).body.data as Record<string, unknown>).toMatchObject({
       enabled: true,
@@ -57,7 +57,7 @@ describe('analyst settings', () => {
     await saveKey('anthropic', 'anthropic-key');
     const view = (await request('/settings/assistant', ADMIN)).body.data as Record<string, unknown>;
     expect(view).toMatchObject({ provider: 'anthropic', model: '', ready: false });
-    expect(view.missing).toEqual(['MCP_INTERNAL_URL']);
+    expect(view.missing).toEqual(['MCP_SERVICE_URL']);
     expect(view.providers).toEqual([
       {
         id: 'anthropic',
@@ -73,7 +73,7 @@ describe('analyst settings', () => {
       }
     ]);
     expect(JSON.stringify(view)).not.toContain('anthropic-key');
-    process.env.MCP_INTERNAL_URL = 'http://mcp.invalid/mcp';
+    process.env.MCP_SERVICE_URL = 'http://mcp.invalid/mcp';
   });
 
   it('turns the analyst on and off, with a provider and model, from the page', async () => {
@@ -302,7 +302,7 @@ describe('the daily token limit', () => {
     expect((await view()).dailyTokenLimit).toBe(1_000_000_000);
   });
 
-  it('tells a question refused for room held by the asker\'s other running questions to try again, not to wait a day', async () => {
+  it("tells a question refused for room held by the asker's other running questions to try again, not to wait a day", async () => {
     await enableAnalyst('test');
     const day = new Date().toISOString().slice(0, 10);
     // 150,000 spent, and 600,000 held by another question still running: it will give most of that back. The 50,000

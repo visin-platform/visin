@@ -17,8 +17,8 @@ describe('semantic PNG export', () => {
       classes: [
         { index: 1, name: 'Car', color: '#ff0000' },
         { index: 2, name: 'Road', color: '#00ff00' },
-        { index: 3, name: 'Traffic sign', color: '#0000ff' },
-      ],
+        { index: 3, name: 'Traffic sign', color: '#0000ff' }
+      ]
     });
   });
 
@@ -56,9 +56,9 @@ describe('semantic PNG import', () => {
       source({
         'classes.json': JSON.stringify([
           { id: 0, name: 'road' },
-          { id: 1, name: 'building' },
+          { id: 1, name: 'building' }
         ]),
-        'gtFine/0001_gtFine_labelIds.png': encodeGrayscalePng(WIDTH, HEIGHT, data),
+        'gtFine/0001_gtFine_labelIds.png': encodeGrayscalePng(WIDTH, HEIGHT, data)
       }),
       { sizeOf }
     );
@@ -74,7 +74,7 @@ describe('semantic PNG import', () => {
       source({
         'classes.json': JSON.stringify({ classes: [{ index: 1, name: 'a', color: [1, 2, 3] }] }),
         'masks/wrong.png': encodeGrayscalePng(2, 2, new Uint8Array(4)),
-        'masks/unknown.png': encodeGrayscalePng(WIDTH, HEIGHT, new Uint8Array(WIDTH * HEIGHT)),
+        'masks/unknown.png': encodeGrayscalePng(WIDTH, HEIGHT, new Uint8Array(WIDTH * HEIGHT))
       }),
       { sizeOf }
     );
@@ -87,7 +87,7 @@ describe('semantic PNG import', () => {
     const labels = await semanticPng.parse(
       source({
         'classes.json': JSON.stringify([{ index: 1, name: 'a' }]),
-        'masks/a.png': flatPng(WIDTH, HEIGHT, 4, [1, 255]),
+        'masks/a.png': flatPng(WIDTH, HEIGHT, 4, [1, 255])
       }),
       { sizeOf }
     );
@@ -104,7 +104,7 @@ describe('semantic PNG import', () => {
 
     const odd = await semanticPng.parse(
       source({
-        'classes.json': JSON.stringify([{ name: 'no index' }, { index: 4 }, { index: 5, name: 'ok' }]),
+        'classes.json': JSON.stringify([{ name: 'no index' }, { index: 4 }, { index: 5, name: 'ok' }])
       }),
       { sizeOf }
     );
@@ -133,13 +133,13 @@ describe('semantic PNG import', () => {
       Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
       chunk('IHDR', header),
       chunk('IDAT', deflateSync(raw)),
-      chunk('IEND', Buffer.alloc(0)),
+      chunk('IEND', Buffer.alloc(0))
     ]);
 
     const labels = await semanticPng.parse(
       source({
         'classes.json': JSON.stringify([{ index: 1, name: 'red thing', color: '#c80000' }]),
-        'masks/a.png': png,
+        'masks/a.png': png
       }),
       { sizeOf }
     );

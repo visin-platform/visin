@@ -1,4 +1,4 @@
-import { useWriteCapabilities } from '../../hooks/useWriteCapabilities';
+import { useWriteCapabilities } from '../../queries/useWriteCapabilities';
 import React, { useState } from 'react';
 import { useCompactLayout, livePalette } from '@visin/frontend-core';
 import { MobileListRow } from '../common/MobileList';
@@ -25,13 +25,16 @@ import {
   useTheme
 } from '@mui/material';
 import { Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon } from '@mui/icons-material';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { comparisonService } from '../../services/comparisonService';
-import { trainingService } from '../../services/trainingService';
 import { Comparison, Training } from '../../types';
 import TrainingSelector from '../../components/comparison/TrainingSelector';
 import { formatDateTime } from '../../utils';
+import {
+  useComparableTrainings,
+  useDeleteProjectComparison,
+  useProjectComparisons,
+  useSaveComparison
+} from '../../queries/useComparisons';
 
 interface ProjectComparisonsTabProps {
   projectId: string;
@@ -42,7 +45,6 @@ type ComparisonType = 'trainings';
 const ProjectComparisonsTab: React.FC<ProjectComparisonsTabProps> = ({ projectId }) => {
   const navigate = useNavigate();
   const compact = useCompactLayout();
-  const queryClient = useQueryClient();
   const theme = useTheme();
   const canWrite = useWriteCapabilities('project', [projectId]);
   const isAuthenticated = canWrite(projectId);
@@ -51,68 +53,32 @@ const ProjectComparisonsTab: React.FC<ProjectComparisonsTabProps> = ({ projectId
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
   const [comparisonTitle, setComparisonTitle] = useState('');
   const [comparisonDescription, setComparisonDescription] = useState('');
-  
+
   // Edit state
   const [editingComparison, setEditingComparison] = useState<Comparison | null>(null);
-  
+
   // Delete state
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [comparisonToDelete, setComparisonToDelete] = useState<Comparison | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
   // Fetch comparisons for this project
-  const { data: comparisonsResponse, isLoading: isComparisonsLoading } = useQuery({
-    queryKey: ['project-comparisons', projectId],
-    queryFn: () => comparisonService.getComparisons({ projectId }),
-  });
+  const { data: comparisonsResponse, isLoading: isComparisonsLoading } = useProjectComparisons(projectId);
 
   // Fetch trainings for the project
-  const { data: trainingsResponse, isLoading: isTrainingsLoading } = useQuery({
-    queryKey: ['project-trainings-list', projectId],
-    queryFn: () => trainingService.getTrainings({ projectId, limit: 1000 }),
-    enabled: modalOpen
-  });
+  const { data: trainingsResponse, isLoading: isTrainingsLoading } = useComparableTrainings(projectId, modalOpen);
 
   // Create/update comparison mutation
-  const saveComparisonMutation = useMutation({
-    mutationFn: (data: { id?: string; name: string; description?: string; type: ComparisonType; itemIds: string[]; projectId?: string; metadata?: Record<string, unknown> }) => {
-      if (data.id) {
-        return comparisonService.updateComparison(data.id, {
-          name: data.name,
-          description: data.description,
-          type: data.type,
-          itemIds: data.itemIds,
-          metadata: data.metadata
-        });
-      } else {
-        return comparisonService.createComparison({
-          name: data.name,
-          description: data.description,
-          type: data.type,
-          itemIds: data.itemIds,
-          projectId: data.projectId,
-          metadata: data.metadata
-        });
-      }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['project-comparisons', projectId] });
-      handleCloseModal();
-    }
-  });
+  const saveComparisonMutation = useSaveComparison(projectId, () => handleCloseModal());
 
   // Delete comparison mutation
-  const deleteComparisonMutation = useMutation({
-    mutationFn: (id: string) => comparisonService.deleteComparison(id),
+  const deleteComparisonMutation = useDeleteProjectComparison(projectId, {
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['project-comparisons', projectId] });
       setDeleteDialogOpen(false);
       setComparisonToDelete(null);
       setIsDeleting(false);
     },
-    onError: () => {
-      setIsDeleting(false);
-    }
+    onError: () => setIsDeleting(false)
   });
 
   const handleOpenModal = (comparison?: Comparison) => {
@@ -144,10 +110,8 @@ const ProjectComparisonsTab: React.FC<ProjectComparisonsTabProps> = ({ projectId
   };
 
   const handleItemToggle = (itemId: string) => {
-    setSelectedItems(prev =>
-      prev.includes(itemId)
-        ? prev.filter(id => id !== itemId)
-        : prev.length < 20 ? [...prev, itemId] : prev
+    setSelectedItems((prev) =>
+      prev.includes(itemId) ? prev.filter((id) => id !== itemId) : prev.length < 20 ? [...prev, itemId] : prev
     );
   };
 
@@ -202,13 +166,11 @@ const ProjectComparisonsTab: React.FC<ProjectComparisonsTabProps> = ({ projectId
   return (
     <Box sx={{ px: { xs: 0, sm: 3 } }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h6" gutterBottom>Comparisons</Typography>
+        <Typography variant="h6" gutterBottom>
+          Comparisons
+        </Typography>
         {isAuthenticated && (
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={handleNewComparison}
-          >
+          <Button variant="contained" startIcon={<AddIcon />} onClick={handleNewComparison}>
             New Comparison
           </Button>
         )}
@@ -220,29 +182,37 @@ const ProjectComparisonsTab: React.FC<ProjectComparisonsTabProps> = ({ projectId
         </Box>
       ) : comparisons.length === 0 ? (
         <Alert severity="info">No comparisons found. Create your first comparison to get started.</Alert>
+      ) : compact ? (
+        <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider', overflow: 'hidden' }}>
+          {comparisons.map((comparison) => (
+            <MobileListRow
+              key={comparison._id}
+              onClick={() => handleComparisonClick(comparison)}
+              title={comparison.name}
+              meta={`${comparison.itemIds.length} items`}
+              footer={formatDateTime(comparison.createdAt)}
+              actionsLabel={`Actions for ${comparison.name}`}
+              actions={
+                isAuthenticated
+                  ? [
+                      {
+                        label: 'Edit',
+                        icon: <EditIcon fontSize="small" />,
+                        onClick: () => handleEditComparison(comparison)
+                      },
+                      {
+                        label: 'Delete',
+                        icon: <DeleteIcon fontSize="small" />,
+                        onClick: () => handleDeleteComparison(comparison),
+                        danger: true
+                      }
+                    ]
+                  : []
+              }
+            />
+          ))}
+        </Paper>
       ) : (
-        compact ? (
-          <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider', overflow: 'hidden' }}>
-            {comparisons.map((comparison) => (
-              <MobileListRow
-                key={comparison._id}
-                onClick={() => handleComparisonClick(comparison)}
-                title={comparison.name}
-                meta={`${comparison.itemIds.length} items`}
-                footer={formatDateTime(comparison.createdAt)}
-                actionsLabel={`Actions for ${comparison.name}`}
-                actions={
-                  isAuthenticated
-                    ? [
-                        { label: 'Edit', icon: <EditIcon fontSize="small" />, onClick: () => handleEditComparison(comparison) },
-                        { label: 'Delete', icon: <DeleteIcon fontSize="small" />, onClick: () => handleDeleteComparison(comparison), danger: true }
-                      ]
-                    : []
-                }
-              />
-            ))}
-          </Paper>
-        ) : (
         <TableContainer component={Paper} elevation={0} sx={{ border: '1px solid', borderColor: 'divider' }}>
           <Table>
             <TableHead>
@@ -250,14 +220,16 @@ const ProjectComparisonsTab: React.FC<ProjectComparisonsTabProps> = ({ projectId
                 <TableCell>Name</TableCell>
                 <TableCell>Items</TableCell>
                 <TableCell>Created</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 600 }}>Actions</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 600 }}>
+                  Actions
+                </TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {comparisons.map((comparison) => (
-                <TableRow 
-                  key={comparison._id} 
-                  hover 
+                <TableRow
+                  key={comparison._id}
+                  hover
                   sx={{ cursor: 'pointer' }}
                   onClick={() => handleComparisonClick(comparison)}
                 >
@@ -276,7 +248,10 @@ const ProjectComparisonsTab: React.FC<ProjectComparisonsTabProps> = ({ projectId
                                 e.stopPropagation();
                                 handleEditComparison(comparison);
                               }}
-                              sx={{ color: livePalette(theme).text.secondary, '&:hover': { color: livePalette(theme).primary.main } }}
+                              sx={{
+                                color: livePalette(theme).text.secondary,
+                                '&:hover': { color: livePalette(theme).primary.main }
+                              }}
                             >
                               <EditIcon fontSize="small" />
                             </IconButton>
@@ -289,7 +264,10 @@ const ProjectComparisonsTab: React.FC<ProjectComparisonsTabProps> = ({ projectId
                                 e.stopPropagation();
                                 handleDeleteComparison(comparison);
                               }}
-                              sx={{ color: livePalette(theme).text.secondary, '&:hover': { color: livePalette(theme).error.main } }}
+                              sx={{
+                                color: livePalette(theme).text.secondary,
+                                '&:hover': { color: livePalette(theme).error.main }
+                              }}
                             >
                               <DeleteIcon fontSize="small" />
                             </IconButton>
@@ -303,7 +281,6 @@ const ProjectComparisonsTab: React.FC<ProjectComparisonsTabProps> = ({ projectId
             </TableBody>
           </Table>
         </TableContainer>
-        )
       )}
 
       {/* Create/Edit Comparison Modal */}
@@ -343,12 +320,12 @@ const ProjectComparisonsTab: React.FC<ProjectComparisonsTabProps> = ({ projectId
         </DialogContent>
         <DialogActions>
           <Button onClick={handleCloseModal}>Cancel</Button>
-          <Button 
-            onClick={handleSaveComparison} 
+          <Button
+            onClick={handleSaveComparison}
             variant="contained"
             disabled={!comparisonTitle.trim() || selectedItems.length === 0 || saveComparisonMutation.isPending}
           >
-            {saveComparisonMutation.isPending ? <CircularProgress size={20} /> : (editingComparison ? 'Update' : 'Save')}
+            {saveComparisonMutation.isPending ? <CircularProgress size={20} /> : editingComparison ? 'Update' : 'Save'}
           </Button>
         </DialogActions>
       </Dialog>
@@ -363,12 +340,7 @@ const ProjectComparisonsTab: React.FC<ProjectComparisonsTabProps> = ({ projectId
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDeleteDialogOpen(false)}>Cancel</Button>
-          <Button
-            onClick={handleConfirmDelete}
-            color="error"
-            variant="contained"
-            disabled={isDeleting}
-          >
+          <Button onClick={handleConfirmDelete} color="error" variant="contained" disabled={isDeleting}>
             {isDeleting ? 'Deleting...' : 'Delete'}
           </Button>
         </DialogActions>

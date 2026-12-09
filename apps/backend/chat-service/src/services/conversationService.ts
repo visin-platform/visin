@@ -1,8 +1,16 @@
 import { repairBotDirect } from './botConversations';
 import { Assistant } from '../models/Assistant';
 import * as assistants from './assistantClient';
-import { BadRequestError, ForbiddenError, NotFoundError, createOwnerIdentityLookup, logger } from '@visin/backend-core';
-import { type Request } from 'express';
+import {
+  BadRequestError,
+  ForbiddenError,
+  NotFoundError,
+  createOwnerIdentityLookup,
+  logger,
+  type Caller,
+  actorName,
+  errorMessage
+} from '@visin/backend-core';
 import { Message } from '../models/Message';
 import { Block } from '../models/Block';
 import { Conversation } from '../models/Conversation';
@@ -23,7 +31,6 @@ import {
   type Project
 } from './access';
 import { attachmentSummary } from './attachments';
-import { actorName } from '../utils/request';
 import type { CreateConversationInput, ListConversationsQuery } from '../validation/conversationSchemas';
 
 /**
@@ -40,13 +47,12 @@ async function hiddenIds(actor: string): Promise<Set<string>> {
       $or: hidden.map((row) => ({ conversationId: row.conversationId, seq: { $gt: row.seq } }))
     }).distinct('conversationId')
   );
-  if (returned.size)
-    await ConversationHidden.deleteMany({ userId: actor, conversationId: { $in: [...returned] } });
+  if (returned.size) await ConversationHidden.deleteMany({ userId: actor, conversationId: { $in: [...returned] } });
   return new Set(hidden.map((row) => row.conversationId).filter((conversationId) => !returned.has(conversationId)));
 }
 
-export async function listConversations(req: Request, { hidden: onlyHidden }: ListConversationsQuery) {
-  const actor = req.user!.id;
+export async function listConversations(caller: Caller, { hidden: onlyHidden }: ListConversationsQuery) {
+  const actor = caller.id;
   const memberships = await groups.getMyGroups(actor);
   const hiding = await hiddenIds(actor);
   const candidates = await Conversation.find({
@@ -64,7 +70,7 @@ export async function listConversations(req: Request, { hidden: onlyHidden }: Li
   const checked = await Promise.all(
     candidates.map(async (c) => {
       try {
-        await checkAccess(req, c, false, cache);
+        await checkAccess(caller, c, false, cache);
         return await repairBotDirect(c, actor);
       } catch (e) {
         if (!(e instanceof NotFoundError || e instanceof ForbiddenError)) throw e;
@@ -129,10 +135,10 @@ export async function listConversations(req: Request, { hidden: onlyHidden }: Li
   });
 }
 
-export async function createConversation(req: Request, body: CreateConversationInput) {
+export async function createConversation(caller: Caller, body: CreateConversationInput) {
   // Copied: naming a bot by its handle rewrites what was asked.
   const input = { ...body },
-    actor = req.user!.id;
+    actor = caller.id;
   let directPerson: Awaited<ReturnType<typeof publicPerson>> | undefined;
   if (input.kind === 'direct' && input.handles.length === 1 && !input.userIds.length) {
     const person = (directPerson = await publicPerson(input.handles[0]));
@@ -169,7 +175,7 @@ export async function createConversation(req: Request, body: CreateConversationI
     state: 'active' | 'invited';
     role: 'owner' | 'member';
     joinedAt: Date | null;
-  }[] = [{ userId: actor, name: actorName(req), state: 'active', role: 'owner', joinedAt: new Date() }];
+  }[] = [{ userId: actor, name: actorName(caller), state: 'active', role: 'owner', joinedAt: new Date() }];
   if (input.kind === 'assistant' && (input.handles.length || input.userIds.length))
     throw new BadRequestError('Assistant chats are private');
   if (input.kind === 'direct' && input.handles.length + input.userIds.length !== 1)
@@ -194,7 +200,7 @@ export async function createConversation(req: Request, body: CreateConversationI
     participants.push({ userId: person.id, name: person.name, state: 'invited', role: 'member', joinedAt: null });
   }
   if (input.userIds.length) {
-    const contacts = await sharedContacts(req);
+    const contacts = await sharedContacts(caller);
     for (const userId of input.userIds) {
       const person = contacts.find((contact) => contact.id === userId);
       if (!person) throw new NotFoundError('This contact is no longer in a shared group');
@@ -228,7 +234,7 @@ export async function createConversation(req: Request, body: CreateConversationI
     groupId = input.groupId;
   } else if (input.kind === 'project') {
     if (!input.projectId) throw new BadRequestError('Choose a project');
-    const project = await peer<Project>('VISION', `/api/projects/${input.projectId}`, req);
+    const project = await peer<Project>('VISION', `/api/projects/${input.projectId}`, caller);
     projectId = project._id;
     projectName = project.name;
     if (project.owner.kind === 'group') {
@@ -237,7 +243,7 @@ export async function createConversation(req: Request, body: CreateConversationI
       groupId = project.owner.id;
     } else if (project.owner.id !== actor) throw new ForbiddenError('Project discussion is private');
     for (const training of input.trainingIds) {
-      const run = await peer<{ projectId: string; name: string }>('VISION', `/api/trainings/${training}`, req);
+      const run = await peer<{ projectId: string; name: string }>('VISION', `/api/trainings/${training}`, caller);
       if (String(run.projectId) !== projectId)
         throw new BadRequestError('Selected runs must belong to the selected project');
       trainingLabels.push({ id: training, name: run.name });
@@ -286,15 +292,16 @@ export async function createConversation(req: Request, body: CreateConversationI
       conversation.membershipVersion += 1;
       await conversation.save();
     }
-    conversation = await authorize(req, conversation.id);
+    conversation = await authorize(caller, conversation.id);
   }
   // Asking an assistant again puts its chat back where it was, if the person had put it away.
-  if (conversation.kind === 'assistant') await ConversationHidden.deleteOne({ userId: actor, conversationId: conversation.id });
+  if (conversation.kind === 'assistant')
+    await ConversationHidden.deleteOne({ userId: actor, conversationId: conversation.id });
   return conversation;
 }
 
-export async function openGroupChannel(req: Request, groupId: string) {
-  const actor = req.user!.id;
+export async function openGroupChannel(caller: Caller, groupId: string) {
+  const actor = caller.id;
   const group = (await groups.getMyGroups(actor)).find((g) => g.groupId === groupId);
   if (!group) throw new NotFoundError('Only members of this group can message it');
   const bindingKey = `group:${groupId}:general`;
@@ -307,7 +314,9 @@ export async function openGroupChannel(req: Request, groupId: string) {
         groupId,
         bindingKey,
         createdBy: actor,
-        participants: [{ userId: actor, name: actorName(req), state: 'active', role: 'member', joinedAt: new Date() }]
+        participants: [
+          { userId: actor, name: actorName(caller), state: 'active', role: 'member', joinedAt: new Date() }
+        ]
       });
     } catch (e) {
       if ((e as { code?: number }).code !== 11000) throw e;
@@ -320,11 +329,11 @@ export async function openGroupChannel(req: Request, groupId: string) {
 
 const lookupHeaderIdentity = createOwnerIdentityLookup('chat-service');
 
-export async function getConversation(req: Request, conversationId: string) {
-  const conversation = await authorize(req, conversationId);
+export async function getConversation(caller: Caller, conversationId: string) {
+  const conversation = await authorize(caller, conversationId);
   let userId =
     conversation.kind === 'direct'
-      ? conversation.participants.find((person) => person.userId !== req.user!.id)?.userId
+      ? conversation.participants.find((person) => person.userId !== caller.id)?.userId
       : undefined;
   if (conversation.kind === 'assistant' && conversation.assistantId) {
     const assistant = await Assistant.findById(conversation.assistantId).select('profileUserId');
@@ -335,18 +344,18 @@ export async function getConversation(req: Request, conversationId: string) {
 }
 
 /** Puts a conversation away from this person's list. Only theirs: nobody else's list changes. */
-export async function hideConversation(req: Request, conversationId: string) {
-  const c = await authorize(req, conversationId);
+export async function hideConversation(caller: Caller, conversationId: string) {
+  const c = await authorize(caller, conversationId);
   await ConversationHidden.updateOne(
-    { userId: req.user!.id, conversationId: c.id },
+    { userId: caller.id, conversationId: c.id },
     { $set: { seq: c.lastMessageSeq } },
     { upsert: true }
   );
 }
 
-export async function unhideConversation(req: Request, conversationId: string) {
-  const c = await authorize(req, conversationId);
-  await ConversationHidden.deleteOne({ userId: req.user!.id, conversationId: c.id });
+export async function unhideConversation(caller: Caller, conversationId: string) {
+  const c = await authorize(caller, conversationId);
+  await ConversationHidden.deleteOne({ userId: caller.id, conversationId: c.id });
 }
 
 /**
@@ -355,9 +364,9 @@ export async function unhideConversation(req: Request, conversationId: string) {
  * aside so the next question starts an empty one; messages, runs and files stay where they are but are no longer
  * reachable, because every read goes through `authorize`.
  */
-export async function deleteConversation(req: Request, conversationId: string) {
-  const actor = req.user!.id;
-  const c = await authorize(req, conversationId);
+export async function deleteConversation(caller: Caller, conversationId: string) {
+  const actor = caller.id;
+  const c = await authorize(caller, conversationId);
   if (c.kind !== 'assistant' || c.createdBy !== actor)
     throw new ForbiddenError('Only your own chat with an assistant can be deleted. Hide it instead.');
   // An answer being written stops with it. Best effort: the worker also stops any run, and publishes no answer, for a
@@ -365,7 +374,7 @@ export async function deleteConversation(req: Request, conversationId: string) {
   await assistants.cancelRuns({ conversationId: c.id, userId: actor }).catch((error: unknown) =>
     logger.warn('Could not cancel the runs of a deleted chat', {
       conversationId: c.id,
-      error: error instanceof Error ? error.message : 'unknown'
+      error: errorMessage(error, 'unknown')
     })
   );
   const deleted = await Conversation.updateOne(
@@ -384,9 +393,9 @@ export async function deleteConversation(req: Request, conversationId: string) {
  * A new topic in a private chat with an assistant: it forgets the earlier questions from here on. They stay in the
  * chat, above a line saying so, which is a message like any other.
  */
-export async function startNewTopic(req: Request, conversationId: string) {
-  const actor = req.user!.id;
-  const c = await authorize(req, conversationId, true);
+export async function startNewTopic(caller: Caller, conversationId: string) {
+  const actor = caller.id;
+  const c = await authorize(caller, conversationId, true);
   if (c.kind !== 'assistant') throw new BadRequestError('Only a chat with an assistant has topics');
   // Asking twice in a row is one new topic, not two lines saying so.
   const last = await Message.findOne({ conversationId: c.id }).sort({ seq: -1 });
@@ -394,7 +403,7 @@ export async function startNewTopic(req: Request, conversationId: string) {
   const marker = await appendMessage({
     conversationId: c.id,
     senderId: actor,
-    senderName: actorName(req),
+    senderName: actorName(caller),
     kind: 'system',
     body: 'New topic: earlier messages are no longer used',
     clientId: `topic-${crypto.randomUUID()}`

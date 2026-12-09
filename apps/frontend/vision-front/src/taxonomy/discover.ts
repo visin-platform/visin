@@ -19,7 +19,7 @@ export const isRecord = (value: unknown): value is Rec =>
 /** Condition names present across a set of test results. */
 export const discoverConditions = (evaluations: RunEvaluation[]): string[] => {
   const found = new Set<string>();
-  evaluations.forEach(result => {
+  evaluations.forEach((result) => {
     if (!isRecord(result?.test_results)) {
       return;
     }
@@ -35,7 +35,7 @@ export const discoverConditions = (evaluations: RunEvaluation[]): string[] => {
 /** Class names present inside any condition of a set of test results. */
 export const discoverClasses = (evaluations: RunEvaluation[]): string[] => {
   const found = new Set<string>();
-  evaluations.forEach(result => {
+  evaluations.forEach((result) => {
     if (!isRecord(result?.test_results)) {
       return;
     }
@@ -56,11 +56,11 @@ export const discoverClasses = (evaluations: RunEvaluation[]): string[] => {
 /** Metric names reported for classes, e.g. iou / precision / recall / ap. */
 export const discoverClassMetrics = (evaluations: RunEvaluation[]): string[] => {
   const found = new Set<string>();
-  evaluations.forEach(result => {
+  evaluations.forEach((result) => {
     if (!isRecord(result?.test_results)) {
       return;
     }
-    Object.values(result.test_results).forEach(conditionValue => {
+    Object.values(result.test_results).forEach((conditionValue) => {
       if (!isRecord(conditionValue)) {
         return;
       }
@@ -92,7 +92,7 @@ export const discoverOverallMetrics = (evaluations: RunEvaluation[]): string[] =
       }
     });
   };
-  evaluations.forEach(result => {
+  evaluations.forEach((result) => {
     if (!isRecord(result?.test_results)) {
       return;
     }
@@ -123,8 +123,8 @@ export const isReported = (value: unknown): value is number =>
 export const discoverEpochMetrics = (epochs: Epoch[]): string[] => {
   const found = new Set<string>();
 
-  epochs.forEach(epoch => {
-    (['train', 'val'] as const).forEach(split => {
+  epochs.forEach((epoch) => {
+    (['train', 'val'] as const).forEach((split) => {
       const block = epoch.results?.[split];
       if (!isRecord(block)) {
         return;
@@ -164,8 +164,8 @@ export const discoverEpochClasses = (epochs: Epoch[], metric: string): string[] 
     });
   };
 
-  epochs.forEach(epoch => {
-    (['val', 'train', 'metrics'] as const).forEach(section => {
+  epochs.forEach((epoch) => {
+    (['val', 'train', 'metrics'] as const).forEach((section) => {
       const block = epoch.results?.[section];
       scan(block);
       if (isRecord(block)) {

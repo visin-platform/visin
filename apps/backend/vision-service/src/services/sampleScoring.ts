@@ -18,26 +18,36 @@ const recordOf = (value: unknown): Record<string, unknown> =>
  * return the small class-by-condition result. Linear in the run's size: no sample is looked up on its own.
  */
 export async function scoreSampleRun(trainingId: string, protocol: SuiteProtocol, referenceTrainingId?: string) {
-  if (!protocol.samples || protocol.metrics.some(metric => !metric.derivation)) {
+  if (!protocol.samples || protocol.metrics.some((metric) => !metric.derivation)) {
     throw new BadRequestError('Every sample-suite metric needs a derivation');
   }
   const samples = protocol.samples;
-  const needsReference = protocol.metrics.some(metric => /^(?:error|fa|fr):/.test(metric.derivation!));
+  const needsReference = protocol.metrics.some((metric) => /^(?:error|fa|fr):/.test(metric.derivation!));
   if (needsReference && !referenceTrainingId) throw new BadRequestError('The reference run is required');
 
   // Each metric's derivation, read once rather than per sample.
-  const plans = protocol.metrics.map(metric => {
+  const plans = protocol.metrics.map((metric) => {
     const derivation = metric.derivation!;
     const filter = Object.entries(metric.filter ?? {});
     if (derivation === 'latency:mean') return { kind: 'latency' as const, filter };
     const [kind, expression] = derivation.split(':');
     const [key, value] = expression.split('=');
-    const field = samples.fields.find(item => item.key === key)!;
-    return { kind: kind as 'share' | 'error' | 'fa' | 'fr', filter, key, value, field, missingValue: metric.missingValue };
+    const field = samples.fields.find((item) => item.key === key)!;
+    return {
+      kind: kind as 'share' | 'error' | 'fa' | 'fr',
+      filter,
+      key,
+      value,
+      field,
+      missingValue: metric.missingValue
+    };
   });
 
   const groups = new Map<string, Group>();
-  for await (const { row, others: [reference] } of joinRuns(trainingId, [needsReference ? referenceTrainingId : undefined])) {
+  for await (const {
+    row,
+    others: [reference]
+  } of joinRuns(trainingId, [needsReference ? referenceTrainingId : undefined])) {
     const attrs = recordOf(row.attrs);
     const fields = recordOf(row.fields);
     const condition = attrs.size as string;
@@ -46,12 +56,19 @@ export async function scoreSampleRun(trainingId: string, protocol: SuiteProtocol
     let group = groups.get(groupKey);
     if (!group) {
       group = { _id: { condition, classId }, count: 0, referenceMismatch: 0 };
-      plans.forEach((_plan, index) => { group![`n${index}`] = 0; group![`d${index}`] = 0; });
+      plans.forEach((_plan, index) => {
+        group![`n${index}`] = 0;
+        group![`d${index}`] = 0;
+      });
       groups.set(groupKey, group);
     }
     group.count += 1;
     const referenceAttrs = reference ? recordOf(reference.attrs) : undefined;
-    if (needsReference && referenceAttrs && samples.attrs.some(attr => !sameValue(attrs[attr.key], referenceAttrs[attr.key]))) {
+    if (
+      needsReference &&
+      referenceAttrs &&
+      samples.attrs.some((attr) => !sameValue(attrs[attr.key], referenceAttrs[attr.key]))
+    ) {
       group.referenceMismatch = (group.referenceMismatch as number) + 1;
     }
     const referenceFields = reference ? recordOf(reference.fields) : {};
@@ -91,7 +108,10 @@ export async function scoreSampleRun(trainingId: string, protocol: SuiteProtocol
 
   const counts: Record<string, number> = Object.create(null) as Record<string, number>;
   const totals = new Map<string, Counter[]>();
-  const results: Record<string, Record<string, Record<string, number>>> = Object.create(null) as Record<string, Record<string, Record<string, number>>>;
+  const results: Record<string, Record<string, Record<string, number>>> = Object.create(null) as Record<
+    string,
+    Record<string, Record<string, number>>
+  >;
   const add = (key: string, groupRow: Group) => {
     const counters = totals.get(key) ?? protocol.metrics.map(() => ({ numerator: 0, denominator: 0 }));
     counters.forEach((counter, index) => {
@@ -101,9 +121,13 @@ export async function scoreSampleRun(trainingId: string, protocol: SuiteProtocol
     totals.set(key, counters);
   };
   for (const row of groups.values()) {
-    if (Number(row.referenceMismatch ?? 0) > 0) throw new BadRequestError('Reference and run attributes differ for matching sample ids');
+    if (Number(row.referenceMismatch ?? 0) > 0)
+      throw new BadRequestError('Reference and run attributes differ for matching sample ids');
     const { condition, classId } = row._id;
-    if (!protocol.conditions.some(item => item.name === condition) || !protocol.classes.some(item => item.id === classId)) {
+    if (
+      !protocol.conditions.some((item) => item.name === condition) ||
+      !protocol.classes.some((item) => item.id === classId)
+    ) {
       throw new BadRequestError('Sample class or condition is absent from the protocol');
     }
     counts[condition] = (counts[condition] ?? 0) + row.count;
@@ -117,7 +141,8 @@ export async function scoreSampleRun(trainingId: string, protocol: SuiteProtocol
     const metrics: Record<string, number> = Object.create(null) as Record<string, number>;
     counters.forEach((counter, index) => {
       const metric = protocol.metrics[index];
-      if (counter.denominator) metrics[metric.key] = (counter.numerator / counter.denominator) * (metric.unit === '%' ? 100 : 1);
+      if (counter.denominator)
+        metrics[metric.key] = (counter.numerator / counter.denominator) * (metric.unit === '%' ? 100 : 1);
     });
     (results[condition] ??= Object.create(null) as Record<string, Record<string, number>>)[classId] = metrics;
   }

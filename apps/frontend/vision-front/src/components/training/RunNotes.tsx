@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Alert, Box, Button, Card, CardContent, Stack, TextField, Typography } from '@mui/material';
+import { errorMessage } from '@visin/frontend-core';
 
 const NOTES_MAX = 5000;
 
@@ -36,7 +37,7 @@ const RunNotes: React.FC<RunNotesProps> = ({ notes, canEdit, onSave }) => {
       await onSave(draft);
       setEditing(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save the note');
+      setError(errorMessage(err, 'Failed to save the note'));
     } finally {
       setSaving(false);
     }
@@ -71,10 +72,18 @@ const RunNotes: React.FC<RunNotesProps> = ({ notes, canEdit, onSave }) => {
               helperText={`${draft.length.toLocaleString()} / ${NOTES_MAX.toLocaleString()}`}
               autoFocus
             />
-            {error && <Alert severity="error" sx={{ mt: 1 }}>{error}</Alert>}
+            {error && (
+              <Alert severity="error" sx={{ mt: 1 }}>
+                {error}
+              </Alert>
+            )}
             <Stack direction="row" spacing={1} sx={{ mt: 1, justifyContent: 'flex-end' }}>
-              <Button onClick={() => setEditing(false)} disabled={saving}>Cancel</Button>
-              <Button variant="contained" onClick={save} disabled={saving || draft.length > NOTES_MAX}>Save</Button>
+              <Button onClick={() => setEditing(false)} disabled={saving}>
+                Cancel
+              </Button>
+              <Button variant="contained" onClick={save} disabled={saving || draft.length > NOTES_MAX}>
+                Save
+              </Button>
             </Stack>
           </Box>
         ) : notes ? (

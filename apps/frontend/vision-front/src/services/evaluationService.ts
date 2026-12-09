@@ -25,12 +25,22 @@ import type {
 
 export const evaluationService = {
   async leaderboard(params: RecordedLeaderboardQuery): Promise<RecordedLeaderboardPage> {
-    return unwrap(await visionApi.get<ApiResponse<RecordedLeaderboardPage>>('/evaluations/leaderboard', { params: { ...params } }));
+    return unwrap(
+      await visionApi.get<ApiResponse<RecordedLeaderboardPage>>('/evaluations/leaderboard', { params: { ...params } })
+    );
   },
 
   /** Managers and their automated jobs use the same verification action. */
-  async verify(id: string, verified: boolean): Promise<{ verified: boolean; verifiedAt?: string; verifiedBy?: string }> {
-    return unwrap(await visionApi.post<ApiResponse<{ verified: boolean; verifiedAt?: string; verifiedBy?: string }>>(`/evaluations/${id}/verification`, { verified }));
+  async verify(
+    id: string,
+    verified: boolean
+  ): Promise<{ verified: boolean; verifiedAt?: string; verifiedBy?: string }> {
+    return unwrap(
+      await visionApi.post<ApiResponse<{ verified: boolean; verifiedAt?: string; verifiedBy?: string }>>(
+        `/evaluations/${id}/verification`,
+        { verified }
+      )
+    );
   },
 
   async list(params: EvaluationQuery): Promise<EvaluationPage> {
@@ -47,11 +57,20 @@ export const evaluationService = {
   },
 
   async compareJudges(a: string, b: string): Promise<JudgePair> {
-    return unwrap(await visionApi.get<ApiResponse<JudgePair>>(`/evaluations/${encodeURIComponent(a)}/compare/${encodeURIComponent(b)}`));
+    return unwrap(
+      await visionApi.get<ApiResponse<JudgePair>>(
+        `/evaluations/${encodeURIComponent(a)}/compare/${encodeURIComponent(b)}`
+      )
+    );
   },
 
   async judgeDisagreements(a: string, b: string, params: JudgeDisagreementQuery): Promise<JudgeDisagreementPage> {
-    return unwrap(await visionApi.get<ApiResponse<JudgeDisagreementPage>>(`/evaluations/${encodeURIComponent(a)}/disagreements/${encodeURIComponent(b)}`, { params: { ...params } }));
+    return unwrap(
+      await visionApi.get<ApiResponse<JudgeDisagreementPage>>(
+        `/evaluations/${encodeURIComponent(a)}/disagreements/${encodeURIComponent(b)}`,
+        { params: { ...params } }
+      )
+    );
   },
 
   async trash(id: string): Promise<Evaluation> {
@@ -92,15 +111,25 @@ export const evaluationService = {
 };
 
 export const suiteService = {
-  async list(params: { slug?: string; projectId?: string; includeArchived?: boolean; page?: number; limit?: number } = {}): Promise<SuitePage> {
-    return unwrap(await visionApi.get<ApiResponse<SuitePage>>('/suites', { params: { ...params, includeArchived: params.includeArchived ? 'true' : undefined } }));
+  async list(
+    params: { slug?: string; projectId?: string; includeArchived?: boolean; page?: number; limit?: number } = {}
+  ): Promise<SuitePage> {
+    return unwrap(
+      await visionApi.get<ApiResponse<SuitePage>>('/suites', {
+        params: { ...params, includeArchived: params.includeArchived ? 'true' : undefined }
+      })
+    );
   },
 
   async get(slug: string, version: string): Promise<Suite> {
     return unwrap(await visionApi.get<ApiResponse<Suite>>(`/suites/${slug}/${version}`));
   },
 
-  async update(slug: string, version: string, body: { submissions?: SubmissionPolicy; archived?: boolean; visibility?: 'private' | 'public' }): Promise<Suite> {
+  async update(
+    slug: string,
+    version: string,
+    body: { submissions?: SubmissionPolicy; archived?: boolean; visibility?: 'private' | 'public' }
+  ): Promise<Suite> {
     return unwrap(await visionApi.patch<ApiResponse<Suite>>(`/suites/${slug}/${version}`, body));
   },
 
@@ -110,22 +139,36 @@ export const suiteService = {
   },
 
   async leaderboard(slug: string, version: string, params?: LeaderboardPageQuery): Promise<Leaderboard> {
-    return unwrap(await visionApi.get<ApiResponse<Leaderboard>>(`/suites/${slug}/${version}/leaderboard`, ...(params ? [{ params: { ...params } }] : [])));
+    return unwrap(
+      await visionApi.get<ApiResponse<Leaderboard>>(
+        `/suites/${slug}/${version}/leaderboard`,
+        ...(params ? [{ params: { ...params } }] : [])
+      )
+    );
   }
 };
 
 /** The anonymous rankings: the same answer whoever asks, and never cached. */
 export const publicLeaderboardService = {
   async listPage(params: LeaderboardPageQuery): Promise<PublicLeaderboardListPage> {
-    return unwrap(await visionApi.get<ApiResponse<PublicLeaderboardListPage>>('/public/leaderboards', { params: { ...params } }));
+    return unwrap(
+      await visionApi.get<ApiResponse<PublicLeaderboardListPage>>('/public/leaderboards', { params: { ...params } })
+    );
   },
 
   async list(): Promise<PublicLeaderboardListItem[]> {
-    return unwrap(await visionApi.get<ApiResponse<{ leaderboards: PublicLeaderboardListItem[] }>>('/public/leaderboards')).leaderboards;
+    return unwrap(
+      await visionApi.get<ApiResponse<{ leaderboards: PublicLeaderboardListItem[] }>>('/public/leaderboards')
+    ).leaderboards;
   },
 
   async get(slug: string, version: string, params?: LeaderboardPageQuery): Promise<PublicLeaderboard> {
-    return unwrap(await visionApi.get<ApiResponse<PublicLeaderboard>>(`/public/leaderboards/${slug}/${version}`, ...(params ? [{ params: { ...params } }] : [])));
+    return unwrap(
+      await visionApi.get<ApiResponse<PublicLeaderboard>>(
+        `/public/leaderboards/${slug}/${version}`,
+        ...(params ? [{ params: { ...params } }] : [])
+      )
+    );
   },
 
   async evaluation(id: string): Promise<PublicEvaluation> {

@@ -110,7 +110,7 @@ export function generateConditionLatex(
   decimals: number,
   multiplier: number,
   taxonomy: ResolvedTaxonomy,
-  classNames: string[] = taxonomy.classes.map(c => c.key),
+  classNames: string[] = taxonomy.classes.map((c) => c.key),
   metrics: string[] = DEFAULT_CLASS_METRICS
 ): string {
   const conditionTitle = taxonomy.conditionTitle(condition).toUpperCase();
@@ -120,16 +120,16 @@ export function generateConditionLatex(
   const columnSpec = classNames.map(() => 'c|'.repeat(metrics.length)).join('');
   latex += `\\begin{tabular}{|l|${columnSpec}${summaryMetric ? 'c|' : ''}}\n\\hline\n`;
 
-  const headerCells = classNames.flatMap(className => {
+  const headerCells = classNames.flatMap((className) => {
     const classTitle = taxonomy.classLabel(className);
-    return metrics.map(metric => `${classTitle} ${taxonomy.metric(metric).label}`);
+    return metrics.map((metric) => `${classTitle} ${taxonomy.metric(metric).label}`);
   });
   if (summaryMetric) {
     headerCells.push(summaryMetric.label);
   }
   latex += `Training & ${headerCells.join(' & ')} \\\\\n\\hline\n`;
 
-  comparisonData.forEach(comp => {
+  comparisonData.forEach((comp) => {
     const trainingName = comp.training.name.replace(/[&%$#_{}~^\\]/g, '\\$&');
     const conditionData = comp.aggregatedResults?.[condition] as ConditionAggregates | undefined;
     latex += `${trainingName} `;

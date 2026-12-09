@@ -4,17 +4,11 @@ import { BadGatewayError, HttpError, NotFoundError } from '../errors/HttpError';
 import { fetchWithTimeout, TRANSFER_FETCH_TIMEOUT_MS, type FetchWithTimeoutInit } from '../http/fetchWithTimeout';
 
 /**
- * Where a service reaches file-service: `FILE_SERVICE_INTERNAL_URL` (the
- * container network) when set, else `FILE_SERVICE_URL`, else the host-side dev
- * port outside production. The two settings differ in production, where the
- * public address runs through a CDN that answered Range requests with the whole
- * file and would carry every multi-GB transfer out through the edge and back.
- * Links handed to browsers are built by file-service from its own public URL,
- * so they are unaffected.
+ * Where a service reaches file-service: `FILE_SERVICE_URL`, its address on the container network, else the host-side
+ * dev port outside production. Links handed to browsers are built by file-service from `FILE_PUBLIC_URL`.
  */
 export const fileServiceUrl = (): string =>
   (
-    process.env.FILE_SERVICE_INTERNAL_URL ||
     process.env.FILE_SERVICE_URL ||
     (process.env.NODE_ENV === 'production' ? requireEnv('FILE_SERVICE_URL') : 'http://localhost:5002')
   ).replace(/\/$/, '');
@@ -75,7 +69,10 @@ export interface FileServiceClient {
    */
   streamFile(fileId: string, options?: StreamOptions): Promise<Readable>;
   /** Signed browser-direct GET URLs for many files in one call; each file is asked for once. */
-  getDownloadUrls(fileIds: string[], expiresInMinutes?: number): Promise<{ urls: Record<string, string>; expiresMs: number }>;
+  getDownloadUrls(
+    fileIds: string[],
+    expiresInMinutes?: number
+  ): Promise<{ urls: Record<string, string>; expiresMs: number }>;
   /** Server-to-server store of one file. */
   putFile(fileId: string, data: Buffer, mimetype?: string): Promise<void>;
   /** Server-to-server read of one whole file. */
@@ -192,7 +189,8 @@ export function createFileServiceClient(): FileServiceClient {
         // A folder can hold tens of thousands of files.
         timeoutMs: TRANSFER_FETCH_TIMEOUT_MS
       });
-      if (!response.ok) throw new BadGatewayError(`file-service folder delete failed for ${prefix} (${response.status})`);
+      if (!response.ok)
+        throw new BadGatewayError(`file-service folder delete failed for ${prefix} (${response.status})`);
     }
   };
 }

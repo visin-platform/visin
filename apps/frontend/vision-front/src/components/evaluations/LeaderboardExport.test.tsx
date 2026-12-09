@@ -8,7 +8,14 @@ const table = (rows = 1): ExportTable => ({
   suite: { slug: 'road-test', version: 2, name: 'Road', digest: 'd'.repeat(64), headlineKey: 'mIoU', direction: 'max' },
   scope: 'visible',
   page: { page: 1, pages: 2, total: 150 },
-  rows: Array.from({ length: rows }, (_, index) => ({ rank: index + 1, model: `m${index}`, evaluationId: `e${index}`, headline: 0.5, worst: { condition: 'night', value: 0.4 }, gap: 0.1 }))
+  rows: Array.from({ length: rows }, (_, index) => ({
+    rank: index + 1,
+    model: `m${index}`,
+    evaluationId: `e${index}`,
+    headline: 0.5,
+    worst: { condition: 'night', value: 0.4 },
+    gap: 0.1
+  }))
 });
 
 afterEach(() => vi.restoreAllMocks());
@@ -42,9 +49,18 @@ describe('LeaderboardExport', () => {
 
   it('downloads it as a file named for the suite and version', async () => {
     const created: Blob[] = [];
-    vi.stubGlobal('URL', { ...URL, createObjectURL: (blob: Blob) => { created.push(blob); return 'blob:x'; }, revokeObjectURL: vi.fn() });
+    vi.stubGlobal('URL', {
+      ...URL,
+      createObjectURL: (blob: Blob) => {
+        created.push(blob);
+        return 'blob:x';
+      },
+      revokeObjectURL: vi.fn()
+    });
     const names: string[] = [];
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { names.push(this.download); });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      names.push(this.download);
+    });
     render(<LeaderboardExport table={table()} />);
     await userEvent.click(screen.getByRole('button', { name: 'Export' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Download' }));

@@ -22,10 +22,14 @@ import { projectTokenContext, tokenProjectId } from '../middleware/projectTokenC
  */
 export const callerGroups: GroupServiceClient = {
   async getMyGroups(userId) {
-    return (await getUserGroups(userId)).map(group => ({ groupId: group.id, name: group.name, role: group.role ?? 'member' }));
+    return (await getUserGroups(userId)).map((group) => ({
+      groupId: group.id,
+      name: group.name,
+      role: group.role ?? 'member'
+    }));
   },
   async checkMembership(groupId, userId) {
-    const group = (await getUserGroups(userId)).find(candidate => candidate.id === groupId);
+    const group = (await getUserGroups(userId)).find((candidate) => candidate.id === groupId);
     return group ? { member: true, role: group.role ?? 'member' } : { member: false, role: null };
   }
 };
@@ -34,7 +38,8 @@ let internalGroups: GroupServiceClient | undefined;
 
 /** Any account's membership in any group: a transfer to a person asks whether they are in the group. */
 export const membershipOf = (groupId: string, userId: string) => {
-  if (userId === requestIdentityContext.getStore()?.request.user?.id) return callerGroups.checkMembership(groupId, userId);
+  if (userId === requestIdentityContext.getStore()?.request.user?.id)
+    return callerGroups.checkMembership(groupId, userId);
   internalGroups ??= createGroupServiceClient('vision-service');
   return internalGroups.checkMembership(groupId, userId);
 };
@@ -76,11 +81,13 @@ export async function projectPermission(
   if (!isWithinTokenScope(undefined, project._id.toString())) return 'none';
   const signedIn = Boolean(userId);
   const membership =
-    signedIn && project.owner.kind === 'group' ? await callerGroups.checkMembership(project.owner.id, userId!) : undefined;
+    signedIn && project.owner.kind === 'group'
+      ? await callerGroups.checkMembership(project.owner.id, userId!)
+      : undefined;
   const permission = resolveAccess(project, userId, membership);
   if (atLeast(permission, 'contribute') || !signedIn || !project.editorGroupIds?.length) return permission;
   const groups = await getUserGroups(userId);
-  return groups.some(group => project.editorGroupIds!.includes(group.id)) ? 'contribute' : permission;
+  return groups.some((group) => project.editorGroupIds!.includes(group.id)) ? 'contribute' : permission;
 }
 
 /**
@@ -92,14 +99,22 @@ export const permissionIgnoringKeyLimit = (project: IProject | null, userId: str
   projectTokenContext.exit(() => projectPermission(project, userId));
 
 /** Hide inaccessible private resources; a scoped key may still learn that a resource its owner can read is out of scope. */
-export async function denyProjectRead(userId: string | undefined, projectId: string | undefined | null, resource: 'Project' | 'Training'): Promise<never> {
+export async function denyProjectRead(
+  userId: string | undefined,
+  projectId: string | undefined | null,
+  resource: 'Project' | 'Training'
+): Promise<never> {
   const project = projectId ? await resolveProject(String(projectId)) : null;
-  if (!atLeast(await permissionIgnoringKeyLimit(project, userId), 'read')) throw new NotFoundError(`${resource} not found`);
+  if (!atLeast(await permissionIgnoringKeyLimit(project, userId), 'read'))
+    throw new NotFoundError(`${resource} not found`);
   throw new ForbiddenError();
 }
 
 /** The permission on a project named by id or slug; `none` for one that does not exist. */
-export async function projectPermissionById(userId: string | undefined, projectId: string | undefined | null): Promise<Permission> {
+export async function projectPermissionById(
+  userId: string | undefined,
+  projectId: string | undefined | null
+): Promise<Permission> {
   if (!projectId) return 'none';
   return projectPermission(await resolveProject(projectId.toString()), userId);
 }
@@ -110,7 +125,10 @@ export async function projectPermissionById(userId: string | undefined, projectI
  * directly or through a parent training or epoch, so privacy rules stay in one
  * place.
  */
-export async function checkProjectAccess(userId: string | undefined, projectId: string | undefined | null): Promise<boolean> {
+export async function checkProjectAccess(
+  userId: string | undefined,
+  projectId: string | undefined | null
+): Promise<boolean> {
   return atLeast(await projectPermissionById(userId, projectId), 'read');
 }
 
@@ -136,7 +154,7 @@ export async function projectFilter(
   const owners = readableOwnerFilter(userId, mine, min) as { $or?: Record<string, unknown>[] };
   const clauses = [...(owners.$or ?? [])];
   if (signedIn && mine.length > 0 && atLeast('contribute', min)) {
-    clauses.push({ editorGroupIds: { $in: mine.map(group => group.groupId) } });
+    clauses.push({ editorGroupIds: { $in: mine.map((group) => group.groupId) } });
   }
   const scope = tokenProjectId();
   return {
@@ -152,7 +170,7 @@ export async function projectFilter(
 export async function getEditableProjectIds(userId?: string): Promise<string[]> {
   if (!userId) return [];
   const projects = await Project.find(await projectFilter(userId, 'contribute')).select('_id');
-  return projects.map(project => project._id.toString());
+  return projects.map((project) => project._id.toString());
 }
 
 /**
@@ -197,7 +215,7 @@ export function createProjectAccessChecker(
  */
 export async function getVisibleProjectIds(userId: string | undefined): Promise<string[]> {
   const projects = await Project.find(await projectFilter(userId, 'read')).select('_id');
-  return projects.map(p => p._id.toString());
+  return projects.map((p) => p._id.toString());
 }
 
 /**
@@ -208,7 +226,7 @@ export async function getVisibleProjectIds(userId: string | undefined): Promise<
 export async function getVisibleTrainingIds(userId: string | undefined): Promise<string[]> {
   const projectIds = await getVisibleProjectIds(userId);
   const trainings = await Training.find({ deletedAt: null, projectId: { $in: projectIds } }).select('_id');
-  return trainings.map(t => t._id.toString());
+  return trainings.map((t) => t._id.toString());
 }
 
 /**
@@ -222,7 +240,10 @@ export async function getVisibleTrainingIds(userId: string | undefined): Promise
  * naming their id/uuid in the request body. Any other request (a session, an
  * unlimited key, anonymous) is always in scope.
  */
-export function isWithinTokenScope(reqProjectId: string | undefined, resourceProjectId: string | null | undefined): boolean {
+export function isWithinTokenScope(
+  reqProjectId: string | undefined,
+  resourceProjectId: string | null | undefined
+): boolean {
   const verifiedScope = tokenProjectId();
   if (verifiedScope && resourceProjectId?.toString() !== verifiedScope) return false;
   if (!reqProjectId) return true;

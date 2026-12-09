@@ -43,7 +43,13 @@ describe('the plain choices of model', () => {
 
 describe('caching the conversation between rounds of reading', () => {
   it('marks the last block of the last message, on a copy', () => {
-    const results = { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'a', content: 'one' }, { type: 'tool_result', tool_use_id: 'b', content: 'two' }] };
+    const results = {
+      role: 'user',
+      content: [
+        { type: 'tool_result', tool_use_id: 'a', content: 'one' },
+        { type: 'tool_result', tool_use_id: 'b', content: 'two' }
+      ]
+    };
     const messages = [{ role: 'user', content: 'Question' }, results];
     const sent = cacheConversation(messages, true) as { content: { cache_control?: unknown }[] }[];
     expect(sent[1].content[0].cache_control).toBeUndefined();

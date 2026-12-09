@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import {
   Alert,
   Box,
@@ -17,8 +16,10 @@ import {
   Stack,
   Typography
 } from '@mui/material';
-import { downloadExport, getFormats } from '../services/jobService';
+import { downloadExport } from '../services/jobService';
 import { JobClass, LabelFormatId } from '../types';
+import { useLabelFormats } from '../queries/useJobs';
+import { errorMessage } from '@visin/frontend-core';
 
 export interface ExportDialogProps {
   open: boolean;
@@ -35,11 +36,7 @@ export interface ExportDialogProps {
  * none, so exporting YOLO drops them. Better told here than found missing later.
  */
 const ExportDialog: React.FC<ExportDialogProps> = ({ open, jobId, classes, onClose }) => {
-  const { data: formats, error: formatsError } = useQuery({
-    queryKey: ['label-formats'],
-    queryFn: getFormats,
-    enabled: open
-  });
+  const { data: formats, error: formatsError } = useLabelFormats(open);
   const [format, setFormat] = useState<LabelFormatId>('yolo');
   const [include, setInclude] = useState<'done' | 'all'>('done');
   const [busy, setBusy] = useState(false);
@@ -60,7 +57,7 @@ const ExportDialog: React.FC<ExportDialogProps> = ({ open, jobId, classes, onClo
       await downloadExport(jobId, format, include);
       onClose();
     } catch (err) {
-      setError((err as Error).message);
+      setError(errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -71,7 +68,7 @@ const ExportDialog: React.FC<ExportDialogProps> = ({ open, jobId, classes, onClo
       <DialogTitle>Export labels</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 0.5 }}>
-          {(error || formatsError) && <Alert severity="error">{error ?? (formatsError as Error).message}</Alert>}
+          {(error || formatsError) && <Alert severity="error">{error ?? errorMessage(formatsError)}</Alert>}
           <FormControl>
             <FormLabel>Format</FormLabel>
             <RadioGroup value={format} onChange={(event) => setFormat(event.target.value as LabelFormatId)}>

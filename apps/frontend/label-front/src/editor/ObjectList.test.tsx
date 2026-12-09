@@ -14,7 +14,15 @@ const setup = (readOnly = false) => {
     box('e', [10, 10, 5, 5], { classKey: 'retired' })
   ]);
   const onClose = vi.fn();
-  render(<ObjectList doc={doc} classes={[carClass, roadClass]} colorOf={(entry) => entry.color} onClose={onClose} readOnly={readOnly} />);
+  render(
+    <ObjectList
+      doc={doc}
+      classes={[carClass, roadClass]}
+      colorOf={(entry) => entry.color}
+      onClose={onClose}
+      readOnly={readOnly}
+    />
+  );
   return { doc, onClose };
 };
 

@@ -9,7 +9,15 @@ export async function touchTraining(trainingId: string) {
   // One write per report. A run that reports is running, whether it never said so or had gone silent.
   const touched = await Training.findOneAndUpdate(
     { _id: trainingId, deletedAt: null },
-    [{ $set: { lastSeenAt: now, updatedAt: now, status: { $cond: [{ $in: ['$status', ['pending', 'stalled']] }, 'running', '$status'] } } }],
+    [
+      {
+        $set: {
+          lastSeenAt: now,
+          updatedAt: now,
+          status: { $cond: [{ $in: ['$status', ['pending', 'stalled']] }, 'running', '$status'] }
+        }
+      }
+    ],
     { projection: { projectId: 1 }, updatePipeline: true }
   );
   // A run that is posting epochs is a project that is active.
@@ -30,13 +38,15 @@ export async function stallSilentTrainings(now = new Date()) {
   let stalled = 0;
   for (const project of projects) {
     const cutoff = new Date(now.getTime() - (project.stallAfterMinutes ?? 30) * 60_000);
-    const result = await Training.updateMany({
-      projectId: project._id.toString(), deletedAt: null, status: 'running',
-      $or: [
-        { lastSeenAt: { $lt: cutoff } },
-        { lastSeenAt: null, updatedAt: { $lt: cutoff } }
-      ]
-    }, { $set: { status: 'stalled' } });
+    const result = await Training.updateMany(
+      {
+        projectId: project._id.toString(),
+        deletedAt: null,
+        status: 'running',
+        $or: [{ lastSeenAt: { $lt: cutoff } }, { lastSeenAt: null, updatedAt: { $lt: cutoff } }]
+      },
+      { $set: { status: 'stalled' } }
+    );
     stalled += result.modifiedCount;
   }
   return stalled;

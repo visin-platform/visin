@@ -9,7 +9,10 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 /** Reads an event stream as text, so a test can wait for what it expects to see. */
 async function open(path: string, user = 'alice') {
   const controller = new AbortController();
-  const response = await fetch(`${base}/api/chat${path}`, { headers: { 'x-test-user': user }, signal: controller.signal });
+  const response = await fetch(`${base}/api/chat${path}`, {
+    headers: { 'x-test-user': user },
+    signal: controller.signal
+  });
   const reader = response.body!.getReader();
   let text = '';
   const until = async (needle: string | RegExp, ms = 6000) => {
@@ -25,7 +28,9 @@ async function open(path: string, user = 'alice') {
 }
 
 const drafts = (text: string) =>
-  [...text.matchAll(/event: draft\ndata: (.*)\n/g)].map((match) => JSON.parse(match[1]) as { runId: string; messageId: string; text: string });
+  [...text.matchAll(/event: draft\ndata: (.*)\n/g)].map(
+    (match) => JSON.parse(match[1]) as { runId: string; messageId: string; text: string }
+  );
 
 async function run(conversationId: string, patch: Record<string, unknown> = {}) {
   return AssistantRun.create({
@@ -61,7 +66,10 @@ describe('answers as they are written', () => {
     const job = await run(id, { draft: 'The answer' });
     const stream = await open(`/conversations/${id}/events`);
     await stream.until('"text":"The answer"');
-    await AssistantRun.updateOne({ _id: job._id }, { state: 'completed', published: false, result: 'The answer', finishedAt: new Date() });
+    await AssistantRun.updateOne(
+      { _id: job._id },
+      { state: 'completed', published: false, result: 'The answer', finishedAt: new Date() }
+    );
     await pause(1200);
     expect(drafts(stream.text()).map((d) => d.text)).toEqual(['The answer']);
     await AssistantRun.updateOne({ _id: job._id }, { published: true, $unset: { draft: 1 } });

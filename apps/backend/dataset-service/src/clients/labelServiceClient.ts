@@ -13,5 +13,6 @@ export async function deleteDatasetJobs(datasetId: string): Promise<void> {
     timeoutMs: TRANSFER_FETCH_TIMEOUT_MS,
     serviceName: 'label-service'
   });
-  if (!response.ok) throw new BadGatewayError(`label-service could not delete the jobs of ${datasetId} (${response.status})`);
+  if (!response.ok)
+    throw new BadGatewayError(`label-service could not delete the jobs of ${datasetId} (${response.status})`);
 }

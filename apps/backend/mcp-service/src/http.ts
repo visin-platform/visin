@@ -30,15 +30,8 @@ interface Envelope<T> {
   message?: string;
 }
 
-/**
- * One service's base URL, preferring the in-network address.
- *
- * `*_INTERNAL_URL` is the container-network hostname, so a tool call never
- * leaves the host; `*_SERVICE_URL` is the public address and the fallback for a
- * deployment where the two are not on one network.
- */
-export const serviceUrl = (name: string): string =>
-  (process.env[`${name}_INTERNAL_URL`] || requireEnv(`${name}_SERVICE_URL`)).replace(/\/$/, '');
+/** One service's base URL: `<NAME>_SERVICE_URL`, its address on the container network. */
+export const serviceUrl = (name: string): string => requireEnv(`${name}_SERVICE_URL`).replace(/\/$/, '');
 
 export type Query = Record<string, string | number | boolean | undefined>;
 
@@ -85,10 +78,7 @@ export async function callService<T>(
   }
 
   if (!response.ok) {
-    throw new VisinError(
-      parsed?.message || `Request failed with status ${response.status}`,
-      response.status
-    );
+    throw new VisinError(parsed?.message || `Request failed with status ${response.status}`, response.status);
   }
 
   // Every Visin controller answers `{ success, data }`; the fallback covers a

@@ -29,10 +29,12 @@ export function guestConfigured(): boolean {
 export async function guestBudgetSnapshot(now = new Date()) {
   const month = now.toISOString().slice(0, 7);
   const day = now.toISOString().slice(8, 10);
-  const budget = await mongoose.connection.collection(BUDGETS).findOne(
-    { _id: month as never },
-    { projection: { reservedMicros: 1, [`days.${day}.requests`]: 1, [`days.${day}.reservedMicros`]: 1 } }
-  );
+  const budget = await mongoose.connection
+    .collection(BUDGETS)
+    .findOne(
+      { _id: month as never },
+      { projection: { reservedMicros: 1, [`days.${day}.requests`]: 1, [`days.${day}.reservedMicros`]: 1 } }
+    );
   return {
     month,
     day,

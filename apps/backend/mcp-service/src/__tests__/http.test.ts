@@ -21,31 +21,20 @@ const respond = (status: number, body: unknown, raw?: string) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
-  process.env.VISION_SERVICE_URL = 'https://vision-api.example.test';
-  delete process.env.VISION_INTERNAL_URL;
+  process.env.VISION_SERVICE_URL = 'http://vision-service:4010';
 });
 
 afterAll(() => {
   delete process.env.VISION_SERVICE_URL;
-  delete process.env.VISION_INTERNAL_URL;
 });
 
 describe('serviceUrl', () => {
-  it('prefers the in-network address, so a tool call never leaves the host', () => {
-    process.env.VISION_INTERNAL_URL = 'http://vision-service:4010';
+  it('is the service’s configured address, without a trailing slash', () => {
+    process.env.VISION_SERVICE_URL = 'http://vision-service:4010/';
     expect(serviceUrl('VISION')).toBe('http://vision-service:4010');
   });
 
-  it('falls back to the public URL for a split deployment', () => {
-    expect(serviceUrl('VISION')).toBe('https://vision-api.example.test');
-  });
-
-  it('trims a trailing slash, so paths do not double up', () => {
-    process.env.VISION_INTERNAL_URL = 'http://vision-service:4010/';
-    expect(serviceUrl('VISION')).toBe('http://vision-service:4010');
-  });
-
-  it('throws a named error when neither is configured', () => {
+  it('throws a named error when it is not configured', () => {
     delete process.env.VISION_SERVICE_URL;
     expect(() => serviceUrl('VISION')).toThrow(/VISION_SERVICE_URL/);
   });

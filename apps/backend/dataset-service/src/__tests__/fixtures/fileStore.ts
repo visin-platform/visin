@@ -22,16 +22,13 @@ export const createFileStore = () => {
       putFile: vi.fn(async function (fileId: string, data: Buffer) {
         stored.set(fileId, Buffer.from(data));
       }),
-      getFileStream: vi.fn(async function (fileId: string) {
+      streamFile: vi.fn(async function (fileId: string, options: { range?: { start: number; end: number } } = {}) {
         const data = stored.get(fileId);
         if (!data) throw new Error(`missing ${fileId}`);
-        return Readable.from([data]);
+        return Readable.from([options.range ? data.subarray(options.range.start, options.range.end + 1) : data]);
       }),
       getFileSize: vi.fn(async function (fileId: string) {
         return stored.get(fileId)?.length ?? null;
-      }),
-      getFileRange: vi.fn(async function (fileId: string, start: number, end: number) {
-        return Readable.from([stored.get(fileId)!.subarray(start, end + 1)]);
       }),
       deleteFile: vi.fn(async function (fileId: string) {
         stored.delete(fileId);

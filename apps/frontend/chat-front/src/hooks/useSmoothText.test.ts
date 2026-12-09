@@ -3,7 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSmoothText } from './useSmoothText';
 
 const motion = (reduced: boolean) =>
-  vi.stubGlobal('matchMedia', (query: string) => ({ matches: reduced && query.includes('reduce'), addEventListener() {}, removeEventListener() {} }));
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: reduced && query.includes('reduce'),
+    addEventListener() {},
+    removeEventListener() {}
+  }));
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -50,7 +54,9 @@ describe('useSmoothText', () => {
   });
 
   it('follows text that shrinks (a turn that began again) at once', () => {
-    const { result, rerender } = renderHook(({ text }) => useSmoothText(text), { initialProps: { text: 'A long first turn of text.' } });
+    const { result, rerender } = renderHook(({ text }) => useSmoothText(text), {
+      initialProps: { text: 'A long first turn of text.' }
+    });
     advance(1000);
     expect(result.current).toBe('A long first turn of text.');
     rerender({ text: 'New' });

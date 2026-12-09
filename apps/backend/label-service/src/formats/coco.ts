@@ -206,7 +206,8 @@ export const coco: FormatModule = {
     for (const image of file.images || []) {
       if (!image.file_name) continue;
       const stem = stemOfFile(image.file_name);
-      const size = sizeOf(stem) || (image.width && image.height ? { width: image.width, height: image.height } : undefined);
+      const size =
+        sizeOf(stem) || (image.width && image.height ? { width: image.width, height: image.height } : undefined);
       const boxes: ImportedFrame['boxes'] = [];
       let mask: RawMask | undefined;
       for (const annotation of byImage.get(String(image.id)) || []) {
@@ -233,13 +234,25 @@ export const coco: FormatModule = {
           }
         }
         if (!crowd) {
-          const given = annotation.bbox && annotation.bbox.length === 4 ? (annotation.bbox as [number, number, number, number]) : bbox;
+          const given =
+            annotation.bbox && annotation.bbox.length === 4
+              ? (annotation.bbox as [number, number, number, number])
+              : bbox;
           if (given && given[2] > 0 && given[3] > 0) {
-            boxes.push({ className, bbox: tidyBox(given), ...(annotation.score !== undefined ? { score: annotation.score } : {}) });
+            boxes.push({
+              className,
+              bbox: tidyBox(given),
+              ...(annotation.score !== undefined ? { score: annotation.score } : {})
+            });
           }
         }
       }
-      frames.push({ stem, boxes, ...(mask ? { mask } : {}), ...(!byImage.has(String(image.id)) ? { negative: true as const } : {}) });
+      frames.push({
+        stem,
+        boxes,
+        ...(mask ? { mask } : {}),
+        ...(!byImage.has(String(image.id)) ? { negative: true as const } : {})
+      });
     }
     return { classes, frames, warnings };
   }

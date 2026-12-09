@@ -8,4 +8,8 @@ export interface AuthorDraft {
 }
 
 let counter = 0;
-export const newAuthorDraft = (fields: Partial<AuthorDraft> = {}): AuthorDraft => ({ key: `author-${++counter}`, name: '', ...fields });
+export const newAuthorDraft = (fields: Partial<AuthorDraft> = {}): AuthorDraft => ({
+  key: `author-${++counter}`,
+  name: '',
+  ...fields
+});

@@ -152,7 +152,7 @@ export const decodePng = (
 
   const idat: Buffer[] = [];
   let palette: [number, number, number][] | undefined;
-  for (let pos = 8; pos + 8 <= png.length; ) {
+  for (let pos = 8; pos + 8 <= png.length;) {
     const length = png.readUInt32BE(pos);
     const type = png.toString('ascii', pos + 4, pos + 8);
     const body = png.subarray(pos + 8, pos + 8 + length);
@@ -191,12 +191,23 @@ export const decodePng = (
       const upLeft = y > 0 && x >= step ? pixels[dst - rowBytes + x - step] : 0;
       const value = raw[src + x];
       switch (filter) {
-        case 0: pixels[dst + x] = value; break;
-        case 1: pixels[dst + x] = value + left; break;
-        case 2: pixels[dst + x] = value + up; break;
-        case 3: pixels[dst + x] = value + ((left + up) >> 1); break;
-        case 4: pixels[dst + x] = value + paeth(left, up, upLeft); break;
-        default: throw new BadRequestError('PNG uses an unknown row filter');
+        case 0:
+          pixels[dst + x] = value;
+          break;
+        case 1:
+          pixels[dst + x] = value + left;
+          break;
+        case 2:
+          pixels[dst + x] = value + up;
+          break;
+        case 3:
+          pixels[dst + x] = value + ((left + up) >> 1);
+          break;
+        case 4:
+          pixels[dst + x] = value + paeth(left, up, upLeft);
+          break;
+        default:
+          throw new BadRequestError('PNG uses an unknown row filter');
       }
     }
   }

@@ -12,7 +12,8 @@ export interface OwnerChipProps {
 
 /** Who owns this, at a glance: "Me" or the group's name. */
 export function OwnerChip({ owner, userId, groups, ownerName }: OwnerChipProps) {
-  const label = ownerName && !(owner.kind === 'user' && owner.id === userId) ? ownerName : ownerLabel(owner, userId, groups);
+  const label =
+    ownerName && !(owner.kind === 'user' && owner.id === userId) ? ownerName : ownerLabel(owner, userId, groups);
   return (
     <Chip
       size="small"

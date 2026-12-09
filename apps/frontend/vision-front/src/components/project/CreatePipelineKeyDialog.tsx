@@ -14,9 +14,8 @@ import {
   Typography
 } from '@mui/material';
 import { ContentCopy as ContentCopyIcon } from '@mui/icons-material';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { apiKeyService } from '../../services/apiKeyService';
 import { pipelineEnv } from '../../utils/pipelineEnv';
+import { useCreatePipelineKey } from '../../queries/usePipelineKeys';
 
 /** Never expiring is a real choice, so it is an option rather than the absence of one. */
 const EXPIRY_OPTIONS = [
@@ -40,19 +39,14 @@ interface CreatePipelineKeyDialogProps {
  * script reads are shown once, ready to copy.
  */
 const CreatePipelineKeyDialog: React.FC<CreatePipelineKeyDialogProps> = ({ projectId, open, onClose, onCreated }) => {
-  const queryClient = useQueryClient();
   const [name, setName] = useState('');
   const [expiresInDays, setExpiresInDays] = useState(0);
   const [created, setCreated] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const create = useMutation({
-    mutationFn: () => apiKeyService.createPipelineKey(projectId, name.trim(), expiresInDays || undefined),
-    onSuccess: ({ token }) => {
-      setCreated(token);
-      onCreated?.(token);
-      queryClient.invalidateQueries({ queryKey: ['pipeline-keys', projectId] });
-    }
+  const create = useCreatePipelineKey(projectId, (token) => {
+    setCreated(token);
+    onCreated?.(token);
   });
 
   const close = () => {
@@ -113,9 +107,20 @@ const CreatePipelineKeyDialog: React.FC<CreatePipelineKeyDialogProps> = ({ proje
             </Typography>
             <Paper
               variant="outlined"
-              sx={{ p: 2, bgcolor: 'background.default', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}
+              sx={{
+                p: 2,
+                bgcolor: 'background.default',
+                display: 'flex',
+                alignItems: 'flex-start',
+                justifyContent: 'space-between',
+                gap: 1
+              }}
             >
-              <Typography component="pre" variant="body2" sx={{ fontFamily: 'monospace', wordBreak: 'break-all', whiteSpace: 'pre-wrap', m: 0 }}>
+              <Typography
+                component="pre"
+                variant="body2"
+                sx={{ fontFamily: 'monospace', wordBreak: 'break-all', whiteSpace: 'pre-wrap', m: 0 }}
+              >
                 {pipelineEnv(created)}
               </Typography>
               <IconButton onClick={copy} aria-label="Copy key">
@@ -134,7 +139,11 @@ const CreatePipelineKeyDialog: React.FC<CreatePipelineKeyDialogProps> = ({ proje
         {!created ? (
           <>
             <Button onClick={close}>Cancel</Button>
-            <Button variant="contained" onClick={() => create.mutate()} disabled={!name.trim() || create.isPending}>
+            <Button
+              variant="contained"
+              onClick={() => create.mutate({ name: name.trim(), expiresInDays: expiresInDays || undefined })}
+              disabled={!name.trim() || create.isPending}
+            >
               Create key
             </Button>
           </>

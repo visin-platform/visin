@@ -3,7 +3,7 @@ import { Box, Button, Link, Typography } from '@mui/material';
 import { EditOutlined } from '@mui/icons-material';
 import { Link as RouterLink, useParams } from 'react-router-dom';
 import { docSource, findDocPage, sectionOf } from './pages';
-import { GITHUB_URL } from '../content';
+import { GITHUB_URL } from '../config/content';
 import { mdxComponents } from './mdxComponents';
 import Outline from './components/Outline';
 import PrevNext from './components/PrevNext';

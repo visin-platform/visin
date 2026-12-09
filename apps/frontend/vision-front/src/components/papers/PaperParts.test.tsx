@@ -58,9 +58,19 @@ describe('PaperAuthors', () => {
 
 describe('PaperLinks', () => {
   it('opens each place the paper lives in a new tab, outside Visin', () => {
-    render(<PaperLinks arxivId="2401.01234" doi="10.1000/x" url="https://example.test/p" pdfUrl="https://example.test/p.pdf" />);
+    render(
+      <PaperLinks
+        arxivId="2401.01234"
+        doi="10.1000/x"
+        url="https://example.test/p"
+        pdfUrl="https://example.test/p.pdf"
+      />
+    );
 
-    expect(screen.getByRole('link', { name: /arXiv:2401.01234/ })).toHaveAttribute('href', 'https://arxiv.org/abs/2401.01234');
+    expect(screen.getByRole('link', { name: /arXiv:2401.01234/ })).toHaveAttribute(
+      'href',
+      'https://arxiv.org/abs/2401.01234'
+    );
     expect(screen.getByRole('link', { name: /DOI 10.1000\/x/ })).toHaveAttribute('href', 'https://doi.org/10.1000/x');
     expect(screen.getByRole('link', { name: /PDF/ })).toHaveAttribute('href', 'https://example.test/p.pdf');
     const page = screen.getByRole('link', { name: /Paper page/ });

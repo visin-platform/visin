@@ -12,12 +12,11 @@ import {
   TextField,
   Typography
 } from '@mui/material';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import CodeSnippet from '../project/CodeSnippet';
-import { modelService } from '../../services/modelService';
 import type { HubModelReference } from '../../types/training';
 import { hubSpaceUrl, parseSpace } from '../../utils/hubLinks';
 import { loadSnippet, predictSnippet, spaceSnippet } from '../../utils/modelSnippets';
+import { useLinkDemo } from '../../queries/useModels';
 
 interface ModelTryDialogProps {
   trainingId: string;
@@ -33,20 +32,14 @@ interface ModelTryDialogProps {
  * The commands are for models trained with visin-fusion.
  */
 const ModelTryDialog: React.FC<ModelTryDialogProps> = ({ trainingId, model, onClose }) => {
-  const queryClient = useQueryClient();
   const [saved, setSaved] = useState(model.space);
   const [draft, setDraft] = useState(model.space ?? '');
   const [touched, setTouched] = useState(false);
   const parsed = parseSpace(draft);
 
-  const link = useMutation({
-    mutationFn: (space: string | null) => modelService.setDemo(trainingId, model._id, space),
-    onSuccess: (_models, space) => {
-      setSaved(space ?? undefined);
-      setDraft(space ?? '');
-      queryClient.invalidateQueries({ queryKey: ['training', trainingId] });
-      queryClient.invalidateQueries({ queryKey: ['model-registry'] });
-    }
+  const link = useLinkDemo(trainingId, model._id, (space) => {
+    setSaved(space ?? undefined);
+    setDraft(space ?? '');
   });
 
   const save = () => {
@@ -63,7 +56,14 @@ const ModelTryDialog: React.FC<ModelTryDialogProps> = ({ trainingId, model, onCl
             severity="success"
             sx={{ mb: 2 }}
             action={
-              <Button color="inherit" size="small" component="a" href={hubSpaceUrl(saved)} target="_blank" rel="noopener noreferrer">
+              <Button
+                color="inherit"
+                size="small"
+                component="a"
+                href={hubSpaceUrl(saved)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 Open demo
               </Button>
             }
@@ -73,20 +73,26 @@ const ModelTryDialog: React.FC<ModelTryDialogProps> = ({ trainingId, model, onCl
         )}
         <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
           Visin does not run models itself. These run the model at the exact commit this run produced, for models
-          trained with <code>visin-fusion</code> (<code>pip install 'visin-fusion[hf]'</code>). A private repo needs your
-          own <code>HF_TOKEN</code>.
+          trained with <code>visin-fusion</code> (<code>pip install 'visin-fusion[hf]'</code>). A private repo needs
+          your own <code>HF_TOKEN</code>.
         </Typography>
         <Stack spacing={2}>
           <div>
-            <Typography variant="subtitle2" sx={{ mb: 1 }}>In Python</Typography>
+            <Typography variant="subtitle2" sx={{ mb: 1 }}>
+              In Python
+            </Typography>
             <CodeSnippet code={loadSnippet(model)} label="Python snippet" />
           </div>
           <div>
-            <Typography variant="subtitle2" sx={{ mb: 1 }}>On a folder of images</Typography>
+            <Typography variant="subtitle2" sx={{ mb: 1 }}>
+              On a folder of images
+            </Typography>
             <CodeSnippet code={predictSnippet(model)} label="predict command" />
           </div>
           <div>
-            <Typography variant="subtitle2" sx={{ mb: 1 }}>A demo anyone can open in a browser</Typography>
+            <Typography variant="subtitle2" sx={{ mb: 1 }}>
+              A demo anyone can open in a browser
+            </Typography>
             <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1 }}>
               Creates a Hugging Face Space with an upload box and the predicted mask, with your own token. Add
               <code> --private</code> to keep it private.
@@ -100,7 +106,11 @@ const ModelTryDialog: React.FC<ModelTryDialogProps> = ({ trainingId, model, onCl
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 error={draft.trim() !== '' ? !parsed : touched}
-                helperText={draft.trim() !== '' && !parsed ? 'Expected a Space like "org/name"' : 'Once it exists, link it so everyone sees "Open demo".'}
+                helperText={
+                  draft.trim() !== '' && !parsed
+                    ? 'Expected a Space like "org/name"'
+                    : 'Once it exists, link it so everyone sees "Open demo".'
+                }
                 disabled={link.isPending}
                 sx={{ flex: '1 1 260px' }}
               />
@@ -130,7 +140,9 @@ const ModelTryDialog: React.FC<ModelTryDialogProps> = ({ trainingId, model, onCl
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button variant="contained" onClick={onClose}>Close</Button>
+        <Button variant="contained" onClick={onClose}>
+          Close
+        </Button>
       </DialogActions>
     </Dialog>
   );

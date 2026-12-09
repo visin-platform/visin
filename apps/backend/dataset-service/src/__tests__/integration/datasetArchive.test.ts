@@ -355,13 +355,13 @@ describe('archive upload, download and import', () => {
   it('retries a scan file-service could not serve, instead of calling the zip unreadable', async () => {
     const id = await createDataset();
     const { fileId } = await uploadZip(id, [{ path: 'a.txt', data: Buffer.from('hi') }]);
-    vi.mocked(fileStore.client.getFileRange).mockRejectedValueOnce(
+    vi.mocked(fileStore.client.streamFile).mockRejectedValueOnce(
       new BadGatewayError('file-service ignored a Range request')
     );
     const failure = await runCurrentScan(id, fileId).catch((err: Error) => err);
     expect(failure).toBeInstanceOf(BadGatewayError);
     expect(failure).not.toBeInstanceOf(NonRetryableImportError);
-    vi.mocked(fileStore.client.getFileRange).mockRejectedValueOnce(new TypeError('fetch failed'));
+    vi.mocked(fileStore.client.streamFile).mockRejectedValueOnce(new TypeError('fetch failed'));
     await expect(runCurrentScan(id, fileId)).rejects.toThrow('fetch failed');
     await runCurrentScan(id, fileId);
     expect((await call(`/api/datasets/${id}`)).body.data.scan.status).toBe('done');
@@ -611,8 +611,9 @@ describe('the zip streamed in the response (a dataspace connector)', () => {
       expect(rest.headers.get('content-length')).toBe('924');
       expect(rest.headers.get('accept-ranges')).toBe('bytes');
       expect(Buffer.from(await rest.arrayBuffer()).equals(data.subarray(100))).toBe(true);
-      expect(fileStore.client.getFileRange).toHaveBeenCalledWith('archive', 100, 1023);
-      expect(fileStore.client.getFileStream).not.toHaveBeenCalled();
+      // The one read asks for the range, never the whole zip.
+      expect(fileStore.client.streamFile).toHaveBeenCalledTimes(1);
+      expect(fileStore.client.streamFile).toHaveBeenCalledWith('archive', { range: { start: 100, end: 1023 } });
 
       const middle = await ranged(id, { Range: 'bytes=10-19' });
       expect(middle.headers.get('content-range')).toBe('bytes 10-19/1024');
@@ -652,7 +653,8 @@ describe('the zip streamed in the response (a dataspace connector)', () => {
       const past = await ranged(id, { Range: 'bytes=2000-' });
       expect(past.status).toBe(416);
       expect(past.headers.get('content-range')).toBe('bytes */1024');
-      expect(fileStore.client.getFileRange).not.toHaveBeenCalled();
+      // None of these asked storage for a part of the file.
+      expect(fileStore.client.streamFile.mock.calls.filter(([, options]) => options?.range)).toEqual([]);
     });
 
     it('answers HEAD with the headers alone, reading nothing from storage', async () => {
@@ -666,14 +668,13 @@ describe('the zip streamed in the response (a dataspace connector)', () => {
       const partial = await ranged(id, { Range: 'bytes=1000-' }, 'HEAD');
       expect(partial.status).toBe(206);
       expect(partial.headers.get('content-range')).toBe('bytes 1000-1023/1024');
-      expect(fileStore.client.getFileStream).not.toHaveBeenCalled();
-      expect(fileStore.client.getFileRange).not.toHaveBeenCalled();
+      expect(fileStore.client.streamFile).not.toHaveBeenCalled();
     });
 
     it('answers 502 when storage cannot read the range', async () => {
       const id = await licensed();
       await withArchive(id, data);
-      vi.mocked(fileStore.client.getFileRange).mockRejectedValueOnce(new Error('file-service ignored a Range request'));
+      vi.mocked(fileStore.client.streamFile).mockRejectedValueOnce(new Error('file-service ignored a Range request'));
 
       expect((await ranged(id, { Range: 'bytes=100-' })).status).toBe(502);
     });
@@ -688,13 +689,13 @@ describe('the zip streamed in the response (a dataspace connector)', () => {
     const refused = await call(`/api/datasets/${unstated}/archive`);
     expect(refused.status).toBe(409);
     expect(refused.body.message).toMatch(/licence/);
-    expect(fileStore.client.getFileStream).not.toHaveBeenCalled();
+    expect(fileStore.client.streamFile).not.toHaveBeenCalled();
   });
 
   it('answers 502 when storage cannot be read, before any byte is sent', async () => {
     const id = await licensed();
     await withArchive(id, Buffer.from('zip bytes'));
-    vi.mocked(fileStore.client.getFileStream).mockRejectedValueOnce(new Error('file-service get failed (404)'));
+    vi.mocked(fileStore.client.streamFile).mockRejectedValueOnce(new Error('file-service get failed (404)'));
 
     expect((await call(`/api/datasets/${id}/archive`)).status).toBe(502);
   });
@@ -702,7 +703,7 @@ describe('the zip streamed in the response (a dataspace connector)', () => {
   it('cuts the response short when storage fails part way, rather than end it as if whole', async () => {
     const id = await licensed();
     await withArchive(id, Buffer.alloc(1024));
-    vi.mocked(fileStore.client.getFileStream).mockResolvedValueOnce(
+    vi.mocked(fileStore.client.streamFile).mockResolvedValueOnce(
       new Readable({
         read() {
           this.push(Buffer.alloc(100));

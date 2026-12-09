@@ -15,7 +15,7 @@ import { createApiClient } from '@visin/frontend-core';
 import { getGlobalConfig } from './ConfigProvider';
 
 export const api = createApiClient({
-  baseUrl: () => getGlobalConfig().VISION_API_URL || 'http://localhost:4010',
+  baseUrl: () => getGlobalConfig().VISION_PUBLIC_URL || 'http://localhost:4010',
   onUnauthorized: () => {
     window.location.href = '/login';
   }
@@ -34,6 +34,25 @@ The package also exports `createAuthService`, `createAuthContext`, route guards,
 navigation, configuration and shared UI components. Each frontend creates its
 own auth context with the shared factory so it can run both standalone and in
 `shell-front`.
+
+## Build and test config
+
+A front's `vite.config.ts` names only what is its own. The dev server, build, tests and coverage come from the lib:
+
+```typescript
+import { defineFrontConfig } from '@visin/frontend-core/vite';
+
+export default defineFrontConfig({
+  root: import.meta.dirname,
+  port: 3012,
+  federation: { name: 'vision', exposes: { './App': './src/federation/RemoteApp.tsx' } },
+  thresholds: { statements: 91, branches: 83, functions: 88, lines: 92 }
+});
+```
+
+It needs `vite`, `vitest` and `@vitejs/plugin-react`, plus `@module-federation/vite` for a front that federates.
+Its `tsconfig.app.json` extends `@visin/frontend-core/tsconfig.front.json`, and its app-wide React Query client is
+`createAppQueryClient()` from `@visin/frontend-core/query`.
 
 ## Optional frontend observability
 

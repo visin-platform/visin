@@ -3,10 +3,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const { get, config } = vi.hoisted(() => ({
   get: vi.fn(),
   config: {
-    VISION_API_URL: 'https://vision-api.test/',
-    DATASET_API_URL: 'https://dataset-api.test',
-    AUTH_SERVICE_URL: 'https://auth.test/',
-    GROUP_SERVICE_URL: 'https://group.test'
+    VISION_PUBLIC_URL: 'https://vision-api.test/',
+    DATASET_PUBLIC_URL: 'https://dataset-api.test',
+    AUTH_PUBLIC_URL: 'https://auth.test/',
+    GROUP_PUBLIC_URL: 'https://group.test'
   }
 }));
 
@@ -236,14 +236,14 @@ describe('exploreApi', () => {
 
     it('asks only the services that are configured, and is empty with none', async () => {
       const saved = { ...config };
-      delete (config as Record<string, unknown>).DATASET_API_URL;
+      delete (config as Record<string, unknown>).DATASET_PUBLIC_URL;
       get.mockResolvedValue({ success: true, data: lines('2026-09-03T00:00:00Z') });
       try {
         await exploreApi.activity({ user: 'u1' });
         expect(get).toHaveBeenCalledTimes(1);
 
         get.mockClear();
-        delete (config as Record<string, unknown>).VISION_API_URL;
+        delete (config as Record<string, unknown>).VISION_PUBLIC_URL;
         await expect(exploreApi.activity({ user: 'u1' })).resolves.toEqual([]);
         expect(get).not.toHaveBeenCalled();
       } finally {
@@ -328,8 +328,8 @@ describe('exploreApi', () => {
 describe('exploreApi without configured services', () => {
   it('calls nothing but a relative path rather than guessing a host', async () => {
     const saved = { ...config };
-    delete (config as Record<string, unknown>).VISION_API_URL;
-    delete (config as Record<string, unknown>).DATASET_API_URL;
+    delete (config as Record<string, unknown>).VISION_PUBLIC_URL;
+    delete (config as Record<string, unknown>).DATASET_PUBLIC_URL;
     get.mockResolvedValue({ success: true, data: { datasets: [], direction: 'max', entries: [] } });
     try {
       await exploreApi.publicDatasets({ page: 1, limit: 1 });
@@ -364,12 +364,17 @@ describe('entryName', () => {
 });
 
 it('requests paginated public people and group directories', async () => {
-  const people = { people: [{ id: 'u1', handle: 'ann', name: 'Ann' }], pagination: { page: 2, limit: 12, total: 13, pages: 2 } };
+  const people = {
+    people: [{ id: 'u1', handle: 'ann', name: 'Ann' }],
+    pagination: { page: 2, limit: 12, total: 13, pages: 2 }
+  };
   get.mockResolvedValueOnce({ data: people });
   await expect(exploreApi.directoryPeople(2, 12)).resolves.toEqual(people);
   expect(get).toHaveBeenLastCalledWith('https://auth.test/auth/directory?page=2&limit=12', { skipAuthRedirect: true });
   const groups = { groups: [], pagination: { page: 1, limit: 24, total: 0, pages: 0 } };
   get.mockResolvedValueOnce({ data: groups });
   await expect(exploreApi.directoryGroups(1, 24)).resolves.toEqual(groups);
-  expect(get).toHaveBeenLastCalledWith('https://group.test/api/public/directory?page=1&limit=24', { skipAuthRedirect: true });
+  expect(get).toHaveBeenLastCalledWith('https://group.test/api/public/directory?page=1&limit=24', {
+    skipAuthRedirect: true
+  });
 });

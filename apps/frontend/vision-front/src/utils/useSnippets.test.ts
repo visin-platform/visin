@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const origins = vi.hoisted(() => ({ vision: 'https://vision-api.example.test', dataset: 'https://dataset-api.example.test' as string | undefined }));
+const origins = vi.hoisted(() => ({
+  vision: 'https://vision-api.example.test',
+  dataset: 'https://dataset-api.example.test' as string | undefined
+}));
 vi.mock('../config/visionApi', () => ({ visionApiOrigin: () => origins.vision }));
 vi.mock('../config/datasetApi', () => ({ datasetApiOrigin: () => origins.dataset }));
 
@@ -50,7 +53,11 @@ describe('datasetSnippets', () => {
   });
 
   it('asks for the Hub extra when the dataset lives on the Hub', () => {
-    const [setup] = datasetSnippets({ _id: 'd1', name: 'ZOD', source: { provider: 'hf', repo: 'acme/zod', revision: 'a'.repeat(40) } });
+    const [setup] = datasetSnippets({
+      _id: 'd1',
+      name: 'ZOD',
+      source: { provider: 'hf', repo: 'acme/zod', revision: 'a'.repeat(40) }
+    });
     expect(setup.code).toContain("pip install 'visin[hf]'");
     expect(setup.note).toMatch(/Hugging Face Hub.*pinned commit/);
   });

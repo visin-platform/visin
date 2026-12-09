@@ -15,22 +15,23 @@ import {
 } from '@mui/material';
 import { Add as AddIcon, Article as ArticleIcon, Search as SearchIcon } from '@mui/icons-material';
 import { EmptyState, PageHeader, usePageTitle } from '@visin/frontend-core';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import PaperListItem from '../components/papers/PaperListItem';
 import { useAuth } from '../contexts/AuthContext';
-import { paperService } from '../services/paperService';
 import type { PaperCard } from '../types/paper';
+import {
+  useAnswerAuthorship,
+  useAuthorshipRequests,
+  useMyPapers,
+  usePublicPaperList,
+  useRestorePaper
+} from '../queries/usePapers';
 
 const PAGE_SIZE = 12;
 
 /** Papers the signed-in person is named on, which wait for their answer before the paper shows on their page. */
 const AuthorshipRequests: React.FC<{ userId: string }> = ({ userId }) => {
-  const queryClient = useQueryClient();
-  const requests = useQuery({ queryKey: ['papers', 'requests', userId], queryFn: paperService.authorshipRequests });
-  const answer = useMutation({
-    mutationFn: ({ id, linked }: { id: string; linked: boolean }) => paperService.answerAuthorship(id, linked),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['papers'] })
-  });
+  const requests = useAuthorshipRequests(userId);
+  const answer = useAnswerAuthorship();
   if (!requests.data?.length) return null;
   return (
     <Alert severity="info" sx={{ mb: 3 }} icon={false}>
@@ -43,10 +44,19 @@ const AuthorshipRequests: React.FC<{ userId: string }> = ({ userId }) => {
               <Typography variant="body2" sx={{ flex: 1, minWidth: 220 }}>
                 <strong>{paper.title}</strong> lists {as ? <>“{as}”</> : 'an author'} as your account.
               </Typography>
-              <Button size="small" variant="contained" disabled={answer.isPending} onClick={() => answer.mutate({ id: paper.id, linked: true })}>
+              <Button
+                size="small"
+                variant="contained"
+                disabled={answer.isPending}
+                onClick={() => answer.mutate({ id: paper.id, linked: true })}
+              >
                 That’s me
               </Button>
-              <Button size="small" disabled={answer.isPending} onClick={() => answer.mutate({ id: paper.id, linked: false })}>
+              <Button
+                size="small"
+                disabled={answer.isPending}
+                onClick={() => answer.mutate({ id: paper.id, linked: false })}
+              >
                 Not me
               </Button>
             </Box>
@@ -63,7 +73,9 @@ const AuthorshipRequests: React.FC<{ userId: string }> = ({ userId }) => {
 };
 
 const matches = (paper: PaperCard, words: string): boolean => {
-  const haystack = [paper.title, paper.venue, ...paper.tags, ...paper.authors.map((author) => author.name)].join(' ').toLowerCase();
+  const haystack = [paper.title, paper.venue, ...paper.tags, ...paper.authors.map((author) => author.name)]
+    .join(' ')
+    .toLowerCase();
   return words
     .toLowerCase()
     .split(/\s+/)
@@ -78,7 +90,6 @@ const matches = (paper: PaperCard, words: string): boolean => {
 const PapersPage: React.FC = () => {
   usePageTitle('Papers');
   const { user, isAuthenticated } = useAuth();
-  const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const tab = isAuthenticated && params.get('tab') === 'yours' ? 'yours' : 'all';
   const trash = tab === 'yours' && params.get('scope') === 'trash';
@@ -97,20 +108,9 @@ const PapersPage: React.FC = () => {
     setParams(next, { replace: true });
   };
 
-  const everyone = useQuery({
-    queryKey: ['papers', 'public', { q, sort, page }],
-    queryFn: () => paperService.listPublic({ search: q || undefined, sort, page, limit: PAGE_SIZE }),
-    enabled: tab === 'all'
-  });
-  const mine = useQuery({
-    queryKey: ['papers', 'mine', user?.id, trash ? 'trash' : 'mine'],
-    queryFn: () => paperService.listMine(trash ? 'trash' : 'mine'),
-    enabled: tab === 'yours'
-  });
-  const restore = useMutation({
-    mutationFn: paperService.restore,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['papers'] })
-  });
+  const everyone = usePublicPaperList(q, sort, page, PAGE_SIZE, tab === 'all');
+  const mine = useMyPapers(user?.id, trash ? 'trash' : 'mine', tab === 'yours');
+  const restore = useRestorePaper();
 
   const active = tab === 'all' ? everyone : mine;
   const papers = tab === 'all' ? (everyone.data?.papers ?? []) : (mine.data ?? []).filter((paper) => matches(paper, q));
@@ -118,12 +118,23 @@ const PapersPage: React.FC = () => {
 
   let content: React.ReactNode;
   if (active.isLoading) content = <CircularProgress />;
-  else if (active.isError) content = <Alert severity="error">{active.error instanceof Error ? active.error.message : 'Failed to load papers'}</Alert>;
+  else if (active.isError)
+    content = (
+      <Alert severity="error">{active.error instanceof Error ? active.error.message : 'Failed to load papers'}</Alert>
+    );
   else if (papers.length === 0) {
     content = (
       <EmptyState
         icon={<ArticleIcon />}
-        title={q ? 'No papers match your search' : trash ? 'The trash is empty' : tab === 'yours' ? 'You have no papers yet' : 'No papers yet'}
+        title={
+          q
+            ? 'No papers match your search'
+            : trash
+              ? 'The trash is empty'
+              : tab === 'yours'
+                ? 'You have no papers yet'
+                : 'No papers yet'
+        }
         description={
           q
             ? 'Try other words, an author’s name, or an arXiv id or DOI.'
@@ -161,10 +172,31 @@ const PapersPage: React.FC = () => {
       <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center', mb: 2 }}>
         {isAuthenticated && (
           <Box role="group" aria-label="Show" sx={{ display: 'flex', gap: 1 }}>
-            <Chip label="All papers" clickable color={tab === 'all' ? 'primary' : 'default'} variant={tab === 'all' ? 'filled' : 'outlined'} aria-pressed={tab === 'all'} onClick={() => update({ tab: null, scope: null, page: null })} />
-            <Chip label="Yours" clickable color={tab === 'yours' ? 'primary' : 'default'} variant={tab === 'yours' ? 'filled' : 'outlined'} aria-pressed={tab === 'yours'} onClick={() => update({ tab: 'yours', page: null })} />
+            <Chip
+              label="All papers"
+              clickable
+              color={tab === 'all' ? 'primary' : 'default'}
+              variant={tab === 'all' ? 'filled' : 'outlined'}
+              aria-pressed={tab === 'all'}
+              onClick={() => update({ tab: null, scope: null, page: null })}
+            />
+            <Chip
+              label="Yours"
+              clickable
+              color={tab === 'yours' ? 'primary' : 'default'}
+              variant={tab === 'yours' ? 'filled' : 'outlined'}
+              aria-pressed={tab === 'yours'}
+              onClick={() => update({ tab: 'yours', page: null })}
+            />
             {tab === 'yours' && (
-              <Chip label="Trash" clickable color={trash ? 'primary' : 'default'} variant={trash ? 'filled' : 'outlined'} aria-pressed={trash} onClick={() => update({ scope: trash ? null : 'trash' })} />
+              <Chip
+                label="Trash"
+                clickable
+                color={trash ? 'primary' : 'default'}
+                variant={trash ? 'filled' : 'outlined'}
+                aria-pressed={trash}
+                onClick={() => update({ scope: trash ? null : 'trash' })}
+              />
             )}
           </Box>
         )}
@@ -186,7 +218,13 @@ const PapersPage: React.FC = () => {
             placeholder="Search title, authors, tags, or an arXiv id or DOI"
             slotProps={{
               htmlInput: { 'aria-label': 'Search papers' },
-              input: { startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" /></InputAdornment> }
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon fontSize="small" />
+                  </InputAdornment>
+                )
+              }
             }}
           />
           <Button type="submit" variant="contained">
@@ -194,7 +232,14 @@ const PapersPage: React.FC = () => {
           </Button>
         </Box>
         {tab === 'all' && (
-          <TextField select size="small" label="Order" value={sort} onChange={(event) => update({ sort: event.target.value === 'year' ? 'year' : null, page: null })} sx={{ minWidth: 170 }}>
+          <TextField
+            select
+            size="small"
+            label="Order"
+            value={sort}
+            onChange={(event) => update({ sort: event.target.value === 'year' ? 'year' : null, page: null })}
+            sx={{ minWidth: 170 }}
+          >
             <MenuItem value="created">Recently added</MenuItem>
             <MenuItem value="year">Publication year</MenuItem>
           </TextField>
@@ -204,7 +249,12 @@ const PapersPage: React.FC = () => {
       {content}
       {pagination && pagination.pages > 1 && (
         <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
-          <Pagination count={pagination.pages} page={pagination.page} onChange={(_event, next) => update({ page: next === 1 ? null : String(next) })} aria-label="Paper pages" />
+          <Pagination
+            count={pagination.pages}
+            page={pagination.page}
+            onChange={(_event, next) => update({ page: next === 1 ? null : String(next) })}
+            aria-label="Paper pages"
+          />
         </Box>
       )}
     </Container>

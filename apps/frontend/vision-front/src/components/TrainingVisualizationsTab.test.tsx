@@ -6,8 +6,8 @@ import TrainingVisualizationsTab from './TrainingVisualizationsTab';
 import type { Visualization } from '../types';
 
 const mockHook = vi.fn();
-vi.mock('../hooks/useTrainingVisualizations', () => ({
-  useTrainingVisualizations: (...args: unknown[]) => mockHook(...args),
+vi.mock('../queries/useTrainingVisualizations', () => ({
+  useTrainingVisualizations: (...args: unknown[]) => mockHook(...args)
 }));
 
 vi.mock('./visualizations/VisualizationFilters', () => ({ default: () => <div>viz-filters</div> }));
@@ -17,14 +17,14 @@ vi.mock('./visualizations/VisualizationGrid', () => ({
       viz-grid:{props.visualizations.length}
       <button onClick={() => props.handleImageClick(props.visualizations[0])}>open-first</button>
     </div>
-  ),
+  )
 }));
 vi.mock('./visualizations/UploadVisualizationDialog', () => ({
-  default: (props: { open: boolean }) => (props.open ? <div>upload-dialog</div> : null),
+  default: (props: { open: boolean }) => (props.open ? <div>upload-dialog</div> : null)
 }));
 vi.mock('./visualizations/CompareVisualizationsDialog', () => ({
   default: (props: { open: boolean; selectedForCompare: Visualization[] }) =>
-    props.open ? <div>compare-dialog:{props.selectedForCompare.length}</div> : null,
+    props.open ? <div>compare-dialog:{props.selectedForCompare.length}</div> : null
 }));
 vi.mock('./visualizations/ImageViewDialog', () => ({
   default: (props: { open: boolean; onClose: () => void }) =>
@@ -33,7 +33,7 @@ vi.mock('./visualizations/ImageViewDialog', () => ({
         image-dialog
         <button onClick={props.onClose}>close-image</button>
       </div>
-    ) : null,
+    ) : null
 }));
 
 const defaultHookReturn = {
@@ -51,7 +51,7 @@ const defaultHookReturn = {
   uploading: false,
   handleUpload: vi.fn(),
   handleDelete: vi.fn(),
-  refresh: vi.fn(),
+  refresh: vi.fn()
 };
 
 const baseProps = { training_uuid: 'tu1', epochs: [], isAuthenticated: true };
@@ -159,7 +159,10 @@ describe('TrainingVisualizationsTab', () => {
   it('opens the image an address names once it has loaded, and nothing for one it does not have', () => {
     const viz = { visualization_uuid: 'v2', signedUrl: 'x' } as unknown as Visualization;
     mockHook.mockReturnValue({ ...defaultHookReturn, visualizations: [] });
-    const { rerender } = render(<TrainingVisualizationsTab {...baseProps} />, '/trainings/t1?tab=visualizations&frame=v2');
+    const { rerender } = render(
+      <TrainingVisualizationsTab {...baseProps} />,
+      '/trainings/t1?tab=visualizations&frame=v2'
+    );
     expect(screen.queryByText('image-dialog')).not.toBeInTheDocument();
 
     mockHook.mockReturnValue({ ...defaultHookReturn, visualizations: [viz] });

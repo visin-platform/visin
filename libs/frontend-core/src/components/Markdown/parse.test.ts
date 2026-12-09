@@ -5,19 +5,30 @@ const text = (value: string): Inline => ({ type: 'text', text: value });
 const paragraph = (...children: Inline[]): Block => ({ type: 'paragraph', children });
 
 describe('safeHref', () => {
-  it.each(['https://example.test/a?b=1', 'http://example.test', 'HTTPS://EXAMPLE.TEST', 'mailto:a@example.test', '#section', '/projects/p1'])(
-    'lets %s be a link',
-    (href) => {
-      expect(safeHref(href)).toBe(href);
-    }
-  );
+  it.each([
+    'https://example.test/a?b=1',
+    'http://example.test',
+    'HTTPS://EXAMPLE.TEST',
+    'mailto:a@example.test',
+    '#section',
+    '/projects/p1'
+  ])('lets %s be a link', (href) => {
+    expect(safeHref(href)).toBe(href);
+  });
 
-  it.each(['javascript:alert(1)', ' JavaScript:alert(1)', 'data:text/html,x', 'vbscript:x', '//evil.test/x', 'file:///etc/passwd', 'relative/path', '', 'ftp://x.test'])(
-    'does not let %j be one',
-    (href) => {
-      expect(safeHref(href)).toBeNull();
-    }
-  );
+  it.each([
+    'javascript:alert(1)',
+    ' JavaScript:alert(1)',
+    'data:text/html,x',
+    'vbscript:x',
+    '//evil.test/x',
+    'file:///etc/passwd',
+    'relative/path',
+    '',
+    'ftp://x.test'
+  ])('does not let %j be one', (href) => {
+    expect(safeHref(href)).toBeNull();
+  });
 
   it('trims the address', () => {
     expect(safeHref('  https://example.test  ')).toBe('https://example.test');
@@ -52,7 +63,11 @@ describe('parseInline', () => {
   it('reads links, with their text read as Markdown, and a title ignored', () => {
     expect(parseInline('see [the **docs**](https://example.test/docs "Docs") now')).toEqual([
       text('see '),
-      { type: 'link', href: 'https://example.test/docs', children: [text('the '), { type: 'strong', children: [text('docs')] }] },
+      {
+        type: 'link',
+        href: 'https://example.test/docs',
+        children: [text('the '), { type: 'strong', children: [text('docs')] }]
+      },
       text(' now')
     ]);
   });
@@ -68,12 +83,17 @@ describe('parseInline', () => {
   });
 
   it('keeps the words of a link whose address is not allowed, and drops the address', () => {
-    expect(parseInline('[click](javascript:alert(1))x')).toEqual([{ type: 'link', href: null, children: [text('click')] }, text('x')]);
+    expect(parseInline('[click](javascript:alert(1))x')).toEqual([
+      { type: 'link', href: null, children: [text('click')] },
+      text('x')
+    ]);
     expect(parseInline('[click](data:text/html,x)')).toEqual([{ type: 'link', href: null, children: [text('click')] }]);
   });
 
   it('never loads an image: it is its words and, where allowed, an address', () => {
-    expect(parseInline('![chart](https://tracker.test/pixel.png)')).toEqual([{ type: 'image', alt: 'chart', href: 'https://tracker.test/pixel.png' }]);
+    expect(parseInline('![chart](https://tracker.test/pixel.png)')).toEqual([
+      { type: 'image', alt: 'chart', href: 'https://tracker.test/pixel.png' }
+    ]);
     expect(parseInline('![x](javascript:alert(1))')).toEqual([{ type: 'image', alt: 'x', href: null }]);
   });
 
@@ -104,7 +124,23 @@ describe('parseInline', () => {
 
   it('takes no time over a page of unclosed markers (it is read by every visitor)', () => {
     const started = Date.now();
-    for (const marker of ['*', '**', '_', '~~', '`', '``', '[', '![', '[a](', '**a ', '`a ', '\\*', 'https://x.test/', '<https://x.test/', '*a_']) {
+    for (const marker of [
+      '*',
+      '**',
+      '_',
+      '~~',
+      '`',
+      '``',
+      '[',
+      '![',
+      '[a](',
+      '**a ',
+      '`a ',
+      '\\*',
+      'https://x.test/',
+      '<https://x.test/',
+      '*a_'
+    ]) {
       parseInline(marker.repeat(Math.ceil(20_000 / marker.length)));
       parseInline(marker.repeat(Math.ceil(4_000 / marker.length)));
     }
@@ -122,7 +158,10 @@ describe('parseBlocks', () => {
   });
 
   it('reads paragraphs separated by blank lines, and a line break inside one as a space', () => {
-    expect(parseBlocks('first line\nsecond line\n\nanother')).toEqual([paragraph(text('first line second line')), paragraph(text('another'))]);
+    expect(parseBlocks('first line\nsecond line\n\nanother')).toEqual([
+      paragraph(text('first line second line')),
+      paragraph(text('another'))
+    ]);
   });
 
   it('reads a fenced code block as it is, whatever it contains, with its language', () => {
@@ -144,7 +183,10 @@ describe('parseBlocks', () => {
 
   it('reads a quote, with Markdown inside it', () => {
     expect(parseBlocks('> a **quote**\n> over two lines\n\nafter')).toEqual([
-      { type: 'quote', children: [paragraph(text('a '), { type: 'strong', children: [text('quote')] }, text(' over two lines'))] },
+      {
+        type: 'quote',
+        children: [paragraph(text('a '), { type: 'strong', children: [text('quote')] }, text(' over two lines'))]
+      },
       paragraph(text('after'))
     ]);
   });
@@ -165,7 +207,12 @@ describe('parseBlocks', () => {
         items: [
           [
             paragraph(text('parent continues here')),
-            { type: 'list', ordered: false, start: 1, items: [[paragraph(text('child one'))], [paragraph(text('child two'))]] }
+            {
+              type: 'list',
+              ordered: false,
+              start: 1,
+              items: [[paragraph(text('child one'))], [paragraph(text('child two'))]]
+            }
           ],
           [paragraph(text('next'))]
         ]
@@ -188,7 +235,9 @@ describe('parseBlocks', () => {
   });
 
   it('reads a table with its alignment, padding short rows and cutting long ones', () => {
-    const [table] = parseBlocks('| Model | mIoU | Time |\n| :--- | ---: | :---: |\n| a | 0.8 | 3 |\n| b |\n| c | 1 | 2 | 3 |') as Extract<Block, { type: 'table' }>[];
+    const [table] = parseBlocks(
+      '| Model | mIoU | Time |\n| :--- | ---: | :---: |\n| a | 0.8 | 3 |\n| b |\n| c | 1 | 2 | 3 |'
+    ) as Extract<Block, { type: 'table' }>[];
 
     expect(table.align).toEqual(['left', 'right', 'center']);
     expect(table.head).toEqual([[text('Model')], [text('mIoU')], [text('Time')]]);
@@ -248,6 +297,8 @@ describe('parseBlocks', () => {
 
   it('stops nesting quotes at a depth, so a hostile source cannot recurse without end', () => {
     expect(() => parseBlocks('> '.repeat(500) + 'deep')).not.toThrow();
-    expect(() => parseBlocks(Array.from({ length: 200 }, (_, index) => `${'  '.repeat(index)}- item`).join('\n'))).not.toThrow();
+    expect(() =>
+      parseBlocks(Array.from({ length: 200 }, (_, index) => `${'  '.repeat(index)}- item`).join('\n'))
+    ).not.toThrow();
   });
 });

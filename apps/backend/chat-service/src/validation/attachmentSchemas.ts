@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@visin/backend-core';
 
 /** Most files one message carries, and the most one file may be: chat is for sharing a result, not for storing data. */
 export const MAX_ATTACHMENTS = 5;
@@ -31,6 +31,4 @@ export const attachmentRefSchema = z
   })
   .strict();
 
-export const attachmentUrlsSchema = z
-  .object({ fileIds: z.array(z.string().min(1).max(300)).min(1).max(50) })
-  .strict();
+export const attachmentUrlsSchema = z.object({ fileIds: z.array(z.string().min(1).max(300)).min(1).max(50) }).strict();

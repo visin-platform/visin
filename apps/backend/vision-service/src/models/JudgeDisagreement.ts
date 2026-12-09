@@ -27,17 +27,30 @@ export interface IJudgeDisagreement {
   values: DisagreementValue[];
 }
 
-const schema = new Schema<IJudgeDisagreement>({
-  pair: { type: String, required: true },
-  sampleId: { type: String, required: true },
-  class: String,
-  size: String,
-  role: String,
-  values: {
-    type: [new Schema<DisagreementValue>({ field: { type: String, required: true }, a: { type: String, required: true }, b: { type: String, required: true }, reference: String }, { _id: false })],
-    required: true
-  }
-}, { versionKey: false });
+const schema = new Schema<IJudgeDisagreement>(
+  {
+    pair: { type: String, required: true },
+    sampleId: { type: String, required: true },
+    class: String,
+    size: String,
+    role: String,
+    values: {
+      type: [
+        new Schema<DisagreementValue>(
+          {
+            field: { type: String, required: true },
+            a: { type: String, required: true },
+            b: { type: String, required: true },
+            reference: String
+          },
+          { _id: false }
+        )
+      ],
+      required: true
+    }
+  },
+  { versionKey: false }
+);
 
 // One row per sample of a pair: a rebuild that meets rows already written is a no-op.
 schema.index({ pair: 1, sampleId: 1 }, { unique: true });

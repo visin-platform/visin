@@ -1,4 +1,4 @@
-import { logger } from '@visin/backend-core';
+import { logger, errorMessage } from '@visin/backend-core';
 import { AssistantRun } from '../models/AssistantRun';
 
 /** The most often the answer so far is saved: often enough to read as typing, rarely enough to spare the database. */
@@ -31,7 +31,7 @@ export function createDraftWriter(runId: string, now: () => number = Date.now) {
     try {
       await AssistantRun.updateOne({ _id: runId, state: 'running' }, { $set: { draft: latest } });
     } catch (error) {
-      logger.warn('Could not save an answer draft', { error: error instanceof Error ? error.message : 'unknown' });
+      logger.warn('Could not save an answer draft', { error: errorMessage(error, 'unknown') });
     } finally {
       saving = false;
       // A slow save must finish before the next one starts, or old text can overwrite a newer preview/clear.

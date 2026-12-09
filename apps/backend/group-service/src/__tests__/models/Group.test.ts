@@ -5,7 +5,7 @@ describe('Group model', () => {
     const group = new Group({
       name: 'Team',
       createdBy: 'Owner-ID',
-      members: [{ userId: 'Owner-ID', email: 'Owner@X.com', role: 'owner' }],
+      members: [{ userId: 'Owner-ID', email: 'Owner@X.com', role: 'owner' }]
     });
 
     expect(group.createdBy).toBe('Owner-ID');
@@ -27,7 +27,7 @@ describe('Group model', () => {
     const group = new Group({
       name: 'Team',
       createdBy: 'o@x.com',
-      members: [{ userId: 'Owner-ID', email: 'o@x.com', role: 'superuser' }],
+      members: [{ userId: 'Owner-ID', email: 'o@x.com', role: 'superuser' }]
     });
 
     expect(group.validateSync()?.errors['members.0.role']).toBeDefined();

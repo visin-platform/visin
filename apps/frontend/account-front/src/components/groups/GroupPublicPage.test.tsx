@@ -9,11 +9,18 @@ import type { Group } from '../../types/group';
 const service = vi.hoisted(() => ({ updatePage: vi.fn(), uploadPicture: vi.fn(), removePicture: vi.fn() }));
 vi.mock('../../utils/resizeImage', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../utils/resizeImage')>()),
-  resizeToAvatar: vi.fn().mockResolvedValue(new Blob(['x'], { type: 'image/webp' })),
+  resizeToAvatar: vi.fn().mockResolvedValue(new Blob(['x'], { type: 'image/webp' }))
 }));
 vi.mock('../../services/groupService', () => ({ groupService: service }));
 
-const base: Group = { _id: 'g1', name: 'Road lab', createdBy: 'u1', members: [], createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' };
+const base: Group = {
+  _id: 'g1',
+  name: 'Road lab',
+  createdBy: 'u1',
+  members: [],
+  createdAt: '2026-01-01T00:00:00Z',
+  updatedAt: '2026-01-01T00:00:00Z'
+};
 const live: Group = { ...base, handle: 'road-lab', description: 'Segmentation', profilePublic: true };
 
 const renderPage = (group: Group = base) =>
@@ -61,7 +68,11 @@ describe('GroupPublicPage', () => {
     save();
 
     await waitFor(() =>
-      expect(service.updatePage).toHaveBeenCalledWith('g1', { handle: 'road-lab', description: 'Segmentation', profilePublic: true })
+      expect(service.updatePage).toHaveBeenCalledWith('g1', {
+        handle: 'road-lab',
+        description: 'Segmentation',
+        profilePublic: true
+      })
     );
   });
 
@@ -107,7 +118,7 @@ describe('GroupPublicPage', () => {
     expect(screen.queryByText('Could not save the public page')).not.toBeInTheDocument();
   });
 
-  it('lists the group\'s own sites, each in a box, and sends them only when they changed', async () => {
+  it("lists the group's own sites, each in a box, and sends them only when they changed", async () => {
     renderPage({ ...live, links: ['https://road-lab.example.test'] });
     expect(screen.getByLabelText('Link 1')).toHaveValue('https://road-lab.example.test');
 
@@ -143,16 +154,18 @@ describe('GroupPublicPage', () => {
     expect(screen.getByRole('button', { name: 'Add link' })).toBeDisabled();
   });
 
-  it('sets the group\'s picture at once, for this group, without waiting for Save', async () => {
+  it("sets the group's picture at once, for this group, without waiting for Save", async () => {
     renderPage(live);
 
-    fireEvent.change(screen.getByTestId('picture-input'), { target: { files: [new File(['x'], 'lab.png', { type: 'image/png' })] } });
+    fireEvent.change(screen.getByTestId('picture-input'), {
+      target: { files: [new File(['x'], 'lab.png', { type: 'image/png' })] }
+    });
 
     await waitFor(() => expect(service.uploadPicture).toHaveBeenCalledWith('g1', expect.any(Blob)), { timeout: 5000 });
     expect(screen.getByRole('button', { name: 'Save public page' })).toBeDisabled();
   });
 
-  it('removes the group\'s picture', async () => {
+  it("removes the group's picture", async () => {
     renderPage({ ...live, picture: 'https://group.example.test/api/public/avatars/g1?v=1' });
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }));

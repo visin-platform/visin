@@ -52,9 +52,7 @@ describe('inline markdown', () => {
   it('escapes inside the markup as well as outside it', () => {
     // The underscore in a metric name is the common case, and an unescaped one
     // inside \texttt is still a subscript that fails to compile.
-    expect(inlineToLatex('best `val_mean_iou` so far & done')).toBe(
-      'best \\texttt{val\\_mean\\_iou} so far \\& done'
-    );
+    expect(inlineToLatex('best `val_mean_iou` so far & done')).toBe('best \\texttt{val\\_mean\\_iou} so far \\& done');
   });
 
   it('leaves an underscore that is not emphasis alone', () => {
@@ -135,22 +133,14 @@ describe('choosing which epoch each run is reported at', () => {
 
 describe('the table', () => {
   it('reads only the shallowest metrics, not the per-class breakdown', () => {
-    const tex = findingToLatex(
-      finding(),
-      [run('a', [[1, { val: { loss: 0.5, vehicle: { iou: 0.9 } } }]])],
-      {}
-    );
+    const tex = findingToLatex(finding(), [run('a', [[1, { val: { loss: 0.5, vehicle: { iou: 0.9 } } }]])], {});
 
     expect(tex).toContain('\\texttt{val.loss}');
     expect(tex).not.toContain('vehicle');
   });
 
   it('leaves out machine telemetry', () => {
-    const tex = findingToLatex(
-      finding(),
-      [run('a', [[1, { loss: 0.5, system_info: { gpu_load: 91 } }]])],
-      {}
-    );
+    const tex = findingToLatex(finding(), [run('a', [[1, { loss: 0.5, system_info: { gpu_load: 91 } }]])], {});
 
     expect(tex).not.toContain('gpu_load');
   });

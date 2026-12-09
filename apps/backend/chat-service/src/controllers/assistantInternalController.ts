@@ -1,5 +1,4 @@
-import { ok, routeParam } from '@visin/backend-core';
-import type { Request, Response } from 'express';
+import { handler, routeParam } from '@visin/backend-core';
 import {
   ackRequest,
   cancelRequests,
@@ -9,37 +8,43 @@ import {
 } from '../services/assistantApi';
 import { appendMessage } from '../services/messages';
 import { notify } from '../services/wakeBus';
+import {
+  appendAssistantMessageSchema,
+  cancelRequestsSchema,
+  conversationContextSchema,
+  findingBodySchema,
+  sharedAssistantsSaveSchema
+} from '../validation/internalAssistantSchemas';
 
-export async function appendAssistantMessage(req: Request, res: Response): Promise<void> {
-  const message = await appendMessage(req.body);
-  ok(res, { id: message.id });
-}
+export const appendAssistantMessage = handler({ body: appendAssistantMessageSchema }, async ({ body }) => {
+  const message = await appendMessage(body);
+  return { id: message.id };
+});
 
-export async function cancelAssistantRequests(req: Request, res: Response): Promise<void> {
-  const selector = req.body;
-  await cancelRequests(selector);
+export const cancelAssistantRequests = handler({ body: cancelRequestsSchema }, async ({ body }) => {
+  await cancelRequests(body);
   // A person may be watching the question they sent: tell their stream it was taken back.
-  if ('conversationId' in selector) notify(`conv:${selector.conversationId}`);
-  ok(res, {});
-}
+  if ('conversationId' in body) notify(`conv:${body.conversationId}`);
+  return {};
+});
 
-export async function acknowledgeRequest(req: Request, res: Response): Promise<void> {
+export const acknowledgeRequest = handler({}, async ({ req }) => {
   await ackRequest(routeParam(req));
-  ok(res, {});
-}
+  return {};
+});
 
-export async function recordFinding(req: Request, res: Response): Promise<void> {
-  await setMessageFinding(routeParam(req), req.body.findingId);
-  ok(res, {});
-}
+export const recordFinding = handler({ body: findingBodySchema }, async ({ body, req }) => {
+  await setMessageFinding(routeParam(req), body.findingId);
+  return {};
+});
 
-export async function setContext(req: Request, res: Response): Promise<void> {
-  const updated = await setConversationContext({ conversationId: routeParam(req), ...req.body });
-  ok(res, { updated });
-}
+export const setContext = handler({ body: conversationContextSchema }, async ({ body, req }) => {
+  const updated = await setConversationContext({ conversationId: routeParam(req), ...body });
+  return { updated };
+});
 
-export async function saveSharedAssistantPolicy(req: Request, res: Response): Promise<void> {
-  const { expectedVersion, botIds, policy, announce } = req.body;
+export const saveSharedAssistantPolicy = handler({ body: sharedAssistantsSaveSchema }, async ({ body, req }) => {
+  const { expectedVersion, botIds, policy, announce } = body;
   const conversationId = routeParam(req);
   const saved = await saveSharedAssistants({ conversationId, expectedVersion, botIds, policy });
   // Idempotent by the version the change made, like any message from the assistant service.
@@ -50,5 +55,5 @@ export async function saveSharedAssistantPolicy(req: Request, res: Response): Pr
       kind: 'system',
       clientId: `policy:${conversationId}:${saved.membershipVersion}`
     });
-  ok(res, { saved });
-}
+  return { saved };
+});

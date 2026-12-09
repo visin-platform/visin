@@ -3,14 +3,18 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const { get, post, config } = vi.hoisted(() => ({
   get: vi.fn(),
   post: vi.fn(),
-  config: { VISION_API_URL: 'https://vision-api.test/', LABEL_SERVICE_URL: 'https://label-api.test', GROUP_SERVICE_URL: 'https://group-api.test' },
+  config: {
+    VISION_PUBLIC_URL: 'https://vision-api.test/',
+    LABEL_PUBLIC_URL: 'https://label-api.test',
+    GROUP_PUBLIC_URL: 'https://group-api.test'
+  }
 }));
 
 vi.mock('@visin/frontend-core', () => ({
   createApiClient: (options: { baseUrl: () => string }) => ({
     get: (endpoint: string) => get(`${options.baseUrl()}${endpoint}`),
-    post: (endpoint: string) => post(`${options.baseUrl()}${endpoint}`),
-  }),
+    post: (endpoint: string) => post(`${options.baseUrl()}${endpoint}`)
+  })
 }));
 vi.mock('../config/ConfigProvider', () => ({ getGlobalConfig: () => config }));
 
@@ -26,7 +30,7 @@ describe('homeApi', () => {
 
     await expect(homeApi.trainings({ limit: 5, status: 'running' })).resolves.toEqual({
       trainings: [{ _id: 't1' }],
-      total: 9,
+      total: 9
     });
     expect(get).toHaveBeenCalledWith('https://vision-api.test/api/trainings?limit=5&status=running');
   });
@@ -41,7 +45,9 @@ describe('homeApi', () => {
   it("reads the viewer's own projects and groups, for Get started", async () => {
     get.mockResolvedValue({ success: true, data: [{ _id: 'p1' }] });
     await expect(homeApi.myProjects()).resolves.toEqual([{ _id: 'p1' }]);
-    expect(get).toHaveBeenCalledWith('https://vision-api.test/api/projects?access=contribute&sortBy=updatedAt&sortOrder=desc');
+    expect(get).toHaveBeenCalledWith(
+      'https://vision-api.test/api/projects?access=contribute&sortBy=updatedAt&sortOrder=desc'
+    );
 
     get.mockResolvedValue({ success: true, data: [{ id: 'g1', name: 'Team' }] });
     await expect(homeApi.myGroups()).resolves.toEqual([{ id: 'g1', name: 'Team' }]);

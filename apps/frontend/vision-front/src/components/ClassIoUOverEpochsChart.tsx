@@ -7,12 +7,7 @@ interface ClassIoUOverEpochsChartProps {
 }
 
 const ClassIoUOverEpochsChart: React.FC<ClassIoUOverEpochsChartProps> = ({ epochs }) => (
-  <ClassMetricChart
-    epochs={epochs}
-    metric="iou"
-    labelFormatter={(className) => `${className} IoU`}
-    includeZeroValues
-  />
+  <ClassMetricChart epochs={epochs} metric="iou" labelFormatter={(className) => `${className} IoU`} includeZeroValues />
 );
 
 export default ClassIoUOverEpochsChart;

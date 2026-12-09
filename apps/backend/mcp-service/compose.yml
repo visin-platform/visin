@@ -25,23 +25,16 @@ services:
       # (those are digest-checked in Mongo), but without it every OAuth-connected
       # assistant authenticates and then sees no tools at all.
       - JWT_SECRET=${JWT_SECRET}
-      # The container-network address, so a tool call never leaves the host.
-      # Literal rather than a deploy variable: it is a fixed name on visinnet,
-      # not a per-environment secret, and one less thing to configure wrong.
-      - VISION_INTERNAL_URL=http://vision-service:4010
-      # The public fallback, used only if the internal name cannot be resolved.
-      # Reuses the VISION_API_URL the deploy already writes, rather than asking
-      # for a second variable meaning the same thing.
-      - VISION_SERVICE_URL=${VISION_API_URL}
-      - DATASET_INTERNAL_URL=http://dataset-service:5010
-      - DATASET_SERVICE_URL=${DATASET_API_URL}
+      # Each service's address on the container network, so a tool call never leaves the host.
+      - VISION_SERVICE_URL=${VISION_SERVICE_URL:-http://vision-service:4010}
+      - DATASET_SERVICE_URL=${DATASET_SERVICE_URL:-http://dataset-service:5010}
       # The canonical URL clients authenticate against, and the audience every
       # OAuth access token is bound to (RFC 8707). Must match what auth-service
       # mints for, or every token is refused here.
       - MCP_PUBLIC_URL=${MCP_PUBLIC_URL}
       # Named in the protected-resource metadata, so a client discovers where to
       # obtain a token.
-      - AUTH_SERVICE_URL=${AUTH_SERVICE_URL}
+      - AUTH_PUBLIC_URL=${AUTH_PUBLIC_URL}
     init: true
     networks:
       - visinnet

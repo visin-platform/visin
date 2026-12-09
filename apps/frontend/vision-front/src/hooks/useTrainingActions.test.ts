@@ -54,7 +54,9 @@ describe('useTrainingActions', () => {
 
   it('does nothing when there are no files or no trainingId', async () => {
     const refetch = vi.fn();
-    const { result } = renderHook(() => useTrainingActions({ trainingId: undefined, refetch, onTrainingDeleted: vi.fn() }));
+    const { result } = renderHook(() =>
+      useTrainingActions({ trainingId: undefined, refetch, onTrainingDeleted: vi.fn() })
+    );
 
     await act(async () => {
       await result.current.handleFileUpload(makeFileList(['a.json']), 'epoch');
@@ -109,7 +111,9 @@ describe('useTrainingActions', () => {
 
   it('handleFileUpload surfaces an error message when the processor rejects', async () => {
     mockedProcessEpoch.mockRejectedValue(new Error('parse failed'));
-    const { result } = renderHook(() => useTrainingActions({ trainingId: 't1', refetch: vi.fn(), onTrainingDeleted: vi.fn() }));
+    const { result } = renderHook(() =>
+      useTrainingActions({ trainingId: 't1', refetch: vi.fn(), onTrainingDeleted: vi.fn() })
+    );
 
     await act(async () => {
       await result.current.handleFileUpload(makeFileList(['a.json']), 'epoch');
@@ -121,7 +125,9 @@ describe('useTrainingActions', () => {
 
   it('handleFileUpload falls back to a generic message for a non-Error rejection', async () => {
     mockedProcessEpoch.mockRejectedValue('boom');
-    const { result } = renderHook(() => useTrainingActions({ trainingId: 't1', refetch: vi.fn(), onTrainingDeleted: vi.fn() }));
+    const { result } = renderHook(() =>
+      useTrainingActions({ trainingId: 't1', refetch: vi.fn(), onTrainingDeleted: vi.fn() })
+    );
 
     await act(async () => {
       await result.current.handleFileUpload(makeFileList(['a.json']), 'epoch');
@@ -131,7 +137,9 @@ describe('useTrainingActions', () => {
   });
 
   it('handleDeleteClick opens the delete dialog with the target epoch', () => {
-    const { result } = renderHook(() => useTrainingActions({ trainingId: 't1', refetch: vi.fn(), onTrainingDeleted: vi.fn() }));
+    const { result } = renderHook(() =>
+      useTrainingActions({ trainingId: 't1', refetch: vi.fn(), onTrainingDeleted: vi.fn() })
+    );
     const epoch = { _id: 'e1' } as any;
 
     act(() => {
@@ -163,7 +171,9 @@ describe('useTrainingActions', () => {
 
   it('handleConfirmDelete surfaces an error message on failure', async () => {
     mockedEpoch.deleteEpoch.mockRejectedValue(new Error('boom'));
-    const { result } = renderHook(() => useTrainingActions({ trainingId: 't1', refetch: vi.fn(), onTrainingDeleted: vi.fn() }));
+    const { result } = renderHook(() =>
+      useTrainingActions({ trainingId: 't1', refetch: vi.fn(), onTrainingDeleted: vi.fn() })
+    );
 
     act(() => {
       result.current.handleDeleteClick({ _id: 'e1' } as any);
@@ -177,7 +187,9 @@ describe('useTrainingActions', () => {
   });
 
   it('handleConfirmDelete does nothing when there is no delete target', async () => {
-    const { result } = renderHook(() => useTrainingActions({ trainingId: 't1', refetch: vi.fn(), onTrainingDeleted: vi.fn() }));
+    const { result } = renderHook(() =>
+      useTrainingActions({ trainingId: 't1', refetch: vi.fn(), onTrainingDeleted: vi.fn() })
+    );
 
     await act(async () => {
       await result.current.handleConfirmDelete();
@@ -187,7 +199,9 @@ describe('useTrainingActions', () => {
   });
 
   it('handleConfirmDeleteTraining does nothing when there is no trainingId', async () => {
-    const { result } = renderHook(() => useTrainingActions({ trainingId: undefined, refetch: vi.fn(), onTrainingDeleted: vi.fn() }));
+    const { result } = renderHook(() =>
+      useTrainingActions({ trainingId: undefined, refetch: vi.fn(), onTrainingDeleted: vi.fn() })
+    );
 
     await act(async () => {
       await result.current.handleConfirmDeleteTraining();
@@ -198,7 +212,9 @@ describe('useTrainingActions', () => {
 
   it('handleConfirmDeleteTraining falls back to a generic message for a non-Error rejection', async () => {
     mockedTraining.deleteTraining.mockRejectedValue('boom');
-    const { result } = renderHook(() => useTrainingActions({ trainingId: 't1', refetch: vi.fn(), onTrainingDeleted: vi.fn() }));
+    const { result } = renderHook(() =>
+      useTrainingActions({ trainingId: 't1', refetch: vi.fn(), onTrainingDeleted: vi.fn() })
+    );
 
     await act(async () => {
       await result.current.handleConfirmDeleteTraining();
@@ -248,7 +264,9 @@ describe('useTrainingActions', () => {
   });
 
   it('handleLatexExport generates latex code and opens the modal', () => {
-    const { result } = renderHook(() => useTrainingActions({ trainingId: 't1', refetch: vi.fn(), onTrainingDeleted: vi.fn() }));
+    const { result } = renderHook(() =>
+      useTrainingActions({ trainingId: 't1', refetch: vi.fn(), onTrainingDeleted: vi.fn() })
+    );
 
     act(() => {
       result.current.handleLatexExport({ _id: 'tr1' } as any);

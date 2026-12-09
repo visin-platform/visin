@@ -2,7 +2,7 @@ import { ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { Box, ButtonBase, Skeleton, Typography } from '@mui/material';
 import { ActivityTrend, CountValue } from './ActivityTrend';
-import type { ActivityWeek } from './activity';
+import type { ActivityWeek } from './activityWeeks';
 import { panelSx } from './panel';
 
 export interface StatTile {

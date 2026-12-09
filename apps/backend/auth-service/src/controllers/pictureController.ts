@@ -1,8 +1,16 @@
 import { Request, Response } from 'express';
 import mongoose from 'mongoose';
-import { avatarUrl, checkAvatar, NotFoundError, UnauthorizedError, ok, routeParam } from '@visin/backend-core';
+import {
+  avatarUrl,
+  checkAvatar,
+  handler,
+  NotFoundError,
+  UnauthorizedError,
+  routeParam,
+  reply
+} from '@visin/backend-core';
 import { findPublicPicture, removePicture as deletePicture, savePicture } from '../services/pictureService';
-import { renewSession } from '../services/sessionService';
+import { renew } from './sessionCookie';
 
 /**
  * Sets the signed-in account's picture. The body is the image itself (JPEG, PNG or WebP, which the app has already
@@ -10,16 +18,13 @@ import { renewSession } from '../services/sessionService';
  * lists the account as an owner shows the new picture without knowing where it came from, and the session's token is
  * re-signed to carry it. 501 where this deployment has no public address for the service to hand out.
  */
-export const uploadPicture = async (req: Request, res: Response): Promise<void> => {
+export const uploadPicture = handler({}, async ({ req, res }) => {
   if (!req.user) throw new UnauthorizedError('Not authenticated');
   const { data, contentType } = checkAvatar(req.body);
   const now = new Date();
-  const picture = avatarUrl(`/auth/avatars/${req.user.id}`, now, ['AUTH_SERVICE_PUBLIC_URL', 'AUTH_SERVICE_URL']);
+  const picture = avatarUrl(`/auth/avatars/${req.user.id}`, now, ['AUTH_PUBLIC_URL']);
   if (!picture) {
-    res.status(501).json({
-      success: false,
-      message: "Picture uploads need AUTH_SERVICE_PUBLIC_URL set to this service's public address"
-    });
+    reply(res, { message: "Picture uploads need AUTH_PUBLIC_URL set to this service's public address" }, 501);
     return;
   }
 
@@ -27,19 +32,19 @@ export const uploadPicture = async (req: Request, res: Response): Promise<void> 
     throw new NotFoundError('User not found');
 
   req.user.picture = picture;
-  await renewSession(req, res);
-  ok(res, { picture });
-};
+  await renew(req, res);
+  return { picture };
+});
 
 /** Removes the uploaded picture; the account then has none until Google shows one at the next sign-in. */
-export const removePicture = async (req: Request, res: Response): Promise<void> => {
+export const removePicture = handler({}, async ({ req, res }) => {
   if (!req.user) throw new UnauthorizedError('Not authenticated');
   await deletePicture(req.user.id);
 
   req.user.picture = undefined;
-  await renewSession(req, res);
-  ok(res, {});
-};
+  await renew(req, res);
+  return {};
+});
 
 /**
  * An account's uploaded picture, for anyone: it is what an `<img>` on a public page loads. An account that hid its

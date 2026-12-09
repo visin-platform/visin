@@ -3,14 +3,14 @@ import { getGlobalConfig } from '../config/ConfigProvider';
 
 const client = createApiClient({
   baseUrl: () => {
-    const base = getGlobalConfig().AUTH_SERVICE_URL;
+    const base = getGlobalConfig().AUTH_PUBLIC_URL;
     if (!base) throw new Error('Profile images are not configured');
     return `${base.replace(/\/$/, '')}/auth`;
   }
 });
 export const botPictureService = {
   previewUrl(userId: string, version: string) {
-    const base = getGlobalConfig().AUTH_SERVICE_URL;
+    const base = getGlobalConfig().AUTH_PUBLIC_URL;
     if (!base) return undefined;
     return `${base.replace(/\/$/, '')}/auth/bots/${encodeURIComponent(userId)}/picture?v=${encodeURIComponent(version)}`;
   },

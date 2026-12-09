@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@visin/backend-core';
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid identifier');
 
@@ -65,7 +65,6 @@ export type UserPolicy = z.infer<typeof userPolicySchema>;
 const revisioned = { revision: z.number().int().min(0), reason: z.string().trim().max(300).default('') };
 export const globalPolicyBodySchema = z.object({ ...revisioned, settings: policySchema }).strict();
 export const userPolicyBodySchema = z.object({ ...revisioned, settings: userPolicySchema }).strict();
-
 
 export const runsQuerySchema = z.object({
   userId: objectId.optional(),

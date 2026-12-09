@@ -85,7 +85,11 @@ describe('model outputs', () => {
   it('name the classes a mask indexes from the stored weights, preferring the checkpoint at the epoch', () => {
     const models = [
       { provider: 'huggingface', epoch: 5, modelInfo: { train_classes: classes(['hub']) } },
-      { provider: 'visin', epoch: 10, modelInfo: { train_classes: [{ name: 'sign', index: 2 }, ...classes(['road', 'car'])] } },
+      {
+        provider: 'visin',
+        epoch: 10,
+        modelInfo: { train_classes: [{ name: 'sign', index: 2 }, ...classes(['road', 'car'])] }
+      },
       { provider: 'visin', epoch: 20, modelInfo: { train_classes: classes(['sky']) } },
       { provider: 'visin', epoch: 30 }
     ];
@@ -97,6 +101,8 @@ describe('model outputs', () => {
     expect(outputClassesOf(models, 20)).toEqual([{ index: 0, name: 'sky' }]);
     expect(outputClassesOf(models, 99)).toHaveLength(3);
     expect(outputClassesOf(undefined)).toEqual([]);
-    expect(outputClassesOf([{ provider: 'visin', modelInfo: { train_classes: [{ name: 'x', index: 0.5 }] } }])).toEqual([]);
+    expect(outputClassesOf([{ provider: 'visin', modelInfo: { train_classes: [{ name: 'x', index: 0.5 }] } }])).toEqual(
+      []
+    );
   });
 });

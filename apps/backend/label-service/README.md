@@ -134,13 +134,13 @@ Labels leave and enter as a zip in a format other tools read. One module per for
 in `src/formats/`, each with the same two halves — write a job's frames out, read a
 bundle back — so a new format is one file.
 
-| id | Format | Boxes | Masks |
-|---|---|---|---|
-| `yolo` | `labels/<stem>.txt` (class cx cy w h, normalised) + `data.yaml` | ✓ | — |
-| `coco` | `annotations.json`; masks as one RLE region per class per image | ✓ | ✓ |
-| `voc` | Pascal VOC `Annotations/*.xml` + `SegmentationClass/*.png` (palette) + `labelmap.txt` | ✓ | ✓ |
-| `semantic-png` | `masks/<stem>.png` + `classes.json` (Cityscapes style) | — | ✓ |
-| `visin` | `annotations.jsonl` + masks + `job.json`: lossless | ✓ | ✓ |
+| id             | Format                                                                                | Boxes | Masks |
+| -------------- | ------------------------------------------------------------------------------------- | ----- | ----- |
+| `yolo`         | `labels/<stem>.txt` (class cx cy w h, normalised) + `data.yaml`                       | ✓     | —     |
+| `coco`         | `annotations.json`; masks as one RLE region per class per image                       | ✓     | ✓     |
+| `voc`          | Pascal VOC `Annotations/*.xml` + `SegmentationClass/*.png` (palette) + `labelmap.txt` | ✓     | ✓     |
+| `semantic-png` | `masks/<stem>.png` + `classes.json` (Cityscapes style)                                | —     | ✓     |
+| `visin`        | `annotations.jsonl` + masks + `job.json`: lossless                                    | ✓     | ✓     |
 
 ```
 GET  /api/jobs/formats                          the table above, from the modules

@@ -40,9 +40,17 @@ const UploadRow: React.FC<{ upload: DatasetUpload }> = ({ upload }) => {
     <Box sx={{ py: 1 }}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
         {upload.status === 'done' && <DoneIcon color="success" fontSize="small" />}
-        {(upload.status === 'failed' || upload.status === 'cancelled') && <FailedIcon color="warning" fontSize="small" />}
+        {(upload.status === 'failed' || upload.status === 'cancelled') && (
+          <FailedIcon color="warning" fontSize="small" />
+        )}
         <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-          <Link component={RouterLink} to={`/datasets/${upload.datasetId}`} variant="body2" noWrap sx={{ display: 'block', fontWeight: 600 }}>
+          <Link
+            component={RouterLink}
+            to={`/datasets/${upload.datasetId}`}
+            variant="body2"
+            noWrap
+            sx={{ display: 'block', fontWeight: 600 }}
+          >
             {upload.datasetName}
           </Link>
           <Typography variant="caption" noWrap sx={{ display: 'block', color: 'text.secondary' }}>
@@ -50,7 +58,11 @@ const UploadRow: React.FC<{ upload: DatasetUpload }> = ({ upload }) => {
           </Typography>
         </Box>
         {!active && (
-          <IconButton size="small" aria-label={`Dismiss ${upload.filename}`} onClick={() => dismissUpload(upload.datasetId)}>
+          <IconButton
+            size="small"
+            aria-label={`Dismiss ${upload.filename}`}
+            onClick={() => dismissUpload(upload.datasetId)}
+          >
             <CloseIcon fontSize="small" />
           </IconButton>
         )}
@@ -117,7 +129,11 @@ const UploadPanel: React.FC = () => {
         <Typography variant="subtitle2" sx={{ flexGrow: 1 }}>
           {title}
         </Typography>
-        <IconButton size="small" aria-label={open ? 'Collapse uploads' : 'Expand uploads'} onClick={() => setOpen((value) => !value)}>
+        <IconButton
+          size="small"
+          aria-label={open ? 'Collapse uploads' : 'Expand uploads'}
+          onClick={() => setOpen((value) => !value)}
+        >
           {open ? <ExpandIcon fontSize="small" /> : <CollapseIcon fontSize="small" />}
         </IconButton>
       </Stack>

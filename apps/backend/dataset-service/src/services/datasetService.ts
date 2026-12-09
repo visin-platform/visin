@@ -1,5 +1,15 @@
 import { QueryFilter, Types } from 'mongoose';
-import { BadRequestError, canTransfer, ConflictError, ForbiddenError, logger, NotFoundError, type ResourceOwner, escapeRegex } from '@visin/backend-core';
+import {
+  BadRequestError,
+  canTransfer,
+  ConflictError,
+  ForbiddenError,
+  logger,
+  NotFoundError,
+  type ResourceOwner,
+  escapeRegex,
+  paginationOf
+} from '@visin/backend-core';
 import { Dataset, IDataset } from '../models/Dataset';
 import { DatasetItem } from '../models/DatasetItem';
 import { summarizeItems } from './importService';
@@ -43,10 +53,14 @@ export const listDatasets = async (access: DatasetAccess, query: ListDatasetsQue
           }
         : {},
       ...(query.searchTerms
-        ? [{ $or: (JSON.parse(query.searchTerms) as string[]).flatMap((term) => [
-            { name: { $regex: escapeRegex(term.trim()), $options: 'i' } },
-            { description: { $regex: escapeRegex(term.trim()), $options: 'i' } }
-          ]) }]
+        ? [
+            {
+              $or: (JSON.parse(query.searchTerms) as string[]).flatMap((term) => [
+                { name: { $regex: escapeRegex(term.trim()), $options: 'i' } },
+                { description: { $regex: escapeRegex(term.trim()), $options: 'i' } }
+              ])
+            }
+          ]
         : [])
     ]
   } as QueryFilter<IDataset>;
@@ -59,7 +73,7 @@ export const listDatasets = async (access: DatasetAccess, query: ListDatasetsQue
   ]);
   return {
     datasets: await withCovers(access, datasets),
-    pagination: { page: query.page, limit: query.limit, total, pages: Math.ceil(total / query.limit) }
+    pagination: paginationOf({ page: query.page, limit: query.limit, total })
   };
 };
 
@@ -76,7 +90,8 @@ export const getDataset = async (access: DatasetAccess, id: string) => {
 export const createDataset = async (access: DatasetAccess, body: CreateDatasetBody) => {
   const userId = access.requireUser();
   const owner: ResourceOwner = body.owner ?? { kind: 'user', id: userId };
-  if (owner.kind === 'user' && owner.id !== userId) throw new ForbiddenError('A dataset can belong to you or to one of your groups');
+  if (owner.kind === 'user' && owner.id !== userId)
+    throw new ForbiddenError('A dataset can belong to you or to one of your groups');
   if (owner.kind === 'group') {
     const { member, role } = await access.ownership.membership(owner.id);
     if (!member) throw new ForbiddenError('You can only create a dataset in a group you belong to');
@@ -164,7 +179,8 @@ export const removeGroup = async (access: DatasetAccess, id: string, group: stri
   const dataset = await requireDataset(access, id, 'manage');
   assertNotHeld(dataset, 'remove an image group');
   if (isImportActive(dataset)) throw new ConflictError('An import is running — wait for it or cancel it first');
-  if (!dataset.groups.some((row) => row.name === group)) throw new NotFoundError(`The dataset has no image group "${group}"`);
+  if (!dataset.groups.some((row) => row.name === group))
+    throw new NotFoundError(`The dataset has no image group "${group}"`);
   const marked = await Dataset.findOneAndUpdate(
     { _id: dataset._id, holds: { $size: 0 }, removingGroups: { $ne: group } },
     { $addToSet: { removingGroups: group } },

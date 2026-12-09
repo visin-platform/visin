@@ -40,7 +40,12 @@ describe('dataset uploads', () => {
     });
     const { result } = renderHook(() => useDatasetUpload('d1'));
     act(() => startUpload(dataset, file, client));
-    expect(result.current).toMatchObject({ status: 'uploading', progress: 0.4, filename: 'set.zip', datasetName: 'Set' });
+    expect(result.current).toMatchObject({
+      status: 'uploading',
+      progress: 0.4,
+      filename: 'set.zip',
+      datasetName: 'Set'
+    });
     expect(() => startUpload(dataset, file, client)).toThrow('already uploading');
 
     await act(async () => finish({ _id: 'd1', name: 'Set', scan: { status: 'queued' } }));
@@ -58,7 +63,9 @@ describe('dataset uploads', () => {
     });
     const { result } = renderHook(() => useDatasetUploads());
     await act(async () => startUpload(dataset, file, client));
-    expect(result.current).toEqual([expect.objectContaining({ status: 'failed', error: 'Failed to upload dataset file (500)', progress: 1 })]);
+    expect(result.current).toEqual([
+      expect.objectContaining({ status: 'failed', error: 'Failed to upload dataset file (500)', progress: 1 })
+    ]);
     act(() => dismissUpload('d1'));
     expect(result.current).toEqual([]);
   });

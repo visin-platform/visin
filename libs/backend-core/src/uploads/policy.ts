@@ -1,15 +1,39 @@
 import { BadRequestError } from '../errors/HttpError';
 
-export type UploadFormat = 'zip' | 'gzip' | 'tar' | 'png' | 'jpeg' | 'gif' | 'webp' | 'mp4' | 'mov' | 'pdf' | 'weba' | 'ogg' | 'm4a' | 'pth' | 'onnx';
+export type UploadFormat =
+  | 'zip'
+  | 'gzip'
+  | 'tar'
+  | 'png'
+  | 'jpeg'
+  | 'gif'
+  | 'webp'
+  | 'mp4'
+  | 'mov'
+  | 'pdf'
+  | 'weba'
+  | 'ogg'
+  | 'm4a'
+  | 'pth'
+  | 'onnx';
 export type UploadKind = 'archive' | 'image' | 'visualization' | 'checkpoint';
 /** What a trained model's weights are stored as. */
 const CHECKPOINT_FORMATS: UploadFormat[] = ['pth', 'onnx'];
-export interface UploadPolicy { format: UploadFormat; maxBytes: number }
+export interface UploadPolicy {
+  format: UploadFormat;
+  maxBytes: number;
+}
 const MiB = 1024 ** 2;
 // Browsers take these from the OS MIME database: Linux reports .tar.gz/.tgz as
 // x-compressed-tar and Windows reports .tgz as x-compressed. Content is still
 // checked against the format's magic bytes when the upload completes.
-const GZIP_MIME = ['application/gzip', 'application/x-gzip', 'application/x-gzip-compressed', 'application/x-compressed-tar', 'application/x-compressed'];
+const GZIP_MIME = [
+  'application/gzip',
+  'application/x-gzip',
+  'application/x-gzip-compressed',
+  'application/x-compressed-tar',
+  'application/x-compressed'
+];
 const formats: Record<string, { format: UploadFormat; mime: string[]; maxBytes: number }> = {
   zip: { format: 'zip', mime: ['application/zip', 'application/x-zip-compressed'], maxBytes: 10 * 1024 ** 3 },
   gz: { format: 'gzip', mime: GZIP_MIME, maxBytes: 10 * 1024 ** 3 },
@@ -33,15 +57,26 @@ const formats: Record<string, { format: UploadFormat; mime: string[]; maxBytes: 
 };
 
 /** Application-owned ceilings; a caller may reserve less, never enlarge these. */
-export function getUploadPolicy(fileId: string, mimetype = 'application/octet-stream', kind?: UploadKind): UploadPolicy {
+export function getUploadPolicy(
+  fileId: string,
+  mimetype = 'application/octet-stream',
+  kind?: UploadKind
+): UploadPolicy {
   const extension = fileId.split('.').pop()!.toLowerCase();
   const policy = Object.hasOwn(formats, extension) ? formats[extension] : undefined;
   if (!policy || (mimetype !== 'application/octet-stream' && !policy.mime.includes(mimetype))) {
     throw new BadRequestError('Unsupported upload type or filename/media type mismatch');
   }
-  if (kind === 'archive' && !['zip', 'gzip', 'tar'].includes(policy.format)) throw new BadRequestError('An archive is required');
-  if (kind === 'image' && !['png', 'jpeg', 'gif', 'webp'].includes(policy.format)) throw new BadRequestError('A raster image is required');
-  if (kind === 'visualization' && ['zip', 'gzip', 'tar', 'weba', 'ogg', 'm4a', ...CHECKPOINT_FORMATS].includes(policy.format)) throw new BadRequestError('Unsupported visualization type');
-  if (kind === 'checkpoint' && !CHECKPOINT_FORMATS.includes(policy.format)) throw new BadRequestError('A model checkpoint (.pth or .onnx) is required');
+  if (kind === 'archive' && !['zip', 'gzip', 'tar'].includes(policy.format))
+    throw new BadRequestError('An archive is required');
+  if (kind === 'image' && !['png', 'jpeg', 'gif', 'webp'].includes(policy.format))
+    throw new BadRequestError('A raster image is required');
+  if (
+    kind === 'visualization' &&
+    ['zip', 'gzip', 'tar', 'weba', 'ogg', 'm4a', ...CHECKPOINT_FORMATS].includes(policy.format)
+  )
+    throw new BadRequestError('Unsupported visualization type');
+  if (kind === 'checkpoint' && !CHECKPOINT_FORMATS.includes(policy.format))
+    throw new BadRequestError('A model checkpoint (.pth or .onnx) is required');
   return { format: policy.format, maxBytes: policy.maxBytes };
 }

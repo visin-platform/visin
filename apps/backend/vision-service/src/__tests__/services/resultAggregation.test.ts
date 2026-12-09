@@ -103,10 +103,16 @@ describe('aggregateResults', () => {
 
   it('ignores missing condition objects and nonnumeric overall figures', () => {
     const result = aggregateResults([
-      { day: { car: null, overall: { mIoU_foreground: NaN, mean_accuracy: 'unknown' } }, missing: null } as unknown as Parameters<typeof aggregateResults>[0][number],
+      {
+        day: { car: null, overall: { mIoU_foreground: NaN, mean_accuracy: 'unknown' } },
+        missing: null
+      } as unknown as Parameters<typeof aggregateResults>[0][number],
       { day: { car: { iou: 0.5 }, overall: { mIoU_foreground: 0.7 } } }
     ])!;
-    expect(result.day).toEqual({ car: { iou: { mean: 0.5, std: 0 } }, overall: { mIoU_foreground: { mean: 0.7, std: 0 } } });
+    expect(result.day).toEqual({
+      car: { iou: { mean: 0.5, std: 0 } },
+      overall: { mIoU_foreground: { mean: 0.7, std: 0 } }
+    });
     expect(result.missing).toEqual({});
   });
 });

@@ -70,7 +70,12 @@ const ResultsEditor: React.FC<ResultsEditorProps> = ({ value, onChange, disabled
           error={problem !== null}
           helperText={problem ?? ' '}
         />
-        <Button variant="outlined" disabled={disabled || !link.trim()} onClick={add} sx={{ alignSelf: 'flex-start', height: 40 }}>
+        <Button
+          variant="outlined"
+          disabled={disabled || !link.trim()}
+          onClick={add}
+          sx={{ alignSelf: 'flex-start', height: 40 }}
+        >
           Add
         </Button>
       </Box>
@@ -93,13 +98,20 @@ const ResultsEditor: React.FC<ResultsEditorProps> = ({ value, onChange, disabled
             slotProps={{ htmlInput: { maxLength: 200 } }}
             sx={{ width: { xs: 120, sm: 180 } }}
           />
-          <IconButton aria-label={`Remove ${result.name ?? result.ref}`} size="small" disabled={disabled} onClick={() => onChange(value.filter((other) => other !== result))}>
+          <IconButton
+            aria-label={`Remove ${result.name ?? result.ref}`}
+            size="small"
+            disabled={disabled}
+            onClick={() => onChange(value.filter((other) => other !== result))}
+          >
             <Close fontSize="small" />
           </IconButton>
         </Box>
       ))}
       {value.some((result) => result.available === false) && (
-        <Alert severity="info">A result that is not public is not shown to other people, and does not count towards publishing the paper.</Alert>
+        <Alert severity="info">
+          A result that is not public is not shown to other people, and does not count towards publishing the paper.
+        </Alert>
       )}
     </Box>
   );

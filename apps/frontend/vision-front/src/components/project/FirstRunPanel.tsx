@@ -1,4 +1,3 @@
-import { unwrap, type ApiResponse } from '@visin/frontend-core';
 import React, { useState } from 'react';
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -15,23 +14,21 @@ import {
   Tooltip,
   Typography
 } from '@mui/material';
-import { Close as CloseIcon, PlayArrow as PlayArrowIcon, Key as KeyIcon, School as SchoolIcon } from '@mui/icons-material';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { visionApi } from '../../config/visionApi';
+import {
+  Close as CloseIcon,
+  PlayArrow as PlayArrowIcon,
+  Key as KeyIcon,
+  School as SchoolIcon
+} from '@mui/icons-material';
 import { pipelineEnv } from '../../utils/pipelineEnv';
 import { curlSnippet, pythonSnippet } from '../../utils/firstRunSnippets';
-import { SAMPLE_EPOCHS, SAMPLE_TAG, sendSampleRun, startSampleRun, type SampleRunProgress } from '../../utils/sampleRun';
+import { SAMPLE_EPOCHS, SAMPLE_TAG, type SampleRunProgress } from '../../utils/sampleRun';
 import CreatePipelineKeyDialog from './CreatePipelineKeyDialog';
 import CodeSnippet from './CodeSnippet';
+import { useFirstRun, useSendSampleRun } from '../../queries/useFirstRun';
 
 interface FirstRunPanelProps {
   project: { _id: string; slug?: string; name: string };
-}
-
-interface FirstRun {
-  run?: { _id: string; name: string };
-  /** whether this panel has seen the project with no real run: only then does an arrival get announced */
-  sawEmpty: boolean;
 }
 
 /**
@@ -61,32 +58,17 @@ const FirstRunPanel: React.FC<FirstRunPanelProps> = ({ project }) => {
       },
       { replace: true }
     );
-  const queryClient = useQueryClient();
   const projectId = project._id;
-  const queryKey = ['first-real-run', projectId];
   const [progress, setProgress] = useState<SampleRunProgress | null>(null);
   const [keyDialogOpen, setKeyDialogOpen] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const [language, setLanguage] = useState<'python' | 'curl'>('python');
 
-  const firstRun = useQuery({
-    queryKey,
-    queryFn: async (): Promise<FirstRun> => {
-      const response = await visionApi.get<ApiResponse<{ trainings: { _id: string; name: string }[] }>>('/trainings', { params: { projectId, excludeTags: SAMPLE_TAG, limit: 1 } });
-      const run = unwrap(response).trainings[0];
-      const previous = queryClient.getQueryData<FirstRun>(queryKey);
-      return { run, sawEmpty: Boolean(previous?.sawEmpty) || !run };
-    },
-    // Waiting for the script: a run shows up here within a few seconds of arriving.
-    refetchInterval: (query) => (query.state.data?.run ? false : 5000)
-  });
+  const firstRun = useFirstRun(projectId, SAMPLE_TAG);
 
-  const sample = useMutation({
-    mutationFn: () => sendSampleRun(projectId, progress ?? startSampleRun(), setProgress),
-    onSuccess: (done) => {
-      navigate(`/trainings/${done.trainingId}?guide=sample`);
-    }
-  });
+  const sample = useSendSampleRun(projectId, progress, setProgress, (trainingId) =>
+    navigate(`/trainings/${trainingId}?guide=sample`)
+  );
 
   const state = firstRun.data;
   // A project that already had a real run when the panel looked needs no panel.
@@ -108,7 +90,12 @@ const FirstRunPanel: React.FC<FirstRunPanelProps> = ({ project }) => {
   const sending = sample.isPending;
 
   return (
-    <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 }, mb: 3, borderRadius: 2 }} aria-label="Send your first run" component="section">
+    <Paper
+      variant="outlined"
+      sx={{ p: { xs: 2, sm: 3 }, mb: 3, borderRadius: 2 }}
+      aria-label="Send your first run"
+      component="section"
+    >
       <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2, mb: 2 }}>
         <Box>
           <Typography variant="h6" component="h2">
@@ -159,7 +146,9 @@ const FirstRunPanel: React.FC<FirstRunPanelProps> = ({ project }) => {
             {sending && (
               <Box sx={{ mt: 1.5, maxWidth: 360 }}>
                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                  {progress?.trainingId ? `Sending epoch ${Math.min((progress.sent ?? 0) + 1, SAMPLE_EPOCHS)} of ${SAMPLE_EPOCHS}…` : 'Starting the run…'}
+                  {progress?.trainingId
+                    ? `Sending epoch ${Math.min((progress.sent ?? 0) + 1, SAMPLE_EPOCHS)} of ${SAMPLE_EPOCHS}…`
+                    : 'Starting the run…'}
                 </Typography>
                 <LinearProgress variant="determinate" value={((progress?.sent ?? 0) / SAMPLE_EPOCHS) * 100} />
               </Box>
@@ -190,7 +179,12 @@ const FirstRunPanel: React.FC<FirstRunPanelProps> = ({ project }) => {
                 code={`${language === 'python' ? 'pip install visin\n' : ''}${envLines}`}
               />
             </Box>
-            <Tabs value={language} onChange={(_event, value) => setLanguage(value)} aria-label="Language" sx={{ mb: 1, minHeight: 36 }}>
+            <Tabs
+              value={language}
+              onChange={(_event, value) => setLanguage(value)}
+              aria-label="Language"
+              sx={{ mb: 1, minHeight: 36 }}
+            >
               <Tab value="python" label="Python" sx={{ minHeight: 36, textTransform: 'none' }} />
               <Tab value="curl" label="curl" sx={{ minHeight: 36, textTransform: 'none' }} />
             </Tabs>
@@ -208,7 +202,12 @@ const FirstRunPanel: React.FC<FirstRunPanelProps> = ({ project }) => {
         </Stack>
       )}
 
-      <CreatePipelineKeyDialog projectId={projectId} open={keyDialogOpen} onClose={() => setKeyDialogOpen(false)} onCreated={setToken} />
+      <CreatePipelineKeyDialog
+        projectId={projectId}
+        open={keyDialogOpen}
+        onClose={() => setKeyDialogOpen(false)}
+        onCreated={setToken}
+      />
     </Paper>
   );
 };

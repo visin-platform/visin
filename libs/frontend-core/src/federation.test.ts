@@ -6,12 +6,17 @@ describe('VISIN_FEDERATION_SHARED', () => {
   // copy would break hooks (React) or read an empty context from the host's
   // providers (router, Emotion theme, React Query), so dropping one from the
   // list is a runtime failure no build catches.
-  it.each(['react', 'react-dom', 'react-router-dom', '@emotion/react', '@emotion/styled', '@mui/material', '@tanstack/react-query'])(
-    'shares %s as a singleton',
-    (pkg) => {
-      expect(VISIN_FEDERATION_SHARED).toHaveProperty([pkg, 'singleton'], true);
-    }
-  );
+  it.each([
+    'react',
+    'react-dom',
+    'react-router-dom',
+    '@emotion/react',
+    '@emotion/styled',
+    '@mui/material',
+    '@tanstack/react-query'
+  ])('shares %s as a singleton', (pkg) => {
+    expect(VISIN_FEDERATION_SHARED).toHaveProperty([pkg, 'singleton'], true);
+  });
 });
 
 describe('remote conventions', () => {

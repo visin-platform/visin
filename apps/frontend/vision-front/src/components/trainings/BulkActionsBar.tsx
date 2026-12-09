@@ -1,10 +1,5 @@
 import React from 'react';
-import {
-  Box,
-  Typography,
-  Button,
-  useTheme
-} from '@mui/material';
+import { Box, Typography, Button, useTheme } from '@mui/material';
 import {
   DeleteOutlined as DeleteOutlineIcon,
   Compare as CompareIcon,
@@ -32,31 +27,29 @@ const BulkActionsBar: React.FC<BulkActionsBarProps> = ({
   if (selectedCount === 0) return null;
 
   return (
-    <Box 
-      sx={{ 
-        mb: 2, 
-        p: 2, 
-        display: 'flex', 
-        alignItems: 'center', 
+    <Box
+      sx={{
+        mb: 2,
+        p: 2,
+        display: 'flex',
+        alignItems: 'center',
         gap: 2,
         bgcolor: tint(livePalette(theme).primary.main, 0.05),
         border: `1px solid ${tint(livePalette(theme).primary.main, 0.1)}`,
         borderRadius: 2
       }}
     >
-      <Typography variant="body2" color="primary" sx={{
-        fontWeight: 600
-      }}>
+      <Typography
+        variant="body2"
+        color="primary"
+        sx={{
+          fontWeight: 600
+        }}
+      >
         {selectedCount} selected
       </Typography>
       <Box sx={{ flexGrow: 1 }} />
-      <Button
-        variant="outlined"
-        startIcon={<DownloadIcon />}
-        onClick={onExport}
-        size="small"
-        sx={{ borderRadius: 2 }}
-      >
+      <Button variant="outlined" startIcon={<DownloadIcon />} onClick={onExport} size="small" sx={{ borderRadius: 2 }}>
         Export CSV
       </Button>
       {selectedCount > 1 && (

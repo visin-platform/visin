@@ -38,7 +38,10 @@ describe('refreshing prices from the price list', () => {
         : new Response('{}', { status: 404 });
     });
   const refresh = (user = ADMIN) =>
-    fetch(`${base}/api/assistant/settings/assistant/prices/refresh`, { method: 'POST', headers: { 'x-test-user': user } });
+    fetch(`${base}/api/assistant/settings/assistant/prices/refresh`, {
+      method: 'POST',
+      headers: { 'x-test-user': user }
+    });
   const putPrices = (body: unknown) =>
     fetch(`${base}/api/assistant/settings/assistant/prices`, {
       method: 'PUT',

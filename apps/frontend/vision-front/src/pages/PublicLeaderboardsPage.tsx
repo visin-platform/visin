@@ -14,30 +14,29 @@ import {
   Typography
 } from '@mui/material';
 import { Scoreboard as LeaderboardIcon } from '@mui/icons-material';
-import { EmptyState, PageHeader, usePageTitle } from '@visin/frontend-core';
-import { useQuery } from '@tanstack/react-query';
+import { EmptyState, PageHeader, usePageTitle, errorMessage } from '@visin/frontend-core';
 import { Link as RouterLink } from 'react-router-dom';
 import LeaderboardPagination from '../components/evaluations/LeaderboardPagination';
 import RecordedLeaderboard from '../components/evaluations/RecordedLeaderboard';
 import { useLeaderboardPagination } from '../hooks/useLeaderboardPagination';
-import { publicLeaderboardService } from '../services/evaluationService';
 import { formatDate } from '../utils';
+import { usePublicLeaderboardList } from '../queries/useLeaderboards';
 
 /** Every leaderboard with a published result. Anyone can open it, signed in or not: it shows only what was published. */
 const PublicLeaderboardsPage: React.FC = () => {
   usePageTitle('Leaderboards');
   const { page, setPage } = useLeaderboardPagination();
-  const { data, isLoading, isError, error } = useQuery({ queryKey: ['public-leaderboards', page], queryFn: () => publicLeaderboardService.listPage({ page }) });
+  const { data, isLoading, isError, error } = usePublicLeaderboardList(page);
   const boards = data?.leaderboards ?? [];
 
   let content: React.ReactNode;
   if (isLoading) content = <CircularProgress />;
-  else if (isError) content = <Alert severity="error">{error instanceof Error ? error.message : 'Failed to load leaderboards'}</Alert>;
+  else if (isError) content = <Alert severity="error">{errorMessage(error, 'Failed to load leaderboards')}</Alert>;
   else if (boards.length === 0) {
     content = (
       <EmptyState
         icon={<LeaderboardIcon />}
-        title={data?.pagination?.total ? "No leaderboards on this page" : "No published results yet"}
+        title={data?.pagination?.total ? 'No leaderboards on this page' : 'No published results yet'}
         description="A manager publishes a ranked result from its evaluation page. Until then there is nothing here to show."
       />
     );
@@ -54,11 +53,16 @@ const PublicLeaderboardsPage: React.FC = () => {
             </TableRow>
           </TableHead>
           <TableBody>
-            {boards.map(board => (
+            {boards.map((board) => (
               <TableRow key={`${board.slug}@${board.version}`} hover>
                 <TableCell>
-                  <Link component={RouterLink} to={`/leaderboards/${board.slug}/${board.version}`}>{board.name}</Link>
-                  <span> · {board.slug}@{board.version}</span>
+                  <Link component={RouterLink} to={`/leaderboards/${board.slug}/${board.version}`}>
+                    {board.name}
+                  </Link>
+                  <span>
+                    {' '}
+                    · {board.slug}@{board.version}
+                  </span>
                 </TableCell>
                 <TableCell>{board.task}</TableCell>
                 <TableCell align="right">{board.checkpoints}</TableCell>
@@ -79,7 +83,9 @@ const PublicLeaderboardsPage: React.FC = () => {
         hideTitleOnPhone
       />
       <RecordedLeaderboard />
-      <Typography variant="h6" gutterBottom>Published suite leaderboards</Typography>
+      <Typography variant="h6" gutterBottom>
+        Published suite leaderboards
+      </Typography>
       {content}
       {data && <LeaderboardPagination pagination={data.pagination} onChange={setPage} label="Leaderboard pages" />}
     </Container>

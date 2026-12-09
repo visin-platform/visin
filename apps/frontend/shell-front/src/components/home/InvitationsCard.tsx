@@ -1,8 +1,9 @@
 import { Alert, Box, Button, Typography } from '@mui/material';
 import { GroupAdd } from '@mui/icons-material';
-import { useMutation, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
-import { homeApi, type HomeInvitation } from '../../services/homeApi';
+import { type UseQueryResult } from '@tanstack/react-query';
+import type { HomeInvitation } from '../../services/homeApi';
 import { panelSx } from './panel';
+import { useAnswerInvitation } from '../../queries/useHome';
 
 interface InvitationsCardProps {
   query: UseQueryResult<HomeInvitation[]>;
@@ -14,12 +15,7 @@ interface InvitationsCardProps {
  * there are none, or when group-service cannot be reached.
  */
 export function InvitationsCard({ query }: InvitationsCardProps) {
-  const queryClient = useQueryClient();
-  const answer = useMutation({
-    mutationFn: ({ id, accept }: { id: string; accept: boolean }) => homeApi.answerInvitation(id, accept),
-    // Joining changes the viewer's groups and projects as well; the whole page refreshes.
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['home'] })
-  });
+  const answer = useAnswerInvitation();
 
   if (!query.data || query.data.length === 0) return null;
 
@@ -33,10 +29,17 @@ export function InvitationsCard({ query }: InvitationsCardProps) {
       </Box>
       <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         {query.data.map((invitation) => (
-          <Box component="li" key={invitation.id} sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+          <Box
+            component="li"
+            key={invitation.id}
+            sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}
+          >
             <Box sx={{ flex: '1 1 220px', minWidth: 0 }}>
               <Typography sx={{ fontWeight: 600 }}>
-                {invitation.groupName} <Typography component="span" variant="body2" sx={{ color: 'text.secondary' }}>as {invitation.role}</Typography>
+                {invitation.groupName}{' '}
+                <Typography component="span" variant="body2" sx={{ color: 'text.secondary' }}>
+                  as {invitation.role}
+                </Typography>
               </Typography>
               {invitation.invitedBy && (
                 <Typography variant="body2" sx={{ color: 'text.secondary' }}>

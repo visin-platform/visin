@@ -1,7 +1,7 @@
 import { touchTraining } from './trainingHeartbeatService';
 import { assertResourceWrite } from './writeAccessService';
 import { epochUuidFor } from '../utils/epochUuid';
-import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '@visin/backend-core';
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, paginationOf } from '@visin/backend-core';
 import Epoch, { IEpoch } from '../models/Epoch';
 import Training, { ITraining } from '../models/Training';
 import { trashRunEvaluations } from './runEvaluations';
@@ -57,7 +57,7 @@ const assertTrainingAccess = async (
   }
 
   if (!isWithinTokenScope(tokenProjectId, training.projectId)) {
-    throw new ForbiddenError(tokenScopeMessage ? 'Training does not belong to the token\'s project' : undefined);
+    throw new ForbiddenError(tokenScopeMessage ? "Training does not belong to the token's project" : undefined);
   }
 };
 
@@ -96,19 +96,11 @@ export const getEpochsByTraining = async (
     const skip = (numericPage - 1) * numericLimit;
     query = query.skip(skip).limit(numericLimit);
 
-    const [epochs, total] = await Promise.all([
-      query,
-      Epoch.countDocuments(filter)
-    ]);
+    const [epochs, total] = await Promise.all([query, Epoch.countDocuments(filter)]);
 
     return {
       epochs,
-      pagination: {
-        page: numericPage,
-        limit: numericLimit,
-        total,
-        pages: Math.ceil(total / numericLimit)
-      }
+      pagination: paginationOf({ page: numericPage, limit: numericLimit, total })
     };
   }
 
@@ -146,7 +138,9 @@ const unnamedEpochUuids = async (rows: { uuid: string; epoch: number }[]): Promi
   const ids = rows.map(({ uuid, epoch }) => epochUuidFor(uuid, epoch));
   let unsure = ids.map((_, index) => index);
   for (let sending = 2; unsure.length > 0; sending++) {
-    const held = await Epoch.find({ epoch_uuid: { $in: unsure.map((i) => ids[i]) }, deletedAt: { $ne: null } }).select('epoch_uuid').lean();
+    const held = await Epoch.find({ epoch_uuid: { $in: unsure.map((i) => ids[i]) }, deletedAt: { $ne: null } })
+      .select('epoch_uuid')
+      .lean();
     const reserved = new Set(held.map((row) => row.epoch_uuid));
     unsure = unsure.filter((i) => reserved.has(ids[i]));
     for (const i of unsure) ids[i] = epochUuidFor(rows[i].uuid, rows[i].epoch, sending);
@@ -154,11 +148,7 @@ const unnamedEpochUuids = async (rows: { uuid: string; epoch: number }[]): Promi
   return ids;
 };
 
-export const createEpoch = async (
-  data: CreateEpochData,
-  userId: string | undefined,
-  tokenProjectId?: string
-) => {
+export const createEpoch = async (data: CreateEpochData, userId: string | undefined, tokenProjectId?: string) => {
   const training = await getTrainingByIdOrThrow(data.trainingId);
   await assertTrainingAccess(training, userId, tokenProjectId, true);
   await assertResourceWrite(training, userId);
@@ -214,11 +204,7 @@ export const updateEpoch = async (
  * live ones take it — the same rule a training delete follows, so restoring that
  * training later leaves this epoch deleted.
  */
-export const deleteEpoch = async (
-  id: string,
-  userId: string | undefined,
-  tokenProjectId?: string
-) => {
+export const deleteEpoch = async (id: string, userId: string | undefined, tokenProjectId?: string) => {
   const epoch = await getEpochByIdOrThrow(id);
   const training = await Training.findById(epoch.trainingId);
   await assertTrainingAccess(training, userId, tokenProjectId, true);
@@ -293,7 +279,12 @@ export const createEpochsBatch = async (
 
   for (const trainingId of uniqueTrainingIds) {
     const training = trainingById.get(trainingId);
-    if (!training || training.deletedAt || !(await checkProjectAccess(userId, training.projectId)) || !isWithinTokenScope(tokenProjectId, training.projectId)) {
+    if (
+      !training ||
+      training.deletedAt ||
+      !(await checkProjectAccess(userId, training.projectId)) ||
+      !isWithinTokenScope(tokenProjectId, training.projectId)
+    ) {
       throw new ForbiddenError();
     }
     await assertResourceWrite(training, userId);
@@ -302,7 +293,9 @@ export const createEpochsBatch = async (
   // After the checks: an epoch's id is derived from its run's uuid.
   const uuidOf = (trainingId: string) => trainingById.get(trainingId)!.uuid;
   const unnamed = epochs.filter((epoch) => !epoch.epoch_uuid);
-  const derived = await unnamedEpochUuids(unnamed.map((epoch) => ({ uuid: uuidOf(epoch.trainingId), epoch: epoch.epoch })));
+  const derived = await unnamedEpochUuids(
+    unnamed.map((epoch) => ({ uuid: uuidOf(epoch.trainingId), epoch: epoch.epoch }))
+  );
   const derivedFor = new Map(unnamed.map((epoch, index) => [epoch, derived[index]]));
   const preparedEpochs = epochs.map((epoch) => ({
     ...epoch,
@@ -316,10 +309,14 @@ export const createEpochsBatch = async (
   try {
     savedEpochs = await Epoch.insertMany(preparedEpochs, { ordered: false, throwOnValidationError: true });
   } catch (error) {
-    const failure = error as { writeErrors?: { code?: number; err?: { code?: number }; index: number }[]; insertedDocs?: IEpoch[] };
-    if (!failure.writeErrors?.length || failure.writeErrors.some(row => (row.code ?? row.err?.code) !== 11000)) throw error;
+    const failure = error as {
+      writeErrors?: { code?: number; err?: { code?: number }; index: number }[];
+      insertedDocs?: IEpoch[];
+    };
+    if (!failure.writeErrors?.length || failure.writeErrors.some((row) => (row.code ?? row.err?.code) !== 11000))
+      throw error;
     savedEpochs = failure.insertedDocs ?? [];
-    existing = failure.writeErrors.map(row => preparedEpochs[row.index].epoch_uuid);
+    existing = failure.writeErrors.map((row) => preparedEpochs[row.index].epoch_uuid);
   }
 
   await Promise.all(uniqueTrainingIds.map(touchTraining));

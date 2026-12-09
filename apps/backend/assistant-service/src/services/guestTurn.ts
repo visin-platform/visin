@@ -31,7 +31,12 @@ export const guestOutputTokens = (words: number): number => Math.min(2000, words
  * data: an administrator's wording changes the voice, never what she may say. The answer leads, each project is a
  * link with what it studies in plain words, and a miss takes a sentence or two, because this is a first impression.
  */
-export function guestSystemPrompt(voice: { name: string; personality: string; words: number; lookups?: number }): string {
+export function guestSystemPrompt(voice: {
+  name: string;
+  personality: string;
+  words: number;
+  lookups?: number;
+}): string {
   return [
     `You are ${voice.name}, Visin's research assistant, talking with a visitor who has not signed in. Visin is where`,
     'researchers publish computer vision training runs, results and findings.',
@@ -100,7 +105,6 @@ function guestPreview(runId: string) {
 /** The projects a guest answer drew from; a run from before there could be several names just one. */
 export const runProjects = (run: { projectId?: string | null; projectIds?: string[] | null }): string[] =>
   run.projectIds?.length ? run.projectIds : run.projectId ? [run.projectId] : [];
-
 
 /**
  * What a guest question is run with, fixed when it was admitted. The reservation it was admitted on bounds a question

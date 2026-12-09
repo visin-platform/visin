@@ -5,7 +5,16 @@ import { runScan, markScanFailed } from '../services/scanService';
 import { runDelete, runRemoveGroup } from '../services/deleteService';
 import { NonRetryableImportError } from '../utils/boundedZip';
 import { createRedisConnection } from './connection';
-import { DatasetJobData, DELETE_JOB, IMPORT_QUEUE_NAME, ImportJobData, REMOVE_GROUP_JOB, RemoveGroupJobData, SCAN_JOB, ScanJobData } from './importQueue';
+import {
+  DatasetJobData,
+  DELETE_JOB,
+  IMPORT_QUEUE_NAME,
+  ImportJobData,
+  REMOVE_GROUP_JOB,
+  RemoveGroupJobData,
+  SCAN_JOB,
+  ScanJobData
+} from './importQueue';
 import { IMPORT_MAX_STALLED, IMPORT_WORKERS } from './constants';
 
 /**
@@ -49,7 +58,12 @@ export const handleFailedImport = (job: Job<DatasetJobData> | undefined, err: Er
   }
   const { datasetId } = job.data;
   if (willRetry(job, err)) {
-    logger.warn('Dataset job attempt failed, retrying', { datasetId, job: job.name, attempt: job.attemptsMade, error: err.message });
+    logger.warn('Dataset job attempt failed, retrying', {
+      datasetId,
+      job: job.name,
+      attempt: job.attemptsMade,
+      error: err.message
+    });
     return;
   }
   logger.error('Dataset job failed', { datasetId, job: job.name, error: err.message });
@@ -60,8 +74,15 @@ export const handleFailedImport = (job: Job<DatasetJobData> | undefined, err: Er
   const closing =
     job.name === SCAN_JOB
       ? markScanFailed(datasetId, (job.data as ScanJobData).fileId, err.message, (job.data as ScanJobData).scanId)
-      : markImportFailed(datasetId, (job.data as ImportJobData).importId, err.message, (job.data as ImportJobData).deliveryId);
-  closing.catch((markErr: Error) => logger.error('Could not mark dataset job failed', { datasetId, error: markErr.message }));
+      : markImportFailed(
+          datasetId,
+          (job.data as ImportJobData).importId,
+          err.message,
+          (job.data as ImportJobData).deliveryId
+        );
+  closing.catch((markErr: Error) =>
+    logger.error('Could not mark dataset job failed', { datasetId, error: markErr.message })
+  );
 };
 
 export const createImportWorker = (options: Pick<WorkerOptions, 'stalledInterval'> = {}): Worker<DatasetJobData> => {

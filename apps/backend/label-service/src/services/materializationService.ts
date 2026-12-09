@@ -1,5 +1,5 @@
 import { Types } from 'mongoose';
-import { BadRequestError, ConflictError, logger } from '@visin/backend-core';
+import { BadRequestError, ConflictError, logger, errorMessage } from '@visin/backend-core';
 import { ILabelJob, IJobSensor } from '../models/LabelJob';
 import { ITaskFrame, ITaskPoint, ITaskSensor, LabelTask } from '../models/LabelTask';
 import * as datasets from '../clients/datasetServiceClient';
@@ -148,7 +148,10 @@ export const materializeTasks = async (job: ILabelJob, body: MaterializeBody): P
     throw new BadRequestError(`The dataset has no image group "${absent[0].group}" (${absent[0].key})`);
   }
 
-  const [frameItems, sensorFiles] = await Promise.all([itemsOf(job.datasetId, camera), loadSensors(job, job.datasetId)]);
+  const [frameItems, sensorFiles] = await Promise.all([
+    itemsOf(job.datasetId, camera),
+    loadSensors(job, job.datasetId)
+  ]);
   // Path order — the order the dataset lists its frames in — is the task order.
   const frames = frameItems.map(toFrame).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   const framesByStem = new Map(frames.map((frame) => [frame.stem, frame]));
@@ -207,14 +210,19 @@ export const materializeTasks = async (job: ILabelJob, body: MaterializeBody): P
   try {
     for (let offset = 0; offset < tasks.length; offset += TASK_BATCH_SIZE) {
       await renewTaskSet(job, generation);
-      await LabelTask.insertMany(tasks.slice(offset, offset + TASK_BATCH_SIZE).map((task) => ({ ...task, generation })));
+      await LabelTask.insertMany(
+        tasks.slice(offset, offset + TASK_BATCH_SIZE).map((task) => ({ ...task, generation }))
+      );
     }
     await publishTaskSet(job, generation, rows.length, selection);
   } catch (error) {
     try {
       await abandonTaskSet(job, generation);
     } catch (cleanupError) {
-      logger.warn('Could not release task materialization; recovery will retry', { jobId: job._id.toString(), error: (cleanupError as Error).message });
+      logger.warn('Could not release task materialization; recovery will retry', {
+        jobId: job._id.toString(),
+        error: errorMessage(cleanupError)
+      });
     }
     throw error;
   }
@@ -222,6 +230,8 @@ export const materializeTasks = async (job: ILabelJob, body: MaterializeBody): P
   return {
     tasks: rows.length,
     missing,
-    sensors: Object.fromEntries(job.sensors.filter((sensor) => sensor.key !== 'camera').map((sensor) => [sensor.key, coverage[sensor.key] || 0]))
+    sensors: Object.fromEntries(
+      job.sensors.filter((sensor) => sensor.key !== 'camera').map((sensor) => [sensor.key, coverage[sensor.key] || 0])
+    )
   };
 };

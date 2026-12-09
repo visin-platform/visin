@@ -25,12 +25,19 @@ const asRunEvaluation = (evaluation: ListedEvaluation): RunEvaluation => ({
   createdAt: evaluation.createdAt,
   updatedAt: evaluation.createdAt,
   ...(evaluation.run ? { training: evaluation.run } : {}),
-  ...(evaluation.suite ? { suite: { id: evaluation.suite.id, slug: evaluation.suite.slug, version: evaluation.suite.version } } : {}),
+  ...(evaluation.suite
+    ? { suite: { id: evaluation.suite.id, slug: evaluation.suite.slug, version: evaluation.suite.version } }
+    : {}),
   ...(evaluation.validation ? { validation: evaluation.validation } : {}),
   ...(evaluation.publishedAt ? { publishedAt: evaluation.publishedAt } : {}),
   ...(evaluation.checkpoint ? { checkpoint: evaluation.checkpoint } : {}),
-  ...(evaluation.epochInfo ? { epoch_info: { epoch: evaluation.epochInfo.epoch, epoch_time: evaluation.epochInfo.epoch_time ?? 0 } } : {}),
-  ...(evaluation.source?.trainingId && evaluation.source.epoch === undefined && !evaluation.source.epochUuid && !evaluation.epochInfo
+  ...(evaluation.epochInfo
+    ? { epoch_info: { epoch: evaluation.epochInfo.epoch, epoch_time: evaluation.epochInfo.epoch_time ?? 0 } }
+    : {}),
+  ...(evaluation.source?.trainingId &&
+  evaluation.source.epoch === undefined &&
+  !evaluation.source.epochUuid &&
+  !evaluation.epochInfo
     ? { wholeRun: true }
     : {})
 });
@@ -48,7 +55,12 @@ export const runEvaluationService = {
     projectId?: string;
   }): Promise<RunEvaluationsResponse> {
     const { training_uuid, epoch_uuids, sortBy, ...rest } = params ?? {};
-    const response = await visionApi.get<ApiResponse<{ evaluations: ListedEvaluation[]; pagination: { page: number; limit: number; total: number; pages: number } }>>('/evaluations', {
+    const response = await visionApi.get<
+      ApiResponse<{
+        evaluations: ListedEvaluation[];
+        pagination: { page: number; limit: number; total: number; pages: number };
+      }>
+    >('/evaluations', {
       params: {
         ...rest,
         ...(training_uuid ? { trainingUuid: training_uuid } : {}),
@@ -59,7 +71,10 @@ export const runEvaluationService = {
       }
     });
     const { data } = response;
-    return { success: true, data: { evaluations: data.evaluations.map(asRunEvaluation), pagination: data.pagination } } as RunEvaluationsResponse;
+    return {
+      success: true,
+      data: { evaluations: data.evaluations.map(asRunEvaluation), pagination: data.pagination }
+    } as RunEvaluationsResponse;
   },
 
   /** A result file a run wrote (`epoch`, `epoch_uuid`, `test_uuid`, `timestamp`, `test_results`), recorded as an evaluation of that epoch. */

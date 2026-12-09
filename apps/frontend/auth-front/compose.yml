@@ -8,8 +8,8 @@ services:
     environment:
       FARO_COLLECTOR_URL: ${FARO_COLLECTOR_URL:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
-      AUTH_SERVICE_URL: ${AUTH_SERVICE_URL}
-      VISION_API_URL: ${VISION_API_URL}
+      AUTH_PUBLIC_URL: ${AUTH_PUBLIC_URL}
+      VISION_PUBLIC_URL: ${VISION_PUBLIC_URL}
     ports:
       - '3004:80'
     init: true

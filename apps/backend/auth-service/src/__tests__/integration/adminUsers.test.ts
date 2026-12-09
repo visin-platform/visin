@@ -57,8 +57,8 @@ describe('platform user administration', () => {
     });
     adminId = a.id;
     userId = u.id;
-    adminToken = await signSessionToken({ id: a.id, email: a.email, tokenVersion: 1 });
-    userToken = await signSessionToken({ id: u.id, email: u.email, tokenVersion: 1 });
+    adminToken = await signSessionToken({ id: a.id, email: a.email, name: 'Admin', tokenVersion: 1 });
+    userToken = await signSessionToken({ id: u.id, email: u.email, name: 'User', tokenVersion: 1 });
   });
   const request = (
     path: string,
@@ -72,6 +72,13 @@ describe('platform user administration', () => {
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Origin: origin },
       ...(method !== 'GET' ? { body: JSON.stringify(body ?? {}) } : {})
     });
+  it('refuses to create an account from a request with no body', async () => {
+    const response = await fetch(`${base}/users`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${adminToken}`, Origin: 'https://admin.example.test' }
+    });
+    expect(response.status).toBe(400);
+  });
   it('rejects guests and non-admin users', async () => {
     expect((await request('/users', 'GET', undefined, '')).status).toBe(401);
     expect((await request('/users', 'GET', undefined, userToken)).status).toBe(403);
@@ -89,7 +96,8 @@ describe('platform user administration', () => {
     // A session the web app renewed more recently than the account was stamped still counts.
     await Session.updateMany({ userId: new mongoose.Types.ObjectId(userId) }, { $set: { lastSeenAt: hourAgo } });
     type Row = { _id: string; lastActiveAt?: string; lastSignInAt?: string };
-    const row = async () => ((await (await request('/users')).json()).data.users as Row[]).find((item) => item._id === userId)!;
+    const row = async () =>
+      ((await (await request('/users')).json()).data.users as Row[]).find((item) => item._id === userId)!;
     const withSession = await row();
     expect(new Date(withSession.lastActiveAt!).getTime()).toBe(hourAgo.getTime());
     const started = (await Session.findOne({ userId }).lean())!.createdAt;

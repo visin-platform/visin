@@ -9,7 +9,12 @@ const VerdictChip: React.FC<{ validation: ValidationReport }> = ({ validation })
   const why = validation.reasons.length > 0 ? validation.reasons.map(reasonText).join(' ') : meta.meaning;
   return (
     <Tooltip title={why}>
-      <Chip size="small" label={meta.label} color={meta.color} variant={meta.color === 'default' ? 'outlined' : 'filled'} />
+      <Chip
+        size="small"
+        label={meta.label}
+        color={meta.color}
+        variant={meta.color === 'default' ? 'outlined' : 'filled'}
+      />
     </Tooltip>
   );
 };

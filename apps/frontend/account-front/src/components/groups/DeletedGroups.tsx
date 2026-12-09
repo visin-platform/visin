@@ -60,7 +60,7 @@ const DeletedGroups: React.FC<DeletedGroupsProps> = ({
         </Typography>
       ) : (
         <List disablePadding>
-          {groups.map(group => {
+          {groups.map((group) => {
             const canManage = permissionsFor(roleOf(group, currentUserId)).canDeleteGroup;
             return (
               <ListItem

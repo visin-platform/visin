@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { Alert, Box, Button, Paper, Tab, Tabs, TextField, Typography } from '@mui/material';
 import { Edit as EditIcon } from '@mui/icons-material';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Markdown, MAX_MARKDOWN_LENGTH, type ApiError } from '@visin/frontend-core';
-import { projectService } from '../../services/projectService';
+import { Markdown, MAX_MARKDOWN_LENGTH } from '@visin/frontend-core';
 import type { Project } from '../../types/Project';
+import { useUpdateProject } from '../../queries/useProjects';
 
 /**
  * The project's landing page: what it is, written by whoever manages it, for whoever finds it. Shown whole, as
@@ -15,22 +14,18 @@ import type { Project } from '../../types/Project';
 const landingSx = { border: '1px solid', borderColor: 'divider', p: { xs: 2, sm: 3 }, mb: 3 } as const;
 
 const ProjectReadme: React.FC<{ project: Project }> = ({ project }) => {
-  const queryClient = useQueryClient();
   const canManage = project.permissions.manage;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [view, setView] = useState<'write' | 'preview'>('write');
   const [error, setError] = useState<string | null>(null);
 
-  const save = useMutation({
-    mutationFn: (readme: string) => projectService.updateProject(project._id, { readme }),
+  const save = useUpdateProject(project._id, {
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['project'] });
-      queryClient.invalidateQueries({ queryKey: ['projects'] });
       setEditing(false);
       setError(null);
     },
-    onError: (failure: ApiError | Error) => setError(failure.message || 'Could not save the readme')
+    onError: (failure) => setError(failure.message || 'Could not save the readme')
   });
 
   const startEditing = () => {
@@ -78,7 +73,11 @@ const ProjectReadme: React.FC<{ project: Project }> = ({ project }) => {
           <Button disabled={save.isPending} onClick={() => setEditing(false)}>
             Cancel
           </Button>
-          <Button variant="contained" disabled={save.isPending || draft === (project.readme ?? '')} onClick={() => save.mutate(draft)}>
+          <Button
+            variant="contained"
+            disabled={save.isPending || draft === (project.readme ?? '')}
+            onClick={() => save.mutate({ readme: draft })}
+          >
             {save.isPending ? 'Saving…' : 'Save readme'}
           </Button>
         </Box>
@@ -102,8 +101,8 @@ const ProjectReadme: React.FC<{ project: Project }> = ({ project }) => {
           Add a readme
         </Typography>
         <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1.5 }}>
-          What the project is, how its runs were made and what to read first. It is the landing page of the project: the first
-          thing someone sees when they open it
+          What the project is, how its runs were made and what to read first. It is the landing page of the project: the
+          first thing someone sees when they open it
           {project.visibility === 'public' ? ', and this project is public.' : '.'}
         </Typography>
         <Button variant="outlined" size="small" startIcon={<EditIcon />} onClick={startEditing}>

@@ -2,13 +2,18 @@ import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import { Box, Button, InputAdornment, Link, TextField, Typography } from '@mui/material';
 import { Search } from '@mui/icons-material';
-import { useQuery } from '@tanstack/react-query';
 import { useConfig } from '../config/ConfigProvider';
-import { exploreApi } from '../services/exploreApi';
 import { cardGridSx } from '../components/explore/cardGrid';
 import { CardSkeletons, DatasetCard, ProjectCard } from '../components/explore/cards';
 import { HomeSection, SectionBody } from '../components/home/HomeSection';
 import { GroupRow, PaperRow, PersonRow } from '../components/profile/DirectoryRows';
+import {
+  useDatasetSearch,
+  useGroupSearch,
+  usePaperSearch,
+  usePeopleSearch,
+  useProjectSearch
+} from '../queries/useSearch';
 
 /** Results per kind: a taste, with a link to all of it. */
 const SHOWN = 6;
@@ -41,12 +46,24 @@ function Shelf({
         <Typography
           id={id}
           component="h2"
-          sx={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'text.secondary' }}
+          sx={{
+            fontSize: 13,
+            fontWeight: 700,
+            letterSpacing: '0.06em',
+            textTransform: 'uppercase',
+            color: 'text.secondary'
+          }}
         >
           {title}
         </Typography>
         {seeAll && count >= SHOWN && (
-          <Link component={RouterLink} to={seeAll} underline="none" aria-label={`See all ${title.toLowerCase()}`} sx={{ fontSize: 14, fontWeight: 600 }}>
+          <Link
+            component={RouterLink}
+            to={seeAll}
+            underline="none"
+            aria-label={`See all ${title.toLowerCase()}`}
+            sx={{ fontSize: 14, fontWeight: 600 }}
+          >
             See all
           </Link>
         )}
@@ -78,29 +95,17 @@ export function SearchPage({ now }: { now?: Date }) {
   const today = useMemo(() => now ?? new Date(), [now]);
   const ready = q.length >= MIN_LENGTH;
 
-  const people = Boolean(config.AUTH_SERVICE_URL);
-  const groups = Boolean(config.GROUP_SERVICE_URL);
-  const vision = Boolean(config.VISION_API_URL);
-  const datasetsOn = Boolean(config.DATASET_API_URL);
+  const people = Boolean(config.AUTH_PUBLIC_URL);
+  const groups = Boolean(config.GROUP_PUBLIC_URL);
+  const vision = Boolean(config.VISION_PUBLIC_URL);
+  const datasetsOn = Boolean(config.DATASET_PUBLIC_URL);
 
-  const peopleResults = useQuery({ queryKey: ['search', 'people', q], queryFn: () => exploreApi.searchPeople(q, SHOWN), enabled: ready && people });
-  const groupResults = useQuery({ queryKey: ['search', 'groups', q], queryFn: () => exploreApi.searchGroups(q, SHOWN), enabled: ready && groups });
-  const projectResults = useQuery({
-    queryKey: ['search', 'projects', q],
-    queryFn: () => exploreApi.publicProjects({ search: q, sort: 'updated', page: 1, limit: SHOWN }),
-    enabled: ready && vision
-  });
-  const datasetResults = useQuery({
-    queryKey: ['search', 'datasets', q],
-    queryFn: () => exploreApi.publicDatasets({ search: q, page: 1, limit: SHOWN }),
-    enabled: ready && datasetsOn
-  });
+  const peopleResults = usePeopleSearch(q, SHOWN, ready && people);
+  const groupResults = useGroupSearch(q, SHOWN, ready && groups);
+  const projectResults = useProjectSearch(q, SHOWN, ready && vision);
+  const datasetResults = useDatasetSearch(q, SHOWN, ready && datasetsOn);
 
-  const paperResults = useQuery({
-    queryKey: ['search', 'papers', q],
-    queryFn: () => exploreApi.publicPapers({ search: q, page: 1, limit: SHOWN }),
-    enabled: ready && vision
-  });
+  const paperResults = usePaperSearch(q, SHOWN, ready && vision);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -109,7 +114,16 @@ export function SearchPage({ now }: { now?: Date }) {
   const exploreMore = (type: 'projects' | 'datasets') => `/explore?${new URLSearchParams({ q, type })}`;
 
   return (
-    <Box sx={{ width: '100%', maxWidth: 1000, mx: 'auto', display: 'flex', flexDirection: 'column', gap: { xs: 3, md: 4 } }}>
+    <Box
+      sx={{
+        width: '100%',
+        maxWidth: 1000,
+        mx: 'auto',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: { xs: 3, md: 4 }
+      }}
+    >
       <Box component="form" role="search" onSubmit={submit} sx={{ display: 'flex', gap: 1 }}>
         <TextField
           fullWidth
@@ -136,11 +150,17 @@ export function SearchPage({ now }: { now?: Date }) {
 
       {!ready ? (
         <Typography sx={{ color: 'text.secondary' }}>
-          {q ? `Type at least ${MIN_LENGTH} characters to search.` : 'Search for people, groups, projects, datasets and papers.'}
+          {q
+            ? `Type at least ${MIN_LENGTH} characters to search.`
+            : 'Search for people, groups, projects, datasets and papers.'}
           {(people || groups) && (
             <>
               {' '}
-              Or <Link component={RouterLink} to="/people">browse everyone</Link>.
+              Or{' '}
+              <Link component={RouterLink} to="/people">
+                browse everyone
+              </Link>
+              .
             </>
           )}
         </Typography>
@@ -182,12 +202,22 @@ export function SearchPage({ now }: { now?: Date }) {
               empty={`No public projects match “${q}”.`}
               error="Could not search projects."
             >
-              {projectResults.data?.projects.map((project) => <ProjectCard key={project._id} project={project} now={today} />)}
+              {projectResults.data?.projects.map((project) => (
+                <ProjectCard key={project._id} project={project} now={today} />
+              ))}
             </Shelf>
           )}
 
           {vision && (
-            <HomeSection id="search-papers" title="Papers" seeAll={paperResults.data?.papers.length === SHOWN ? { to: `/papers?${new URLSearchParams({ q })}`, label: 'See all papers' } : undefined}>
+            <HomeSection
+              id="search-papers"
+              title="Papers"
+              seeAll={
+                paperResults.data?.papers.length === SHOWN
+                  ? { to: `/papers?${new URLSearchParams({ q })}`, label: 'See all papers' }
+                  : undefined
+              }
+            >
               <SectionBody
                 query={paperResults}
                 items={paperResults.data?.papers}
@@ -209,7 +239,9 @@ export function SearchPage({ now }: { now?: Date }) {
               empty={`No public datasets match “${q}”.`}
               error="Could not search datasets."
             >
-              {datasetResults.data?.datasets.map((dataset) => <DatasetCard key={dataset._id} dataset={dataset} now={today} />)}
+              {datasetResults.data?.datasets.map((dataset) => (
+                <DatasetCard key={dataset._id} dataset={dataset} now={today} />
+              ))}
             </Shelf>
           )}
 

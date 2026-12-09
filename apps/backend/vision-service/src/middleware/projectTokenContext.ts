@@ -6,10 +6,12 @@ import { ForbiddenError } from '@visin/backend-core';
  * (`projectKeyAuth`). It confines the request to that project, where the key
  * keeps its owner's real permissions, groups included.
  */
-export const projectTokenContext = new AsyncLocalStorage<Readonly<{
-  projectId: string;
-  userId: string;
-}>>();
+export const projectTokenContext = new AsyncLocalStorage<
+  Readonly<{
+    projectId: string;
+    userId: string;
+  }>
+>();
 
 export const tokenProjectId = (): string | undefined => projectTokenContext.getStore()?.projectId;
 

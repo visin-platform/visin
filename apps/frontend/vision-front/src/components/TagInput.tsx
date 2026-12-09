@@ -1,11 +1,5 @@
 import React, { useState } from 'react';
-import {
-  Box,
-  Chip,
-  TextField,
-  Autocomplete,
-  Typography
-} from '@mui/material';
+import { Box, Chip, TextField, Autocomplete, Typography } from '@mui/material';
 
 interface TagInputProps {
   tags: string[];
@@ -35,7 +29,7 @@ const TagInput: React.FC<TagInputProps> = ({
   };
 
   const handleRemoveTag = (tagToRemove: string) => {
-    onTagsChange(tags.filter(tag => tag !== tagToRemove));
+    onTagsChange(tags.filter((tag) => tag !== tagToRemove));
   };
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
@@ -52,9 +46,10 @@ const TagInput: React.FC<TagInputProps> = ({
       <Typography
         variant="body2"
         sx={{
-          color: "text.secondary",
+          color: 'text.secondary',
           mb: 1
-        }}>
+        }}
+      >
         {label}
       </Typography>
       <Autocomplete
@@ -99,7 +94,7 @@ const TagInput: React.FC<TagInputProps> = ({
         sx={{
           '& .MuiAutocomplete-inputRoot': {
             minHeight: '56px',
-            alignItems: 'flex-start',
+            alignItems: 'flex-start'
           }
         }}
       />

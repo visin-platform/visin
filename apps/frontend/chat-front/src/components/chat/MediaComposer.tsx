@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { livePalette } from '@visin/frontend-core';
 import { useVoiceRecorder, type VoiceRecording } from '../../hooks/useVoiceRecorder';
 import { FILE_ACCEPT, uploadAttachment } from '../../services/attachmentUpload';
-import { formatDuration } from '../../services/voice';
+import { formatDuration } from '../../utils/voice';
 import type { AttachmentRef } from '../../types/chat';
 import { Composer } from './Composer';
 

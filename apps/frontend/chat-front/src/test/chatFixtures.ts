@@ -14,12 +14,14 @@ export const state = {
 };
 
 vi.mock('../contexts/AuthContext', () => ({
-  authService: { getProfile: vi.fn(async () => ({ id: 'alice', handle: 'alice', picture: 'https://example.test/alice.png' })) },
+  authService: {
+    getProfile: vi.fn(async () => ({ id: 'alice', handle: 'alice', picture: 'https://example.test/alice.png' }))
+  },
   useAuth: () => ({ user: { id: 'alice' }, isAuthenticated: state.authenticated, isLoading: false, login: vi.fn() })
 }));
 
 vi.mock('../config/ConfigProvider', () => ({
-  getGlobalConfig: () => ({ CHAT_SERVICE_URL: 'http://chat.test', ACCOUNT_FRONT_URL: state.accountUrl })
+  getGlobalConfig: () => ({ CHAT_PUBLIC_URL: 'http://chat.test', ACCOUNT_FRONT_URL: state.accountUrl })
 }));
 
 vi.mock('../services/apiClient', () => ({

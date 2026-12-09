@@ -1,10 +1,9 @@
 import { ContentSkeleton } from '../common/ContentSkeleton';
 import { ImageOutlined } from '@mui/icons-material';
 import React, { useMemo, useState } from 'react';
-import { useQueries } from '@tanstack/react-query';
 import { Alert, Box, Button, ButtonBase, Card, CardContent, MenuItem, TextField, Typography } from '@mui/material';
 import { EmptyState, onImage } from '@visin/frontend-core';
-import { epochOutputsQuery, GALLERY_LIMIT, useRunClasses } from '../../hooks/useOutputImages';
+import { GALLERY_LIMIT, useEpochOutputs, useRunClasses } from '../../queries/useOutputImages';
 import type { Visualization } from '../../types';
 import { frameOf, OUTPUT_KIND_LABELS, OUTPUT_KINDS, type OutputClass, type OutputKind } from '../../utils/outputPixels';
 import OutputImage from './OutputImage';
@@ -56,7 +55,7 @@ const OutputsGallery: React.FC<OutputsGalleryProps> = ({
   const [shown, setShown] = useState(FRAMES_PER_PAGE);
   const [search, setSearch] = useState('');
   const runKinds = OUTPUT_KINDS.filter((kind) => kinds.includes(kind));
-  const results = useQueries({ queries: runKinds.map((kind) => epochOutputsQuery(trainingUuid, kind, epoch)) });
+  const results = useEpochOutputs(trainingUuid, runKinds, epoch);
   const classes = useRunClasses(trainingId, epoch);
 
   const loading = results.some((result) => result.isLoading);

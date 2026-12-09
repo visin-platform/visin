@@ -1,5 +1,5 @@
 import express from 'express';
-import { createRateLimiter, validateRequest, ok, routeParam } from '@visin/backend-core';
+import { createRateLimiter } from '@visin/backend-core';
 import {
   getPublicBadge,
   getPublicEvaluation,
@@ -10,23 +10,13 @@ import { getPublicActivity } from '../controllers/publicActivityController';
 import { getLeaderboardShare, getPaperShare, getProjectShare, getSitemap } from '../controllers/publicShareController';
 import { getPublicPapers } from '../controllers/paperController';
 import { getPublicFindings, getPublicProjects } from '../controllers/publicExploreController';
-import { publicFindingsQuerySchema, publicProjectsQuerySchema } from '../validation/exploreSchemas';
-import { activityQuerySchema } from '../validation/activitySchemas';
-import { publicPapersQuerySchema } from '../validation/paperSchemas';
-import * as projectService from '../services/projectService';
-import * as paperService from '../services/paperService';
-import { trainingService } from '../services/trainingService';
-import { getTrainingSummary } from '../services/trainingSummaryService';
-import * as visualizationService from '../services/visualizationService';
-import { getTrainingsQuerySchema, type GetTrainingsQuery } from '../validation/trainingSchemas';
-import { getVisualizationsByTrainingQuerySchema, type GetVisualizationsByTrainingQuery } from '../validation/visualizationSchemas';
 import {
-  publicBadgeParamsSchema,
-  publicBadgeQuerySchema,
-  publicLeaderboardParamsSchema,
-  leaderboardPageQuerySchema,
-  leaderboardQuerySchema
-} from '../validation/evaluationSchemas';
+  getPublicPaper,
+  getPublicProject,
+  getPublicTrainings,
+  getPublicTrainingSummary,
+  getPublicVisualizations
+} from '../controllers/publicReadController';
 
 const router = express.Router();
 
@@ -36,7 +26,6 @@ const router = express.Router();
 router.get(
   '/badges/:slug/:version/:checkpointKey.svg',
   createRateLimiter({ windowMs: 60_000, max: 1200 }),
-  validateRequest({ params: publicBadgeParamsSchema, query: publicBadgeQuerySchema }),
   getPublicBadge
 );
 
@@ -48,49 +37,28 @@ router.use((_req, res, next) => {
   next();
 });
 
-router.get('/leaderboards', validateRequest({ query: leaderboardPageQuerySchema }), getPublicLeaderboards);
-router.get(
-  '/leaderboards/:slug/:version',
-  validateRequest({ params: publicLeaderboardParamsSchema, query: leaderboardQuerySchema }),
-  getPublicLeaderboard
-);
+router.get('/leaderboards', getPublicLeaderboards);
+router.get('/leaderboards/:slug/:version', getPublicLeaderboard);
 router.get('/evaluations/:id', getPublicEvaluation);
 // What a chat or a feed unfurls for a link to a public project (and sends people on to the app), and the sitemap the
 // app's robots.txt points search engines at. Both are 404 where this deployment has no app address configured.
 router.get('/share/projects/:id', getProjectShare);
-router.get(
-  '/share/leaderboards/:slug/:version',
-  validateRequest({ params: publicLeaderboardParamsSchema }),
-  getLeaderboardShare
-);
+router.get('/share/leaderboards/:slug/:version', getLeaderboardShare);
 router.get('/share/papers/:id', getPaperShare);
 router.get('/sitemap.xml', getSitemap);
 // The public project catalogue behind Explore: paged, with owners and run counts, the same for everyone.
-router.get('/projects', validateRequest({ query: publicProjectsQuerySchema }), getPublicProjects);
-router.get('/projects/:id', async (req, res) => {
-  ok(res, await projectService.getProjectByIdOrSlug(routeParam(req), undefined));
-});
-router.get('/trainings', validateRequest({ query: getTrainingsQuerySchema }), async (req, res) => {
-  const { page, limit, search, status, datasetId, dataset, projectId, access, tags, excludeTags, ids, sortBy, order } = req.query as unknown as GetTrainingsQuery;
-  const data = await trainingService.getTrainings(undefined, { search, status, datasetId: datasetId ?? dataset, projectId, access, tags, excludeTags, ids }, { page, limit, sortBy, order });
-  ok(res, data);
-});
-router.get('/trainings/:id/summary', async (req, res) => {
-  ok(res, await getTrainingSummary(routeParam(req), undefined));
-});
-router.get('/visualizations/training/:training_uuid', validateRequest({ query: getVisualizationsByTrainingQuerySchema }), async (req, res) => {
-  const data = await visualizationService.getVisualizationsByTraining(routeParam(req, 'training_uuid'), req.query as unknown as GetVisualizationsByTrainingQuery, undefined);
-  ok(res, data);
-});
+router.get('/projects', getPublicProjects);
+router.get('/projects/:id', getPublicProject);
+router.get('/trainings', getPublicTrainings);
+router.get('/trainings/:id/summary', getPublicTrainingSummary);
+router.get('/visualizations/training/:training_uuid', getPublicVisualizations);
 // The public papers: a search, a person's or a project's, a page. The same for everyone who asks.
-router.get('/papers', validateRequest({ query: publicPapersQuerySchema }), getPublicPapers);
-router.get('/papers/:id', async (req, res) => {
-  ok(res, await paperService.getPaper(routeParam(req), undefined));
-});
+router.get('/papers', getPublicPapers);
+router.get('/papers/:id', getPublicPaper);
 // The latest findings in public projects, for the same page's side panel.
-router.get('/findings', validateRequest({ query: publicFindingsQuerySchema }), getPublicFindings);
+router.get('/findings', getPublicFindings);
 // What a person or a group has been doing in public, derived on each request (so never stale, and a project made
 // private is gone from it at once). See the service.
-router.get('/activity', validateRequest({ query: activityQuerySchema }), getPublicActivity);
+router.get('/activity', getPublicActivity);
 
 export default router;

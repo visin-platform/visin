@@ -7,13 +7,13 @@ export interface ManagedAssistant {
   personality: string;
   paused: boolean;
 }
-function serviceUrl(service: 'ASSISTANT_SERVICE_URL' | 'AUTH_SERVICE_URL', path: string) {
+function serviceUrl(service: 'ASSISTANT_PUBLIC_URL' | 'AUTH_PUBLIC_URL', path: string) {
   const base = getGlobalConfig()[service];
   if (!base) throw new Error('Assistant profile editing is not configured');
   return `${base.replace(/\/$/, '')}${path}`;
 }
-const assistants = createApiClient({ baseUrl: () => serviceUrl('ASSISTANT_SERVICE_URL', '/api/assistant') });
-const auth = createApiClient({ baseUrl: () => serviceUrl('AUTH_SERVICE_URL', '/auth') });
+const assistants = createApiClient({ baseUrl: () => serviceUrl('ASSISTANT_PUBLIC_URL', '/api/assistant') });
+const auth = createApiClient({ baseUrl: () => serviceUrl('AUTH_PUBLIC_URL', '/auth') });
 export const assistantProfileApi = {
   async list() {
     return (await assistants.get<{ data: ManagedAssistant[] }>('/assistants')).data;

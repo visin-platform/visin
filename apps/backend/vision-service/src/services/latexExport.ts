@@ -132,7 +132,7 @@ export function markdownToLatex(markdown: string): string {
  * An epoch's headline metrics, by dotted path. See `metricLeaves` for what counts as one.
  */
 export function epochMetrics(results: Record<string, unknown>): Map<string, number> {
-  return new Map(metricLeaves(results).map(leaf => [leaf.path, leaf.value]));
+  return new Map(metricLeaves(results).map((leaf) => [leaf.path, leaf.value]));
 }
 
 /** More columns than this and the table runs off a two-column page. */
@@ -187,9 +187,7 @@ function selectRow(run: ExportRun, options: ExportOptions): Row | null {
 
   const better = options.direction === 'min' ? (a: number, b: number) => a < b : (a: number, b: number) => a > b;
   const best = eligible.reduce((winner, candidate) =>
-    better(candidate.values.get(options.selectBy!)!, winner.values.get(options.selectBy!)!)
-      ? candidate
-      : winner
+    better(candidate.values.get(options.selectBy!)!, winner.values.get(options.selectBy!)!) ? candidate : winner
   );
 
   return { name: run.name, epoch: best.epoch.epoch, values: best.values };
@@ -215,8 +213,10 @@ function caption(options: ExportOptions): string {
   // The title is not repeated here: the table sits directly under the heading
   // that carries it, and embedding it mid-sentence read like a quotation with
   // the quotes missing.
-  return `Results for the runs analysed in this section, ${scope}. ` +
-    'Values are read from the recorded training log, not transcribed.';
+  return (
+    `Results for the runs analysed in this section, ${scope}. ` +
+    'Values are read from the recorded training log, not transcribed.'
+  );
 }
 
 export interface FindingForExport {
@@ -238,11 +238,7 @@ export interface FindingForExport {
  * booktabs fails at compile time with an error about `\toprule` that says
  * nothing about where it came from.
  */
-export function findingToLatex(
-  finding: FindingForExport,
-  runs: ExportRun[],
-  options: ExportOptions = {}
-): string {
+export function findingToLatex(finding: FindingForExport, runs: ExportRun[], options: ExportOptions = {}): string {
   const rows = runs.map((run) => selectRow(run, options)).filter((row): row is Row => row !== null);
 
   const available = [...new Set(rows.flatMap((row) => [...row.values.keys()]))].sort();
@@ -253,14 +249,10 @@ export function findingToLatex(
 
   // Tolerant on purpose: this ends up in a comment line, and failing an export
   // over a missing timestamp would trade the whole section for a decoration.
-  const written =
-    finding.createdAt instanceof Date
-      ? finding.createdAt.toISOString()
-      : String(finding.createdAt ?? '');
+  const written = finding.createdAt instanceof Date ? finding.createdAt.toISOString() : String(finding.createdAt ?? '');
 
   const lines = [
-    `% Exported from Visin — finding ${finding._id}` +
-      (written ? `, recorded ${written.slice(0, 10)}` : ''),
+    `% Exported from Visin — finding ${finding._id}` + (written ? `, recorded ${written.slice(0, 10)}` : ''),
     `% by ${finding.authorKind === 'assistant' ? 'assistant' : 'author'}: ${finding.authorLabel}`,
     '% Requires: \\usepackage{booktabs}',
     '',

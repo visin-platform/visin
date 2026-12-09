@@ -2,9 +2,9 @@ openapi: 3.1.0
 info:
   title: Visin Chat API
   version: 1.0.0
-  description: "Authenticated conversations between people, and the private threads in which they ask
+  description: 'Authenticated conversations between people, and the private threads in which they ask
     the assistants (a separate service: assistant-service). Chat membership never grants project
-    access."
+    access.'
   license:
     name: AGPL-3.0-only
     url: https://www.gnu.org/licenses/agpl-3.0.html
@@ -25,22 +25,22 @@ paths:
       operationId: chatCapabilities
       summary: Read deployment assistant availability
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
-      description: "What the signed-in user may do: whether the analyst is ready, and whether they may
-        change its settings (canConfigure, for platform administrators)."
+      description: 'What the signed-in user may do: whether the analyst is ready, and whether they may
+        change its settings (canConfigure, for platform administrators).'
   /groups:
     get:
       tags:
@@ -49,19 +49,19 @@ paths:
       operationId: chatGroups
       summary: List current groups
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
   /groups/{groupId}/channel:
     post:
@@ -71,19 +71,19 @@ paths:
       operationId: openGroupChannel
       summary: Open a group's channel, creating it on first use
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       parameters:
         - name: groupId
@@ -101,19 +101,19 @@ paths:
       operationId: chatPublicPerson
       summary: Look up a known public profile handle
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       parameters:
         - name: handle
@@ -129,25 +129,25 @@ paths:
       operationId: chatConversations
       summary: List conversations the user may currently access
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       parameters:
         - name: hidden
           in: query
-          description: "`1` lists only the conversations this person has hidden, which the default list leaves
-            out."
+          description: '`1` lists only the conversations this person has hidden, which the default list leaves
+            out.'
           schema:
             $ref: ./generated/request-schemas.json#/ListQuery/properties/hidden
     post:
@@ -157,19 +157,19 @@ paths:
       operationId: createChatConversation
       summary: Create or reopen a conversation
       responses:
-        "201":
+        '201':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       requestBody:
         required: true
@@ -185,19 +185,19 @@ paths:
       operationId: chatConversation
       summary: Read conversation metadata
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       parameters:
         - name: id
@@ -213,19 +213,19 @@ paths:
       operationId: deleteChatConversation
       summary: Delete your own private chat with an assistant (soft delete)
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       parameters:
         - name: id
@@ -242,19 +242,19 @@ paths:
       operationId: chatMembership
       summary: Accept, decline, leave or block
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       parameters:
         - name: id
@@ -277,19 +277,19 @@ paths:
       operationId: inviteChatParticipant
       summary: Invite a public profile into a private room
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       parameters:
         - name: id
@@ -312,19 +312,19 @@ paths:
       operationId: removeChatParticipant
       summary: Remove a private room participant
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       parameters:
         - name: id
@@ -347,19 +347,19 @@ paths:
       operationId: chatMessages
       summary: Read the most recent visible messages
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       parameters:
         - name: id
@@ -380,19 +380,19 @@ paths:
       operationId: sendChatMessage
       summary: Persist an idempotent message and analyst outbox request
       responses:
-        "201":
+        '201':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       parameters:
         - name: id
@@ -417,19 +417,19 @@ paths:
       description: A case-insensitive substring match over messages the caller may already read, newest
         first, at most 30 per page. Unsent and system messages are never matched.
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       parameters:
         - name: id
@@ -445,7 +445,7 @@ paths:
             $ref: ./generated/request-schemas.json#/SearchQuery/properties/q
         - name: before
           in: query
-          description: "Exclusive sequence cursor: pass the oldest `seq` of the previous page"
+          description: 'Exclusive sequence cursor: pass the oldest `seq` of the previous page'
           schema:
             $ref: ./generated/request-schemas.json#/SearchQuery/properties/before
   /conversations/{id}/read:
@@ -456,19 +456,19 @@ paths:
       operationId: markChatRead
       summary: Advance the current user read cursor
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       parameters:
         - name: id
@@ -491,19 +491,19 @@ paths:
       operationId: chatRuns
       summary: Read current user analyst job status
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       parameters:
         - name: id
@@ -521,23 +521,23 @@ paths:
       summary: Replay persisted messages and current job state over SSE, plus screen calls for the asking
         tab
       responses:
-        "200":
+        '200':
           description: Success
           content:
             text/event-stream:
               schema:
                 type: string
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       parameters:
         - name: id
@@ -563,7 +563,7 @@ paths:
             pattern: ^[A-Za-z0-9_-]{8,64}$
           description: The asking browser tab. Only a stream with a tab is sent `screen` events, for that
             tab's calls, and it polls faster while the tab's run is working.
-      description: "Streams message state and run progress. Private threads also emit selection events
+      description: 'Streams message state and run progress. Private threads also emit selection events
         with trainingIds and trainingLabels, initially and whenever their selected runs change.
         Screen events are sent only to the asking user and tab. Private analyst threads also send
         `draft` events, {runId, messageId, text}: the answer as written so far, for the asker only,
@@ -571,7 +571,7 @@ paths:
         answer is published as a message, so a reader can hold it up until a message replying to
         `messageId` arrives. The message-updates event carries revisioned patches for reactions and
         unsent messages, independently of the message sequence cursor. Reconnects replay persisted
-        mutations."
+        mutations.'
   /contacts:
     get:
       tags:
@@ -580,15 +580,15 @@ paths:
       operationId: chatContacts
       summary: List contacts from the current user group rosters
       responses:
-        "200":
+        '200':
           description: Known colleagues; no global private account discovery
-        "401":
+        '401':
           description: Sign-in required
-        "404":
+        '404':
           description: The requested group is not available to this user
-        "429":
+        '429':
           description: Request limit reached
-        "503":
+        '503':
           description: Group membership cannot be verified
       parameters:
         - name: groupId
@@ -605,11 +605,11 @@ paths:
       operationId: chatProjects
       summary: List currently readable projects for the chat context selector
       responses:
-        "200":
+        '200':
           description: At most 100 readable projects
-        "401":
+        '401':
           description: Sign-in required
-        "503":
+        '503':
           description: Project access cannot be verified
   /push/config:
     get:
@@ -619,7 +619,7 @@ paths:
       operationId: getPushConfig
       summary: Whether this server sends notifications, and the key to subscribe with
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
@@ -627,10 +627,10 @@ paths:
                 type: object
                 properties:
                   data:
-                    $ref: "#/components/schemas/PushConfig"
-        "401":
+                    $ref: '#/components/schemas/PushConfig'
+        '401':
           description: Sign-in required
-        "429":
+        '429':
           description: Rate limit reached
         4XX:
           description: Request rejected
@@ -644,7 +644,7 @@ paths:
       operationId: getPushUnread
       summary: Conversations with unread messages, and whether one still has some
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
@@ -659,11 +659,11 @@ paths:
                         minimum: 0
                       fresh:
                         type: boolean
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "429":
+        '429':
           description: Rate limit reached
         4XX:
           description: Request rejected
@@ -682,7 +682,7 @@ paths:
       operationId: savePushSubscription
       summary: Register this browser for notifications
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
@@ -694,17 +694,17 @@ paths:
                     properties:
                       configured:
                         type: boolean
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "429":
+        '429':
           description: Rate limit reached
         4XX:
           description: Request rejected
-      description: "Sent again on every app start: a browser can rotate its endpoint, and a device on a
+      description: 'Sent again on every app start: a browser can rotate its endpoint, and a device on a
         shared computer moves to whoever is signed in. `configured` is false when the server cannot
-        send."
+        send.'
       requestBody:
         required: true
         content:
@@ -718,13 +718,13 @@ paths:
       operationId: deletePushSubscription
       summary: Stop notifications for this browser
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "429":
+        '429':
           description: Rate limit reached
         4XX:
           description: Request rejected
@@ -742,7 +742,7 @@ paths:
       operationId: getCallsConfig
       summary: Whether calls are on, and how far they reach
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
@@ -750,13 +750,13 @@ paths:
                 type: object
                 properties:
                   data:
-                    $ref: "#/components/schemas/CallsConfig"
-        "401":
+                    $ref: '#/components/schemas/CallsConfig'
+        '401':
           description: Sign-in required
         4XX:
           description: Request rejected
-      description: "Calls need no configuration: with nothing set they connect on one local network, and a
-        STUN or relay server widens that. Answers even where calls are turned off."
+      description: 'Calls need no configuration: with nothing set they connect on one local network, and a
+        STUN or relay server widens that. Answers even where calls are turned off.'
   /calls/ice-servers:
     get:
       tags:
@@ -765,7 +765,7 @@ paths:
       operationId: getIceServers
       summary: ICE servers for a call, with fresh relay credentials
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
@@ -773,10 +773,10 @@ paths:
                 type: object
                 properties:
                   data:
-                    $ref: "#/components/schemas/IceConfig"
-        "401":
+                    $ref: '#/components/schemas/IceConfig'
+        '401':
           description: Sign-in required
-        "404":
+        '404':
           description: Conversation or resource unavailable
         4XX:
           description: Request rejected
@@ -790,7 +790,7 @@ paths:
       operationId: getCurrentCall
       summary: The call ringing or running for the signed-in person
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
@@ -799,11 +799,11 @@ paths:
                 properties:
                   data:
                     oneOf:
-                      - $ref: "#/components/schemas/Call"
-                      - type: "null"
-        "401":
+                      - $ref: '#/components/schemas/Call'
+                      - type: 'null'
+        '401':
           description: Sign-in required
-        "404":
+        '404':
           description: Conversation or resource unavailable
         4XX:
           description: Request rejected
@@ -815,7 +815,7 @@ paths:
       operationId: startCall
       summary: Call the other person in a direct message
       responses:
-        "201":
+        '201':
           description: Ringing
           content:
             application/json:
@@ -823,20 +823,20 @@ paths:
                 type: object
                 properties:
                   data:
-                    $ref: "#/components/schemas/Call"
-        "400":
+                    $ref: '#/components/schemas/Call'
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "409":
+        '409':
           description: The call is busy, already answered, or already over
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
         4XX:
           description: Request rejected
@@ -863,7 +863,7 @@ paths:
       operationId: acceptCall
       summary: Answer a ringing call on this device
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
@@ -871,20 +871,20 @@ paths:
                 type: object
                 properties:
                   data:
-                    $ref: "#/components/schemas/Call"
-        "400":
+                    $ref: '#/components/schemas/Call'
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "409":
+        '409':
           description: The call is busy, already answered, or already over
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
         4XX:
           description: Request rejected
@@ -909,7 +909,7 @@ paths:
       operationId: declineCall
       summary: Decline a ringing call
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
@@ -917,20 +917,20 @@ paths:
                 type: object
                 properties:
                   data:
-                    $ref: "#/components/schemas/Call"
-        "400":
+                    $ref: '#/components/schemas/Call'
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "409":
+        '409':
           description: The call is busy, already answered, or already over
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
         4XX:
           description: Request rejected
@@ -949,7 +949,7 @@ paths:
       operationId: endCall
       summary: Hang up, or give up before an answer
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
@@ -957,20 +957,20 @@ paths:
                 type: object
                 properties:
                   data:
-                    $ref: "#/components/schemas/Call"
-        "400":
+                    $ref: '#/components/schemas/Call'
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "409":
+        '409':
           description: The call is busy, already answered, or already over
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
         4XX:
           description: Request rejected
@@ -989,21 +989,21 @@ paths:
       operationId: signalCall
       summary: Pass an offer, answer, ICE candidate or state change to the other device
       responses:
-        "204":
+        '204':
           description: Delivered
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "409":
+        '409':
           description: The call is busy, already answered, or already over
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
         4XX:
           description: Request rejected
@@ -1030,17 +1030,17 @@ paths:
       operationId: userEvents
       summary: Calls for this person, over SSE, for one browser tab
       responses:
-        "200":
+        '200':
           description: Success
           content:
             text/event-stream:
               schema:
                 type: string
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "404":
+        '404':
           description: Conversation or resource unavailable
         4XX:
           description: Request rejected
@@ -1072,21 +1072,21 @@ paths:
             type: string
             pattern: ^[a-fA-F0-9]{24}$
       responses:
-        "201":
+        '201':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "502":
+        '502':
           description: File service unavailable
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       requestBody:
         required: true
@@ -1109,21 +1109,21 @@ paths:
             type: string
             pattern: ^[a-fA-F0-9]{24}$
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "502":
+        '502':
           description: File service unavailable
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       requestBody:
         required: true
@@ -1152,20 +1152,20 @@ paths:
           schema:
             $ref: ./generated/request-schemas.json#/MessageParams/properties/messageId
       responses:
-        "200":
+        '200':
           description: Updated message, including revision, unsentAt and reactions. Unsent messages contain no
             original text or attachment references.
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       requestBody:
         required: true
@@ -1203,22 +1203,22 @@ paths:
             schema:
               $ref: ./generated/request-schemas.json#/Send
       responses:
-        "200":
-          description: "A repeat of an edit already made: the new question it made"
-        "201":
+        '200':
+          description: 'A repeat of an edit already made: the new question it made'
+        '201':
           description: The new question
-        "400":
+        '400':
           description: Not your latest question, a question with files, already taken back, or a clientId
             already used
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Not your question
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
   /conversations/{id}/messages/{messageId}/unsend:
     post:
@@ -1239,20 +1239,20 @@ paths:
           schema:
             $ref: ./generated/request-schemas.json#/MessageParams/properties/messageId
       responses:
-        "200":
+        '200':
           description: Updated message, including revision, unsentAt and reactions. Unsent messages contain no
             original text or attachment references.
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
   /push/preferences:
     get:
@@ -1262,7 +1262,7 @@ paths:
       operationId: getPushPreferences
       summary: What this person wants pushed besides messages and calls
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
@@ -1274,11 +1274,11 @@ paths:
                     properties:
                       runs:
                         type: boolean
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "429":
+        '429':
           description: Rate limit reached
         4XX:
           description: Request rejected
@@ -1295,7 +1295,7 @@ paths:
             schema:
               $ref: ./generated/request-schemas.json#/PushPreferences
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
@@ -1307,11 +1307,11 @@ paths:
                     properties:
                       runs:
                         type: boolean
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "429":
+        '429':
           description: Rate limit reached
         4XX:
           description: Request rejected
@@ -1329,7 +1329,7 @@ paths:
             schema:
               $ref: ./generated/request-schemas.json#/RunFinished
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
@@ -1342,11 +1342,11 @@ paths:
                       delivered:
                         type: integer
                         minimum: 0
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "429":
+        '429':
           description: Rate limit reached
         4XX:
           description: Request rejected
@@ -1358,19 +1358,19 @@ paths:
       operationId: hideChatConversation
       summary: Put a conversation away from your own list
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       parameters:
         - name: id
@@ -1386,19 +1386,19 @@ paths:
       operationId: unhideChatConversation
       summary: Bring a hidden conversation back to your list
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       parameters:
         - name: id
@@ -1415,19 +1415,19 @@ paths:
       operationId: startChatTopic
       summary: Start a new topic in a private chat with an assistant
       responses:
-        "201":
+        '201':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       parameters:
         - name: id
@@ -1451,7 +1451,7 @@ paths:
             schema:
               $ref: ./generated/request-schemas.json#/AppendAssistantMessage
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
@@ -1463,13 +1463,13 @@ paths:
                     properties:
                       id:
                         type: string
-        "400":
+        '400':
           description: Invalid input
-        "401":
+        '401':
           description: Missing or wrong internal token
-        "404":
+        '404':
           description: Conversation or message unavailable
-        "409":
+        '409':
           description: The conversation changed meanwhile
         4XX:
           description: Request rejected
@@ -1479,8 +1479,8 @@ paths:
         - Chat
       x-internal: true
       operationId: assistantCancelRequests
-      summary: "Take questions back before they are answered: by message, by sender in a conversation, or
-        by assistant (assistant-service only)"
+      summary: 'Take questions back before they are answered: by message, by sender in a conversation, or
+        by assistant (assistant-service only)'
       requestBody:
         required: true
         content:
@@ -1488,15 +1488,15 @@ paths:
             schema:
               $ref: ./generated/request-schemas.json#/CancelRequests
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input
-        "401":
+        '401':
           description: Missing or wrong internal token
-        "404":
+        '404':
           description: Conversation or message unavailable
-        "409":
+        '409':
           description: The conversation changed meanwhile
         4XX:
           description: Request rejected
@@ -1514,15 +1514,15 @@ paths:
           schema:
             type: string
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input
-        "401":
+        '401':
           description: Missing or wrong internal token
-        "404":
+        '404':
           description: Conversation or message unavailable
-        "409":
+        '409':
           description: The conversation changed meanwhile
         4XX:
           description: Request rejected
@@ -1546,15 +1546,15 @@ paths:
             schema:
               $ref: ./generated/request-schemas.json#/FindingBody
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input
-        "401":
+        '401':
           description: Missing or wrong internal token
-        "404":
+        '404':
           description: Conversation or message unavailable
-        "409":
+        '409':
           description: The conversation changed meanwhile
         4XX:
           description: Request rejected
@@ -1578,7 +1578,7 @@ paths:
             schema:
               $ref: ./generated/request-schemas.json#/ConversationContext
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
@@ -1590,13 +1590,13 @@ paths:
                     properties:
                       updated:
                         type: boolean
-        "400":
+        '400':
           description: Invalid input
-        "401":
+        '401':
           description: Missing or wrong internal token
-        "404":
+        '404':
           description: Conversation or message unavailable
-        "409":
+        '409':
           description: The conversation changed meanwhile
         4XX:
           description: Request rejected
@@ -1621,7 +1621,7 @@ paths:
             schema:
               $ref: ./generated/request-schemas.json#/SharedAssistantsSave
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
@@ -1634,14 +1634,14 @@ paths:
                       saved:
                         type:
                           - object
-                          - "null"
-        "400":
+                          - 'null'
+        '400':
           description: Invalid input
-        "401":
+        '401':
           description: Missing or wrong internal token
-        "404":
+        '404':
           description: Conversation or message unavailable
-        "409":
+        '409':
           description: The conversation changed meanwhile
         4XX:
           description: Request rejected
@@ -1667,7 +1667,7 @@ components:
         publicKey:
           type:
             - string
-            - "null"
+            - 'null'
           description: The VAPID public key a browser subscribes with. Made by the server on first start
             unless the operator supplies one.
     CallsConfig:
@@ -1728,7 +1728,7 @@ components:
         expiresAt:
           type:
             - string
-            - "null"
+            - 'null'
           format: date-time
     Call:
       type: object
@@ -1758,7 +1758,7 @@ components:
             picture:
               type:
                 - string
-                - "null"
+                - 'null'
         callees:
           type: array
           items:
@@ -1775,17 +1775,17 @@ components:
               picture:
                 type:
                   - string
-                  - "null"
+                  - 'null'
         callerDeviceId:
           type: string
         answeredBy:
           type:
             - string
-            - "null"
+            - 'null'
         answeredDeviceId:
           type:
             - string
-            - "null"
+            - 'null'
         status:
           type: string
           enum:
@@ -1795,7 +1795,7 @@ components:
         endReason:
           type:
             - string
-            - "null"
+            - 'null'
           enum:
             - hangup
             - declined
@@ -1809,10 +1809,10 @@ components:
         answeredAt:
           type:
             - string
-            - "null"
+            - 'null'
           format: date-time
         endedAt:
           type:
             - string
-            - "null"
+            - 'null'
           format: date-time

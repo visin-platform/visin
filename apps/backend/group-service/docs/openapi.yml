@@ -16,7 +16,7 @@ servers:
     variables:
       host:
         default: group-api.example.com
-        description: Public hostname of group-service (GROUP_SERVICE_URL)
+        description: Public hostname of group-service (GROUP_PUBLIC_URL)
 
 tags:
   - name: Groups
@@ -42,7 +42,7 @@ components:
           example: false
         message:
           type: string
-          example: "Error description"
+          example: 'Error description'
       required:
         - success
         - message
@@ -52,10 +52,10 @@ components:
       properties:
         _id:
           type: string
-          example: "507f1f77bcf86cd799439011"
+          example: '507f1f77bcf86cd799439011'
         name:
           type: string
-          example: "Project Team Alpha"
+          example: 'Project Team Alpha'
         handle:
           type: string
           description: The address of the group's public page, /g/{handle}. Absent until its owner picks one.
@@ -78,7 +78,7 @@ components:
         createdBy:
           type: string
           description: Immutable creator account ID
-          example: "507f1f77bcf86cd799439011"
+          example: '507f1f77bcf86cd799439011'
         members:
           type: array
           items:
@@ -108,20 +108,20 @@ components:
         email:
           type: string
           format: email
-          example: "member@example.com"
+          example: 'member@example.com'
         role:
           type: string
-          enum: ["owner", "admin", "member"]
-          example: "member"
+          enum: ['owner', 'admin', 'member']
+          example: 'member'
         joinedAt:
           type: string
           format: date-time
-          example: "2023-01-01T00:00:00.000Z"
+          example: '2023-01-01T00:00:00.000Z'
         lastActivity:
           type: string
           format: date-time
           nullable: true
-          example: "2023-01-15T10:30:00.000Z"
+          example: '2023-01-15T10:30:00.000Z'
       required:
         - userId
         - role
@@ -137,12 +137,12 @@ components:
           type: array
           items:
             type: string
-            enum: ["owner", "admin", "member"]
+            enum: ['owner', 'admin', 'member']
           description: >-
             Distinct roles the user holds across all their groups. This is what
             callers gate admin-only behaviour on; the groups themselves are
             fetched from /api/groups/mine rather than carried in a token.
-          example: ["owner", "member"]
+          example: ['owner', 'member']
       required:
         - success
         - data
@@ -184,17 +184,17 @@ components:
           example: true
         role:
           type: string
-          enum: ["owner", "admin", "member"]
-          example: "member"
+          enum: ['owner', 'admin', 'member']
+          example: 'member'
         joinedAt:
           type: string
           format: date-time
-          example: "2023-01-01T00:00:00.000Z"
+          example: '2023-01-01T00:00:00.000Z'
         lastActivity:
           type: string
           format: date-time
           nullable: true
-          example: "2023-01-15T10:30:00.000Z"
+          example: '2023-01-15T10:30:00.000Z'
       required:
         - success
         - isMember
@@ -204,30 +204,30 @@ components:
       properties:
         status:
           type: string
-          enum: ["ok", "error"]
-          example: "ok"
+          enum: ['ok', 'error']
+          example: 'ok'
         service:
           type: string
-          example: "group-service"
+          example: 'group-service'
         type:
           type: string
-          example: "backend"
+          example: 'backend'
         timestamp:
           type: string
           format: date-time
         version:
           type: string
-          example: "1.0.0"
+          example: '1.0.0'
         description:
           type: string
-          example: "Group collaboration service"
+          example: 'Group collaboration service'
         dependencies:
           type: object
           properties:
             mongodb:
               type: string
-              enum: ["connected", "disconnected"]
-              example: "connected"
+              enum: ['connected', 'disconnected']
+              example: 'connected'
         error:
           type: string
           nullable: true
@@ -247,7 +247,7 @@ components:
       properties:
         name:
           type: string
-          example: "Project Team Alpha"
+          example: 'Project Team Alpha'
       required:
         - name
 
@@ -258,7 +258,7 @@ components:
       properties:
         name:
           type: string
-          example: "Updated Project Team Alpha"
+          example: 'Updated Project Team Alpha'
         handle:
           type: string
           description: 3 to 30 lowercase letters, digits or single hyphens, and not a reserved word. Unique.
@@ -317,7 +317,7 @@ components:
       required: [id, email]
       properties:
         id: { type: string }
-        name: { type: string, description: "First and last name, when the account has them" }
+        name: { type: string, description: 'First and last name, when the account has them' }
         email:
           type: string
           description: Masked (`m••••@taltech.ee`) unless the query was the whole address.
@@ -345,8 +345,8 @@ components:
       properties:
         role:
           type: string
-          enum: ["owner", "admin", "member"]
-          example: "admin"
+          enum: ['owner', 'admin', 'member']
+          example: 'admin'
       required:
         - role
 
@@ -1019,7 +1019,7 @@ paths:
         The request body is the image itself: a JPEG, PNG or WebP of at most 256 KB (the app shrinks it to a few hundred
         pixels first). The type is taken from the bytes, not from `Content-Type`. The group's `picture` becomes this
         service's address for it. The owner's alone, like the rest of the public page. 501 where the deployment has no
-        `GROUP_SERVICE_URL`.
+        `GROUP_PUBLIC_URL`.
       security:
         - bearerAuth: []
       parameters:
@@ -1048,7 +1048,7 @@ paths:
                     required: [picture]
                     properties:
                       picture: { type: string, format: uri }
-        '400': { description: "Not a JPEG, PNG or WebP image" }
+        '400': { description: 'Not a JPEG, PNG or WebP image' }
         '403': { description: Only the group's owner can change its public page }
         '404': { description: No such group }
         '413': { description: The picture is over 256 KB }
@@ -1280,7 +1280,7 @@ paths:
                       role: { type: string, enum: [owner, admin, member] }
         '403': { description: Insufficient permissions }
         '404': { description: Group not found }
-        '409': { description: "Already a member, already invited, concurrent change, or invitation limit reached" }
+        '409': { description: 'Already a member, already invited, concurrent change, or invitation limit reached' }
     delete:
       operationId: revokeInvitations
       tags: [Group Members]
@@ -1312,7 +1312,7 @@ paths:
           description: Non-cacheable groupId, name, role and expiresAt in the data envelope
         '401': { description: Sign-in required }
         '403': { description: Inviter no longer has permission }
-        '404': { description: "Invalid, expired, revoked, or consumed invitation" }
+        '404': { description: 'Invalid, expired, revoked, or consumed invitation' }
 
   /api/groups/invitations/accept:
     post:
@@ -1337,7 +1337,7 @@ paths:
                 $ref: '#/components/schemas/GroupResponse'
         '401': { description: Sign-in required }
         '403': { description: Inviter no longer has permission }
-        '404': { description: "Invalid, expired, revoked, or consumed invitation" }
+        '404': { description: 'Invalid, expired, revoked, or consumed invitation' }
         '409': { description: Already a member or concurrent change }
 
   /api/groups/{id}/members/{memberId}:

@@ -57,9 +57,9 @@ function numericLeaves(results: Record<string, unknown>, parents: string[] = [])
  */
 export function metricLeaves(results: Record<string, unknown>): MetricLeaf[] {
   const leaves = numericLeaves(results);
-  const inBlocks = leaves.filter(leaf => leaf.depth > 1);
-  const shallowest = Math.min(...inBlocks.map(leaf => leaf.depth));
+  const inBlocks = leaves.filter((leaf) => leaf.depth > 1);
+  const shallowest = Math.min(...inBlocks.map((leaf) => leaf.depth));
   return leaves
-    .filter(leaf => leaf.depth === 1 || leaf.depth === shallowest)
+    .filter((leaf) => leaf.depth === 1 || leaf.depth === shallowest)
     .map(({ path, segments, value }) => ({ path, segments, value }));
 }

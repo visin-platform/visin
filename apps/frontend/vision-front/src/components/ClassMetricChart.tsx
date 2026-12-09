@@ -37,9 +37,7 @@ const findMetricValue = (epoch: Epoch, className: string, metric: ClassMetric): 
 };
 
 const hasSeriesData = (series: { data: (number | null)[] }[], includeZeroValues: boolean) =>
-  series.some(item =>
-    item.data.some(value => value !== null && (includeZeroValues || value !== 0))
-  );
+  series.some((item) => item.data.some((value) => value !== null && (includeZeroValues || value !== 0)));
 
 const ClassMetricChart: React.FC<ClassMetricChartProps> = ({
   epochs,
@@ -63,15 +61,14 @@ const ClassMetricChart: React.FC<ClassMetricChartProps> = ({
 
   // A `_2d` suffix marks a projection of the same class onto the image plane; its
   // values live on a different scale, so those series get their own chart.
-  const regularClasses = classesArray.filter(className => !className.endsWith('_2d'));
-  const twoDClasses = classesArray.filter(className => className.endsWith('_2d'));
-  const epochNumbers = epochs.map(epoch => epoch.epoch);
+  const regularClasses = classesArray.filter((className) => !className.endsWith('_2d'));
+  const twoDClasses = classesArray.filter((className) => className.endsWith('_2d'));
+  const epochNumbers = epochs.map((epoch) => epoch.epoch);
 
   // A project-configured colour/label wins; otherwise fall back to the palette so
   // an unconfigured class still gets a stable, distinct series.
-  const termFor = (className: string) => taxonomy.classes.find(c => c.key === className);
-  const labelFor = (className: string) =>
-    labelFormatter ? labelFormatter(className) : taxonomy.classLabel(className);
+  const termFor = (className: string) => taxonomy.classes.find((c) => c.key === className);
+  const labelFor = (className: string) => (labelFormatter ? labelFormatter(className) : taxonomy.classLabel(className));
 
   // Past eight classes (or where a project gave two the same colour) colours
   // repeat; a line pattern keeps the repeats apart.
@@ -79,7 +76,7 @@ const ClassMetricChart: React.FC<ClassMetricChartProps> = ({
     withDistinctDashes(
       classList.map((className, index) => ({
         id: `${metric}-${className}`,
-        data: epochs.map(epoch => findMetricValue(epoch, className, metric)),
+        data: epochs.map((epoch) => findMetricValue(epoch, className, metric)),
         label: labelFor(className),
         color: colors.adapt(termFor(className)?.color ?? PALETTE[index % PALETTE.length]),
         labelMarkType: 'line' as const,
@@ -107,7 +104,7 @@ const ClassMetricChart: React.FC<ClassMetricChartProps> = ({
           slotProps={{
             legend: {
               direction: 'vertical' as const,
-              position: { vertical: 'top' as const, horizontal: 'end' as const },
+              position: { vertical: 'top' as const, horizontal: 'end' as const }
             }
           }}
         />

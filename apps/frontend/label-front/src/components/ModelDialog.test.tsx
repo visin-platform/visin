@@ -29,7 +29,9 @@ describe('ModelDialog', () => {
   it('shows the command that starts the server, naming this site as the one allowed', () => {
     open(makeModel());
 
-    expect(screen.getByTestId('model-command')).toHaveTextContent(`visin-infer serve --allow-origin ${window.location.origin}`);
+    expect(screen.getByTestId('model-command')).toHaveTextContent(
+      `visin-infer serve --allow-origin ${window.location.origin}`
+    );
     expect(screen.getByLabelText('Address')).toHaveValue('http://localhost:8000');
   });
 
@@ -69,7 +71,13 @@ describe('ModelDialog', () => {
     const model = makeModel({
       status: 'connected',
       settings: { url: 'http://localhost:8000', token: 'abc', autoDetect: true, minScore: 0.35 },
-      info: { name: 'visin-infer', version: '0.1.0', device: 'RTX 4070', classes: ['a', 'b'], supports: { detect: true, segment: true } }
+      info: {
+        name: 'visin-infer',
+        version: '0.1.0',
+        device: 'RTX 4070',
+        classes: ['a', 'b'],
+        supports: { detect: true, segment: true }
+      }
     });
     open(model);
 
@@ -101,7 +109,10 @@ describe('ModelDialog', () => {
   });
 
   it('shows progress while connecting, disconnects, and closes', () => {
-    const model = makeModel({ status: 'connecting', settings: { url: 'http://localhost:8000', token: undefined, autoDetect: true, minScore: 0.35 } });
+    const model = makeModel({
+      status: 'connecting',
+      settings: { url: 'http://localhost:8000', token: undefined, autoDetect: true, minScore: 0.35 }
+    });
     const onClose = open(model);
 
     expect(screen.getByRole('button', { name: 'Connecting…' })).toBeDisabled();
@@ -116,7 +127,13 @@ describe('ModelDialog', () => {
       makeModel({
         status: 'connected',
         settings: { url: 'http://localhost:8000', token: undefined, autoDetect: true, minScore: 0.35 },
-        info: { name: 'visin-infer', version: '0.1.0', device: 'CPU', classes: [], supports: { detect: false, segment: false } }
+        info: {
+          name: 'visin-infer',
+          version: '0.1.0',
+          device: 'CPU',
+          classes: [],
+          supports: { detect: false, segment: false }
+        }
       })
     );
 

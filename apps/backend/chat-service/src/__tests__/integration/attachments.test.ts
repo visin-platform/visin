@@ -17,7 +17,9 @@ beforeEach(() => {
   asked.length = 0;
   // Only file-service is faked; the test server is reached for real.
   vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
-    String(url).startsWith('http://files.example.test') ? file(String(url), init as { body?: string }) : realFetch(url, init)
+    String(url).startsWith('http://files.example.test')
+      ? file(String(url), init as { body?: string })
+      : realFetch(url, init)
   );
   process.env.FILE_SERVICE_API_KEY = 'file-key';
   process.env.FILE_SERVICE_URL = 'http://files.example.test';
@@ -25,16 +27,30 @@ beforeEach(() => {
     const body = init?.body ? JSON.parse(init.body) : undefined;
     asked.push({ url, body });
     if (url.endsWith('/internal/upload-url'))
-      return new Response(JSON.stringify({ success: true, data: { uploadUrl: `http://files.example.test/files/upload/${body.fileId}?token=t` } }));
+      return new Response(
+        JSON.stringify({
+          success: true,
+          data: { uploadUrl: `http://files.example.test/files/upload/${body.fileId}?token=t` }
+        })
+      );
     if (url.includes('/internal/meta/')) {
       const id = url.split('/internal/meta/')[1];
-      return stored.has(id) ? new Response(JSON.stringify({ data: { size: stored.get(id) } })) : new Response('{}', { status: 404 });
+      return stored.has(id)
+        ? new Response(JSON.stringify({ data: { size: stored.get(id) } }))
+        : new Response('{}', { status: 404 });
     }
     if (url.endsWith('/internal/download-urls'))
       return new Response(
-        JSON.stringify({ data: { urls: Object.fromEntries(body.fileIds.map((id: string) => [id, `http://files.example.test/d/${id}`])), expiresMs: 1 } })
+        JSON.stringify({
+          data: {
+            urls: Object.fromEntries(body.fileIds.map((id: string) => [id, `http://files.example.test/d/${id}`])),
+            expiresMs: 1
+          }
+        })
       );
-    return new Response(JSON.stringify({ data: { _id: '111111111111111111111111', owner: { kind: 'user', id: 'alice' } } }));
+    return new Response(
+      JSON.stringify({ data: { _id: '111111111111111111111111', owner: { kind: 'user', id: 'alice' } } })
+    );
   });
 });
 afterEach(() => {
@@ -49,7 +65,8 @@ async function dm() {
   await request(`/conversations/${id}/membership`, 'bob', { action: 'accept' });
   return id;
 }
-const ticket = (conversation: string, input: object, user = 'alice') => request<{ fileId: string; uploadUrl: string }>(`/conversations/${conversation}/attachments`, user, input);
+const ticket = (conversation: string, input: object, user = 'alice') =>
+  request<{ fileId: string; uploadUrl: string }>(`/conversations/${conversation}/attachments`, user, input);
 /** Asks for an address and "uploads" there. */
 async function upload(conversation: string, name = 'curve.png', mime = 'image/png', size = 2048) {
   const result = await ticket(conversation, { name, mime, size });
@@ -57,8 +74,17 @@ async function upload(conversation: string, name = 'curve.png', mime = 'image/pn
   stored.set(result.body.data.fileId, size);
   return { fileId: result.body.data.fileId, name, mime };
 }
-const send = (conversation: string, input: object, user = 'alice', clientId = `files-${Math.random().toString(36).slice(2, 12)}`) =>
-  request<{ _id: string; body: string; attachments?: { fileId: string; kind: string; size: number }[] }>(`/conversations/${conversation}/messages`, user, { clientId, ...input });
+const send = (
+  conversation: string,
+  input: object,
+  user = 'alice',
+  clientId = `files-${Math.random().toString(36).slice(2, 12)}`
+) =>
+  request<{ _id: string; body: string; attachments?: { fileId: string; kind: string; size: number }[] }>(
+    `/conversations/${conversation}/messages`,
+    user,
+    { clientId, ...input }
+  );
 
 describe('whether files can be sent', () => {
   it('says so, and only where the server has somewhere to keep them', async () => {
@@ -78,7 +104,12 @@ describe('an upload address', () => {
     expect(result.body.data.fileId).toMatch(new RegExp(`^chat/${id}/[0-9a-f-]{36}\\.png$`));
     expect(result.body.data.uploadUrl).toContain('/files/upload/');
     const minted = asked.find((call) => call.url.endsWith('/internal/upload-url'))!;
-    expect(minted.body).toMatchObject({ fileId: result.body.data.fileId, mimetype: 'image/png', maxBytes: 4096, expiresInMinutes: 15 });
+    expect(minted.body).toMatchObject({
+      fileId: result.body.data.fileId,
+      mimetype: 'image/png',
+      maxBytes: 4096,
+      expiresInMinutes: 15
+    });
   });
 
   it.each([
@@ -103,7 +134,13 @@ describe('an upload address', () => {
 
   it('takes the kinds of files people share about a run', async () => {
     const id = await dm();
-    for (const [name, mime] of [['frame.jpg', 'image/jpeg'], ['clip.mp4', 'video/mp4'], ['report.pdf', 'application/pdf'], ['logs.zip', 'application/zip'], ['anim.gif', 'image/gif']])
+    for (const [name, mime] of [
+      ['frame.jpg', 'image/jpeg'],
+      ['clip.mp4', 'video/mp4'],
+      ['report.pdf', 'application/pdf'],
+      ['logs.zip', 'application/zip'],
+      ['anim.gif', 'image/gif']
+    ])
       expect((await ticket(id, { name, mime, size: 100 })).status).toBe(201);
   });
 });
@@ -132,7 +169,10 @@ describe('a message with files', () => {
   it('cannot name a file that has not finished uploading', async () => {
     const id = await dm();
     const result = await ticket(id, { name: 'a.png', mime: 'image/png', size: 10 });
-    const sent = await send(id, { body: 'see', attachments: [{ fileId: result.body.data.fileId, name: 'a.png', mime: 'image/png' }] });
+    const sent = await send(id, {
+      body: 'see',
+      attachments: [{ fileId: result.body.data.fileId, name: 'a.png', mime: 'image/png' }]
+    });
     expect(sent.status).toBe(409);
     expect(sent.body.message).toContain('has not finished uploading');
   });
@@ -156,7 +196,10 @@ describe('a message with files', () => {
     expect((await send(id, { body: 'first', attachments: [picture] })).status).toBe(201);
     expect((await send(id, { body: 'again', attachments: [picture] })).status).toBe(409);
     const another = await upload(id, 'b.png');
-    const both = await Promise.all([send(id, { body: '1', attachments: [another] }), send(id, { body: '2', attachments: [another] })]);
+    const both = await Promise.all([
+      send(id, { body: '1', attachments: [another] }),
+      send(id, { body: '2', attachments: [another] })
+    ]);
     expect(both.map((r) => r.status).sort()).toEqual([201, 409]);
     expect(await Message.countDocuments({ 'attachments.fileId': another.fileId })).toBe(1);
   });
@@ -196,7 +239,9 @@ describe('reading files', () => {
     });
     expect(result.status).toBe(200);
     expect(Object.keys(result.body.data.urls)).toEqual([picture.fileId]);
-    expect((await request(`/conversations/${id}/attachment-urls`, 'mallory', { fileIds: [picture.fileId] })).status).toBe(404);
+    expect(
+      (await request(`/conversations/${id}/attachment-urls`, 'mallory', { fileIds: [picture.fileId] })).status
+    ).toBe(404);
   });
 
   it('does not show someone who joined a room the files shared before they did', async () => {
@@ -206,18 +251,38 @@ describe('reading files', () => {
     await send(room, { body: 'before carol', attachments: [early] });
     await request(`/conversations/${room}/participants`, 'alice', { handle: 'carol' });
     await request(`/conversations/${room}/membership`, 'carol', { action: 'accept' });
-    const result = await request<{ urls: Record<string, string> }>(`/conversations/${room}/attachment-urls`, 'carol', { fileIds: [early.fileId] });
+    const result = await request<{ urls: Record<string, string> }>(`/conversations/${room}/attachment-urls`, 'carol', {
+      fileIds: [early.fileId]
+    });
     expect(result.body.data.urls).toEqual({});
-    expect((await request<{ urls: Record<string, string> }>(`/conversations/${room}/attachment-urls`, 'bob', { fileIds: [early.fileId] })).body.data.urls).toHaveProperty(early.fileId);
+    expect(
+      (
+        await request<{ urls: Record<string, string> }>(`/conversations/${room}/attachment-urls`, 'bob', {
+          fileIds: [early.fileId]
+        })
+      ).body.data.urls
+    ).toHaveProperty(early.fileId);
   });
 
   it('is a gateway error, not a crash, when file-service fails, and asks for at most fifty at once', async () => {
     const id = await dm();
     const picture = await upload(id);
     await send(id, { body: '', attachments: [picture] });
-    file.mockImplementation(async (url: string) => (url.endsWith('/internal/download-urls') ? new Response('no', { status: 500 }) : new Response('{}', { status: 404 })));
-    expect((await request(`/conversations/${id}/attachment-urls`, 'bob', { fileIds: [picture.fileId] })).status).toBe(502);
-    expect((await request(`/conversations/${id}/attachment-urls`, 'bob', { fileIds: Array.from({ length: 51 }, (_, i) => `x${i}`) })).status).toBe(400);
+    file.mockImplementation(async (url: string) =>
+      url.endsWith('/internal/download-urls')
+        ? new Response('no', { status: 500 })
+        : new Response('{}', { status: 404 })
+    );
+    expect((await request(`/conversations/${id}/attachment-urls`, 'bob', { fileIds: [picture.fileId] })).status).toBe(
+      502
+    );
+    expect(
+      (
+        await request(`/conversations/${id}/attachment-urls`, 'bob', {
+          fileIds: Array.from({ length: 51 }, (_, i) => `x${i}`)
+        })
+      ).status
+    ).toBe(400);
     void base;
   });
 });

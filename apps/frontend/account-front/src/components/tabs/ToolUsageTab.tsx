@@ -17,7 +17,7 @@ import {
   Tooltip,
   Typography
 } from '@mui/material';
-import { useRecentToolCalls, useToolUsage } from '../../hooks/useToolUsage';
+import { useRecentToolCalls, useToolUsage } from '../../queries/useToolUsage';
 import { ToolUsage } from '../../types/toolUsage';
 
 const WINDOWS = [

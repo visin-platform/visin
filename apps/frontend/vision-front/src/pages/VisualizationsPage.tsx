@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { PageHeader, usePageTitle } from '@visin/frontend-core';
-import { useQuery } from '@tanstack/react-query';
+import { PageHeader, usePageTitle, errorMessage } from '@visin/frontend-core';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Box,
@@ -22,17 +21,14 @@ import {
   Chip,
   Collapse
 } from '@mui/material';
-import {
-  ExpandMore as ExpandMoreIcon,
-  ExpandLess as ExpandLessIcon
-} from '@mui/icons-material';
-import { visualizationService } from '../services/visualizationService';
+import { ExpandMore as ExpandMoreIcon, ExpandLess as ExpandLessIcon } from '@mui/icons-material';
 import { Visualization } from '../types';
 import ImageViewDialog from '../components/visualizations/ImageViewDialog';
 import OutputImage from '../components/visualizations/OutputImage';
 import OutputsGallery from '../components/visualizations/OutputsGallery';
-import { typeGalleryQuery, useRunClasses } from '../hooks/useOutputImages';
+import { useRunClasses, useTypeGallery } from '../queries/useOutputImages';
 import { isOutputKind, type OutputClass } from '../utils/outputPixels';
+import { useVisualizationSummary } from '../queries/useVisualizations';
 
 const formatDate = (dateString: string) => new Date(dateString).toLocaleString();
 
@@ -40,13 +36,18 @@ const formatDate = (dateString: string) => new Date(dateString).toLocaleString()
  * One training's images of one type, side by side by epoch. Loaded only when
  * shown: the overview carries counts, never images or their signed URLs.
  */
-function TypeGallery({ trainingId, trainingUuid, type, onImageClick }: {
+function TypeGallery({
+  trainingId,
+  trainingUuid,
+  type,
+  onImageClick
+}: {
   trainingId: string;
   trainingUuid: string;
   type: string;
   onImageClick: (viz: Visualization, classes: OutputClass[]) => void;
 }) {
-  const { data, isLoading, error } = useQuery(typeGalleryQuery(trainingUuid, type));
+  const { data, isLoading, error } = useTypeGallery(trainingUuid, type);
   const classes = useRunClasses(isOutputKind(type) ? trainingId : undefined);
 
   if (isLoading) {
@@ -102,18 +103,20 @@ function TypeGallery({ trainingId, trainingUuid, type, onImageClick }: {
               <Typography
                 variant="caption"
                 sx={{
-                  display: "block",
-                  color: "text.secondary",
+                  display: 'block',
+                  color: 'text.secondary',
                   mt: 1
-                }}>
+                }}
+              >
                 {viz.filename}
               </Typography>
               <Typography
                 variant="caption"
                 sx={{
-                  display: "block",
-                  color: "text.secondary"
-                }}>
+                  display: 'block',
+                  color: 'text.secondary'
+                }}
+              >
                 {formatDate(viz.uploadedAt)}
               </Typography>
             </CardContent>
@@ -149,14 +152,7 @@ export const VisualizationsPage: React.FC = () => {
 
   usePageTitle('Visualizations - Vision');
 
-  const {
-    data: trainings = [],
-    isLoading: loading,
-    error: queryError
-  } = useQuery({
-    queryKey: ['visualizations-summary'],
-    queryFn: () => visualizationService.getVisualizationSummary()
-  });
+  const { data: trainings = [], isLoading: loading, error: queryError } = useVisualizationSummary();
 
   // A link names one run: bring it into view once the list is there, and only then.
   const scrolledTo = useRef<string | null>(null);
@@ -168,8 +164,7 @@ export const VisualizationsPage: React.FC = () => {
   }, [linkedTraining, trainings]);
 
   const error =
-    actionError ||
-    (queryError ? (queryError instanceof Error ? queryError.message : 'Failed to load trainings and visualizations') : null);
+    actionError || (queryError ? errorMessage(queryError, 'Failed to load trainings and visualizations') : null);
 
   /** Expanded runs are kept by uuid, the name a link to this page carries. */
   const toggleTraining = (trainingId: string) => {
@@ -235,20 +230,29 @@ export const VisualizationsPage: React.FC = () => {
       {/* Filter Controls */}
       <Card sx={{ mb: 3 }}>
         <CardContent>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
-            <Typography variant="body2" sx={{
-              color: "text.secondary"
-            }}>
-              {compareMode 
-                ? 'Select trainings to compare visualizations' 
+          <Box
+            sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}
+          >
+            <Typography
+              variant="body2"
+              sx={{
+                color: 'text.secondary'
+              }}
+            >
+              {compareMode
+                ? 'Select trainings to compare visualizations'
                 : 'Expand trainings to view and compare visualizations'}
             </Typography>
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
               {compareMode && selectedTrainings.size > 0 && (
                 <>
-                  <Typography variant="body2" color="primary" sx={{
-                    fontWeight: 600
-                  }}>
+                  <Typography
+                    variant="body2"
+                    color="primary"
+                    sx={{
+                      fontWeight: 600
+                    }}
+                  >
                     {selectedTrainings.size} selected
                   </Typography>
                   <Button
@@ -261,11 +265,7 @@ export const VisualizationsPage: React.FC = () => {
                   </Button>
                 </>
               )}
-              <Button
-                variant={compareMode ? 'outlined' : 'outlined'}
-                onClick={handleCompareToggle}
-                size="small"
-              >
+              <Button variant={compareMode ? 'outlined' : 'outlined'} onClick={handleCompareToggle} size="small">
                 {compareMode ? 'Cancel' : 'Compare Trainings'}
               </Button>
             </Box>
@@ -294,7 +294,7 @@ export const VisualizationsPage: React.FC = () => {
             const outputKinds = outputTypes.map(({ type }) => type).filter(isOutputKind);
 
             return (
-              <Card 
+              <Card
                 key={training._id}
                 id={`training-${training.uuid}`}
                 sx={{
@@ -324,8 +324,8 @@ export const VisualizationsPage: React.FC = () => {
                           sx={{ cursor: 'pointer', minWidth: '32px' }}
                         />
                       )}
-                      <IconButton 
-                        size="small" 
+                      <IconButton
+                        size="small"
                         onClick={() => !compareMode && toggleTraining(training.uuid)}
                         disabled={compareMode}
                         aria-expanded={isExpanded}
@@ -333,22 +333,23 @@ export const VisualizationsPage: React.FC = () => {
                       >
                         {isExpanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
                       </IconButton>
-                      <Box 
+                      <Box
                         sx={{ cursor: compareMode ? 'pointer' : 'default' }}
                         onClick={() => compareMode && handleToggleTrainingSelection(training._id)}
                       >
-                        <Typography variant="h6">
-                          {training.name}
-                        </Typography>
-                        <Typography variant="body2" sx={{
-                          color: "text.secondary"
-                        }}>
+                        <Typography variant="h6">{training.name}</Typography>
+                        <Typography
+                          variant="body2"
+                          sx={{
+                            color: 'text.secondary'
+                          }}
+                        >
                           {training.total} visualizations across {availableTypes.length} types
                         </Typography>
                       </Box>
                     </Box>
                     <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                      {availableTypes.map(type => (
+                      {availableTypes.map((type) => (
                         <Chip key={type} label={type} size="small" variant="outlined" />
                       ))}
                     </Box>
@@ -372,7 +373,7 @@ export const VisualizationsPage: React.FC = () => {
                             Model outputs
                           </Button>
                         )}
-                        {availableTypes.map(type => (
+                        {availableTypes.map((type) => (
                           <Button
                             key={type}
                             size="small"
@@ -391,7 +392,9 @@ export const VisualizationsPage: React.FC = () => {
                           trainingUuid={training.uuid}
                           kinds={outputKinds}
                           epochs={outputTypes.flatMap(({ epochs }) => epochs)}
-                          initialEpoch={training.uuid === linkedTraining && Number.isFinite(linkedEpoch) ? linkedEpoch : undefined}
+                          initialEpoch={
+                            training.uuid === linkedTraining && Number.isFinite(linkedEpoch) ? linkedEpoch : undefined
+                          }
                           onImageClick={handleImageClick}
                         />
                       )}
@@ -410,18 +413,25 @@ export const VisualizationsPage: React.FC = () => {
                           <Typography
                             variant="body2"
                             sx={{
-                              color: "text.secondary",
+                              color: 'text.secondary',
                               mb: 2
-                            }}>
+                            }}
+                          >
                             Select a visualization type above to view side-by-side comparison
                           </Typography>
                           <TableContainer component={Paper} variant="outlined">
                             <Table size="small">
                               <TableHead>
                                 <TableRow>
-                                  <TableCell><strong>Type</strong></TableCell>
-                                  <TableCell><strong>Count</strong></TableCell>
-                                  <TableCell><strong>Epochs</strong></TableCell>
+                                  <TableCell>
+                                    <strong>Type</strong>
+                                  </TableCell>
+                                  <TableCell>
+                                    <strong>Count</strong>
+                                  </TableCell>
+                                  <TableCell>
+                                    <strong>Epochs</strong>
+                                  </TableCell>
                                 </TableRow>
                               </TableHead>
                               <TableBody>
@@ -432,9 +442,7 @@ export const VisualizationsPage: React.FC = () => {
                                         <Chip label={type} size="small" color="primary" variant="outlined" />
                                       </TableCell>
                                       <TableCell>{count}</TableCell>
-                                      <TableCell>
-                                        {epochs.map(e => `Epoch ${e}`).join(', ')}
-                                      </TableCell>
+                                      <TableCell>{epochs.map((e) => `Epoch ${e}`).join(', ')}</TableCell>
                                     </TableRow>
                                   );
                                 })}

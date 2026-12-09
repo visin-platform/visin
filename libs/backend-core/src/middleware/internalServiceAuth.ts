@@ -40,11 +40,7 @@ export function requireInternalServiceToken(req: Request, _res: Response, next: 
  * routes reachable by both end users and other services. Pair with
  * `allowUserOrInternalService` (after the user authMiddleware) to gate.
  */
-export function validateInternalServiceToken(
-  req: InternalServiceRequest,
-  _res: Response,
-  next: NextFunction
-): void {
+export function validateInternalServiceToken(req: InternalServiceRequest, _res: Response, next: NextFunction): void {
   const token = req.headers['x-internal-token'] as string | undefined;
   if (!token) {
     next();
@@ -69,11 +65,7 @@ export function validateInternalServiceToken(
 }
 
 /** Gate: allow the request through if it's from an authenticated internal service OR a logged-in user. */
-export function allowUserOrInternalService(
-  req: InternalServiceRequest,
-  _res: Response,
-  next: NextFunction
-): void {
+export function allowUserOrInternalService(req: InternalServiceRequest, _res: Response, next: NextFunction): void {
   if (req.isInternalService) {
     return next();
   }

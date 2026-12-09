@@ -4,7 +4,9 @@ import RunNotes from './RunNotes';
 
 describe('RunNotes', () => {
   it('shows the note to a reader, who cannot edit it, and nothing when there is none', () => {
-    const { container, rerender } = render(<RunNotes notes={'used the relabelled night set\nseed 2'} canEdit={false} onSave={vi.fn()} />);
+    const { container, rerender } = render(
+      <RunNotes notes={'used the relabelled night set\nseed 2'} canEdit={false} onSave={vi.fn()} />
+    );
     expect(screen.getByText(/used the relabelled night set/)).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     rerender(<RunNotes canEdit={false} onSave={vi.fn()} />);

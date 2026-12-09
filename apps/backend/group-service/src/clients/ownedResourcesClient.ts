@@ -12,10 +12,9 @@ export interface Owned {
  * instead of calling whatever answers on this host.
  */
 const serviceUrl = (envVar: string, devPort: number): string =>
-  (process.env[envVar] || (process.env.NODE_ENV === 'production' ? requireEnv(envVar) : `http://localhost:${devPort}`)).replace(
-    /\/$/,
-    ''
-  );
+  (
+    process.env[envVar] || (process.env.NODE_ENV === 'production' ? requireEnv(envVar) : `http://localhost:${devPort}`)
+  ).replace(/\/$/, '');
 
 const PEERS = {
   projects: { envVar: 'VISION_SERVICE_URL', devPort: 4010, service: 'vision-service', path: 'owned' },
@@ -37,7 +36,8 @@ async function ownedIn(kind: keyof typeof PEERS, groupId: string): Promise<Owned
     if (error instanceof HttpError) throw error;
     throw new BadGatewayError(`Could not check what the group owns: ${service} is unreachable`);
   }
-  if (!response.ok) throw new BadGatewayError(`Could not check what the group owns: ${service} answered ${response.status}`);
+  if (!response.ok)
+    throw new BadGatewayError(`Could not check what the group owns: ${service} answered ${response.status}`);
   const body = (await response.json()) as { data?: Owned };
   if (typeof body.data?.count !== 'number' || !Array.isArray(body.data.names)) {
     throw new BadGatewayError(`Could not check what the group owns: ${service} answered with something unexpected`);

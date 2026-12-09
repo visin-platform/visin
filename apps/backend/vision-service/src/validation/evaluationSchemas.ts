@@ -12,7 +12,7 @@ const suiteRef = z
   .string()
   .trim()
   .regex(SUITE_REF, 'Expected "slug@version", such as "road-test@1"')
-  .transform(value => {
+  .transform((value) => {
     const [slug, version] = value.split('@');
     return { slug, version: Number(version) };
   });
@@ -51,9 +51,27 @@ export const evidenceSchema = z.strictObject({
 export type Evidence = z.infer<typeof evidenceSchema>;
 
 /** Words that, as a whole word of a key, mean it holds a credential: `HF_TOKEN`, `authToken`, `api_key`. */
-const SECRET_WORDS = new Set(['token', 'tokens', 'secret', 'secrets', 'password', 'passwords', 'passwd', 'credential', 'credentials', 'authorization', 'apikey', 'apikeys']);
+const SECRET_WORDS = new Set([
+  'token',
+  'tokens',
+  'secret',
+  'secrets',
+  'password',
+  'passwords',
+  'passwd',
+  'credential',
+  'credentials',
+  'authorization',
+  'apikey',
+  'apikeys'
+]);
 /** Pairs of adjacent words that say the same: `api` + `key`, `private` + `key`. */
-const SECRET_PAIRS = [['api', 'key'], ['private', 'key'], ['secret', 'key'], ['access', 'key']];
+const SECRET_PAIRS = [
+  ['api', 'key'],
+  ['private', 'key'],
+  ['secret', 'key'],
+  ['access', 'key']
+];
 
 /**
  * Whether a key names a credential. The key is read as words (split on punctuation and camelCase) and a credential
@@ -66,7 +84,10 @@ export function isSecretKey(key: string): boolean {
     .toLowerCase()
     .split(/[^a-z0-9]+/)
     .filter(Boolean);
-  return words.some((word, index) => SECRET_WORDS.has(word) || SECRET_PAIRS.some(([first, second]) => word === first && words[index + 1] === second));
+  return words.some(
+    (word, index) =>
+      SECRET_WORDS.has(word) || SECRET_PAIRS.some(([first, second]) => word === first && words[index + 1] === second)
+  );
 }
 
 const MAX_RESULTS_BYTES = 2_000_000;
@@ -109,42 +130,52 @@ const provenanceSchema = z
   .refine(bounded(MAX_PROVENANCE_BYTES, 6), 'Provenance is too large or too deeply nested')
   .superRefine((value, context) => {
     const found = secretPaths(value);
-    if (found.length > 0) context.addIssue({ code: 'custom', message: `Provenance must not carry credentials; remove: ${found.join(', ')}` });
+    if (found.length > 0)
+      context.addIssue({
+        code: 'custom',
+        message: `Provenance must not carry credentials; remove: ${found.join(', ')}`
+      });
   });
 
 /**
  * A result to record. `checkpoint` says which bytes were scored and `suite` which protocol it is judged on; both
  * are optional because exploratory and failed runs are kept too, and an unranked result says why in `validation`.
  */
-export const evaluationBodySchema = z.object({
-  /** a project id or slug; left out, it is the project of the epoch in `source.epochUuid` */
-  projectId: text(100).optional(),
-  /** your id for it: sending the same result with the same uuid again is answered, not stored twice */
-  uuid: text(100).optional(),
-  suite: suiteRef.optional(),
-  /** optional: what the evaluator observed, compared with the suite; complete and matching marks the result observed */
-  evidence: evidenceSchema.optional(),
-  checkpoint: checkpointSchema.optional(),
-  /** the run and epoch the checkpoint came from, when it did */
-  source: z
-    .strictObject({
-      trainingUuid: text(100).optional(),
-      epochUuid: text(100).optional(),
-      epoch: z.number().int().min(0).optional()
-    })
-    .optional(),
-  status: z.enum(['completed', 'failed']).default('completed'),
-  results: resultsSchema.default({}),
-  /** samples scored per condition, as the evaluator observed */
-  sampleCounts: z.record(z.string().max(200), z.number().int().min(0)).optional(),
-  provenance: provenanceSchema.optional(),
-  executedAt: z.coerce.date().optional(),
-  /** the evaluation this one replaces, in the same project */
-  supersedesId: z.string().regex(OBJECT_ID).optional()
-}).refine(body => body.projectId !== undefined || body.source?.epochUuid !== undefined || body.source?.trainingUuid !== undefined, {
-  message: 'Say which project, or the source run or epoch whose project it is',
-  path: ['projectId']
-});
+export const evaluationBodySchema = z
+  .object({
+    /** a project id or slug; left out, it is the project of the epoch in `source.epochUuid` */
+    projectId: text(100).optional(),
+    /** your id for it: sending the same result with the same uuid again is answered, not stored twice */
+    uuid: text(100).optional(),
+    suite: suiteRef.optional(),
+    /** optional: what the evaluator observed, compared with the suite; complete and matching marks the result observed */
+    evidence: evidenceSchema.optional(),
+    checkpoint: checkpointSchema.optional(),
+    /** the run and epoch the checkpoint came from, when it did */
+    source: z
+      .strictObject({
+        trainingUuid: text(100).optional(),
+        epochUuid: text(100).optional(),
+        epoch: z.number().int().min(0).optional()
+      })
+      .optional(),
+    status: z.enum(['completed', 'failed']).default('completed'),
+    results: resultsSchema.default({}),
+    /** samples scored per condition, as the evaluator observed */
+    sampleCounts: z.record(z.string().max(200), z.number().int().min(0)).optional(),
+    provenance: provenanceSchema.optional(),
+    executedAt: z.coerce.date().optional(),
+    /** the evaluation this one replaces, in the same project */
+    supersedesId: z.string().regex(OBJECT_ID).optional()
+  })
+  .refine(
+    (body) =>
+      body.projectId !== undefined || body.source?.epochUuid !== undefined || body.source?.trainingUuid !== undefined,
+    {
+      message: 'Say which project, or the source run or epoch whose project it is',
+      path: ['projectId']
+    }
+  );
 export type EvaluationBody = z.infer<typeof evaluationBodySchema>;
 
 export const judgeDisagreementsQuerySchema = z.object({
@@ -189,7 +220,14 @@ export const listEvaluationsQuerySchema = z.object({
   epochUuids: z
     .string()
     .optional()
-    .transform((value) => (value ? value.split(',').map((uuid) => uuid.trim()).filter(Boolean) : undefined)),
+    .transform((value) =>
+      value
+        ? value
+            .split(',')
+            .map((uuid) => uuid.trim())
+            .filter(Boolean)
+        : undefined
+    ),
   sortBy: z.enum(EVALUATION_SORT_FIELDS).default('receivedAt'),
   order: sortOrderSchema('desc'),
   /** `results` carries each evaluation's results, which a list leaves out; use it with a small page */
@@ -201,7 +239,10 @@ export const evaluationUuidQuerySchema = z.object({ projectId: text(100) });
 
 /** A public leaderboard is addressed by a concrete version, so a link keeps meaning one protocol. */
 export const publicLeaderboardParamsSchema = z.object({
-  slug: z.string().trim().regex(/^([a-z0-9][a-z0-9-]{0,62}[a-z0-9]|[a-z0-9])$/, 'Lowercase letters, digits and hyphens'),
+  slug: z
+    .string()
+    .trim()
+    .regex(/^([a-z0-9][a-z0-9-]{0,62}[a-z0-9]|[a-z0-9])$/, 'Lowercase letters, digits and hyphens'),
   version: z.coerce.number().int().positive()
 });
 

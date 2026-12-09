@@ -88,7 +88,9 @@ interface Resolved {
 /** What is public right now among everything these papers cite: nothing is stored about it, so nothing goes stale. */
 export async function resolveCited(papers: IPaper[]): Promise<Resolved> {
   const results = papers.flatMap((paper) => paper.results);
-  const trainingIds = [...new Set(results.filter((r) => r.kind === 'training').map((r) => r.ref))].filter((id) => isValidObjectId(id));
+  const trainingIds = [...new Set(results.filter((r) => r.kind === 'training').map((r) => r.ref))].filter((id) =>
+    isValidObjectId(id)
+  );
   const boards = results
     .filter((r) => r.kind === 'leaderboard')
     .map((r) => splitBoard(r.ref))
@@ -96,9 +98,15 @@ export async function resolveCited(papers: IPaper[]): Promise<Resolved> {
 
   const [projects, trainings, suites] = await Promise.all([
     publicProjectsAmong(results.map((r) => r.projectId)),
-    trainingIds.length ? Training.find({ _id: { $in: trainingIds }, deletedAt: null }).select('name').lean() : [],
+    trainingIds.length
+      ? Training.find({ _id: { $in: trainingIds }, deletedAt: null })
+          .select('name')
+          .lean()
+      : [],
     boards.length
-      ? Suite.find({ visibility: 'public', $or: boards.map(({ slug, version }) => ({ slug, version })) }).select('slug version name').lean()
+      ? Suite.find({ visibility: 'public', $or: boards.map(({ slug, version }) => ({ slug, version })) })
+          .select('slug version name')
+          .lean()
       : []
   ]);
   return {
@@ -144,7 +152,9 @@ interface Context {
 
 /** Everything a page of papers needs from other places, asked for once: who the people are, and what is still public. */
 async function contextFor(papers: IPaper[], viewerId: string | undefined): Promise<Context> {
-  const people = papers.flatMap((paper) => paper.authors.flatMap((author) => (author.userId ? [{ kind: 'user' as const, id: author.userId }] : [])));
+  const people = papers.flatMap((paper) =>
+    paper.authors.flatMap((author) => (author.userId ? [{ kind: 'user' as const, id: author.userId }] : []))
+  );
   const [identities, found] = await Promise.all([
     lookupOwnerIdentities([...papers.map((paper) => paper.owner), ...people]),
     resolveCited(papers)

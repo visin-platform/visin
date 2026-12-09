@@ -44,7 +44,12 @@ describe('ZipWriter and openZip', () => {
 
     const archive = await openZip(path);
     try {
-      expect(archive.entries.map((entry) => entry.name)).toEqual(['labels/0001.txt', 'masks/0001.png', 'notes/köln.txt', 'empty.txt']);
+      expect(archive.entries.map((entry) => entry.name)).toEqual([
+        'labels/0001.txt',
+        'masks/0001.png',
+        'notes/köln.txt',
+        'empty.txt'
+      ]);
       const byName = new Map(archive.entries.map((entry) => [entry.name, entry]));
       expect(byName.get('labels/0001.txt')!.method).toBe(8);
       expect(byName.get('masks/0001.png')!.method).toBe(0);
@@ -103,11 +108,20 @@ describe('ZipWriter and openZip', () => {
 describe('zipBuffer', () => {
   it('builds the same archive in memory, readable by openZip', async () => {
     const path = join(folder, 'memory.zip');
-    await writeFile(path, zipBuffer([{ name: 'a.txt', data: 'a'.repeat(100) }, { name: 'b.png', data: Buffer.from([1, 2]) }]));
+    await writeFile(
+      path,
+      zipBuffer([
+        { name: 'a.txt', data: 'a'.repeat(100) },
+        { name: 'b.png', data: Buffer.from([1, 2]) }
+      ])
+    );
 
     const archive = await openZip(path);
     try {
-      expect(archive.entries.map((entry) => [entry.name, entry.method])).toEqual([['a.txt', 8], ['b.png', 0]]);
+      expect(archive.entries.map((entry) => [entry.name, entry.method])).toEqual([
+        ['a.txt', 8],
+        ['b.png', 0]
+      ]);
       expect((await archive.read(archive.entries[0])).toString()).toBe('a'.repeat(100));
     } finally {
       await archive.close();

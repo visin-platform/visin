@@ -14,7 +14,9 @@ describe('DeleteMultipleTrainingsDialog', () => {
     render(
       <DeleteMultipleTrainingsDialog open={true} onClose={vi.fn()} onConfirm={vi.fn()} count={5} isDeleting={false} />
     );
-    expect(screen.getByText('Are you sure you want to delete 5 training(s)? This action cannot be undone.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Are you sure you want to delete 5 training(s)? This action cannot be undone.')
+    ).toBeInTheDocument();
   });
 
   it('calls onConfirm and onClose from the respective buttons', () => {

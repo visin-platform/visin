@@ -31,7 +31,12 @@ export interface IEvaluation extends Document {
   /** `hf:<repo>@<commit>:<path>` or `sha256:<digest>`; evaluations of one key are the same model */
   checkpointKey?: string;
   /** where the checkpoint came from; says nothing about which bytes were scored */
-  source?: { trainingId?: string; epochUuid?: string; epoch?: number; /** the evaluation it was copied from, when promoted */ evaluationId?: string };
+  source?: {
+    trainingId?: string;
+    epochUuid?: string;
+    epoch?: number;
+    /** the evaluation it was copied from, when promoted */ evaluationId?: string;
+  };
   /** the suite version it was judged on; the digest is the protocol at that time */
   suite?: { id: string; slug: string; version: number; digest: string };
   status: 'completed' | 'failed';
@@ -120,7 +125,10 @@ EvaluationSchema.index({ 'source.trainingId': 1, deletedAt: 1, receivedAt: -1 })
 EvaluationSchema.index({ 'source.epochUuid': 1 });
 EvaluationSchema.index({ 'suite.id': 1, projectId: 1, samplesDigest: 1 });
 // The public views read only what was published; only those rows are in the index.
-EvaluationSchema.index({ publishedAt: 1, 'suite.id': 1 }, { partialFilterExpression: { publishedAt: { $exists: true } } });
+EvaluationSchema.index(
+  { publishedAt: 1, 'suite.id': 1 },
+  { partialFilterExpression: { publishedAt: { $exists: true } } }
+);
 // One live promotion of a test result per suite: two simultaneous promotes cannot both insert. A trashed copy does
 // not count, so a wrong promotion can be trashed and made again.
 EvaluationSchema.index(

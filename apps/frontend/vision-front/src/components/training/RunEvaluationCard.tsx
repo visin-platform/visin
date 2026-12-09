@@ -47,12 +47,13 @@ const RunEvaluationCard: React.FC<RunEvaluationCardProps> = ({
       <Box
         sx={{
           p: 2,
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
           bgcolor: tint(livePalette(theme).primary.main, 0.04),
           borderBottom: `1px solid ${livePalette(theme).divider}`
-        }}>
+        }}
+      >
         <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1, minWidth: 0 }}>
           {evaluation.suite ? (
             <>
@@ -72,12 +73,7 @@ const RunEvaluationCard: React.FC<RunEvaluationCardProps> = ({
           )}
         </Box>
         <Stack direction="row" spacing={1}>
-          <Button
-            variant="outlined"
-            startIcon={<CodeIcon />}
-            onClick={() => onLatexExport(evaluation)}
-            size="small"
-          >
+          <Button variant="outlined" startIcon={<CodeIcon />} onClick={() => onLatexExport(evaluation)} size="small">
             Export LaTeX
           </Button>
           {onDeleteEvaluation && isAuthenticated && (

@@ -1,4 +1,4 @@
-import { type Request } from 'express';
+import { type Caller } from '@visin/backend-core';
 import { groups, peer, type Project, publicPerson, sharedContacts } from './access';
 import { attachmentsEnabled } from './attachments';
 import { capabilities as assistantCapabilities } from './assistantClient';
@@ -16,13 +16,13 @@ export async function listGroups(userId: string) {
   return await groups.getMyGroups(userId);
 }
 
-export async function listProjects(req: Request) {
-  const result = await peer<{ projects: Project[] }>('VISION', '/api/projects?limit=100', req);
+export async function listProjects(caller: Caller) {
+  const result = await peer<{ projects: Project[] }>('VISION', '/api/projects?limit=100', caller);
   return result.projects || [];
 }
 
-export async function listContacts(req: Request) {
-  return await sharedContacts(req, typeof req.query.groupId === 'string' ? req.query.groupId : undefined);
+export async function listContacts(caller: Caller, groupId?: string) {
+  return await sharedContacts(caller, groupId);
 }
 
 export async function getPerson(handleValue: unknown) {

@@ -1,17 +1,15 @@
-import { ok } from '@visin/backend-core';
-import type { Request, Response } from 'express';
+import { handler, reply } from '@visin/backend-core';
 import * as admin from '../services/adminGroupService';
 import { groupIdOf, parseMembershipChange } from '../validation/adminGroupInput';
 
-export const getGroup = async (req: Request, res: Response): Promise<void> => {
-  ok(res, await admin.getGroup(groupIdOf(req.params.id)));
-};
+export const getGroup = handler({}, ({ req }) => admin.getGroup(groupIdOf(req.params.id)));
 
-export const changeMembership = async (req: Request, res: Response): Promise<void> => {
+export const changeMembership = handler({}, async ({ req, res }) => {
   if (!['PUT', 'DELETE'].includes(req.method)) {
-    res.status(405).json({ success: false, message: 'Use PUT or DELETE' });
+    reply(res, { message: 'Use PUT or DELETE' }, 405);
     return;
   }
+  // oxlint-disable-next-line visin/no-unchecked-body -- parseMembershipChange checks it
   const change = parseMembershipChange(req.params, req.body, req.method === 'DELETE');
-  ok(res, await admin.changeMembership(req.user!.id, change));
-};
+  return admin.changeMembership(req.user!.id, change);
+});

@@ -7,7 +7,14 @@ vi.mock('../../services/modelService', () => ({ modelService: service }));
 import ModelCardDialog from './ModelCardDialog';
 import { renderWithClient } from '../../test/renderWithClient';
 
-const model = { _id: 'm1', provider: 'hf' as const, kind: 'model' as const, repo: 'acme/clft', revision: 'a'.repeat(40), addedAt: '2026-01-01T00:00:00.000Z' };
+const model = {
+  _id: 'm1',
+  provider: 'hf' as const,
+  kind: 'model' as const,
+  repo: 'acme/clft',
+  revision: 'a'.repeat(40),
+  addedAt: '2026-01-01T00:00:00.000Z'
+};
 
 describe('ModelCardDialog', () => {
   beforeEach(() => {

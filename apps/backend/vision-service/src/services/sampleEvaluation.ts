@@ -9,7 +9,11 @@ import { evaluationScope, readerVisible } from './evaluationScope';
 import { checkProjectAccess } from './projectAccessService';
 
 /** Replace writer-supplied aggregates with scores from an immutable, completed sample run. */
-export async function prepareSampleEvaluation(body: EvaluationBody, actor: string, projectId: string): Promise<{ body: EvaluationBody; samplesDigest?: string }> {
+export async function prepareSampleEvaluation(
+  body: EvaluationBody,
+  actor: string,
+  projectId: string
+): Promise<{ body: EvaluationBody; samplesDigest?: string }> {
   if (!body.suite) return { body };
   const suite = await readableSuite(body.suite.slug, body.suite.version, actor);
   if (!suite.protocol.samples) return { body };
@@ -17,27 +21,49 @@ export async function prepareSampleEvaluation(body: EvaluationBody, actor: strin
     throw new BadRequestError('Sample evaluations need a completed inference run and checkpoint');
   }
   const run = await Training.findOne({ uuid: body.source.trainingUuid, projectId, deletedAt: null });
-  if (!run || run.kind !== 'inference' || run.status !== 'completed' || run.suite?.digest !== suite.digest || run.suite.slug !== suite.slug || run.suite.version !== suite.version) {
+  if (
+    !run ||
+    run.kind !== 'inference' ||
+    run.status !== 'completed' ||
+    run.suite?.digest !== suite.digest ||
+    run.suite.slug !== suite.slug ||
+    run.suite.version !== suite.version
+  ) {
     throw new BadRequestError('Source must be a completed inference run pinned to this suite and project');
   }
   const trainingId = run._id.toString();
   const digest = await sampleDigest(trainingId);
-  const needsReference = suite.protocol.metrics.some(metric => /^(?:error|fa|fr):/.test(metric.derivation ?? ''));
+  const needsReference = suite.protocol.metrics.some((metric) => /^(?:error|fa|fr):/.test(metric.derivation ?? ''));
   let referenceTrainingId: string | undefined;
   if (body.checkpoint.kind === 'human') {
-    if (!suite.protocol.reference || digest !== suite.protocol.reference.samplesDigest) throw new ConflictError('Human samples do not match the suite reference digest');
+    if (!suite.protocol.reference || digest !== suite.protocol.reference.samplesDigest)
+      throw new ConflictError('Human samples do not match the suite reference digest');
     referenceTrainingId = trainingId;
   } else if (needsReference) {
     const scope = await evaluationScope(actor);
-    const reference = suite.protocol.reference && await Evaluation.findOne({
-      'suite.id': suite._id.toString(), 'checkpoint.kind': 'human',
-      samplesDigest: suite.protocol.reference.samplesDigest, status: 'completed', deletedAt: null,
-      $or: [{ projectId: { $in: scope.full } }, { projectId: { $in: scope.published }, ...readerVisible }]
-    }).select('source projectId');
+    const reference =
+      suite.protocol.reference &&
+      (await Evaluation.findOne({
+        'suite.id': suite._id.toString(),
+        'checkpoint.kind': 'human',
+        samplesDigest: suite.protocol.reference.samplesDigest,
+        status: 'completed',
+        deletedAt: null,
+        $or: [{ projectId: { $in: scope.full } }, { projectId: { $in: scope.published }, ...readerVisible }]
+      }).select('source projectId'));
     referenceTrainingId = reference?.source?.trainingId;
     if (!referenceTrainingId || !reference) throw new ConflictError('The suite reference evaluation is not available');
-    const liveReference = await Training.findOne({ _id: referenceTrainingId, projectId: reference.projectId, deletedAt: null, status: 'completed' });
-    if (!liveReference || !(await checkProjectAccess(actor, liveReference.projectId)) || await sampleDigest(referenceTrainingId) !== suite.protocol.reference!.samplesDigest) {
+    const liveReference = await Training.findOne({
+      _id: referenceTrainingId,
+      projectId: reference.projectId,
+      deletedAt: null,
+      status: 'completed'
+    });
+    if (
+      !liveReference ||
+      !(await checkProjectAccess(actor, liveReference.projectId)) ||
+      (await sampleDigest(referenceTrainingId)) !== suite.protocol.reference!.samplesDigest
+    ) {
       throw new ConflictError('The reference samples no longer match the suite digest');
     }
   }

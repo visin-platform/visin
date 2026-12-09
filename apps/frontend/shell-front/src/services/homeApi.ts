@@ -1,26 +1,19 @@
-import type { ActivityWeek } from '../components/home/activity';
+import type { ActivityWeek } from '../components/home/activityWeeks';
 import { createApiClient } from '@visin/frontend-core';
 import { getGlobalConfig } from '../config/ConfigProvider';
 import { stripTrailingSlash } from '../utils/stripTrailingSlash';
+import type { components } from '../types/generated/visionApi';
 
-export type TrainingStatus = 'pending' | 'running' | 'completed' | 'failed';
+type Schemas = components['schemas'];
+
+export type TrainingStatus = Schemas['Training']['status'];
 
 /** The fields of a training the home page reads; vision-service sends more. */
-export interface HomeTraining {
-  _id: string;
-  name: string;
-  projectId?: string;
-  status: TrainingStatus;
-  updatedAt: string;
-}
+export type HomeTraining = Pick<Schemas['Training'], '_id' | 'name' | 'projectId' | 'status' | 'updatedAt'>;
 
-export interface HomeProject {
-  _id: string;
-  name: string;
-  slug?: string;
-  visibility: 'private' | 'public';
-  updatedAt: string;
-}
+// The spec lists no `required` fields for a project, but every list row has these.
+export type HomeProject = Required<Pick<Schemas['Project'], '_id' | 'name' | 'visibility' | 'updatedAt'>> &
+  Pick<Schemas['Project'], 'slug'>;
 
 /** An invitation addressed to the viewer, from a group's owner or admin. */
 export interface HomeInvitation {
@@ -42,16 +35,10 @@ export interface HomeJob {
 }
 
 /** A written conclusion about a project or a run, by a person or an assistant. */
-export interface HomeFinding {
-  _id: string;
-  projectId: string;
-  /** The run the finding is about, where it is about one. */
-  trainingId?: string;
-  title: string;
-  authorKind: 'person' | 'assistant';
-  authorLabel: string;
-  createdAt: string;
-}
+export type HomeFinding = Pick<
+  Schemas['Finding'],
+  '_id' | 'projectId' | 'trainingId' | 'title' | 'authorKind' | 'authorLabel' | 'createdAt'
+>;
 
 interface Envelope<T> {
   success: boolean;
@@ -62,13 +49,13 @@ interface Envelope<T> {
 // cookie. The page leaves out whatever an unset URL would have fed, so these
 // are never called against the shell's own origin.
 const visionApi = createApiClient({
-  baseUrl: () => `${stripTrailingSlash(getGlobalConfig().VISION_API_URL ?? '')}/api`
+  baseUrl: () => `${stripTrailingSlash(getGlobalConfig().VISION_PUBLIC_URL ?? '')}/api`
 });
 const groupApi = createApiClient({
-  baseUrl: () => `${stripTrailingSlash(getGlobalConfig().GROUP_SERVICE_URL ?? '')}/api`
+  baseUrl: () => `${stripTrailingSlash(getGlobalConfig().GROUP_PUBLIC_URL ?? '')}/api`
 });
 const labelApi = createApiClient({
-  baseUrl: () => `${stripTrailingSlash(getGlobalConfig().LABEL_SERVICE_URL ?? '')}/api`
+  baseUrl: () => `${stripTrailingSlash(getGlobalConfig().LABEL_PUBLIC_URL ?? '')}/api`
 });
 
 export const homeApi = {

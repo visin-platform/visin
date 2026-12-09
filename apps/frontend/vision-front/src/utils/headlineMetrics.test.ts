@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { pickHeadlineMetrics } from './headlineMetrics';
 
-const lowerIs = (...lower: string[]) => (key: string) => lower.includes(key);
+const lowerIs =
+  (...lower: string[]) =>
+  (key: string) =>
+    lower.includes(key);
 
 describe('pickHeadlineMetrics', () => {
   it('takes the first metric of each direction', () => {

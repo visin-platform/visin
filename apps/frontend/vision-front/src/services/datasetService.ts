@@ -191,7 +191,8 @@ export interface DatasetFields {
   credit?: string;
 }
 
-export const createDataset = async (fields: DatasetFields) => (await datasetApi.post<Envelope<Dataset>>('', fields)).data;
+export const createDataset = async (fields: DatasetFields) =>
+  (await datasetApi.post<Envelope<Dataset>>('', fields)).data;
 
 export const updateDataset = async (id: string, fields: Partial<DatasetFields>) =>
   (await datasetApi.patch<Envelope<Dataset>>(`/${id}`, fields)).data;
@@ -221,7 +222,8 @@ export const transferDataset = async (id: string, owner: OwnerRef) =>
  * reports that reading. Also finishes an upload whose browser went away after
  * the last byte was sent.
  */
-export const finishUpload = async (id: string) => (await datasetApi.post<Envelope<Dataset>>(`/${id}/archive/complete`)).data;
+export const finishUpload = async (id: string) =>
+  (await datasetApi.post<Envelope<Dataset>>(`/${id}/archive/complete`)).data;
 
 /**
  * Upload a zip for a dataset: reserve, send it straight to file-service in
@@ -233,12 +235,20 @@ export const finishUpload = async (id: string) => (await datasetApi.post<Envelop
  * progress on to where it stopped — or, if every byte had arrived, there is
  * nothing to send.
  */
-export const uploadArchive = async (id: string, file: File, onProgress?: (fraction: number) => void, signal?: AbortSignal) => {
-  const { data } = await datasetApi.post<Envelope<{ uploadUrl?: string; uploaded: boolean }>>(`/${id}/archive/upload-url`, {
-    filename: file.name,
-    size: file.size,
-    lastModified: file.lastModified
-  });
+export const uploadArchive = async (
+  id: string,
+  file: File,
+  onProgress?: (fraction: number) => void,
+  signal?: AbortSignal
+) => {
+  const { data } = await datasetApi.post<Envelope<{ uploadUrl?: string; uploaded: boolean }>>(
+    `/${id}/archive/upload-url`,
+    {
+      filename: file.name,
+      size: file.size,
+      lastModified: file.lastModified
+    }
+  );
   if (!data.uploaded && data.uploadUrl) {
     await uploadToSignedUrl(data.uploadUrl, file, onProgress, signal);
   }
@@ -254,7 +264,8 @@ export const setCover = async (id: string, itemId: string | null) =>
   (await datasetApi.put<Envelope<Dataset>>(`/${id}/cover`, { itemId })).data;
 
 /** Give up on an interrupted upload; its partial bytes are deleted from the server. */
-export const discardUpload = async (id: string) => (await datasetApi.delete<Envelope<Dataset>>(`/${id}/archive/upload`)).data;
+export const discardUpload = async (id: string) =>
+  (await datasetApi.delete<Envelope<Dataset>>(`/${id}/archive/upload`)).data;
 
 /** Measure and index a zip that is already stored, in the background like after an upload. */
 export const scanArchive = async (id: string) => (await datasetApi.post<Envelope<Dataset>>(`/${id}/archive/scan`)).data;
@@ -269,11 +280,14 @@ export const startImport = async (id: string, mapping: ImportMapping) =>
   (await datasetApi.post<Envelope<Dataset>>(`/${id}/import`, mapping)).data;
 
 /** Carry on with a cancelled or failed import; files it already stored are skipped. */
-export const resumeImport = async (id: string) => (await datasetApi.post<Envelope<Dataset>>(`/${id}/import/resume`)).data;
+export const resumeImport = async (id: string) =>
+  (await datasetApi.post<Envelope<Dataset>>(`/${id}/import/resume`)).data;
 
 export const cancelImport = async (id: string) => (await datasetApi.delete<Envelope<Dataset>>(`/${id}/import`)).data;
 
 export const listItems = async (
   id: string,
   params: { group?: string; kind?: 'image' | 'json'; stem?: string; search?: string; page?: number; limit?: number }
-) => (await datasetApi.get<Envelope<{ items: DatasetItem[]; pagination: Pagination }>>(`/${id}/items${query(params)}`)).data;
+) =>
+  (await datasetApi.get<Envelope<{ items: DatasetItem[]; pagination: Pagination }>>(`/${id}/items${query(params)}`))
+    .data;

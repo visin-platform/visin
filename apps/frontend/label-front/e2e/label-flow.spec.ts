@@ -46,36 +46,57 @@ test('sign-in → open job → draw a box → done → all frames finished', asy
   const finished: string[] = [];
   const saved: Record<string, unknown[]> = {};
 
-  await page.route((url) => url.pathname.endsWith('/auth/verify'), (route) =>
-    route.fulfill({ json: { success: true, authenticated: true, user } })
+  await page.route(
+    (url) => url.pathname.endsWith('/auth/verify'),
+    (route) => route.fulfill({ json: { success: true, authenticated: true, user } })
   );
-  await page.route((url) => url.pathname.endsWith('/auth/profile'), (route) =>
-    route.fulfill({ json: { success: true, user } })
+  await page.route(
+    (url) => url.pathname.endsWith('/auth/profile'),
+    (route) => route.fulfill({ json: { success: true, user } })
   );
-  await page.route((url) => url.pathname.endsWith('/api/jobs'), (route) =>
-    route.fulfill({ json: { success: true, data: [job] } })
+  await page.route(
+    (url) => url.pathname.endsWith('/api/jobs'),
+    (route) => route.fulfill({ json: { success: true, data: [job] } })
   );
-  await page.route((url) => url.pathname.endsWith('/api/jobs/j1'), (route) =>
-    route.fulfill({ json: { success: true, data: job } })
+  await page.route(
+    (url) => url.pathname.endsWith('/api/jobs/j1'),
+    (route) => route.fulfill({ json: { success: true, data: job } })
   );
   // Emulate the real lease semantics: `next` serves the first frame the user
   // hasn't finished and isn't already holding (excludeTaskIds).
   const pool = ['t1', 't2', 't3'];
-  await page.route((url) => url.pathname.endsWith('/api/jobs/j1/next'), (route) => {
-    const body = route.request().postDataJSON() as { excludeTaskIds?: string[] } | null;
-    const excluded = new Set(body?.excludeTaskIds || []);
-    const id = pool.find((task) => !finished.includes(task) && !excluded.has(task)) ?? null;
-    route.fulfill({ json: { success: true, data: id ? workItem(id) : null } });
-  });
-  await page.route((url) => /\/api\/tasks\/[^/]+\/annotation$/.test(url.pathname), (route) => {
-    const id = route.request().url().match(/\/api\/tasks\/([^/]+)\/annotation$/)![1];
-    saved[id] = (route.request().postDataJSON() as { objects: unknown[] }).objects;
-    route.fulfill({ json: { success: true, data: { status: 'draft', objects: saved[id] } } });
-  });
-  await page.route((url) => /\/api\/tasks\/[^/]+\/annotation\/done$/.test(url.pathname), (route) => {
-    finished.push(route.request().url().match(/\/api\/tasks\/([^/]+)\/annotation\/done$/)![1]);
-    route.fulfill({ json: { success: true, data: { status: 'done', objects: [] } } });
-  });
+  await page.route(
+    (url) => url.pathname.endsWith('/api/jobs/j1/next'),
+    (route) => {
+      const body = route.request().postDataJSON() as { excludeTaskIds?: string[] } | null;
+      const excluded = new Set(body?.excludeTaskIds || []);
+      const id = pool.find((task) => !finished.includes(task) && !excluded.has(task)) ?? null;
+      route.fulfill({ json: { success: true, data: id ? workItem(id) : null } });
+    }
+  );
+  await page.route(
+    (url) => /\/api\/tasks\/[^/]+\/annotation$/.test(url.pathname),
+    (route) => {
+      const id = route
+        .request()
+        .url()
+        .match(/\/api\/tasks\/([^/]+)\/annotation$/)![1];
+      saved[id] = (route.request().postDataJSON() as { objects: unknown[] }).objects;
+      route.fulfill({ json: { success: true, data: { status: 'draft', objects: saved[id] } } });
+    }
+  );
+  await page.route(
+    (url) => /\/api\/tasks\/[^/]+\/annotation\/done$/.test(url.pathname),
+    (route) => {
+      finished.push(
+        route
+          .request()
+          .url()
+          .match(/\/api\/tasks\/([^/]+)\/annotation\/done$/)![1]
+      );
+      route.fulfill({ json: { success: true, data: { status: 'done', objects: [] } } });
+    }
+  );
 
   // Signed-in user lands on the jobs list.
   await page.goto('/');

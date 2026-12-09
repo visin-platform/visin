@@ -31,9 +31,7 @@
           "id": "pedestrian"
         }
       ],
-      "ignoredClasses": [
-        "void"
-      ],
+      "ignoredClasses": ["void"],
       "metrics": [
         {
           "key": "mIoU_foreground",
@@ -57,9 +55,7 @@
       ],
       "aggregation": "equal-mean-of-conditions",
       "input": {
-        "sensors": [
-          "camera"
-        ],
+        "sensors": ["camera"],
         "resolution": "1280x720"
       },
       "evaluator": {
@@ -93,9 +89,7 @@
           "id": "pedestrian"
         }
       ],
-      "ignoredClasses": [
-        "void"
-      ],
+      "ignoredClasses": ["void"],
       "metrics": [
         {
           "key": "mean_error",
@@ -110,9 +104,7 @@
       ],
       "aggregation": "sample-weighted-mean",
       "input": {
-        "sensors": [
-          "camera"
-        ],
+        "sensors": ["camera"],
         "resolution": "1280x720"
       },
       "evaluator": {
@@ -133,13 +125,8 @@
         "version": "1.4.2"
       },
       "classes": {
-        "scored": [
-          "vehicle",
-          "pedestrian"
-        ],
-        "ignored": [
-          "void"
-        ]
+        "scored": ["vehicle", "pedestrian"],
+        "ignored": ["void"]
       }
     },
     "errors": {
@@ -153,13 +140,8 @@
         "version": "1.4.2"
       },
       "classes": {
-        "scored": [
-          "vehicle",
-          "pedestrian"
-        ],
-        "ignored": [
-          "void"
-        ]
+        "scored": ["vehicle", "pedestrian"],
+        "ignored": ["void"]
       }
     }
   },

@@ -5,10 +5,10 @@ import { MemoryRouter } from 'react-router-dom';
 
 vi.mock('../routes', () => ({ default: () => <div>vision routes</div> }));
 vi.mock('../contexts/AuthContext', () => ({
-  AuthProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
+  AuthProvider: ({ children }: { children: ReactNode }) => <>{children}</>
 }));
 vi.mock('../config/ConfigProvider', () => ({
-  ConfigProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
+  ConfigProvider: ({ children }: { children: ReactNode }) => <>{children}</>
 }));
 
 import RemoteApp from './RemoteApp';

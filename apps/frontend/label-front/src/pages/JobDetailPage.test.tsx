@@ -11,16 +11,31 @@ vi.mock('../services/jobService', () => ({
   downloadExport: vi.fn(),
   deleteJob: vi.fn(),
   getFormats: vi.fn(),
-  importLabels: vi.fn(),
+  importLabels: vi.fn()
 }));
 
 // Signed in unless a test says otherwise — anonymous is the exception here.
-const authState = { isAuthenticated: true, isLoading: false, user: { email: 'w@x.com' }, login: vi.fn(), logout: vi.fn() };
+const authState = {
+  isAuthenticated: true,
+  isLoading: false,
+  user: { email: 'w@x.com' },
+  login: vi.fn(),
+  logout: vi.fn()
+};
 vi.mock('../contexts/AuthContext', () => ({
-  useAuth: () => authState,
+  useAuth: () => authState
 }));
 
-import { deleteJob, downloadExport, getFormats, getJob, getJobStats, getMyGroups, transitionJob, setJobVisibility } from '../services/jobService';
+import {
+  deleteJob,
+  downloadExport,
+  getFormats,
+  getJob,
+  getJobStats,
+  getMyGroups,
+  transitionJob,
+  setJobVisibility
+} from '../services/jobService';
 import JobDetailPage from './JobDetailPage';
 import { renderWithProviders } from '../test/renderWithProviders';
 
@@ -43,15 +58,15 @@ const job = (overrides: Record<string, unknown> = {}) => ({
   redundancy: 2,
   classes: [
     { key: 'car', name: 'Car', color: '#2a78d6', tools: ['box', 'mask'], maskIndex: 1 },
-    { key: 'road', name: 'Road', color: '#eb6834', tools: ['mask'], maskIndex: 2 },
+    { key: 'road', name: 'Road', color: '#eb6834', tools: ['mask'], maskIndex: 2 }
   ],
   sensors: [
     { key: 'camera', group: 'camera', kind: 'image' },
-    { key: 'lidar', group: 'lidar', kind: 'image' },
+    { key: 'lidar', group: 'lidar', kind: 'image' }
   ],
   tasksCount: 10,
   progress: { tasks: 10, completed: 4, done: 12, skipped: 2, myDone: 6 },
-  ...overrides,
+  ...overrides
 });
 
 const stats = {
@@ -62,13 +77,13 @@ const stats = {
   objects: 31,
   perClass: [
     { classKey: 'car', name: 'Car', boxes: 31, pixels: 120000 },
-    { classKey: 'road', name: 'Road', boxes: 0, pixels: 450000 },
+    { classKey: 'road', name: 'Road', boxes: 0, pixels: 450000 }
   ],
   perUser: [{ userEmail: 'a@x.com', userName: 'Ann', done: 7, skipped: 1 }],
   perStratum: [
     { stratum: 'vehicle', tasks: 6, completed: 3 },
-    { stratum: 'sign', tasks: 4, completed: 1 },
-  ],
+    { stratum: 'sign', tasks: 4, completed: 1 }
+  ]
 };
 
 const renderPage = () => renderWithProviders(<JobDetailPage />, { route: '/jobs/j1', path: '/jobs/:id' });
@@ -80,10 +95,9 @@ beforeEach(() => {
   mockedStats.mockResolvedValue(stats);
   mockedGroups.mockResolvedValue([]);
   (getFormats as ReturnType<typeof vi.fn>).mockResolvedValue([
-    { id: 'yolo', name: 'YOLO', description: 'One txt per image', boxes: true, masks: false },
+    { id: 'yolo', name: 'YOLO', description: 'One txt per image', boxes: true, masks: false }
   ]);
 });
-
 
 /** Admin chores sit behind the job's ⋮ menu: open it and choose one. */
 const chooseAction = async (name: string) => {
@@ -312,7 +326,9 @@ it('keeps a signed-in public visitor in browse mode', async () => {
 
 it("shows the job's dataset and who owns it", async () => {
   mockedGroups.mockResolvedValue([{ groupId: 'g1', name: 'Road team', role: 'member' }]);
-  mockedGetJob.mockResolvedValue(job({ dataset: { _id: 'd1', name: 'Road scenes', owner: { kind: 'group', id: 'g1' } } }));
+  mockedGetJob.mockResolvedValue(
+    job({ dataset: { _id: 'd1', name: 'Road scenes', owner: { kind: 'group', id: 'g1' } } })
+  );
   renderPage();
   expect(await screen.findByText('Dataset: Road scenes')).toBeInTheDocument();
   expect(await screen.findByLabelText('Owner: Road team')).toBeInTheDocument();

@@ -110,6 +110,66 @@ export default {
         };
       }
     },
+    'no-hand-envelope': {
+      meta: {
+        type: 'problem',
+        schema: [],
+        messages: {
+          envelope:
+            'Hand-built { success } reply: return from a handler(), or use ok() or respond() from @visin/backend-core; refuse with an HttpError.'
+        }
+      },
+      create(context) {
+        const isRes = (node) =>
+          (node.type === 'Identifier' && node.name === 'res') ||
+          (node.type === 'CallExpression' &&
+            node.callee.type === 'MemberExpression' &&
+            node.callee.property.name === 'status' &&
+            isRes(node.callee.object));
+        return {
+          CallExpression(node) {
+            const callee = node.callee;
+            const body = node.arguments[0];
+            if (
+              callee.type === 'MemberExpression' &&
+              callee.property.name === 'json' &&
+              isRes(callee.object) &&
+              body?.type === 'ObjectExpression' &&
+              body.properties.some((property) => property.key?.name === 'success')
+            ) {
+              context.report({ node, messageId: 'envelope' });
+            }
+          }
+        };
+      }
+    },
+    'no-unchecked-body': {
+      meta: {
+        type: 'problem',
+        schema: [],
+        messages: {
+          body: 'Unchecked req.body: give handler() a body schema, or pass it to parsed(), checked() or safeParse. If it is checked elsewhere, disable this line and say where.'
+        }
+      },
+      create(context) {
+        // Only where requests are read. Middleware and services are handed what these already checked.
+        if (!/[\\/](controllers|routes)[\\/]/.test(context.filename)) return {};
+        const checkers = ['parsed', 'checked', 'checkAvatar', 'safeParse'];
+        return {
+          MemberExpression(node) {
+            if (node.object.name !== 'req' || node.property.name !== 'body') return;
+            let child = node;
+            while (child.parent.type === 'LogicalExpression') child = child.parent;
+            const call = child.parent;
+            if (call.type === 'CallExpression' && call.arguments.includes(child)) {
+              const callee = call.callee;
+              if (checkers.includes(callee.type === 'MemberExpression' ? callee.property.name : callee.name)) return;
+            }
+            context.report({ node, messageId: 'body' });
+          }
+        };
+      }
+    },
     'no-bare-fetch': {
       meta: {
         type: 'problem',
@@ -132,6 +192,92 @@ export default {
               callee.property.type === 'Identifier' &&
               callee.property.name === 'fetch';
             if (bare || global) context.report({ node, messageId: 'fetch' });
+          }
+        };
+      }
+    },
+    'no-hand-error-message': {
+      meta: {
+        type: 'suggestion',
+        schema: [],
+        messages: {
+          message:
+            "An error's words by hand: use errorMessage(err, fallback) from the workspace's core lib, which also covers a thrown value that is not an Error."
+        }
+      },
+      create(context) {
+        const isError = (type) => type?.type === 'TSTypeReference' && type.typeName?.name === 'Error';
+        const messageOf = (node, name) =>
+          node?.type === 'MemberExpression' &&
+          !node.computed &&
+          node.property?.name === 'message' &&
+          node.object?.type === 'Identifier' &&
+          node.object.name === name;
+        return {
+          // (err as Error).message
+          MemberExpression(node) {
+            const object = node.object?.type === 'ParenthesizedExpression' ? node.object.expression : node.object;
+            if (
+              !node.computed &&
+              node.property?.name === 'message' &&
+              object?.type === 'TSAsExpression' &&
+              isError(object.typeAnnotation)
+            )
+              context.report({ node, messageId: 'message' });
+          },
+          // err instanceof Error ? err.message : fallback
+          ConditionalExpression(node) {
+            const test = node.test;
+            if (
+              test?.type === 'BinaryExpression' &&
+              test.operator === 'instanceof' &&
+              test.left?.type === 'Identifier' &&
+              test.right?.type === 'Identifier' &&
+              test.right.name === 'Error' &&
+              messageOf(node.consequent, test.left.name)
+            )
+              context.report({ node, messageId: 'message' });
+          }
+        };
+      }
+    },
+    'no-inline-query-key': {
+      meta: {
+        type: 'problem',
+        schema: [],
+        messages: {
+          key: 'Query key spelled out: use the factory in src/queries/keys.ts, so a query and its invalidation cannot differ.'
+        }
+      },
+      create(context) {
+        const check = (node) => {
+          if (!node) return;
+          if (node.type === 'ConditionalExpression') {
+            check(node.consequent);
+            check(node.alternate);
+          } else if (node.type === 'TSAsExpression') {
+            check(node.expression);
+          } else if (node.type === 'ArrayExpression') {
+            const [first] = node.elements;
+            if (first?.type === 'Literal' && typeof first.value === 'string')
+              context.report({ node, messageId: 'key' });
+          }
+        };
+        const named = (node) => node?.name === 'queryKey';
+        return {
+          Property(node) {
+            if (named(node.key)) check(node.value);
+          },
+          VariableDeclarator(node) {
+            if (named(node.id)) check(node.init);
+          },
+          JSXAttribute(node) {
+            if (named(node.name) && node.value?.type === 'JSXExpressionContainer') check(node.value.expression);
+          },
+          CallExpression(node) {
+            const method = node.callee.type === 'MemberExpression' ? node.callee.property.name : undefined;
+            if (['setQueryData', 'getQueryData', 'setQueriesData', 'getQueriesData'].includes(method))
+              check(node.arguments[0]);
           }
         };
       }

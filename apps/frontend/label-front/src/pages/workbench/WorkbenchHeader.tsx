@@ -1,11 +1,24 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Chip, IconButton, LinearProgress, Stack, Tooltip, Typography } from '@mui/material';
-import { ArrowBack, KeyboardOutlined, LinkOutlined, NavigateBefore, NavigateNext, PlaylistPlay } from '@mui/icons-material';
+import {
+  ArrowBack,
+  KeyboardOutlined,
+  LinkOutlined,
+  NavigateBefore,
+  NavigateNext,
+  PlaylistPlay
+} from '@mui/icons-material';
 import type { SaveStatus } from '../../editor/autosave';
 
 const savedLabel = (status: SaveStatus): string =>
-  status === 'saving' ? 'Saving…' : status === 'offline' ? 'Offline — kept on this device' : status === 'error' ? 'Could not save' : 'Saved';
+  status === 'saving'
+    ? 'Saving…'
+    : status === 'offline'
+      ? 'Offline — kept on this device'
+      : status === 'error'
+        ? 'Could not save'
+        : 'Saved';
 
 interface WorkbenchHeaderProps {
   jobId: string;

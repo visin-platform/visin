@@ -17,8 +17,12 @@ export const hasExtension = (name: string, ...extensions: string[]): boolean =>
 const round = (value: number): number => Math.round(value * 1000) / 1000;
 
 /** `[x, y, w, h]` with the float noise a unit conversion leaves removed. */
-export const tidyBox = (bbox: [number, number, number, number]): [number, number, number, number] =>
-  [round(bbox[0]), round(bbox[1]), round(bbox[2]), round(bbox[3])];
+export const tidyBox = (bbox: [number, number, number, number]): [number, number, number, number] => [
+  round(bbox[0]),
+  round(bbox[1]),
+  round(bbox[2]),
+  round(bbox[3])
+];
 
 export const boundsOf = (points: number[]): [number, number, number, number] | undefined => {
   if (points.length < 4) return undefined;
@@ -63,7 +67,11 @@ export const fillPolygon = (mask: RawMask, polygon: number[], value: number): vo
 
 export const rgbOf = (hex: string): [number, number, number] => {
   const value = hex.replace('#', '');
-  return [parseInt(value.slice(0, 2), 16) || 0, parseInt(value.slice(2, 4), 16) || 0, parseInt(value.slice(4, 6), 16) || 0];
+  return [
+    parseInt(value.slice(0, 2), 16) || 0,
+    parseInt(value.slice(2, 4), 16) || 0,
+    parseInt(value.slice(4, 6), 16) || 0
+  ];
 };
 
 export const hexOf = (rgb: [number, number, number]): string =>

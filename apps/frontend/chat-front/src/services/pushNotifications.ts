@@ -1,5 +1,6 @@
 import { getGlobalConfig } from '../config/ConfigProvider';
 import { api, apiDelete } from './apiClient';
+import { errorMessage } from '@visin/frontend-core';
 
 /**
  * Web Push, from the page's side.
@@ -106,7 +107,7 @@ export async function isSubscribed(): Promise<boolean> {
 
 /** What the worker needs without a page: where to ask, and the key to renew a rotated subscription with. */
 async function rememberConfig(publicKey: string): Promise<void> {
-  const apiUrl = getGlobalConfig().CHAT_SERVICE_URL?.replace(/\/$/, '');
+  const apiUrl = getGlobalConfig().CHAT_PUBLIC_URL?.replace(/\/$/, '');
   if (!apiUrl) return;
   await caches
     .open(PUSH_STATE_CACHE)
@@ -144,12 +145,15 @@ export async function enableNotifications(): Promise<PushSupport> {
   try {
     const subscription =
       (await worker.pushManager.getSubscription()) ??
-      (await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodeKey(config.publicKey) }));
+      (await worker.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: decodeKey(config.publicKey)
+      }));
     await registerWithServer(subscription.toJSON());
     await rememberConfig(config.publicKey);
     return 'ready';
   } catch (error) {
-    throw new Error(`Could not turn notifications on. ${(error as Error).message}`, { cause: error });
+    throw new Error(`Could not turn notifications on. ${errorMessage(error)}`, { cause: error });
   }
 }
 
@@ -161,7 +165,10 @@ export async function disableNotifications(): Promise<void> {
   const { endpoint } = subscription;
   if (!(await subscription.unsubscribe()) && (await worker.pushManager.getSubscription()))
     throw new Error('Could not turn notifications off. Please try again.');
-  await caches.open(PUSH_STATE_CACHE).then((cache) => cache.delete(CONFIG_KEY)).catch(() => undefined);
+  await caches
+    .open(PUSH_STATE_CACHE)
+    .then((cache) => cache.delete(CONFIG_KEY))
+    .catch(() => undefined);
   await apiDelete('/push/subscriptions', { endpoint }, AbortSignal.timeout(15_000)).catch(() => undefined);
 }
 
@@ -175,7 +182,8 @@ export async function forgetDeviceOnServer(): Promise<void> {
   try {
     const found = await registration(2000);
     const subscription = await found?.pushManager.getSubscription();
-    if (subscription) await apiDelete('/push/subscriptions', { endpoint: subscription.endpoint }, AbortSignal.timeout(3000));
+    if (subscription)
+      await apiDelete('/push/subscriptions', { endpoint: subscription.endpoint }, AbortSignal.timeout(3000));
   } catch {
     // Nothing to do: the next sign-in on this device takes the subscription over.
   }

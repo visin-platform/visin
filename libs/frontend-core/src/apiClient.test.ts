@@ -51,7 +51,9 @@ describe('createApiClient', () => {
   });
 
   it('throws ApiError with the server message on a non-ok response', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ message: 'Project not found' }), { status: 404 }));
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response(JSON.stringify({ message: 'Project not found' }), { status: 404 }));
     vi.stubGlobal('fetch', fetchMock);
 
     const client = createApiClient({ baseUrl: () => 'http://api.test' });
@@ -87,8 +89,7 @@ describe('createApiClient', () => {
 
     await expect(client.get('/api/groups/mine')).rejects.toMatchObject({
       status: 200,
-      message:
-        'Expected JSON from /api/groups/mine but received text/html. Check the service base URL is configured.'
+      message: 'Expected JSON from /api/groups/mine but received text/html. Check the service base URL is configured.'
     });
   });
 
@@ -116,20 +117,33 @@ describe('createApiClient', () => {
 });
 
 describe('API update methods', () => {
-  it.each(['post', 'put', 'patch'] as const)('sends JSON or a bodyless %s request and keeps caller headers', async method => {
-    const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ saved: true })));
-    vi.stubGlobal('fetch', fetchMock);
-    const client = createApiClient({ baseUrl: () => 'https://api.test' });
-    await expect(client[method]('/item', { name: 'New' }, { headers: { 'X-Request-ID': 'request-1' } })).resolves.toEqual({ saved: true });
-    expect(fetchMock).toHaveBeenLastCalledWith('https://api.test/item', expect.objectContaining({
-      method: method.toUpperCase(), body: '{"name":"New"}',
-      headers: { 'Content-Type': 'application/json', 'X-Request-ID': 'request-1' }
-    }));
-    await client[method]('/item');
-    expect(fetchMock).toHaveBeenLastCalledWith('https://api.test/item', expect.objectContaining({
-      method: method.toUpperCase(), body: undefined
-    }));
-  });
+  it.each(['post', 'put', 'patch'] as const)(
+    'sends JSON or a bodyless %s request and keeps caller headers',
+    async (method) => {
+      const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ saved: true })));
+      vi.stubGlobal('fetch', fetchMock);
+      const client = createApiClient({ baseUrl: () => 'https://api.test' });
+      await expect(
+        client[method]('/item', { name: 'New' }, { headers: { 'X-Request-ID': 'request-1' } })
+      ).resolves.toEqual({ saved: true });
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        'https://api.test/item',
+        expect.objectContaining({
+          method: method.toUpperCase(),
+          body: '{"name":"New"}',
+          headers: { 'Content-Type': 'application/json', 'X-Request-ID': 'request-1' }
+        })
+      );
+      await client[method]('/item');
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        'https://api.test/item',
+        expect.objectContaining({
+          method: method.toUpperCase(),
+          body: undefined
+        })
+      );
+    }
+  );
 });
 
 describe('response envelope', () => {

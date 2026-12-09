@@ -5,10 +5,11 @@ import type { Message, PageContext } from '../types/chat';
 import { OPEN_EVENT, contextKey, placeOf, samePage } from '../utils/chatContext';
 import { useCurrentPath } from '../utils/screen';
 import { useChatActions } from './useChatActions';
-import { useChatConversations } from './useChatConversations';
+import { useChatConversations } from '../queries/useChatConversations';
 import { useChatNavigation } from './useChatNavigation';
 import { useChatThread } from './useChatThread';
 import { usePageChatContext } from './usePageChatContext';
+import { errorMessage } from '@visin/frontend-core';
 
 export function useChatWorkspace({ panel }: { panel: boolean }) {
   const { user, isAuthenticated, isLoading, login } = useAuth();
@@ -26,7 +27,7 @@ export function useChatWorkspace({ panel }: { panel: boolean }) {
       setError('');
       await operation();
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     }
   }, []);
   const list = useChatConversations({ userId: isAuthenticated ? user?.id : undefined, isAuthenticated, setError });

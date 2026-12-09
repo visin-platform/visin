@@ -14,7 +14,7 @@ import {
   watchAudioDevices,
   type AudioDevice,
   type AudioDevices
-} from '../../services/audioDevices';
+} from '../../calls/audioDevices';
 
 export interface AudioSettingsProps {
   open: boolean;
@@ -31,7 +31,10 @@ const EMPTY: AudioDevices = { microphones: [], speakers: [] };
 /** The id to show as chosen: the wanted one if it is still plugged in, else the system default. */
 function shown(devices: AudioDevice[], wanted: string | null): string {
   return (
-    devices.find((device) => device.id === wanted)?.id ?? devices.find((device) => device.id === 'default')?.id ?? devices[0]?.id ?? ''
+    devices.find((device) => device.id === wanted)?.id ??
+    devices.find((device) => device.id === 'default')?.id ??
+    devices[0]?.id ??
+    ''
   );
 }
 
@@ -136,8 +139,8 @@ export function AudioSettings({
         )}
 
         <Typography variant="caption" color="text.secondary">
-          Hearing an echo of yourself? The other person&apos;s microphone is picking up their speakers. Headphones
-          fix it.
+          Hearing an echo of yourself? The other person&apos;s microphone is picking up their speakers. Headphones fix
+          it.
         </Typography>
       </DialogContent>
       <DialogActions>

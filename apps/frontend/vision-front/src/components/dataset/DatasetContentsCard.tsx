@@ -19,7 +19,12 @@ const DatasetContentsCard: React.FC<{ contents: DatasetContents }> = ({ contents
       </Typography>
       <Stack direction="row" useFlexGap spacing={1} sx={{ flexWrap: 'wrap', mb: folders.length ? 2 : 0 }}>
         {contents.extensions.map((ext) => (
-          <Chip key={ext.ext} size="small" variant="outlined" label={`${ext.ext} · ${ext.files.toLocaleString()} · ${formatBytes(ext.bytes)}`} />
+          <Chip
+            key={ext.ext}
+            size="small"
+            variant="outlined"
+            label={`${ext.ext} · ${ext.files.toLocaleString()} · ${formatBytes(ext.bytes)}`}
+          />
         ))}
       </Stack>
       {folders.length > 0 && (
@@ -29,7 +34,9 @@ const DatasetContentsCard: React.FC<{ contents: DatasetContents }> = ({ contents
               <TableRow>
                 <TableCell>Folder</TableCell>
                 <TableCell align="right">Files</TableCell>
-                <TableCell align="right" sx={{ display: { xs: 'none', sm: 'table-cell' } }}>Images</TableCell>
+                <TableCell align="right" sx={{ display: { xs: 'none', sm: 'table-cell' } }}>
+                  Images
+                </TableCell>
                 <TableCell align="right">Size</TableCell>
               </TableRow>
             </TableHead>
@@ -40,7 +47,9 @@ const DatasetContentsCard: React.FC<{ contents: DatasetContents }> = ({ contents
                     {folderName(folder.path)}
                   </TableCell>
                   <TableCell align="right">{folder.files.toLocaleString()}</TableCell>
-                  <TableCell align="right" sx={{ display: { xs: 'none', sm: 'table-cell' } }}>{folder.images.toLocaleString()}</TableCell>
+                  <TableCell align="right" sx={{ display: { xs: 'none', sm: 'table-cell' } }}>
+                    {folder.images.toLocaleString()}
+                  </TableCell>
                   <TableCell align="right">{formatBytes(folder.bytes)}</TableCell>
                 </TableRow>
               ))}

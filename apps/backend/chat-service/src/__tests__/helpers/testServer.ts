@@ -19,7 +19,12 @@ import { resetPushConfig } from '../../services/pushService';
 export let base: string;
 let mongo: MongoMemoryServer, server: Server, currentApp: ReturnType<typeof createApp>;
 
-export async function request<T = Record<string, unknown>>(path: string, user = 'alice', body?: unknown, method?: string) {
+export async function request<T = Record<string, unknown>>(
+  path: string,
+  user = 'alice',
+  body?: unknown,
+  method?: string
+) {
   const response = await fetch(`${base}/api/chat${path}`, {
     method: method ?? (body === undefined ? 'GET' : 'POST'),
     headers: { 'x-test-user': user, 'content-type': 'application/json' },

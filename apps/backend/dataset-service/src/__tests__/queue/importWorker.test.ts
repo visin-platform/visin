@@ -75,7 +75,7 @@ it('registers a worker on the import queue', () => {
     expect.objectContaining({ connection: 'REDIS', concurrency: 1 })
   );
   expect(on).toHaveBeenCalledWith('failed', handleFailedImport);
-  const errorHandler = on.mock.calls.find(([event]) => event === 'error')[1];
+  const errorHandler = on.mock.calls.find(([event]) => event === 'error')![1];
   errorHandler(new Error('redis down'));
 });
 

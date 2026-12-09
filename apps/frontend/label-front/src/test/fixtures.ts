@@ -3,11 +3,36 @@ import type { BoxObject, JobClass, LabelJob, WorkItem } from '../types';
 /** Classes are stored with a `#rrggbb` colour; written here as digits so it is clearly data. */
 const stored = (digits: string): string => `#${digits}`;
 
-export const carClass: JobClass = { key: 'car', name: 'Car', color: stored('2a78d6'), hotkey: '1', tools: ['box', 'mask'], maskIndex: 1 };
-export const roadClass: JobClass = { key: 'road', name: 'Road', color: stored('eb6834'), hotkey: '2', tools: ['mask'], maskIndex: 2 };
-export const signClass: JobClass = { key: 'sign', name: 'Sign', color: stored('1baf7a'), hotkey: '3', tools: ['box'], maskIndex: 3 };
+export const carClass: JobClass = {
+  key: 'car',
+  name: 'Car',
+  color: stored('2a78d6'),
+  hotkey: '1',
+  tools: ['box', 'mask'],
+  maskIndex: 1
+};
+export const roadClass: JobClass = {
+  key: 'road',
+  name: 'Road',
+  color: stored('eb6834'),
+  hotkey: '2',
+  tools: ['mask'],
+  maskIndex: 2
+};
+export const signClass: JobClass = {
+  key: 'sign',
+  name: 'Sign',
+  color: stored('1baf7a'),
+  hotkey: '3',
+  tools: ['box'],
+  maskIndex: 3
+};
 
-export const box = (id: string, bbox: BoxObject['bbox'] = [10, 10, 40, 30], extra: Partial<BoxObject> = {}): BoxObject => ({
+export const box = (
+  id: string,
+  bbox: BoxObject['bbox'] = [10, 10, 40, 30],
+  extra: Partial<BoxObject> = {}
+): BoxObject => ({
   id,
   classKey: 'car',
   bbox,
@@ -17,7 +42,10 @@ export const box = (id: string, bbox: BoxObject['bbox'] = [10, 10, 40, 30], extr
 
 export const makeItem = (taskId = 't1', overrides: Partial<WorkItem> = {}): WorkItem => ({
   task: { _id: taskId, jobId: 'j1', order: 0 },
-  images: { frame: { url: `https://files.example.test/${taskId}.jpg`, width: 200, height: 100, stem: `frame_${taskId}` }, sensors: [] },
+  images: {
+    frame: { url: `https://files.example.test/${taskId}.jpg`, width: 200, height: 100, stem: `frame_${taskId}` },
+    sensors: []
+  },
   position: { index: 0, total: 5 },
   annotation: { count: 0, mine: null, latest: null },
   suggestions: null,

@@ -7,7 +7,12 @@ const escapeXml = (text: string): string =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const unescapeXml = (text: string): string =>
-  text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+  text
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, '&');
 
 const tag = (xml: string, name: string): string | undefined =>
   new RegExp(`<${name}>\\s*([^<]*?)\\s*</${name}>`).exec(xml)?.[1];
@@ -31,14 +36,18 @@ const parseLabelmap = (text: string): LabelmapEntry[] =>
 export const voc: FormatModule = {
   id: 'voc',
   name: 'Pascal VOC',
-  description: 'Annotations/*.xml for boxes and SegmentationClass/*.png palette masks. A classic many tools still read.',
+  description:
+    'Annotations/*.xml for boxes and SegmentationClass/*.png palette masks. A classic many tools still read.',
   boxes: true,
   masks: true,
 
   async detect({ names }) {
     const xml = names.filter((name) => hasExtension(name, '.xml'));
     if (xml.length === 0) return 0;
-    return xml.some((name) => inFolder(name, 'annotations')) || names.some((name) => inFolder(name, 'segmentationclass')) ? 80 : 40;
+    return xml.some((name) => inFolder(name, 'annotations')) ||
+      names.some((name) => inFolder(name, 'segmentationclass'))
+      ? 80
+      : 40;
   },
 
   createExporter(job) {
@@ -125,10 +134,18 @@ export const voc: FormatModule = {
         }
         boxes.push({ className, bbox: [xmin - 1, ymin - 1, xmax - xmin + 1, ymax - ymin + 1] });
       }
-      frames.set(stem, { stem, boxes, ...(/<annotation>/.test(xml) && !/<object\b/.test(xml) && tag(xml, 'segmented') !== '1' ? { negative: true as const } : {}) });
+      frames.set(stem, {
+        stem,
+        boxes,
+        ...(/<annotation>/.test(xml) && !/<object\b/.test(xml) && tag(xml, 'segmented') !== '1'
+          ? { negative: true as const }
+          : {})
+      });
     }
 
-    for (const name of names.filter((candidate) => hasExtension(candidate, '.png') && inFolder(candidate, 'segmentationclass'))) {
+    for (const name of names.filter(
+      (candidate) => hasExtension(candidate, '.png') && inFolder(candidate, 'segmentationclass')
+    )) {
       const stem = stemOfFile(name);
       const frame = frames.get(stem) || { stem, boxes: [] };
       delete frame.negative;
@@ -137,7 +154,8 @@ export const voc: FormatModule = {
       if (png.colorType === 3 || png.colorType === 0) {
         // value v is the v-th labelmap entry; 255 is VOC's "void" border and stays unlabeled.
         for (let i = 0; i < data.length; i++) {
-          const className = valueOf.get(png.data[i] as number) ?? (entries.length ? undefined : classes[png.data[i] - 1]);
+          const className =
+            valueOf.get(png.data[i] as number) ?? (entries.length ? undefined : classes[png.data[i] - 1]);
           data[i] = className ? positionOfName.get(className) || 0 : 0;
         }
       } else if (png.colorType === 2 || png.colorType === 6) {
@@ -156,7 +174,15 @@ export const voc: FormatModule = {
         warnings.push(`${name}: mask size differs from the frame`);
         continue;
       }
-      frames.set(stem, { ...frame, mask, ...(frame.boxes.length === 0 && (png.colorType === 0 || png.colorType === 3) && png.data.every((value) => value === 0) ? { negative: true as const } : {}) });
+      frames.set(stem, {
+        ...frame,
+        mask,
+        ...(frame.boxes.length === 0 &&
+        (png.colorType === 0 || png.colorType === 3) &&
+        png.data.every((value) => value === 0)
+          ? { negative: true as const }
+          : {})
+      });
     }
     return { classes, frames: [...frames.values()], warnings };
   }

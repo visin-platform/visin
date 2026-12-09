@@ -22,7 +22,10 @@ const DOI = /^10\.\d{4,9}\/\S+$/;
 
 /** A lowercase DOI from a bare one, a `doi:` form or a doi.org address; undefined if it is none of them. */
 export function parseDoi(input: string): string | undefined {
-  let doi = input.trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, '').replace(/^doi:\s*/i, '');
+  let doi = input
+    .trim()
+    .replace(/^https?:\/\/(dx\.)?doi\.org\//i, '')
+    .replace(/^doi:\s*/i, '');
   try {
     doi = decodeURIComponent(doi);
   } catch {

@@ -1,13 +1,5 @@
 import React from 'react';
-import {
-  Box,
-  Typography,
-  Button,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions
-} from '@mui/material';
+import { Box, Typography, Button, Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';
 import { ContentCopy as ContentCopyIcon } from '@mui/icons-material';
 
 interface LatexExportDialogProps {
@@ -25,10 +17,14 @@ const LatexExportDialog: React.FC<LatexExportDialogProps> = ({ open, onClose, la
     <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
       <DialogTitle>Export Results as LaTeX</DialogTitle>
       <DialogContent sx={{ pt: 2 }}>
-        <Typography variant="body2" component="p" sx={{
-          color: "text.secondary",
-          mb: 2
-        }}>
+        <Typography
+          variant="body2"
+          component="p"
+          sx={{
+            color: 'text.secondary',
+            mb: 2
+          }}
+        >
           You can copy the LaTeX code below and paste it into your LaTeX document to include the results table.
         </Typography>
         <Box
@@ -52,12 +48,10 @@ const LatexExportDialog: React.FC<LatexExportDialogProps> = ({ open, onClose, la
         </Box>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose} color="inherit">Close</Button>
-        <Button 
-          onClick={copyToClipboard} 
-          variant="contained" 
-          startIcon={<ContentCopyIcon />}
-        >
+        <Button onClick={onClose} color="inherit">
+          Close
+        </Button>
+        <Button onClick={copyToClipboard} variant="contained" startIcon={<ContentCopyIcon />}>
           Copy to Clipboard
         </Button>
       </DialogActions>

@@ -22,7 +22,10 @@ describe('saveAnnotationBodySchema', () => {
   });
 
   it('keeps the source and score of an accepted suggestion', () => {
-    expect(boxObjectSchema.parse({ ...box, source: 'model', score: 0.9 })).toMatchObject({ source: 'model', score: 0.9 });
+    expect(boxObjectSchema.parse({ ...box, source: 'model', score: 0.9 })).toMatchObject({
+      source: 'model',
+      score: 0.9
+    });
     expect(boxObjectSchema.safeParse({ ...box, score: 1.5 }).success).toBe(false);
     expect(boxObjectSchema.safeParse({ ...box, source: 'robot' }).success).toBe(false);
   });

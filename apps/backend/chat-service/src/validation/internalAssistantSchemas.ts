@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@visin/backend-core';
 
 /**
  * What the assistant service sends to chat's internal API (`/internal/assistant`). Chat takes only these: an assistant
@@ -48,5 +48,7 @@ export const sharedAssistantsSaveSchema = z.strictObject({
   }),
   // The line that tells the members what changed, written with the change in the same request: a change saved
   // without it would leave the members unaware, and a retry would be refused as a stale one.
-  announce: z.strictObject({ senderId: id, senderName: z.string().min(1).max(200), body: z.string().min(1).max(2000) }).optional()
+  announce: z
+    .strictObject({ senderId: id, senderName: z.string().min(1).max(200), body: z.string().min(1).max(2000) })
+    .optional()
 });

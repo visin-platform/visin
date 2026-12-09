@@ -137,7 +137,13 @@ const LabelJobSchema = new Schema<ILabelJob>(
     isPublic: { type: Boolean, default: false },
     tasksCount: { type: Number, default: 0 },
     taskGeneration: String,
-    materialization: { type: new Schema({ generation: { type: String, required: true }, leaseUntil: { type: Date, required: true } }, { _id: false }), default: undefined }
+    materialization: {
+      type: new Schema(
+        { generation: { type: String, required: true }, leaseUntil: { type: Date, required: true } },
+        { _id: false }
+      ),
+      default: undefined
+    }
   },
   { timestamps: true }
 );

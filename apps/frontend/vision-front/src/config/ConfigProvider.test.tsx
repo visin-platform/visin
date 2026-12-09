@@ -16,7 +16,7 @@ const renderProvider = async () => {
   const { ConfigProvider, useConfig } = await import('./ConfigProvider');
   const Probe = () => {
     const config = useConfig();
-    return <div>{config.VISION_API_URL || 'no-url'}</div>;
+    return <div>{config.VISION_PUBLIC_URL || 'no-url'}</div>;
   };
   render(
     <ConfigProvider>
@@ -33,7 +33,7 @@ describe('ConfigProvider', () => {
   });
 
   it('uses configured env vars over the localhost defaults when present', async () => {
-    vi.stubEnv('VITE_VISION_API_URL', 'http://configured-api.test');
+    vi.stubEnv('VITE_VISION_PUBLIC_URL', 'http://configured-api.test');
 
     await renderProvider();
 
@@ -42,9 +42,9 @@ describe('ConfigProvider', () => {
   });
 
   it('falls back to no value when the env var is empty (no default configured)', async () => {
-    // .env sets VITE_VISION_API_URL for normal dev/build, so this only
+    // .env sets VITE_VISION_PUBLIC_URL for normal dev/build, so this only
     // exercises the "no value" branch when explicitly blanked out, as here.
-    vi.stubEnv('VITE_VISION_API_URL', '');
+    vi.stubEnv('VITE_VISION_PUBLIC_URL', '');
 
     await renderProvider();
 

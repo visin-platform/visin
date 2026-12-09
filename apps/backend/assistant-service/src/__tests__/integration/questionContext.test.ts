@@ -19,7 +19,9 @@ describe('what a question is about', () => {
     await enableAnalyst('test');
     const id = await vivi();
     const project = '111111111111111111111111';
-    await ask(id, 'How is IseAuto?', 'about-first-0001', 'alice', { context: { projectId: project, projectName: 'IseAuto', trainingIds: [], trainingLabels: [] } });
+    await ask(id, 'How is IseAuto?', 'about-first-0001', 'alice', {
+      context: { projectId: project, projectName: 'IseAuto', trainingIds: [], trainingLabels: [] }
+    });
     const worker = startWorker();
     worker();
     await worker.tick();

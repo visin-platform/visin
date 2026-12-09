@@ -23,7 +23,12 @@ export async function cancelRequests(selector: RequestSelector): Promise<void> {
     await Message.updateOne({ _id: selector.messageId }, CANCELLED);
   } else if ('assistantId' in selector) {
     await Message.updateMany(
-      { $or: [{ 'assistantRequest.assistantId': selector.assistantId }, { 'screenRequest.assistantId': selector.assistantId }] },
+      {
+        $or: [
+          { 'assistantRequest.assistantId': selector.assistantId },
+          { 'screenRequest.assistantId': selector.assistantId }
+        ]
+      },
       CANCELLED
     );
   } else {

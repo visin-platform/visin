@@ -1,4 +1,4 @@
-import { logger } from '@visin/backend-core';
+import { logger, errorMessage } from '@visin/backend-core';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Conversation, type ChatConversation } from '../models/Conversation';
 import { ConversationHidden } from '../models/ConversationHidden';
@@ -88,7 +88,7 @@ export async function notifyNewMessage(
       { topic: conversationId }
     );
   } catch (error) {
-    logger.warn('Chat notification failed', { error: (error as Error).message });
+    logger.warn('Chat notification failed', { error: errorMessage(error) });
   }
 }
 

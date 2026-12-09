@@ -1,94 +1,52 @@
-import { ok } from '@visin/backend-core';
-import { Response } from 'express';
+import { created, handler, respond, routeParam } from '@visin/backend-core';
 import * as projectService from '../services/projectService';
-import { AuthRequest } from '../middleware/authMiddleware';
-import type { GetProjectsQuery } from '../validation/projectSchemas';
+import {
+  createProjectBodySchema,
+  getProjectsQuerySchema,
+  transferProjectBodySchema,
+  updateProjectBodySchema
+} from '../validation/projectSchemas';
 
 // Get projects (public + private for logged in user)
-export const getProjects = async (req: AuthRequest, res: Response): Promise<void> => {
-  const filters = req.query as unknown as GetProjectsQuery;
+export const getProjects = handler({ query: getProjectsQuerySchema }, ({ query, req }) =>
+  projectService.listProjects(req.user?.id, query)
+);
 
-  const projects = await projectService.listProjects(req.user?.id, filters);
+// `:id` is an id or a slug.
+export const getProjectByIdOrSlug = handler({}, ({ req }) =>
+  projectService.getProjectByIdOrSlug(routeParam(req), req.user?.id)
+);
 
-  ok(res, projects);
-};
+export const createProject = handler({ body: createProjectBodySchema }, async ({ body, req }) =>
+  created(await projectService.createProject(req.user!.id, body), 'Project created successfully')
+);
 
-// Get project by ID or slug
-export const getProjectByIdOrSlug = async (req: AuthRequest, res: Response): Promise<void> => {
-  // An id or a slug.
-  const { id: identifier } = req.params as { id: string };
-
-  const project = await projectService.getProjectByIdOrSlug(identifier, req.user?.id);
-
-  ok(res, project);
-};
-
-// Create project
-export const createProject = async (req: AuthRequest, res: Response): Promise<void> => {
-  const userId = req.user!.id;
-  const { name, description, visibility, owner, taxonomy, costing, storage, stallAfterMinutes, editorGroupIds } = req.body;
-
-  const savedProject = await projectService.createProject(userId, { name, description, visibility, owner, taxonomy, costing, storage, stallAfterMinutes, editorGroupIds });
-
-  res.status(201).json({
-    success: true,
-    message: 'Project created successfully',
-    data: savedProject
-  });
-};
-
-// Update project
-export const updateProject = async (req: AuthRequest, res: Response): Promise<void> => {
-  const { id } = req.params as { id: string };
-  const userId = req.user!.id;
-  const { name, description, readme, analystNotes, visibility, slug, taxonomy, costing, storage, stallAfterMinutes, editorGroupIds } = req.body;
-
-  const updatedProject = await projectService.updateProject(id, userId, { name, description, readme, analystNotes, visibility, slug, taxonomy, costing, storage, stallAfterMinutes, editorGroupIds });
-
-  res.json({
-    success: true,
-    message: 'Project updated successfully',
-    data: updatedProject
-  });
-};
+export const updateProject = handler({ body: updateProjectBodySchema }, async ({ body, req }) =>
+  respond(await projectService.updateProject(routeParam(req), req.user!.id, body), {
+    message: 'Project updated successfully'
+  })
+);
 
 // Move a project to the trash, with its trainings: restorable by its owner for 30 days
-export const deleteProject = async (req: AuthRequest, res: Response): Promise<void> => {
-  const { id } = req.params as { id: string };
+export const deleteProject = handler({}, async ({ req }) => {
+  await projectService.trashProject(routeParam(req), req.user!.id);
+  return respond(undefined, { message: 'Project moved to the trash' });
+});
 
-  await projectService.trashProject(id, req.user!.id);
+export const listTrashedProjects = handler({}, ({ req }) => projectService.listTrashedProjects(req.user!.id));
 
-  res.json({
-    success: true,
-    message: 'Project moved to the trash'
-  });
-};
+export const restoreProject = handler({}, ({ req }) => projectService.restoreProject(routeParam(req), req.user!.id));
 
-export const listTrashedProjects = async (req: AuthRequest, res: Response): Promise<void> => {
-  ok(res, await projectService.listTrashedProjects(req.user!.id));
-};
+export const deleteProjectForever = handler({}, async ({ req }) => {
+  await projectService.deleteProjectForever(routeParam(req), req.user!.id);
+  return respond(undefined, { message: 'Project deleted' });
+});
 
-export const restoreProject = async (req: AuthRequest, res: Response): Promise<void> => {
-  const { id } = req.params as { id: string };
-  ok(res, await projectService.restoreProject(id, req.user!.id));
-};
-
-export const deleteProjectForever = async (req: AuthRequest, res: Response): Promise<void> => {
-  const { id } = req.params as { id: string };
-  await projectService.deleteProjectForever(id, req.user!.id);
-  res.json({ success: true, message: 'Project deleted' });
-};
-
-export const transferProject = async (req: AuthRequest, res: Response): Promise<void> => {
-  const { id } = req.params as { id: string };
-  ok(res, await projectService.transferProject(id, req.user!.id, req.body.owner));
-};
+export const transferProject = handler({ body: transferProjectBodySchema }, ({ body, req }) =>
+  projectService.transferProject(routeParam(req), req.user!.id, body.owner)
+);
 
 // Get project dashboard stats (aggregated stats for overview)
-export const getProjectDashboardStats = async (req: AuthRequest, res: Response): Promise<void> => {
-  const { id } = req.params as { id: string };
-
-  const stats = await projectService.getProjectDashboardStats(id, req.user?.id);
-
-  ok(res, stats);
-};
+export const getProjectDashboardStats = handler({}, ({ req }) =>
+  projectService.getProjectDashboardStats(routeParam(req), req.user?.id)
+);

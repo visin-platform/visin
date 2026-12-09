@@ -1,5 +1,4 @@
-import mongoose from 'mongoose';
-import { BadRequestError, ConflictError, NotFoundError } from '@visin/backend-core';
+import { BadRequestError, ConflictError, NotFoundError, usersCollection } from '@visin/backend-core';
 import type { PlatformProfileInput, ProfileInput } from '../validation/assistantSchemas';
 import { Assistant } from '../models/Assistant';
 import { managedAssistant } from './assistantAvailability';
@@ -42,7 +41,7 @@ const RESERVED = new Set([
 
 /** Startup migration, not work for every profile edit. */
 export async function initializeAssistantProfileIndexes() {
-  const users = mongoose.connection.collection('users');
+  const users = usersCollection();
   await Promise.all([
     users.createIndex({ handle: 1 }, { unique: true, partialFilterExpression: { handle: { $type: 'string' } } }),
     users.createIndex(
@@ -55,9 +54,10 @@ export async function initializeAssistantProfileIndexes() {
 export async function getAssistantProfile(userId: string, assistantId: string) {
   if (!(await Assistant.exists({ _id: assistantId, ...managedAssistant(userId) })))
     throw new NotFoundError('Assistant not found');
-  const user = await mongoose.connection
-    .collection('users')
-    .findOne({ assistantId, kind: 'assistant' }, { projection: { handle: 1, bio: 1, profilePublic: 1, picture: 1 } });
+  const user = await usersCollection().findOne(
+    { assistantId, kind: 'assistant' },
+    { projection: { handle: 1, bio: 1, profilePublic: 1, picture: 1 } }
+  );
   return user
     ? {
         handle: String(user.handle),
@@ -85,7 +85,7 @@ export async function saveAssistantProfile(userId: string, assistantId: string, 
  */
 async function writeProfile(assistant: AssistantDoc, input: ProfileInput, stillAllowed: Record<string, unknown>) {
   const assistantId = assistant.id as string;
-  const users = mongoose.connection.collection('users');
+  const users = usersCollection();
   const managers = [...new Set([assistant.createdBy, ...assistant.managerIds])].filter((id) =>
     /^[a-f\d]{24}$/i.test(id)
   );
@@ -141,14 +141,11 @@ async function writeProfile(assistant: AssistantDoc, input: ProfileInput, stillA
   }
 }
 
-
 const identityOf = (assistantId: string) =>
-  mongoose.connection
-    .collection('users')
-    .findOne(
-      { assistantId, kind: 'assistant' },
-      { projection: { handle: 1, bio: 1, profilePublic: 1, picture: 1, firstName: 1 } }
-    );
+  usersCollection().findOne(
+    { assistantId, kind: 'assistant' },
+    { projection: { handle: 1, bio: 1, profilePublic: 1, picture: 1, firstName: 1 } }
+  );
 
 /**
  * The platform's own assistant (Vivi): the one every account starts with and visitors talk to. Administrators manage

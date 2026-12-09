@@ -25,12 +25,18 @@ export async function signInWithGoogle(identity: TokenPayload): Promise<IUser> {
   if (bound) return bound;
 
   if (identity.email_verified !== true || !identity.email) {
-    throw new UnauthorizedError('Google has not verified this account\'s email address');
+    throw new UnauthorizedError("Google has not verified this account's email address");
   }
   const email = identity.email.toLowerCase();
   try {
     const legacy = await User.findOneAndUpdate(
-      { email, kind: { $ne: 'assistant' }, signupMethod: 'google', googleSubject: { $exists: false }, passwordHash: { $exists: false } },
+      {
+        email,
+        kind: { $ne: 'assistant' },
+        signupMethod: 'google',
+        googleSubject: { $exists: false },
+        passwordHash: { $exists: false }
+      },
       { $set: { googleSubject: sub, kind: { $ne: 'assistant' } } },
       { returnDocument: 'after' }
     );

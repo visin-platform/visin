@@ -10,7 +10,9 @@ const leave = () => {
 
 describe('useWarnOnLeave', () => {
   it('asks before leaving only while active', () => {
-    const { rerender, unmount } = renderHook(({ active }) => useWarnOnLeave(active), { initialProps: { active: false } });
+    const { rerender, unmount } = renderHook(({ active }) => useWarnOnLeave(active), {
+      initialProps: { active: false }
+    });
     expect(leave()).toBe(false);
     rerender({ active: true });
     expect(leave()).toBe(true);

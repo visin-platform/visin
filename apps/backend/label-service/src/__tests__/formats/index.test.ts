@@ -20,14 +20,17 @@ describe('format registry', () => {
       name: 'YOLO',
       description: expect.any(String),
       boxes: true,
-      masks: false,
+      masks: false
     });
     expect(described.find((format) => format.id === 'semantic-png')).toMatchObject({ boxes: false, masks: true });
     expect(described.every((format) => !('detect' in format))).toBe(true);
   });
 
   it('picks the format an archive most looks like', async () => {
-    expect((await detectFormat(source({ 'job.json': '', 'annotations.jsonl': '', 'masks/a.png': '', 'labels/a.txt': '' })))!.id).toBe('visin');
+    expect(
+      (await detectFormat(source({ 'job.json': '', 'annotations.jsonl': '', 'masks/a.png': '', 'labels/a.txt': '' })))!
+        .id
+    ).toBe('visin');
     expect((await detectFormat(source({ 'labels/a.txt': '', 'data.yaml': '' })))!.id).toBe('yolo');
     expect((await detectFormat(source({ 'Annotations/a.xml': '' })))!.id).toBe('voc');
     expect(await detectFormat(source({ 'readme.md': '' }))).toBeUndefined();

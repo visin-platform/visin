@@ -2,10 +2,10 @@ import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import RecoveryPage from './RecoveryPage';
-const config = { AUTH_SERVICE_URL: 'https://auth-api.example.test' as string | undefined };
+const config = { AUTH_PUBLIC_URL: 'https://auth-api.example.test' as string | undefined };
 vi.mock('../config/ConfigProvider', () => ({ getGlobalConfig: () => config }));
 beforeEach(() => {
-  config.AUTH_SERVICE_URL = 'https://auth-api.example.test';
+  config.AUTH_PUBLIC_URL = 'https://auth-api.example.test';
   window.history.replaceState(null, '', '/recover#token=' + 'a'.repeat(64));
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -60,12 +60,12 @@ it('shows expired-link errors without losing the password fields', async () => {
   expect(screen.getByLabelText('New password')).toHaveValue('replacement-password');
 });
 it('handles missing configuration and network failures', async () => {
-  config.AUTH_SERVICE_URL = undefined;
+  config.AUTH_PUBLIC_URL = undefined;
   show();
   fill();
   fireEvent.click(screen.getByRole('button', { name: 'Set new password' }));
   expect(await screen.findByText('Authentication is not configured')).toBeInTheDocument();
-  config.AUTH_SERVICE_URL = 'https://auth-api.example.test';
+  config.AUTH_PUBLIC_URL = 'https://auth-api.example.test';
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue('network failure'));
   fireEvent.click(screen.getByRole('button', { name: 'Set new password' }));
   expect(await screen.findByText('Recovery could not be completed')).toBeInTheDocument();

@@ -188,7 +188,9 @@ const ResultBreakdown: React.FC<ResultBreakdownProps> = ({ results: resultData, 
                           align="center"
                           sx={{
                             fontFamily: 'monospace',
-                            ...(index === classes.length - 1 ? { borderRight: `1px solid ${livePalette(theme).divider}` } : {})
+                            ...(index === classes.length - 1
+                              ? { borderRight: `1px solid ${livePalette(theme).divider}` }
+                              : {})
                           }}
                         >
                           {formatNumber(readMetric((overallBlock as Record<string, unknown>)[className.key], metric))}

@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-const service = vi.hoisted(() => ({ listRunSamples: vi.fn(), getSuite: vi.fn(), listDatasets: vi.fn(), listItems: vi.fn() }));
+const service = vi.hoisted(() => ({
+  listRunSamples: vi.fn(),
+  getSuite: vi.fn(),
+  listDatasets: vi.fn(),
+  listItems: vi.fn()
+}));
 vi.mock('../../services/runSampleService', () => ({ listRunSamples: service.listRunSamples }));
 vi.mock('../../services/evaluationService', () => ({ suiteService: { get: service.getSuite } }));
 vi.mock('../../services/datasetService', () => ({ listDatasets: service.listDatasets, listItems: service.listItems }));
@@ -17,7 +22,10 @@ const suite = {
     conditions: [{ name: 'small' }],
     samples: {
       attrs: [{ key: 'class', values: ['sign', 'vehicle'] }, { key: 'size', values: ['small'] }, { key: 'frame' }],
-      fields: [{ key: 'verdict', values: ['valid', 'invalid'] }, { key: 'outcome', values: ['keep', 'delete'] }]
+      fields: [
+        { key: 'verdict', values: ['valid', 'invalid'] },
+        { key: 'outcome', values: ['keep', 'delete'] }
+      ]
     }
   }
 };
@@ -30,13 +38,17 @@ const sample = {
   parseFailed: true
 };
 
-const renderTab = (training = { _id: 'run1', suite: pinned }) => renderWithClient(<RunSamplesTab training={training} />);
+const renderTab = (training = { _id: 'run1', suite: pinned }) =>
+  renderWithClient(<RunSamplesTab training={training} />);
 
 beforeEach(() => {
   vi.clearAllMocks();
   service.getSuite.mockResolvedValue(suite);
   service.listDatasets.mockResolvedValue({ datasets: [], pagination: { page: 1, pages: 1 } });
-  service.listRunSamples.mockResolvedValue({ samples: [sample], pagination: { page: 1, limit: 25, total: 145432, pages: 5818 } });
+  service.listRunSamples.mockResolvedValue({
+    samples: [sample],
+    pagination: { page: 1, limit: 25, total: 145432, pages: 5818 }
+  });
 });
 
 describe('RunSamplesTab', () => {
@@ -48,7 +60,10 @@ describe('RunSamplesTab', () => {
     expect(screen.getByText('parse failed')).toBeInTheDocument();
     expect(screen.getByText('1,234 ms')).toBeInTheDocument();
     expect(screen.getByText('delete')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Compare judges' })).toHaveAttribute('href', '/suites/zod-sam-verification/1/judges');
+    expect(screen.getByRole('link', { name: 'Compare judges' })).toHaveAttribute(
+      'href',
+      '/suites/zod-sam-verification/1/judges'
+    );
     // A frame name is shown, never offered as a filter: only declared vocabularies are.
     expect(await screen.findByRole('combobox', { name: 'class' })).toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: 'frame' })).not.toBeInTheDocument();
@@ -61,12 +76,20 @@ describe('RunSamplesTab', () => {
     await userEvent.click(screen.getByRole('combobox', { name: 'class' }));
     await userEvent.click(await screen.findByRole('option', { name: 'sign' }));
     await waitFor(() =>
-      expect(service.listRunSamples).toHaveBeenLastCalledWith('run1', { page: 1, limit: 25, attrs: { class: 'sign' }, fields: { outcome: 'delete' } })
+      expect(service.listRunSamples).toHaveBeenLastCalledWith('run1', {
+        page: 1,
+        limit: 25,
+        attrs: { class: 'sign' },
+        fields: { outcome: 'delete' }
+      })
     );
   });
 
   it('says so when nothing matches, when the samples fail, and when the run has no suite', async () => {
-    service.listRunSamples.mockResolvedValueOnce({ samples: [], pagination: { page: 1, limit: 25, total: 0, pages: 0 } });
+    service.listRunSamples.mockResolvedValueOnce({
+      samples: [],
+      pagination: { page: 1, limit: 25, total: 0, pages: 0 }
+    });
     const first = renderTab();
     expect(await screen.findByText('No samples match these filters.')).toBeInTheDocument();
     first.unmount();

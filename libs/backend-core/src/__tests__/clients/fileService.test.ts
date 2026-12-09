@@ -9,27 +9,18 @@ afterEach(() => {
 });
 
 describe('fileServiceUrl', () => {
-  it('prefers the container-network address, and drops a trailing slash', () => {
-    process.env.FILE_SERVICE_INTERNAL_URL = 'http://file-service:5002/';
-    process.env.FILE_SERVICE_URL = 'https://files.example.test';
+  it('is the configured address, without a trailing slash', () => {
+    process.env.FILE_SERVICE_URL = 'http://file-service:5002/';
     expect(fileServiceUrl()).toBe('http://file-service:5002');
   });
 
-  it('uses the public address when no internal one is set', () => {
-    delete process.env.FILE_SERVICE_INTERNAL_URL;
-    process.env.FILE_SERVICE_URL = 'https://files.example.test/';
-    expect(fileServiceUrl()).toBe('https://files.example.test');
-  });
-
   it('falls back to the host-side dev port outside production', () => {
-    delete process.env.FILE_SERVICE_INTERNAL_URL;
     delete process.env.FILE_SERVICE_URL;
     process.env.NODE_ENV = 'development';
     expect(fileServiceUrl()).toBe('http://localhost:5002');
   });
 
   it('has no fallback in production', () => {
-    delete process.env.FILE_SERVICE_INTERNAL_URL;
     delete process.env.FILE_SERVICE_URL;
     process.env.NODE_ENV = 'production';
     expect(() => fileServiceUrl()).toThrow('FILE_SERVICE_URL');
@@ -59,7 +50,7 @@ describe('createFileServiceClient reads and upload addresses', () => {
   beforeEach(() => {
     fetchMock.mockReset();
     global.fetch = fetchMock as unknown as typeof fetch;
-    process.env.FILE_SERVICE_INTERNAL_URL = 'http://files.test';
+    process.env.FILE_SERVICE_URL = 'http://files.test';
     process.env.FILE_SERVICE_API_KEY = 'api-key';
   });
   afterAll(() => {
@@ -68,8 +59,16 @@ describe('createFileServiceClient reads and upload addresses', () => {
 
   it('signs an upload address', async () => {
     fetchMock.mockResolvedValue(json({ data: { uploadUrl: 'http://up', expiresMs: 5 } }));
-    expect(await client.getUploadUrl('a.zip', { mimetype: 'application/zip', maxBytes: 9 })).toEqual({ url: 'http://up', expiresMs: 5 });
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ fileId: 'a.zip', expiresInMinutes: 15, mimetype: 'application/zip', maxBytes: 9 });
+    expect(await client.getUploadUrl('a.zip', { mimetype: 'application/zip', maxBytes: 9 })).toEqual({
+      url: 'http://up',
+      expiresMs: 5
+    });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+      fileId: 'a.zip',
+      expiresInMinutes: 15,
+      mimetype: 'application/zip',
+      maxBytes: 9
+    });
     fetchMock.mockResolvedValue(json({}, 500));
     await expect(client.getUploadUrl('a', { mimetype: 'x/y' })).rejects.toMatchObject({ statusCode: 502 });
     fetchMock.mockResolvedValue(json({}));

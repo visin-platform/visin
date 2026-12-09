@@ -6,7 +6,10 @@ const stubImageDecoding = (rgba: number[], width: number, height: number, ok = t
     'fetch',
     vi.fn(async () => ({ ok, status: ok ? 200 : 404, blob: async () => new Blob(['x']) }))
   );
-  vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ width, height })));
+  vi.stubGlobal(
+    'createImageBitmap',
+    vi.fn(async () => ({ width, height }))
+  );
   const context = {
     drawImage: vi.fn(),
     getImageData: vi.fn(() => ({ width, height, data: Uint8ClampedArray.from(rgba) }))

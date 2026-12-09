@@ -19,8 +19,8 @@ Copy `.env.example` to `.env` and set:
 - `PORT`: HTTP port, usually `5002`.
 - `NODE_ENV`: `development` or `production`.
 - `FILE_SERVICE_DATA_DIR`: storage directory. In dev this is usually `./data`; Docker uses `/data`.
-- `FILE_SERVICE_URL`: externally reachable service URL used when generating URLs. Other services may reach
-  file-service at a private address instead (`FILE_SERVICE_INTERNAL_URL` in their config).
+- `FILE_PUBLIC_URL`: externally reachable service URL used when generating URLs. Other services may reach
+  file-service at a private address instead (`FILE_PUBLIC_URL` in their config).
 - `FILE_SERVICE_API_KEY`: shared API key for internal callers.
 - `FILE_SERVICE_HMAC_SECRET`: secret used for signed URL HMAC validation.
 - `CORS_ORIGIN`: comma-separated browser origins.
@@ -112,4 +112,4 @@ backend-core and its consumers through the ordinary package/service release path
 
 The project tests use in-memory MongoDB, real temporary files, HTTP streams and a separate Node
 writer process. The worker loads current source through the project's existing
-`ts-node` development dependency; tests do not require an extra build step.
+`tsx` development dependency; tests do not require an extra build step.

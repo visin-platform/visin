@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useUserStream } from './useUserStream';
 
-const config = vi.hoisted(() => ({ CHAT_SERVICE_URL: 'http://chat.example.test/' as string | undefined }));
+const config = vi.hoisted(() => ({ CHAT_PUBLIC_URL: 'http://chat.example.test/' as string | undefined }));
 vi.mock('../config/ConfigProvider', () => ({ getGlobalConfig: () => config }));
 
 /** An EventSource the test can drive: open it, send it frames, and have the server drop it. */
@@ -33,7 +33,7 @@ class FakeSource {
 
 beforeEach(() => {
   FakeSource.all = [];
-  config.CHAT_SERVICE_URL = 'http://chat.example.test/';
+  config.CHAT_PUBLIC_URL = 'http://chat.example.test/';
   vi.stubGlobal('EventSource', FakeSource);
   vi.useFakeTimers();
 });
@@ -61,9 +61,9 @@ describe('useUserStream', () => {
 
   it('does nothing while off, without an address, or where there is no EventSource', () => {
     mount({ enabled: false });
-    config.CHAT_SERVICE_URL = undefined;
+    config.CHAT_PUBLIC_URL = undefined;
     mount();
-    config.CHAT_SERVICE_URL = 'http://chat.example.test/';
+    config.CHAT_PUBLIC_URL = 'http://chat.example.test/';
     vi.stubGlobal('EventSource', undefined);
     mount();
     expect(FakeSource.all).toHaveLength(0);

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CallButtons } from './CallButtons';
-import { onCallRequest, setCallsReady } from '../../services/callBus';
+import { onCallRequest, setCallsReady } from '../../calls/callBus';
 import { chatService } from '../../services/chatService';
 vi.mock('../../services/chatService', () => ({ chatService: { contacts: vi.fn(), create: vi.fn() } }));
 import { calleeOf, callability } from '../../utils/callee';

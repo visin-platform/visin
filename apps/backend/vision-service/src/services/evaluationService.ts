@@ -1,5 +1,12 @@
 import { randomUUID } from 'crypto';
-import { atLeast, canChangeItem, ConflictError, ForbiddenError, NotFoundError } from '@visin/backend-core';
+import {
+  atLeast,
+  canChangeItem,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  paginationOf
+} from '@visin/backend-core';
 import { isValidObjectId, Types, type QueryFilter } from 'mongoose';
 import Epoch from '../models/Epoch';
 import Evaluation, { type IEvaluation } from '../models/Evaluation';
@@ -19,7 +26,17 @@ import { MAX_PAGE_SIZE } from '../validation/common';
 import { EvaluationView, Reader, toView } from './evaluationView';
 import { prepareSampleEvaluation } from './sampleEvaluation';
 import { requireActor } from './writeAccessService';
-import { recordVisibility, withdrawSuperseded, writableProject, judge, touchRun, resolveSource, projectRefOf, claimCorrection, sameResult } from './evaluationWriteSupport';
+import {
+  recordVisibility,
+  withdrawSuperseded,
+  writableProject,
+  judge,
+  touchRun,
+  resolveSource,
+  projectRefOf,
+  claimCorrection,
+  sameResult
+} from './evaluationWriteSupport';
 
 // The service's public surface stays here, whichever file a piece now lives in.
 export { promoteEvaluation } from './evaluationPromote';
@@ -74,7 +91,9 @@ export async function createEvaluation(
     // A retry of something in the trash is not "already recorded": the result is invisible everywhere, and saying it
     // was stored would leave the pipeline believing it is on the leaderboard.
     if (existing.deletedAt) {
-      throw new ConflictError(`An evaluation with uuid ${existing.uuid} is in the trash. Restore it, or send a new uuid.`);
+      throw new ConflictError(
+        `An evaluation with uuid ${existing.uuid} is in the trash. Restore it, or send a new uuid.`
+      );
     }
     return { evaluation: toView(sameResult(existing, contentHash), true), created: false };
   }
@@ -82,7 +101,9 @@ export async function createEvaluation(
   const { suite, report, key } = await judge(body, actor, false, Boolean(prepared.samplesDigest));
   const source = await resolveSource(body, projectId);
   const id = new Types.ObjectId();
-  const corrected = body.supersedesId ? await claimCorrection(body.supersedesId, projectId, id.toString(), suite?._id.toString(), key) : undefined;
+  const corrected = body.supersedesId
+    ? await claimCorrection(body.supersedesId, projectId, id.toString(), suite?._id.toString(), key)
+    : undefined;
 
   try {
     const created = await Evaluation.create({
@@ -92,7 +113,9 @@ export async function createEvaluation(
       ownerId: actor,
       ...(body.checkpoint ? { checkpoint: body.checkpoint, checkpointKey: key } : {}),
       ...(source ? { source } : {}),
-      ...(suite ? { suite: { id: suite._id.toString(), slug: suite.slug, version: suite.version, digest: suite.digest } } : {}),
+      ...(suite
+        ? { suite: { id: suite._id.toString(), slug: suite.slug, version: suite.version, digest: suite.digest } }
+        : {}),
       status: body.status,
       results: body.results,
       ...(body.sampleCounts ? { sampleCounts: body.sampleCounts } : {}),
@@ -113,7 +136,11 @@ export async function createEvaluation(
     return { evaluation: toView(created, true), created: true };
   } catch (error) {
     // Nothing was stored, so the evaluation it was to replace is its own again.
-    if (corrected) await Evaluation.updateOne({ _id: corrected.evaluation._id, supersededById: id.toString() }, { $unset: { supersededById: 1 } });
+    if (corrected)
+      await Evaluation.updateOne(
+        { _id: corrected.evaluation._id, supersededById: id.toString() },
+        { $unset: { supersededById: 1 } }
+      );
     if ((error as { code?: number }).code !== 11000) throw error;
     const winner = await Evaluation.findOne({ projectId, uuid });
     if (!winner) throw error;
@@ -141,7 +168,10 @@ export async function listEvaluations(userId: string | undefined, query: ListEva
   if (query.status) clauses.push({ status: query.status });
   if (query.trainingId || query.trainingUuid) {
     // A run that is gone or not visible has nothing to list: the same empty answer, so none is verified.
-    const training = await Training.findOne({ ...(query.trainingUuid ? { uuid: query.trainingUuid } : { _id: query.trainingId }), deletedAt: null });
+    const training = await Training.findOne({
+      ...(query.trainingUuid ? { uuid: query.trainingUuid } : { _id: query.trainingId }),
+      deletedAt: null
+    });
     clauses.push({ 'source.trainingId': training ? training._id.toString() : '' });
   }
   if (query.epoch !== undefined) clauses.push({ 'source.epoch': query.epoch });
@@ -163,11 +193,11 @@ export async function listEvaluations(userId: string | undefined, query: ListEva
   ]);
   const parents = await runsOf(rows);
   return {
-    evaluations: rows.map(row => ({
+    evaluations: rows.map((row) => ({
       ...toView(row, withResults, full.has(row.projectId) ? 'member' : 'public'),
       ...parents(row)
     })),
-    pagination: { page, limit, total, pages: Math.ceil(total / limit) }
+    pagination: paginationOf({ page, limit, total })
   };
 }
 
@@ -177,15 +207,38 @@ export async function listEvaluations(userId: string | undefined, query: ListEva
  * trash is not named.
  */
 async function runsOf(rows: IEvaluation[]): Promise<(row: IEvaluation) => Pick<EvaluationView, 'run' | 'epochInfo'>> {
-  const trainingIds = [...new Set(rows.flatMap(row => (row.source?.trainingId ? [row.source.trainingId] : [])))].filter(id => isValidObjectId(id));
-  const epochUuids = [...new Set(rows.flatMap(row => (row.source?.epochUuid ? [row.source.epochUuid] : [])))];
+  const trainingIds = [
+    ...new Set(rows.flatMap((row) => (row.source?.trainingId ? [row.source.trainingId] : [])))
+  ].filter((id) => isValidObjectId(id));
+  const epochUuids = [...new Set(rows.flatMap((row) => (row.source?.epochUuid ? [row.source.epochUuid] : [])))];
   const [trainings, epochs] = await Promise.all([
-    trainingIds.length ? Training.find({ _id: { $in: trainingIds }, deletedAt: null }).select('name uuid status').lean() : [],
-    epochUuids.length ? Epoch.find({ epoch_uuid: { $in: epochUuids }, trainingId: { $in: trainingIds }, deletedAt: null }).select('trainingId epoch_uuid epoch epoch_time').lean() : []
+    trainingIds.length
+      ? Training.find({ _id: { $in: trainingIds }, deletedAt: null })
+          .select('name uuid status')
+          .lean()
+      : [],
+    epochUuids.length
+      ? Epoch.find({ epoch_uuid: { $in: epochUuids }, trainingId: { $in: trainingIds }, deletedAt: null })
+          .select('trainingId epoch_uuid epoch epoch_time')
+          .lean()
+      : []
   ]);
-  const runs = new Map(trainings.map(training => [training._id.toString(), { _id: training._id.toString(), name: training.name, uuid: training.uuid, status: training.status }]));
-  const at = new Map(epochs.map(epoch => [epoch.epoch_uuid, { trainingId: epoch.trainingId, info: { epoch: epoch.epoch, ...(epoch.epoch_time !== undefined ? { epoch_time: epoch.epoch_time } : {}) } }]));
-  return row => {
+  const runs = new Map(
+    trainings.map((training) => [
+      training._id.toString(),
+      { _id: training._id.toString(), name: training.name, uuid: training.uuid, status: training.status }
+    ])
+  );
+  const at = new Map(
+    epochs.map((epoch) => [
+      epoch.epoch_uuid,
+      {
+        trainingId: epoch.trainingId,
+        info: { epoch: epoch.epoch, ...(epoch.epoch_time !== undefined ? { epoch_time: epoch.epoch_time } : {}) }
+      }
+    ])
+  );
+  return (row) => {
     const run = row.source?.trainingId ? runs.get(row.source.trainingId) : undefined;
     // Epoch identifiers are reported by a client. Enrich only a matching source run, so naming another run's epoch
     // cannot reveal its measurements, even when another evaluation in the same page happens to name that run.
@@ -200,9 +253,13 @@ async function runsOf(rows: IEvaluation[]): Promise<(row: IEvaluation) => Pick<E
  * verified. Someone who can only read the project (it is public, and they are not part of it) is told of a test a run
  * reported, and of a result judged on a suite only once it is published, and in the public form of either.
  */
-async function readableEvaluation(filter: QueryFilter<IEvaluation>, userId: string | undefined): Promise<{ evaluation: IEvaluation; reader: Reader }> {
+async function readableEvaluation(
+  filter: QueryFilter<IEvaluation>,
+  userId: string | undefined
+): Promise<{ evaluation: IEvaluation; reader: Reader }> {
   const evaluation = await Evaluation.findOne({ ...filter, deletedAt: null });
-  const project = evaluation && isValidObjectId(evaluation.projectId) ? await Project.findById(evaluation.projectId) : null;
+  const project =
+    evaluation && isValidObjectId(evaluation.projectId) ? await Project.findById(evaluation.projectId) : null;
   const permission = await projectPermission(project, userId);
   if (!evaluation || !atLeast(permission, 'read')) throw new NotFoundError('Evaluation not found');
   const reader: Reader = atLeast(permission, 'contribute') ? 'member' : 'public';
@@ -217,7 +274,11 @@ export async function getEvaluation(id: string, userId: string | undefined): Pro
 }
 
 /** By the writer's own uuid, which is unique only within a project: so the project is part of the address. */
-export async function getEvaluationByUuid(uuid: string, projectRef: string, userId: string | undefined): Promise<EvaluationView> {
+export async function getEvaluationByUuid(
+  uuid: string,
+  projectRef: string,
+  userId: string | undefined
+): Promise<EvaluationView> {
   const project = await resolveProject(projectRef);
   if (!project) throw new NotFoundError('Evaluation not found');
   const { evaluation, reader } = await readableEvaluation({ uuid, projectId: project._id.toString() }, userId);
@@ -225,19 +286,36 @@ export async function getEvaluationByUuid(uuid: string, projectRef: string, user
 }
 
 /** Move an evaluation to the trash, or bring it back. Needs `manage`, or `contribute` for what the caller recorded. */
-export async function setEvaluationTrashed(id: string, userId: string | undefined, trashed: boolean): Promise<EvaluationView> {
+export async function setEvaluationTrashed(
+  id: string,
+  userId: string | undefined,
+  trashed: boolean
+): Promise<EvaluationView> {
   const actor = requireActor(userId);
   if (!isValidObjectId(id)) throw new NotFoundError('Evaluation not found');
   const evaluation = await Evaluation.findOne({ _id: id });
-  const project = evaluation && isValidObjectId(evaluation.projectId) ? await Project.findById(evaluation.projectId) : null;
+  const project =
+    evaluation && isValidObjectId(evaluation.projectId) ? await Project.findById(evaluation.projectId) : null;
   const permission = await projectPermission(project, actor);
-  if (!evaluation || !atLeast(permission, 'read') || (!atLeast(permission, 'contribute') && !visibleToReader(evaluation))) throw new NotFoundError('Evaluation not found');
-  if (!isWithinTokenScope(undefined, evaluation.projectId)) throw new ForbiddenError('A credential limited to one project cannot change another project\'s evaluation');
-  if (!canChangeItem(permission, evaluation.ownerId, actor)) throw new ForbiddenError('Write permission is required for this evaluation');
+  if (
+    !evaluation ||
+    !atLeast(permission, 'read') ||
+    (!atLeast(permission, 'contribute') && !visibleToReader(evaluation))
+  )
+    throw new NotFoundError('Evaluation not found');
+  if (!isWithinTokenScope(undefined, evaluation.projectId))
+    throw new ForbiddenError("A credential limited to one project cannot change another project's evaluation");
+  if (!canChangeItem(permission, evaluation.ownerId, actor))
+    throw new ForbiddenError('Write permission is required for this evaluation');
   // A correction that comes back takes over again from the result it replaces: refuse while another one holds it.
-  const replaces = !trashed && evaluation.supersedesId ? await Evaluation.findOne({ _id: evaluation.supersedesId, deletedAt: null }) : null;
+  const replaces =
+    !trashed && evaluation.supersedesId
+      ? await Evaluation.findOne({ _id: evaluation.supersedesId, deletedAt: null })
+      : null;
   if (replaces?.supersededById && replaces.supersededById !== evaluation._id.toString()) {
-    throw new ConflictError('Another correction already replaces the result this one corrected. Trash that one first, then restore this.');
+    throw new ConflictError(
+      'Another correction already replaces the result this one corrected. Trash that one first, then restore this.'
+    );
   }
   if (trashed && !evaluation.deletedAt) evaluation.deletedAt = new Date();
   if (!trashed) evaluation.deletedAt = undefined;
@@ -252,12 +330,17 @@ export async function setEvaluationTrashed(id: string, userId: string | undefine
     await evaluation.save();
   } catch (error) {
     if ((error as { code?: number }).code !== 11000) throw error;
-    throw new ConflictError('Another evaluation of this result on this suite is already live. Trash that one first, then restore this.');
+    throw new ConflictError(
+      'Another evaluation of this result on this suite is already live. Trash that one first, then restore this.'
+    );
   }
   if (evaluation.supersedesId) {
     // The result a trashed correction replaced is ranked again; a restored correction replaces it again.
     if (trashed) {
-      await Evaluation.updateOne({ _id: evaluation.supersedesId, supersededById: evaluation._id.toString() }, { $unset: { supersededById: 1 } });
+      await Evaluation.updateOne(
+        { _id: evaluation.supersedesId, supersededById: evaluation._id.toString() },
+        { $unset: { supersededById: 1 } }
+      );
     } else if (replaces && !replaces.supersededById) {
       const hadPublication = Boolean(replaces.publishedAt);
       replaces.supersededById = evaluation._id.toString();
@@ -280,15 +363,28 @@ export async function setEvaluationTrashed(id: string, userId: string | undefine
  * views re-check all of it on every read, so making the project private, trashing the result or withdrawing it
  * removes it at once. Both directions are recorded, and both are idempotent.
  */
-export async function setEvaluationPublished(id: string, userId: string | undefined, published: boolean): Promise<EvaluationView> {
+export async function setEvaluationPublished(
+  id: string,
+  userId: string | undefined,
+  published: boolean
+): Promise<EvaluationView> {
   const actor = requireActor(userId);
   if (!isValidObjectId(id)) throw new NotFoundError('Evaluation not found');
   const evaluation = await Evaluation.findOne({ _id: id, deletedAt: null });
-  const project = evaluation && isValidObjectId(evaluation.projectId) ? await Project.findById(evaluation.projectId) : null;
+  const project =
+    evaluation && isValidObjectId(evaluation.projectId) ? await Project.findById(evaluation.projectId) : null;
   const permission = await projectPermission(project, actor);
-  if (!evaluation || !project || !atLeast(permission, 'read') || (!atLeast(permission, 'contribute') && !visibleToReader(evaluation))) throw new NotFoundError('Evaluation not found');
-  if (!isWithinTokenScope(undefined, evaluation.projectId)) throw new ForbiddenError('A credential limited to one project cannot publish another project\'s evaluation');
-  if (!atLeast(permission, 'manage')) throw new ForbiddenError('Manage access to the project is required to publish or withdraw a result');
+  if (
+    !evaluation ||
+    !project ||
+    !atLeast(permission, 'read') ||
+    (!atLeast(permission, 'contribute') && !visibleToReader(evaluation))
+  )
+    throw new NotFoundError('Evaluation not found');
+  if (!isWithinTokenScope(undefined, evaluation.projectId))
+    throw new ForbiddenError("A credential limited to one project cannot publish another project's evaluation");
+  if (!atLeast(permission, 'manage'))
+    throw new ForbiddenError('Manage access to the project is required to publish or withdraw a result');
 
   if (published) {
     if (evaluation.status !== 'completed' || evaluation.validation.state !== 'eligible' || !evaluation.suite) {
@@ -301,17 +397,23 @@ export async function setEvaluationPublished(id: string, userId: string | undefi
     // several attempts stand in for the model, so only the latest can be published.
     const latest = await selectedAttemptId(evaluation.projectId, evaluation.suite.id, evaluation.checkpointKey!);
     if (latest && latest !== evaluation.id) {
-      throw new ConflictError('A newer ranked result of this checkpoint exists, and a board shows the latest. Publish that one instead.');
+      throw new ConflictError(
+        'A newer ranked result of this checkpoint exists, and a board shows the latest. Publish that one instead.'
+      );
     }
     if (project.visibility !== 'public') {
       throw new ConflictError('A result can only be published from a public project. Make the project public first.');
     }
     const suite = await Suite.findById(evaluation.suite.id);
     if (!suite || suite.visibility !== 'public') {
-      throw new ConflictError(`Suite ${evaluation.suite.slug}@${evaluation.suite.version} is not public, so its leaderboard is not either.`);
+      throw new ConflictError(
+        `Suite ${evaluation.suite.slug}@${evaluation.suite.version} is not public, so its leaderboard is not either.`
+      );
     }
     if (evaluation.hiddenAt) {
-      throw new ConflictError('A manager of the suite hid this result from its leaderboard, and only they can show it again.');
+      throw new ConflictError(
+        'A manager of the suite hid this result from its leaderboard, and only they can show it again.'
+      );
     }
     // The suite's own project may always publish to it; what other projects may do is the suite's policy.
     const own = suite.projectId === evaluation.projectId;

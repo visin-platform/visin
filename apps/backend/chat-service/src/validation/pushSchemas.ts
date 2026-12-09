@@ -1,5 +1,4 @@
-import { objectIdSchema } from '@visin/backend-core';
-import { z } from 'zod';
+import { objectIdSchema, z } from '@visin/backend-core';
 
 /**
  * The address the server will POST to for this browser. It is chosen by whoever registers it, so it is held to what

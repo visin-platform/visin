@@ -1,5 +1,16 @@
 import React, { useSyncExternalStore } from 'react';
-import { Box, Button, Chip, IconButton, Slider, Stack, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material';
+import {
+  Box,
+  Button,
+  Chip,
+  IconButton,
+  Slider,
+  Stack,
+  ToggleButton,
+  ToggleButtonGroup,
+  Tooltip,
+  Typography
+} from '@mui/material';
 import { CropFree, Redo, Undo } from '@mui/icons-material';
 import { JobClass } from '../types';
 import { EditorTool } from './EditorCanvas';
@@ -82,17 +93,29 @@ const EditorToolbar: React.FC<EditorToolbarProps> = ({
           disabled={disabled}
         >
           <ToggleButton value="box" disabled={!canBox} aria-label="box tool">
-            Box <Box component="kbd" sx={{ ml: 0.75, opacity: 0.6 }}>B</Box>
+            Box{' '}
+            <Box component="kbd" sx={{ ml: 0.75, opacity: 0.6 }}>
+              B
+            </Box>
           </ToggleButton>
           <ToggleButton value="brush" disabled={!canMask} aria-label="brush tool">
-            Brush <Box component="kbd" sx={{ ml: 0.75, opacity: 0.6 }}>P</Box>
+            Brush{' '}
+            <Box component="kbd" sx={{ ml: 0.75, opacity: 0.6 }}>
+              P
+            </Box>
           </ToggleButton>
           <ToggleButton value="eraser" disabled={!canMask} aria-label="eraser tool">
-            Eraser <Box component="kbd" sx={{ ml: 0.75, opacity: 0.6 }}>E</Box>
+            Eraser{' '}
+            <Box component="kbd" sx={{ ml: 0.75, opacity: 0.6 }}>
+              E
+            </Box>
           </ToggleButton>
           {model.canSegment && (
             <ToggleButton value="sam" disabled={!canMask} aria-label="segment tool">
-              Segment <Box component="kbd" sx={{ ml: 0.75, opacity: 0.6 }}>S</Box>
+              Segment{' '}
+              <Box component="kbd" sx={{ ml: 0.75, opacity: 0.6 }}>
+                S
+              </Box>
             </ToggleButton>
           )}
         </ToggleButtonGroup>
@@ -114,10 +137,20 @@ const EditorToolbar: React.FC<EditorToolbarProps> = ({
                 icon={
                   <Box
                     component="span"
-                    sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: colorOf(jobClass), ml: '8px !important' }}
+                    sx={{
+                      width: 10,
+                      height: 10,
+                      borderRadius: '50%',
+                      bgcolor: colorOf(jobClass),
+                      ml: '8px !important'
+                    }}
                   />
                 }
-                sx={active ? { fontWeight: 700, borderColor: colorOf(jobClass), borderWidth: 2, borderStyle: 'solid' } : undefined}
+                sx={
+                  active
+                    ? { fontWeight: 700, borderColor: colorOf(jobClass), borderWidth: 2, borderStyle: 'solid' }
+                    : undefined
+                }
               />
             );
           })}

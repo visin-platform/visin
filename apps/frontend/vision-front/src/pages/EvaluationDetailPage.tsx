@@ -19,9 +19,15 @@ import {
 } from '@mui/material';
 import { ExpandMore as ExpandIcon } from '@mui/icons-material';
 import { Chip } from '@mui/material';
-import { PageHeader, ResponsiveActions, type ResponsiveAction, VerificationMark, usePageTitle } from '@visin/frontend-core';
+import {
+  PageHeader,
+  ResponsiveActions,
+  type ResponsiveAction,
+  VerificationMark,
+  usePageTitle,
+  errorMessage
+} from '@visin/frontend-core';
 import AskAboutThisPage from '../components/analysis/AskAboutThisPage';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import PageBreadcrumbs from '../components/common/PageBreadcrumbs';
 import ReasonList from '../components/evaluations/ReasonList';
@@ -32,11 +38,11 @@ import ResultBreakdown from '../components/training/ResultBreakdown';
 import { checkpointLabel } from '../components/evaluations/verdict';
 import { checkpointSource } from '../components/evaluations/sources';
 import { useAuth } from '../contexts/AuthContext';
-import { evaluationService } from '../services/evaluationService';
 import type { Evaluation } from '../types/evaluation';
 import type { EvaluationResults } from '../types';
 import { formatDateTime } from '../utils/dateUtils';
 import { resultTable } from '../utils/resultTable';
+import { useEvaluation, useEvaluationActions } from '../queries/useEvaluations';
 
 const Facts: React.FC<{ rows: [string, React.ReactNode][] }> = ({ rows }) => (
   <Box component="dl" sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '180px 1fr' }, gap: 1, m: 0 }}>
@@ -91,54 +97,17 @@ const Json: React.FC<{ value: unknown; label: string }> = ({ value, label }) => 
 const EvaluationDetailPage: React.FC = () => {
   const { id = '' } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const { isAuthenticated } = useAuth();
   const [confirm, setConfirm] = useState(false);
-  const {
-    data: evaluation,
-    isLoading,
-    isError,
-    error
-  } = useQuery({
-    queryKey: ['evaluation', id],
-    queryFn: () => evaluationService.get(id)
-  });
+  const { data: evaluation, isLoading, isError, error } = useEvaluation(id);
   usePageTitle(evaluation ? `${checkpointLabel(evaluation.checkpoint)} - Evaluation` : 'Evaluation');
-  const publication = useMutation({
-    mutationFn: (publish: boolean) => (publish ? evaluationService.publish(id) : evaluationService.withdraw(id)),
-    onSuccess: (updated) => {
-      queryClient.setQueryData(['evaluation', id], (previous: Evaluation | undefined) =>
-        previous ? { ...previous, publishedAt: updated.publishedAt } : previous
-      );
-      queryClient.invalidateQueries({ queryKey: ['public-leaderboard'] });
-      queryClient.invalidateQueries({ queryKey: ['public-leaderboards'] });
-    }
-  });
-  const verification = useMutation({
-    mutationFn: (verified: boolean) => evaluationService.verify(id, verified),
-    onSuccess: (updated) => {
-      queryClient.setQueryData(['evaluation', id], (previous: Evaluation | undefined) =>
-        previous ? { ...previous, verifiedAt: updated.verifiedAt, verifiedBy: updated.verifiedBy } : previous
-      );
-      queryClient.invalidateQueries({ queryKey: ['recorded-leaderboard'] });
-      queryClient.invalidateQueries({ queryKey: ['evaluations'] });
-    }
-  });
-  const trash = useMutation({
-    mutationFn: () => evaluationService.trash(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['evaluations'] });
-      queryClient.invalidateQueries({ queryKey: ['leaderboard'] });
-      queryClient.invalidateQueries({ queryKey: ['recorded-leaderboard'] });
-      navigate('/evaluations');
-    }
-  });
+  const { publication, verification, trash } = useEvaluationActions(id, () => navigate('/evaluations'));
 
   if (isLoading) return <PageSkeleton layout="detail" label="Loading evaluation" />;
   if (isError || !evaluation) {
     return (
       <Container maxWidth="lg" sx={{ pb: 4 }}>
-        <Alert severity="error">{error instanceof Error ? error.message : 'Evaluation not found'}</Alert>
+        <Alert severity="error">{errorMessage(error, 'Evaluation not found')}</Alert>
       </Container>
     );
   }

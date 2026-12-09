@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Avatar, Box, IconButton, Link, Menu, MenuItem, Stack, Typography } from '@mui/material';
 import { MoreVert } from '@mui/icons-material';
 import { chatChrome } from '../../appearance/chatAppearance';
-import type { GuestCapabilities } from './useGuestCapabilities';
+import type { GuestCapabilities } from '../../queries/useGuestCapabilities';
 
 export function GuestHeader({
   assistant,

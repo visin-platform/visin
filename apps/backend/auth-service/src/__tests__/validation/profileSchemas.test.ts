@@ -1,4 +1,10 @@
-import { handle, handleParamsSchema, peopleSearchQuerySchema, publicUsersBodySchema, updateProfileBodySchema } from '../../validation/authSchemas';
+import {
+  handle,
+  handleParamsSchema,
+  peopleSearchQuerySchema,
+  publicUsersBodySchema,
+  updateProfileBodySchema
+} from '../../validation/authSchemas';
 
 describe('the public page a person edits', () => {
   it('trims and lowercases a handle, and refuses what is not one', () => {
@@ -18,7 +24,13 @@ describe('the public page a person edits', () => {
         profilePublic: false,
         showActivity: false
       })
-    ).toEqual({ handle: 'ann', bio: 'Road scenes', links: ['https://ann.example.test/me'], profilePublic: false, showActivity: false });
+    ).toEqual({
+      handle: 'ann',
+      bio: 'Road scenes',
+      links: ['https://ann.example.test/me'],
+      profilePublic: false,
+      showActivity: false
+    });
   });
 
   it('keeps a bio to a tweet and links to eight', () => {
@@ -29,14 +41,22 @@ describe('the public page a person edits', () => {
   });
 
   it('shows strangers only https links, so javascript: and plain http never get in', () => {
-    for (const link of ['javascript:alert(1)', 'http://ann.example.test', 'ftp://ann.example.test', 'not a url', 'data:text/html,x']) {
+    for (const link of [
+      'javascript:alert(1)',
+      'http://ann.example.test',
+      'ftp://ann.example.test',
+      'not a url',
+      'data:text/html,x'
+    ]) {
       expect(updateProfileBodySchema.safeParse({ links: [link] }).success).toBe(false);
     }
   });
 
   it('expands shorthands and bare domains to https addresses, and says what is wrong with one it cannot', () => {
     expect(
-      updateProfileBodySchema.parse({ links: ['github:ann-lee', 'orcid:0000-0002-1825-0097', 'ann.example.test', ' https://a.example.test '] }).links
+      updateProfileBodySchema.parse({
+        links: ['github:ann-lee', 'orcid:0000-0002-1825-0097', 'ann.example.test', ' https://a.example.test ']
+      }).links
     ).toEqual([
       'https://github.com/ann-lee',
       'https://orcid.org/0000-0002-1825-0097',
@@ -65,7 +85,14 @@ describe('the public page a person edits', () => {
   it('wants two to sixty characters to search for, and a limit of one to twenty', () => {
     expect(peopleSearchQuerySchema.parse({ q: ' ann ' })).toEqual({ q: 'ann', limit: 8 });
     expect(peopleSearchQuerySchema.parse({ q: 'ann', limit: '20' })).toEqual({ q: 'ann', limit: 20 });
-    for (const query of [{ q: 'a' }, { q: ' a ' }, { q: 'x'.repeat(61) }, {}, { q: 'ann', limit: 0 }, { q: 'ann', limit: 21 }]) {
+    for (const query of [
+      { q: 'a' },
+      { q: ' a ' },
+      { q: 'x'.repeat(61) },
+      {},
+      { q: 'ann', limit: 0 },
+      { q: 'ann', limit: 21 }
+    ]) {
       expect(peopleSearchQuerySchema.safeParse(query).success).toBe(false);
     }
   });

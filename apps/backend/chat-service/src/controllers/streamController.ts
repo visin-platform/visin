@@ -1,8 +1,7 @@
 import { redactQuotes } from '../services/quotes';
 import { flushMembershipEvents } from '../services/membershipAudit';
-import { authenticateToken, BadRequestError, paramId, parsed } from '@visin/backend-core';
+import { authenticateToken, BadRequestError, paramId, parsed, z, callerOf } from '@visin/backend-core';
 import { type RequestHandler } from 'express';
-import { z } from 'zod';
 import { pendingScreenCalls, visibleRuns } from '../services/runViews';
 import { authorize } from '../services/access';
 import { liveDrafts, messagesAfter, mutatedMessages, streamState } from '../services/streamFeed';
@@ -34,7 +33,7 @@ export function createStreamController(): RequestHandler {
   const streams = new Map<string, number>();
   return async (req, res) => {
     const conversationId = paramId(req);
-    let conversation = await authorize(req, conversationId);
+    let conversation = await authorize(callerOf(req), conversationId);
     const userId = req.user!.id;
     if ((streams.get(userId) || 0) >= 4) throw new BadRequestError('Too many open chat streams');
     let after = parsed(streamCursorSchema, req.headers['last-event-id'] || req.query.after || 0);
@@ -103,7 +102,7 @@ export function createStreamController(): RequestHandler {
           await new Promise<void>((resolve, reject) => {
             void authenticateToken(req, res, (error) => (error ? reject(error) : resolve()));
           });
-          conversation = await authorize(req, conversationId);
+          conversation = await authorize(callerOf(req), conversationId);
           authorizedAt = Date.now();
         }
         await flushMembershipEvents(conversationId);

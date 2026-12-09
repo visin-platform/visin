@@ -62,7 +62,11 @@ const httpUrl = z
 /** A licence as a client declares it: a listed id alone, or `other` with the name the publisher gives it. */
 export const licenseSchema = z.union([
   z.strictObject({ id: z.enum(KNOWN_LICENSE_IDS) }),
-  z.strictObject({ id: z.literal(OTHER_LICENSE), name: z.string().trim().min(1, 'Name the licence').max(100), url: httpUrl.optional() })
+  z.strictObject({
+    id: z.literal(OTHER_LICENSE),
+    name: z.string().trim().min(1, 'Name the licence').max(100),
+    url: httpUrl.optional()
+  })
 ]);
 export type DeclaredLicense = z.infer<typeof licenseSchema>;
 
@@ -77,7 +81,8 @@ export interface LicenseView {
 /** What a client sees: a listed licence's name and link come from the table, so they cannot drift from the id. */
 export function licenseView(license: DeclaredLicense | undefined): LicenseView | undefined {
   if (!license) return undefined;
-  if (license.id === OTHER_LICENSE) return { id: license.id, name: license.name, ...(license.url ? { url: license.url } : {}) };
+  if (license.id === OTHER_LICENSE)
+    return { id: license.id, name: license.name, ...(license.url ? { url: license.url } : {}) };
   return { id: license.id, ...LICENSES[license.id] };
 }
 

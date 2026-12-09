@@ -29,7 +29,10 @@ const HEIGHT = 2;
 
 const withMask = (extra: Partial<WorkItem['annotation']['mine']> = {}): WorkItem =>
   makeItem('t1', {
-    images: { frame: { url: 'https://files.example.test/t1.jpg', width: WIDTH, height: HEIGHT, stem: 'a' }, sensors: [] },
+    images: {
+      frame: { url: 'https://files.example.test/t1.jpg', width: WIDTH, height: HEIGHT, stem: 'a' },
+      sensors: []
+    },
     annotation: {
       count: 0,
       mine: {
@@ -57,7 +60,9 @@ afterEach(() => {
 
 describe('opening a frame', () => {
   it('starts empty on a frame nobody has labeled', async () => {
-    const { result } = open(makeItem('t1', { images: { frame: { url: 'u', width: WIDTH, height: HEIGHT }, sensors: [] } }));
+    const { result } = open(
+      makeItem('t1', { images: { frame: { url: 'u', width: WIDTH, height: HEIGHT }, sensors: [] } })
+    );
 
     await waitFor(() => expect(result.current.doc).not.toBeNull());
     expect(result.current.doc!.boxes).toEqual([]);
@@ -96,7 +101,11 @@ describe('opening a frame', () => {
   it('starts an annotator on an independent job from nothing, not from someone else’s labels', async () => {
     const item = makeItem('t1', {
       images: { frame: { url: 'u', width: WIDTH, height: HEIGHT }, sensors: [] },
-      annotation: { count: 1, mine: null, latest: { status: 'done', objects: [box('x')], updatedAt: '2026-10-01T00:00:00Z' } }
+      annotation: {
+        count: 1,
+        mine: null,
+        latest: { status: 'done', objects: [box('x')], updatedAt: '2026-10-01T00:00:00Z' }
+      }
     });
 
     const { result } = renderHook(() => useFrameDocument(item, { readOnly: false, independent: true }));
@@ -109,7 +118,11 @@ describe('opening a frame', () => {
   it('lets a viewer of an independent job still see the latest labels', async () => {
     const item = makeItem('t1', {
       images: { frame: { url: 'u', width: WIDTH, height: HEIGHT }, sensors: [] },
-      annotation: { count: 1, mine: null, latest: { status: 'done', objects: [box('x')], updatedAt: '2026-10-01T00:00:00Z' } }
+      annotation: {
+        count: 1,
+        mine: null,
+        latest: { status: 'done', objects: [box('x')], updatedAt: '2026-10-01T00:00:00Z' }
+      }
     });
 
     const { result } = renderHook(() => useFrameDocument(item, { readOnly: true, independent: true }));
@@ -121,7 +134,11 @@ describe('opening a frame', () => {
   it('saves a copy of the latest labels as the annotator’s own when they finish it', async () => {
     const item = makeItem('t1', {
       images: { frame: { url: 'u', width: WIDTH, height: HEIGHT }, sensors: [] },
-      annotation: { count: 1, mine: null, latest: { status: 'done', objects: [box('x')], updatedAt: '2026-10-01T00:00:00Z' } }
+      annotation: {
+        count: 1,
+        mine: null,
+        latest: { status: 'done', objects: [box('x')], updatedAt: '2026-10-01T00:00:00Z' }
+      }
     });
     const { result } = open(item);
     await waitFor(() => expect(result.current.doc).not.toBeNull());
@@ -199,7 +216,9 @@ describe('opening a frame', () => {
     rerender({ current: { ...first, annotation: { ...first.annotation, count: 3 } } });
     expect(result.current.doc).toBe(doc);
 
-    rerender({ current: makeItem('t2', { images: { frame: { url: 'u2', width: WIDTH, height: HEIGHT }, sensors: [] } }) });
+    rerender({
+      current: makeItem('t2', { images: { frame: { url: 'u2', width: WIDTH, height: HEIGHT }, sensors: [] } })
+    });
     await waitFor(() => expect(result.current.doc).not.toBe(doc));
     await waitFor(() => expect(result.current.doc).not.toBeNull());
   });
@@ -211,7 +230,9 @@ describe('autosave and drafts', () => {
     const { result } = open(withMask());
     await waitFor(() => expect(result.current.doc).not.toBeNull());
     expect(result.current.doc!.hasMask).toBe(false);
-    await act(async () => { expect(await result.current.flush()).toBe(true); });
+    await act(async () => {
+      expect(await result.current.flush()).toBe(true);
+    });
     expect(clearMask).toHaveBeenCalledWith('t1');
   });
   it('sends edits through the service and reports the status', async () => {
@@ -225,7 +246,11 @@ describe('autosave and drafts', () => {
     });
 
     expect(ok).toBe(true);
-    expect(saveObjects).toHaveBeenCalledWith('t1', expect.arrayContaining([expect.objectContaining({ id: 'new' })]), expect.any(Number));
+    expect(saveObjects).toHaveBeenCalledWith(
+      't1',
+      expect.arrayContaining([expect.objectContaining({ id: 'new' })]),
+      expect.any(Number)
+    );
     expect(result.current.saveStatus).toBe('saved');
     expect(result.current.elapsedMs()).toBeGreaterThanOrEqual(0);
   });
@@ -278,7 +303,9 @@ describe('autosave and drafts', () => {
       mask: encodeMaskRle(WIDTH, HEIGHT, new Uint8Array(8).fill(1)),
       savedAt: 5
     });
-    const { result } = open(makeItem('t1', { images: { frame: { url: 'u', width: WIDTH, height: HEIGHT }, sensors: [] } }));
+    const { result } = open(
+      makeItem('t1', { images: { frame: { url: 'u', width: WIDTH, height: HEIGHT }, sensors: [] } })
+    );
 
     await waitFor(() => expect(result.current.doc).not.toBeNull());
     expect(result.current.doc!.boxes[0].id).toBe('local');

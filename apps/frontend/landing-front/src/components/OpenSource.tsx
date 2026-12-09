@@ -1,8 +1,8 @@
 import { Box, Button, Container, Grid, Stack, Typography } from '@mui/material';
 import { CheckCircleOutlined } from '@mui/icons-material';
 import GitHubIcon from './GitHubIcon';
-import { GITHUB_URL, OPEN_SOURCE_POINTS, QUICKSTART } from '../content';
-import { INK } from '../theme';
+import { GITHUB_URL, OPEN_SOURCE_POINTS, QUICKSTART } from '../config/content';
+import { INK } from '../config/theme';
 
 export default function OpenSource() {
   return (

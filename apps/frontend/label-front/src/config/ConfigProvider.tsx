@@ -1,9 +1,9 @@
 import { createConfigProvider, VisinThemeProvider } from '@visin/frontend-core';
 
 export interface AppConfig {
-  AUTH_SERVICE_URL?: string;
+  AUTH_PUBLIC_URL?: string;
   AUTH_FRONT_URL?: string;
-  LABEL_SERVICE_URL?: string;
+  LABEL_PUBLIC_URL?: string;
   /** Needed for the shared menu's cross-app links and the Account entry. */
   VISION_FRONT_URL?: string;
   ACCOUNT_FRONT_URL?: string;
@@ -11,9 +11,9 @@ export interface AppConfig {
 
 function createDevConfig(): AppConfig {
   return {
-    AUTH_SERVICE_URL: import.meta.env.VITE_AUTH_SERVICE_URL,
+    AUTH_PUBLIC_URL: import.meta.env.VITE_AUTH_PUBLIC_URL,
     AUTH_FRONT_URL: import.meta.env.VITE_AUTH_FRONT_URL,
-    LABEL_SERVICE_URL: import.meta.env.VITE_LABEL_SERVICE_URL,
+    LABEL_PUBLIC_URL: import.meta.env.VITE_LABEL_PUBLIC_URL,
     VISION_FRONT_URL: import.meta.env.VITE_VISION_FRONT_URL,
     ACCOUNT_FRONT_URL: import.meta.env.VITE_ACCOUNT_FRONT_URL
   };
@@ -25,7 +25,5 @@ export const { ConfigProvider, ConfigContext, useConfig, getGlobalConfig } = cre
   // This app's own config.json, even when shell-front's page is the one running it.
   configUrl: new URL(/* @vite-ignore */ '/config.json', import.meta.url).href,
   // The one Visin theme and light/dark switch, so crossing apps inside the shell never changes the look.
-  renderChildren: (children) => (
-    <VisinThemeProvider>{children}</VisinThemeProvider>
-  )
+  renderChildren: (children) => <VisinThemeProvider>{children}</VisinThemeProvider>
 });

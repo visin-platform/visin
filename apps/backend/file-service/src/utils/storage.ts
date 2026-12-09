@@ -4,7 +4,13 @@ import path from 'path';
 import { logger, NotFoundError, escapeRegex } from '@visin/backend-core';
 
 import { dataDir, CONTROL_DIRECTORY, resolvePath } from './paths';
-import { openUploadStore, pendingFileIds, readUploadState, uploadLocation, UPLOAD_LEASE_MS } from '../services/uploadStore';
+import {
+  openUploadStore,
+  pendingFileIds,
+  readUploadState,
+  uploadLocation,
+  UPLOAD_LEASE_MS
+} from '../services/uploadStore';
 import { FileUpload } from '../models/FileUpload';
 export { resolvePath } from './paths';
 const DATA_DIR = dataDir;
@@ -15,12 +21,14 @@ const resolveSafePath = resolvePath;
 async function openPublished(fileId: string): Promise<number> {
   for (let attempt = 0; attempt < 2; attempt++) {
     const state = await readUploadState(fileId);
-    if (state?.status === 'retired' || (state?.mode === 'public' && !state.published)) throw new NotFoundError('File not found');
+    if (state?.status === 'retired' || (state?.mode === 'public' && !state.published))
+      throw new NotFoundError('File not found');
     const target = state?.published
       ? path.join(uploadLocation(fileId).directory, state.published.id)
       : resolvePath(fileId);
-    try { return fs.openSync(target, 'r'); }
-    catch (error) {
+    try {
+      return fs.openSync(target, 'r');
+    } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
     }
   }
@@ -33,7 +41,10 @@ export async function openRead(fileId: string, selectRange?: (size: number) => {
     const range = selectRange?.(stat.size) ?? null;
     const stream = fs.createReadStream('', { fd, autoClose: true, ...(range ?? {}) });
     return { size: stat.size, lastModified: stat.mtime, stream, range };
-  } catch (error) { fs.closeSync(fd); throw error; }
+  } catch (error) {
+    fs.closeSync(fd);
+    throw error;
+  }
 }
 
 /**
@@ -67,17 +78,28 @@ export const createWriteStream = (fileId: string): fs.WriteStream => {
  */
 export const readFile = async (fileId: string): Promise<Buffer> => {
   const fd = await openPublished(fileId);
-  try { return fs.readFileSync(fd); } finally { fs.closeSync(fd); }
+  try {
+    return fs.readFileSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
 };
 
-export const createReadStream = async (fileId: string, range?: { start: number; end: number }): Promise<fs.ReadStream> => {
+export const createReadStream = async (
+  fileId: string,
+  range?: { start: number; end: number }
+): Promise<fs.ReadStream> => {
   return (await openRead(fileId, () => range ?? null)).stream;
 };
 
 export const fileExists = async (fileId: string): Promise<boolean> => {
   try {
     const fd = await openPublished(fileId);
-    try { return fs.fstatSync(fd).isFile(); } finally { fs.closeSync(fd); }
+    try {
+      return fs.fstatSync(fd).isFile();
+    } finally {
+      fs.closeSync(fd);
+    }
   } catch (error) {
     if (error instanceof NotFoundError) return false;
     throw error;
@@ -86,8 +108,12 @@ export const fileExists = async (fileId: string): Promise<boolean> => {
 
 export const getMetadata = async (fileId: string): Promise<{ size: number; lastModified: Date }> => {
   const fd = await openPublished(fileId);
-  try { const stat = fs.fstatSync(fd); return { size: stat.size, lastModified: stat.mtime }; }
-  finally { fs.closeSync(fd); }
+  try {
+    const stat = fs.fstatSync(fd);
+    return { size: stat.size, lastModified: stat.mtime };
+  } finally {
+    fs.closeSync(fd);
+  }
 };
 
 /**
@@ -97,12 +123,19 @@ export const deleteFile = async (fileId: string): Promise<void> => {
   const store = await openUploadStore(fileId);
   try {
     const state = store.read();
-    await store.save({ ...(state ?? { fileId: store.fileId, mode: 'internal', offset: 0, total: null }), parts: [], published: undefined, status: 'retired' });
+    await store.save({
+      ...(state ?? { fileId: store.fileId, mode: 'internal', offset: 0, total: null }),
+      parts: [],
+      published: undefined,
+      status: 'retired'
+    });
     fs.rmSync(resolvePath(fileId), { force: true });
-    for (const id of new Set([...(state?.parts ?? []).map(part => part.id), state?.published?.id])) {
+    for (const id of new Set([...(state?.parts ?? []).map((part) => part.id), state?.published?.id])) {
       if (id) fs.rmSync(store.path(id), { force: true });
     }
-  } finally { await store.close(); }
+  } finally {
+    await store.close();
+  }
 };
 
 const RETIRE_BATCH = 1000;
@@ -119,17 +152,26 @@ async function retireInBulk(fileIds: string[]): Promise<string[]> {
   const remaining: string[] = [];
   for (let start = 0; start < fileIds.length; start += RETIRE_BATCH) {
     const batch = fileIds.slice(start, start + RETIRE_BATCH);
-    const keys = batch.map(fileId => uploadLocation(fileId).key);
+    const keys = batch.map((fileId) => uploadLocation(fileId).key);
     const claim = randomUUID();
     await FileUpload.updateMany(
-      { _id: { $in: keys }, state: { $exists: true }, $or: [{ owner: { $exists: false } }, { $expr: { $lte: ['$leaseUntil', '$$NOW'] } }] },
+      {
+        _id: { $in: keys },
+        state: { $exists: true },
+        $or: [{ owner: { $exists: false } }, { $expr: { $lte: ['$leaseUntil', '$$NOW'] } }]
+      },
       [{ $set: { owner: claim, leaseUntil: { $add: ['$$NOW', UPLOAD_LEASE_MS] } } }],
       { updatePipeline: true, writeConcern: { w: 'majority' } }
     );
-    const claimed = await FileUpload.find({ _id: { $in: keys }, owner: claim }).readConcern('majority').lean();
+    const claimed = await FileUpload.find({ _id: { $in: keys }, owner: claim })
+      .readConcern('majority')
+      .lean();
     await FileUpload.updateMany(
-      { _id: { $in: claimed.map(row => row._id) }, owner: claim },
-      { $set: { 'state.status': 'retired', 'state.parts': [] }, $unset: { 'state.published': '', owner: '', leaseUntil: '' } },
+      { _id: { $in: claimed.map((row) => row._id) }, owner: claim },
+      {
+        $set: { 'state.status': 'retired', 'state.parts': [] },
+        $unset: { 'state.published': '', owner: '', leaseUntil: '' }
+      },
       { writeConcern: { w: 'majority' } }
     );
     // Retired rows refuse every later write, so their bytes can go.
@@ -137,8 +179,8 @@ async function retireInBulk(fileIds: string[]): Promise<string[]> {
       fs.rmSync(resolvePath(row.fileId), { force: true });
       fs.rmSync(uploadLocation(row.fileId).directory, { recursive: true, force: true });
     }
-    const done = new Set(claimed.map(row => row.fileId));
-    remaining.push(...batch.filter(fileId => !done.has(path.relative(dataDir(), resolvePath(fileId)))));
+    const done = new Set(claimed.map((row) => row.fileId));
+    remaining.push(...batch.filter((fileId) => !done.has(path.relative(dataDir(), resolvePath(fileId)))));
   }
   return remaining;
 }
@@ -158,12 +200,21 @@ export const deleteByPrefix = async (prefix: string): Promise<number> => {
   const base = resolveSafePath(prefix);
   const normalized = path.relative(dataDir(), base);
   const pending = await pendingFileIds();
-  const directoryPrefix = pending.some(fileId => fileId.startsWith(normalized + path.sep)) || prefix.endsWith('/') || (fs.existsSync(base) && fs.statSync(base).isDirectory());
-  const matches = (fileId: string): boolean => !normalized || (directoryPrefix
-    ? fileId.startsWith(normalized + path.sep)
-    : path.dirname(fileId) === path.dirname(normalized) && path.basename(fileId).startsWith(path.basename(normalized)));
-  const published = (await listFiles(directoryPrefix ? normalized : path.dirname(normalized), Number.MAX_SAFE_INTEGER, directoryPrefix))
-    .filter(file => matches(file.name)).map(file => file.name);
+  const directoryPrefix =
+    pending.some((fileId) => fileId.startsWith(normalized + path.sep)) ||
+    prefix.endsWith('/') ||
+    (fs.existsSync(base) && fs.statSync(base).isDirectory());
+  const matches = (fileId: string): boolean =>
+    !normalized ||
+    (directoryPrefix
+      ? fileId.startsWith(normalized + path.sep)
+      : path.dirname(fileId) === path.dirname(normalized) &&
+        path.basename(fileId).startsWith(path.basename(normalized)));
+  const published = (
+    await listFiles(directoryPrefix ? normalized : path.dirname(normalized), Number.MAX_SAFE_INTEGER, directoryPrefix)
+  )
+    .filter((file) => matches(file.name))
+    .map((file) => file.name);
   const remaining = await retireInBulk([...new Set([...published, ...pending.filter(matches)])]);
   for (const fileId of remaining) await deleteFile(fileId);
   // Preserve folder-delete behavior without ever walking the control namespace.
@@ -192,8 +243,17 @@ export const listFiles = async (
   const normalized = path.relative(dataDir(), baseDir);
   const escaped = escapeRegex(normalized);
   const pattern = (normalized ? `^${escaped}/` : '^') + (recursive ? '' : '[^/]+$');
-  const managed = await FileUpload.find({ fileId: { $regex: pattern } }, { fileId: 1, 'state.published': 1, 'state.mode': 1, 'state.status': 1 }).readConcern('majority').lean();
-  const managedIds = new Set(managed.filter(row => row.state?.published || row.state?.mode === 'public' || row.state?.status === 'retired').map(row => row.fileId));
+  const managed = await FileUpload.find(
+    { fileId: { $regex: pattern } },
+    { fileId: 1, 'state.published': 1, 'state.mode': 1, 'state.status': 1 }
+  )
+    .readConcern('majority')
+    .lean();
+  const managedIds = new Set(
+    managed
+      .filter((row) => row.state?.published || row.state?.mode === 'public' || row.state?.status === 'retired')
+      .map((row) => row.fileId)
+  );
   const results: Array<{ name: string; size: number; lastModified: Date }> = [];
 
   const walk = (dir: string): void => {
@@ -224,7 +284,11 @@ export const listFiles = async (
     if (results.length >= maxKeys) break;
     if (!recursive && path.dirname(row.fileId) !== (normalized || '.')) continue;
     if (row.state?.status === 'retired' || !row.state?.published) continue;
-    results.push({ name: row.fileId, size: row.state.published.size, lastModified: new Date(row.state.published.lastModified) });
+    results.push({
+      name: row.fileId,
+      size: row.state.published.size,
+      lastModified: new Date(row.state.published.lastModified)
+    });
   }
   return results;
 };

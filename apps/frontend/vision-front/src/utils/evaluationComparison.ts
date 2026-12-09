@@ -48,24 +48,36 @@ const scoreOf = (evaluation: Evaluation, scope: string, metric: string): number 
 export const suiteMetrics = (suite: Suite): Suite['protocol']['metrics'] =>
   [...suite.protocol.metrics].sort((a, b) => Number(Boolean(b.headline)) - Number(Boolean(a.headline)));
 
-export function compareEvaluations(suite: Suite, baseline: Evaluation, candidate: Evaluation, metricKey?: string): EvaluationComparison {
-  for (const [label, evaluation] of [['first', baseline], ['second', candidate]] as const) {
+export function compareEvaluations(
+  suite: Suite,
+  baseline: Evaluation,
+  candidate: Evaluation,
+  metricKey?: string
+): EvaluationComparison {
+  for (const [label, evaluation] of [
+    ['first', baseline],
+    ['second', candidate]
+  ] as const) {
     if (!evaluation.suite || evaluation.suite.slug !== suite.slug || evaluation.suite.version !== suite.version) {
       const where = evaluation.suite ? ref(evaluation.suite) : 'no suite';
-      throw new NotComparable(`The ${label} checkpoint is on ${where}, not ${ref(suite)}: only one suite version can be compared.`);
+      throw new NotComparable(
+        `The ${label} checkpoint is on ${where}, not ${ref(suite)}: only one suite version can be compared.`
+      );
     }
     if (evaluation.suite.digest !== suite.digest) {
       throw new NotComparable(`The ${label} checkpoint was judged on a different protocol than ${ref(suite)} has now.`);
     }
   }
-  const metric = suiteMetrics(suite).find(item => (metricKey ? item.key === metricKey : item.headline)) ?? suiteMetrics(suite)[0];
+  const metric =
+    suiteMetrics(suite).find((item) => (metricKey ? item.key === metricKey : item.headline)) ?? suiteMetrics(suite)[0];
   if (!metric) throw new NotComparable(`${ref(suite)} names no metric to compare.`);
 
-  const declared = suite.protocol.conditions.map(condition => condition.name);
+  const declared = suite.protocol.conditions.map((condition) => condition.name);
   const rows = [OVERALL, ...declared].map((scope): ComparedScore => {
     const before = scoreOf(baseline, scope, metric.key);
     const after = scoreOf(candidate, scope, metric.key);
-    if (before === undefined || after === undefined) return { scope, baseline: before, candidate: after, verdict: 'missing' };
+    if (before === undefined || after === undefined)
+      return { scope, baseline: before, candidate: after, verdict: 'missing' };
     const improvement = metric.direction === 'max' ? after - before : before - after;
     return {
       scope,
@@ -76,10 +88,19 @@ export function compareEvaluations(suite: Suite, baseline: Evaluation, candidate
       verdict: improvement > TOLERANCE ? 'better' : improvement < -TOLERANCE ? 'worse' : 'same'
     };
   });
-  const present = (evaluation: Evaluation) => declared.filter(scope => scoreOf(evaluation, scope, metric.key) !== undefined);
-  const problems = ([['first', baseline], ['second', candidate]] as const)
+  const present = (evaluation: Evaluation) =>
+    declared.filter((scope) => scoreOf(evaluation, scope, metric.key) !== undefined);
+  const problems = (
+    [
+      ['first', baseline],
+      ['second', candidate]
+    ] as const
+  )
     .filter(([, evaluation]) => evaluation.validation.state !== 'eligible' || !evaluation.validation.scores)
-    .map(([label, evaluation]) => `The ${label} checkpoint is ${evaluation.validation.state}, so it has no ranked scores to compare.`);
+    .map(
+      ([label, evaluation]) =>
+        `The ${label} checkpoint is ${evaluation.validation.state}, so it has no ranked scores to compare.`
+    );
   return {
     suite: ref(suite),
     metric: { key: metric.key, direction: metric.direction, ...(metric.unit ? { unit: metric.unit } : {}) },

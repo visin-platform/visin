@@ -1,4 +1,11 @@
-import { avatarUrl, ForbiddenError, NotFoundError, type AvatarType, escapeRegex } from '@visin/backend-core';
+import {
+  avatarUrl,
+  ForbiddenError,
+  NotFoundError,
+  type AvatarType,
+  escapeRegex,
+  paginationOf
+} from '@visin/backend-core';
 import { isValidObjectId } from 'mongoose';
 import { Group, IGroup } from '../models/Group';
 import { GroupAvatar } from '../models/GroupAvatar';
@@ -78,7 +85,7 @@ export async function listPublicGroups(
   ]);
   return {
     groups: groups.map(toListedGroup),
-    pagination: { page, limit, total, pages: Math.ceil(total / limit) }
+    pagination: paginationOf({ page, limit, total })
   };
 }
 
@@ -90,7 +97,7 @@ export async function listPublicGroupHandles(limit: number): Promise<string[]> {
 
 /** Where a group's picture is served from; the version moves with each upload. */
 export const groupPictureUrl = (groupId: string, version: Date): string | undefined =>
-  avatarUrl(`/api/public/avatars/${groupId}`, version, ['GROUP_SERVICE_URL']);
+  avatarUrl(`/api/public/avatars/${groupId}`, version, ['GROUP_PUBLIC_URL']);
 
 /**
  * Sets a group's picture. Like the rest of its public page, the owner's alone. Returns the address it is served from,
@@ -103,7 +110,8 @@ export async function setGroupPicture(
 ): Promise<string | undefined> {
   const group = await Group.findOne({ _id: groupId, ...NOT_DELETED });
   if (!group) throw new NotFoundError();
-  if (memberRole(group, actingId) !== 'owner') throw new ForbiddenError("Only the group's owner can change its public page");
+  if (memberRole(group, actingId) !== 'owner')
+    throw new ForbiddenError("Only the group's owner can change its public page");
   const now = new Date();
   const picture = groupPictureUrl(groupId, now);
   if (!picture) return undefined;
@@ -118,13 +126,16 @@ export async function setGroupPicture(
 export async function removeGroupPicture(groupId: string, actingId: string): Promise<void> {
   const group = await Group.findOne({ _id: groupId, ...NOT_DELETED });
   if (!group) throw new NotFoundError();
-  if (memberRole(group, actingId) !== 'owner') throw new ForbiddenError("Only the group's owner can change its public page");
+  if (memberRole(group, actingId) !== 'owner')
+    throw new ForbiddenError("Only the group's owner can change its public page");
   await GroupAvatar.deleteOne({ groupId });
   await Group.updateOne({ _id: groupId }, { $unset: { picture: '', avatarUpdatedAt: '' } });
 }
 
 /** A group's picture for its public page, or not found: a group with no page, none of its own, or that is gone. */
-export async function getGroupPicture(groupId: string): Promise<{ data: Buffer; contentType: AvatarType; updatedAt: Date }> {
+export async function getGroupPicture(
+  groupId: string
+): Promise<{ data: Buffer; contentType: AvatarType; updatedAt: Date }> {
   if (!isValidObjectId(groupId)) throw new NotFoundError('No such picture');
   const group = await Group.findOne({ ...PUBLIC, _id: groupId, avatarUpdatedAt: { $ne: null } }).select('_id');
   const avatar = group && (await GroupAvatar.findOne({ groupId }));
@@ -136,7 +147,9 @@ export async function getGroupPicture(groupId: string): Promise<{ data: Buffer; 
  * The name and handle of the groups with a public page, for vision- and dataset-service to show beside what
  * a group owns. A group without one is simply absent: not even its existence is told.
  */
-export async function lookupPublicGroups(ids: string[]): Promise<Pick<PublicGroup, 'id' | 'handle' | 'name' | 'picture'>[]> {
+export async function lookupPublicGroups(
+  ids: string[]
+): Promise<Pick<PublicGroup, 'id' | 'handle' | 'name' | 'picture'>[]> {
   const groups = await Group.find({ ...PUBLIC, _id: { $in: ids } });
   return groups.map((group) => ({
     id: group._id.toString(),

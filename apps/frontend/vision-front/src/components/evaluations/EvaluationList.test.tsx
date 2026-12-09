@@ -4,7 +4,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 const service = vi.hoisted(() => ({ list: vi.fn() }));
 vi.mock('../../services/evaluationService', () => ({ evaluationService: service }));
 const layout = vi.hoisted(() => ({ compact: false }));
-vi.mock('@visin/frontend-core', async importOriginal => ({
+vi.mock('@visin/frontend-core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@visin/frontend-core')>()),
   useCompactLayout: () => layout.compact
 }));
@@ -26,7 +26,10 @@ const row = (id: string, overrides: Partial<Evaluation> = {}): Evaluation => ({
   createdAt: '2026-10-01T09:00:00.000Z',
   ...overrides
 });
-const page = (evaluations: Evaluation[], total = evaluations.length) => ({ evaluations, pagination: { page: 1, limit: 30, total, pages: 1 } });
+const page = (evaluations: Evaluation[], total = evaluations.length) => ({
+  evaluations,
+  pagination: { page: 1, limit: 30, total, pages: 1 }
+});
 
 describe('EvaluationList', () => {
   beforeEach(() => {
@@ -35,11 +38,19 @@ describe('EvaluationList', () => {
   });
 
   it('lists each evaluation with its checkpoint, suite and verdict, each leading to its detail', async () => {
-    service.list.mockResolvedValue(page([
-      row('1'),
-      row('2', { suite: undefined, validation: { version: 1, state: 'exploratory', reasons: [{ code: 'no-suite' }], warnings: [] } }),
-      row('3', { status: 'failed', validation: { version: 1, state: 'incomplete', reasons: [{ code: 'evaluation-failed' }], warnings: [] } })
-    ]));
+    service.list.mockResolvedValue(
+      page([
+        row('1'),
+        row('2', {
+          suite: undefined,
+          validation: { version: 1, state: 'exploratory', reasons: [{ code: 'no-suite' }], warnings: [] }
+        }),
+        row('3', {
+          status: 'failed',
+          validation: { version: 1, state: 'incomplete', reasons: [{ code: 'evaluation-failed' }], warnings: [] }
+        })
+      ])
+    );
     renderWithClient(<EvaluationList />);
     expect(await screen.findByRole('link', { name: 'Model 1' })).toHaveAttribute('href', '/evaluations/1');
     expect(screen.getAllByRole('link', { name: 'road-test@1' })[0]).toHaveAttribute('href', '/suites/road-test/1');

@@ -12,17 +12,17 @@ import {
 } from '@visin/frontend-core';
 import { useConfig } from '../config/ConfigProvider';
 import { useAuth } from '../contexts/AuthContext';
-import { APPS, appForPath } from '../apps';
+import { APPS, appForPath } from '../config/apps';
 import { visitIcon, visitLabel } from './home/visitKinds';
 import { ChatButton, ChatSidePanel } from './chat/ChatDock';
 import { MobileChat } from './chat/MobileChat';
 import { useChatDock } from './chat/chatDock';
-import { useChatThread } from './chat/useChatThread';
-import { useChatUnread } from './chat/useChatUnread';
+import { useThreadHistory } from './chat/useThreadHistory';
+import { useChatUnread } from '../queries/useChatUnread';
 import { useCarriedPageContext } from './chat/carryPageContext';
-import { useCanConfigureAnalyst } from '../hooks/useCanConfigureAnalyst';
-import { useIsPlatformAdmin } from '../hooks/useIsPlatformAdmin';
-import { usePublicHandle } from '../hooks/usePublicHandle';
+import { useCanConfigureAnalyst } from '../queries/useCanConfigureAnalyst';
+import { useIsPlatformAdmin } from '../queries/useIsPlatformAdmin';
+import { usePublicHandle } from '../queries/usePublicHandle';
 import { beforeLogout } from './chat/notifications';
 
 /** Outside any app's routes (Home, Explore, the not-found page): the widest frame, no header. */
@@ -103,7 +103,7 @@ const ShellLayout: React.FC<{ children: ReactNode }> = ({ children }) => {
   // between the bars; a conversation takes the whole screen and the browser's back button returns to the list.
   const chatTitle = chat.available ? 'Chat' : 'Ask Vivi';
   const phoneChat = compact && app === 'chat';
-  const inThread = useChatThread(phoneChat);
+  const inThread = useThreadHistory(phoneChat);
   const unread = useChatUnread(chat.available && compact);
   useCarriedPageContext(phoneChat);
   const centerTab: AppLayoutCenterTab | undefined =

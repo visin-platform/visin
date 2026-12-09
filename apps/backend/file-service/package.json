@@ -11,12 +11,12 @@
   "license": "AGPL-3.0-only",
   "scripts": {
     "start": "node --env-file-if-exists=.env dist/index.js",
-    "dev": "node --watch --env-file-if-exists=.env -r ts-node/register src/index.ts",
+    "dev": "NODE_ENV=development node --watch --env-file-if-exists=.env --import tsx src/index.ts",
     "build": "tsc",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "lint": "oxlint . --deny-warnings",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --project src/__tests__/tsconfig.json"
   },
   "dependencies": {
     "@visin/backend-core": "1.23.1",
@@ -26,7 +26,7 @@
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.6",
-    "ts-node": "^10.9.2",
+    "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "mongodb-memory-server": "11.3.0",
     "oxlint": "^1.91.0",

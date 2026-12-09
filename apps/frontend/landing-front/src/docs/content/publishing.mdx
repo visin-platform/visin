@@ -16,14 +16,14 @@ appears. Private project results remain visible only to people with access. Comp
 Publishing is a decision about **one result**. A public project does not publish its results by existing, and a public
 suite does not publish anyone's. For a result to be published, all of these hold:
 
-| Needed                          | Why                                                                                                                                       |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| You can **manage** the project  | Publishing shows a result to everyone, so it is a manager's call. Contributors can record results but not publish them.                   |
-| The result is **ranked**        | An incomplete or incompatible result has no place in a ranking. See [why a result is unranked](/docs/eligibility).                        |
-| The project is **public**       | A private project's results never leave it. Make the project public in its settings first.                                                |
-| The suite is **public**         | The protocol is part of what readers see. Publish the suite with `"visibility": "public"`, or change it with `PATCH /api/suites/<slug>/<version>`. |
-| It is the checkpoint's **latest** ranked result | A board shows each model by its latest result. Publishing an earlier, better attempt would let the best of several stand in for the model, so it is refused. |
-| The suite **takes your project's results** | A suite can take results from anyone (`open`), only from its own project (`members`), or from anyone with a verification review list (`approval`). See [who can publish to a suite](#who-can-publish-to-a-suite). |
+| Needed                                          | Why                                                                                                                                                                                                               |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| You can **manage** the project                  | Publishing shows a result to everyone, so it is a manager's call. Contributors can record results but not publish them.                                                                                           |
+| The result is **ranked**                        | An incomplete or incompatible result has no place in a ranking. See [why a result is unranked](/docs/eligibility).                                                                                                |
+| The project is **public**                       | A private project's results never leave it. Make the project public in its settings first.                                                                                                                        |
+| The suite is **public**                         | The protocol is part of what readers see. Publish the suite with `"visibility": "public"`, or change it with `PATCH /api/suites/<slug>/<version>`.                                                                |
+| It is the checkpoint's **latest** ranked result | A board shows each model by its latest result. Publishing an earlier, better attempt would let the best of several stand in for the model, so it is refused.                                                      |
+| The suite **takes your project's results**      | A suite can take results from anyone (`open`), only from its own project (`members`), or from anyone with a verification review list (`approval`). See [who can publish to a suite](#who-can-publish-to-a-suite). |
 
 If one is missing, publishing answers `409` and says which.
 
@@ -61,15 +61,15 @@ Both are safe to repeat. Each change is recorded, with who made it.
 
 A published evaluation shows a fixed set of fields, and nothing else, whatever the submitter put in it:
 
-| Public                                                                                             | Never public                                                                                  |
-| -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| The checkpoint: a Hub repo and commit, or a local one's label and weights digest                   | Commands, hostnames and environment variables                                                 |
-| The scores, in every condition, and the sample counts                                              | Raw configuration and the raw result blob                                                     |
-| The headline, the worst condition and the gap                                                      | Run, user and project ids, and signed file addresses                                          |
-| The suite's protocol: task, split, conditions, metrics, how the overall figure is formed           | A Visin dataset's id or digest: it is shown only as "a Visin dataset"                         |
-| The evaluator's package, version and commit, when the submitter reported them                      | Anything else in `provenance`                                                                 |
-| Whether the evaluator observed the run, only reported it, or a manager attested an older result    | The evidence itself: data digests, the protocol digest, and who promoted a result        |
-| The project's name, as the submitter, and the dates, and how many attempts it recorded of the checkpoint | Results that were not published, including the other attempts themselves                      |
+| Public                                                                                                   | Never public                                                                      |
+| -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| The checkpoint: a Hub repo and commit, or a local one's label and weights digest                         | Commands, hostnames and environment variables                                     |
+| The scores, in every condition, and the sample counts                                                    | Raw configuration and the raw result blob                                         |
+| The headline, the worst condition and the gap                                                            | Run, user and project ids, and signed file addresses                              |
+| The suite's protocol: task, split, conditions, metrics, how the overall figure is formed                 | A Visin dataset's id or digest: it is shown only as "a Visin dataset"             |
+| The evaluator's package, version and commit, when the submitter reported them                            | Anything else in `provenance`                                                     |
+| Whether the evaluator observed the run, only reported it, or a manager attested an older result          | The evidence itself: data digests, the protocol digest, and who promoted a result |
+| The project's name, as the submitter, and the dates, and how many attempts it recorded of the checkpoint | Results that were not published, including the other attempts themselves          |
 
 Every published result is labelled **submitter-reported**. Visin checks that a result fits the suite's protocol. It
 cannot prove that the checkpoint or the data were what the submitter says, and nothing public calls a result verified.
@@ -125,7 +125,7 @@ long; the pages below are never kept.
 The model card Visin writes for a Hub repo gets a **Leaderboards** section in the same way: for each public leaderboard
 the repo's linked checkpoint is published to, its rank, its score and a link to the evidence. The links and the badge
 image are written only from addresses this deployment configures: `SHELL_FRONT_URL` for the page links and
-`VISION_API_URL` (this service's own public address) for the badge image, and only for a project that has a slug to name
+`VISION_PUBLIC_URL` (this service's own public address) for the badge image, and only for a project that has a slug to name
 it by. The section lists only that project's own published results of the checkpoint. Leave the addresses unset and
 the section names the suite, rank and score and writes no link.
 
@@ -153,8 +153,8 @@ with `submissions`, or the suite's page in the app):
 | Policy     | Who may publish to its leaderboard                                                                                     |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `open`     | A manager of any public project. The default.                                                                          |
-| `members`  | Only the project that owns the suite. Anyone else is refused with `409`.                                                |
-| `approval` | Any public project; managers can verify submissions in the review list. Verification does not hide unverified results.      |
+| `members`  | Only the project that owns the suite. Anyone else is refused with `409`.                                               |
+| `approval` | Any public project; managers can verify submissions in the review list. Verification does not hide unverified results. |
 
 The managers of the suite's project also decide what stands on the board afterwards. They can **hide** any published
 result, whichever project it is from, with a reason that is kept and recorded; its project is told, can still withdraw

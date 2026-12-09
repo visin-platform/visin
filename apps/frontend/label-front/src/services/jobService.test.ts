@@ -4,7 +4,7 @@ vi.mock('./labelApiClient', () => ({
   labelApi: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn(), request: vi.fn() }
 }));
 vi.mock('../config/ConfigProvider', () => ({
-  getGlobalConfig: () => ({ LABEL_SERVICE_URL: 'https://label.example.test' })
+  getGlobalConfig: () => ({ LABEL_PUBLIC_URL: 'https://label.example.test' })
 }));
 
 import { labelApi } from './labelApiClient';
@@ -32,7 +32,12 @@ describe('job calls', () => {
     await service.getJob('j1');
     expect(api.get).toHaveBeenCalledWith('/jobs/j1');
 
-    const input = { name: 'J', datasetId: 'd1', sensors: [{ key: 'camera' as const, group: 'frames', kind: 'image' as const }], classes: [{ name: 'Car' }] };
+    const input = {
+      name: 'J',
+      datasetId: 'd1',
+      sensors: [{ key: 'camera' as const, group: 'frames', kind: 'image' as const }],
+      classes: [{ name: 'Car' }]
+    };
     expect(await service.createJob(input)).toBe('posted');
     expect(api.post).toHaveBeenCalledWith('/jobs', input);
 
@@ -70,7 +75,9 @@ describe('job calls', () => {
 
 describe('writing labels', () => {
   it('saves boxes with and without a time', async () => {
-    const objects = [{ id: 'o', classKey: 'car', bbox: [0, 0, 1, 1] as [number, number, number, number], source: 'human' as const }];
+    const objects = [
+      { id: 'o', classKey: 'car', bbox: [0, 0, 1, 1] as [number, number, number, number], source: 'human' as const }
+    ];
 
     await service.saveObjects('t1', objects, 900);
     expect(api.put).toHaveBeenCalledWith('/tasks/t1/annotation', { objects, elapsedMs: 900 });
@@ -135,7 +142,10 @@ describe('downloadExport', () => {
   const click = vi.fn();
 
   beforeEach(() => {
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, blob: async () => new Blob(['zip']) })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, status: 200, blob: async () => new Blob(['zip']) }))
+    );
     URL.createObjectURL = vi.fn(() => 'blob:x');
     URL.revokeObjectURL = vi.fn();
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(click);
@@ -174,7 +184,10 @@ describe('downloadExport', () => {
   });
 
   it('reports a failed download', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 403 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: false, status: 403 }))
+    );
     await expect(service.downloadExport('j1', 'coco')).rejects.toThrow('Export failed (403)');
   });
 });

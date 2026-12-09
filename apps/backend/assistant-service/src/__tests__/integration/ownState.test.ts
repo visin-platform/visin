@@ -29,7 +29,15 @@ it('holds a conversation for one run at a time, until its time is up or it is gi
 
 it('shows a quoted message as unsent once it was', async () => {
   const room = String((await seedRoom())._id);
-  const quoted = await chatMessages.create({ conversationId: room, senderId: 'alice', senderName: 'Alice', kind: 'person', body: 'Secret', clientId: 'quote-source-1', seq: 1 });
+  const quoted = await chatMessages.create({
+    conversationId: room,
+    senderId: 'alice',
+    senderName: 'Alice',
+    kind: 'person',
+    body: 'Secret',
+    clientId: 'quote-source-1',
+    seq: 1
+  });
   const rows = [{ conversationId: room, quote: { messageId: String(quoted._id), body: 'Secret', unsent: false } }];
   await redactQuotes([]);
   await redactQuotes(rows);
@@ -39,7 +47,7 @@ it('shows a quoted message as unsent once it was', async () => {
   expect(rows[0].quote).toMatchObject({ body: 'Message unsent', unsent: true });
 });
 
-it("says what Vivi adds to the capabilities a page reads, and that a person cannot configure it when the check fails", async () => {
+it('says what Vivi adds to the capabilities a page reads, and that a person cannot configure it when the check fails', async () => {
   expect(await assistantCapabilities('alice')).toEqual({
     assistant: false,
     assistantModel: expect.objectContaining({ ready: false }),
@@ -52,8 +60,18 @@ it("says what Vivi adds to the capabilities a page reads, and that a person cann
 
 it('reads chat conversations and messages written without the newer fields, with their defaults', async () => {
   const db = mongoose.connection;
-  const conversation = await db.collection('chatconversations').insertOne({ kind: 'room', title: 'Old', createdBy: 'alice', participants: [] });
-  const message = await db.collection('chatmessages').insertOne({ conversationId: String(conversation.insertedId), senderId: 'alice', senderName: 'Alice', kind: 'person', body: 'Old', clientId: 'old-message-1', seq: 1 });
+  const conversation = await db
+    .collection('chatconversations')
+    .insertOne({ kind: 'room', title: 'Old', createdBy: 'alice', participants: [] });
+  const message = await db.collection('chatmessages').insertOne({
+    conversationId: String(conversation.insertedId),
+    senderId: 'alice',
+    senderName: 'Alice',
+    kind: 'person',
+    body: 'Old',
+    clientId: 'old-message-1',
+    seq: 1
+  });
   const read = await Conversation.findById(conversation.insertedId);
   expect(read?.sharedAssistants).toMatchObject({ enabled: false, lockedOff: false });
   expect(read?.sharedAssistantIds).toEqual([]);
@@ -72,7 +90,11 @@ it('serves only its health and metrics as a worker, and nothing of the assistant
     expect(health.status).toBe(200);
     expect(JSON.stringify(await health.json())).toContain('assistant-worker');
     expect((await fetch(`${url}/metrics`)).status).toBe(200);
-    for (const path of ['/api/assistant/assistants', '/api/assistant/internal/capabilities?userId=a', '/api/assistant/guest/capabilities'])
+    for (const path of [
+      '/api/assistant/assistants',
+      '/api/assistant/internal/capabilities?userId=a',
+      '/api/assistant/guest/capabilities'
+    ])
       expect((await fetch(`${url}${path}`)).status).toBe(404);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
@@ -83,6 +105,10 @@ it('serves only its health and metrics as a worker, and nothing of the assistant
 it('tells a signed-in person what Vivi can do for them, and nobody else', async () => {
   const capabilities = await request('/capabilities', 'alice');
   expect(capabilities.status).toBe(200);
-  expect(capabilities.body.data).toMatchObject({ assistant: false, canConfigure: false, assistantModel: { ready: false } });
+  expect(capabilities.body.data).toMatchObject({
+    assistant: false,
+    canConfigure: false,
+    assistantModel: { ready: false }
+  });
   expect((await fetch(`${base}/api/assistant/capabilities`)).status).toBe(401);
 });

@@ -111,11 +111,7 @@ export function createConfigProvider<T>(options: CreateConfigProviderOptions<T>)
       return <>{fallback}</>;
     }
 
-    return (
-      <ConfigContext.Provider value={config}>
-        {renderChildren(children)}
-      </ConfigContext.Provider>
-    );
+    return <ConfigContext.Provider value={config}>{renderChildren(children)}</ConfigContext.Provider>;
   }
 
   return { ConfigProvider, ConfigContext, useConfig, getGlobalConfig };

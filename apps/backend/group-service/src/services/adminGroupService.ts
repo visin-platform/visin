@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { ConflictError, NotFoundError } from '@visin/backend-core';
+import { ConflictError, NotFoundError, usersCollection } from '@visin/backend-core';
 import { Group } from '../models/Group';
 import type { MembershipChange } from '../validation/adminGroupInput';
 import { saveGroup } from './groupSupport';
@@ -15,12 +15,10 @@ const view = (group: InstanceType<typeof Group>) => ({
 
 /** Whether the account is an active platform administrator, read from the primary so a demotion applies at once. */
 export async function isActiveAdmin(userId: string): Promise<boolean> {
-  const admin = await mongoose.connection
-    .collection('users')
-    .findOne(
-      { _id: new mongoose.Types.ObjectId(userId), roles: 'admin', status: { $nin: ['suspended', 'deleted'] } },
-      { projection: { _id: 1 }, readPreference: 'primary' }
-    );
+  const admin = await usersCollection().findOne(
+    { _id: new mongoose.Types.ObjectId(userId), roles: 'admin', status: { $nin: ['suspended', 'deleted'] } },
+    { projection: { _id: 1 }, readPreference: 'primary' }
+  );
   return Boolean(admin);
 }
 
@@ -46,16 +44,14 @@ export async function changeMembership(actorId: string, change: MembershipChange
     throw new ConflictError('The last group owner cannot be removed; assign another owner first');
   if (removing) group.members = group.members.filter((m) => m.userId !== userId);
   else {
-    const user = await mongoose.connection
-      .collection('users')
-      .findOne(
-        {
-          _id: new mongoose.Types.ObjectId(userId),
-          kind: { $ne: 'assistant' },
-          status: { $nin: ['suspended', 'deleted'] }
-        },
-        { projection: { email: 1 } }
-      );
+    const user = await usersCollection().findOne(
+      {
+        _id: new mongoose.Types.ObjectId(userId),
+        kind: { $ne: 'assistant' },
+        status: { $nin: ['suspended', 'deleted'] }
+      },
+      { projection: { email: 1 } }
+    );
     if (!user) throw new NotFoundError('Active human account not found');
     if (previous) previous.role = role;
     else group.members.push({ userId, email: user.email, role, joinedAt: new Date() });

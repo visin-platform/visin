@@ -3,7 +3,13 @@ import { PageHeader, ConfirmDialog } from '@visin/frontend-core';
 import { Alert, Box, Chip, CircularProgress, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material';
 import { Delete, Key, Visibility, Block } from '@mui/icons-material';
 import { CreateApiKeyDialog, ShowTokenDialog } from '../apiKeys/ApiKeyDialogs';
-import { useApiKeys, useCreateApiKey, useDeleteApiKey, useRevealApiKey, useRevokeApiKey } from '../../hooks/useApiKeys';
+import {
+  useApiKeys,
+  useCreateApiKey,
+  useDeleteApiKey,
+  useRevealApiKey,
+  useRevokeApiKey
+} from '../../queries/useApiKeys';
 import { ApiKey, ApiKeyScope, SCOPE_DESCRIPTIONS, statusOf } from '../../types/apiKey';
 
 type PendingConfirm = { kind: 'revoke' | 'delete'; key: ApiKey };

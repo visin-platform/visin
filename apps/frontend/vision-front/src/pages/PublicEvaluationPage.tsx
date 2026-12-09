@@ -1,16 +1,15 @@
 import { PageSkeleton } from '../components/common/PageSkeleton';
 import React from 'react';
 import { Alert, Box, Container, Link, Paper, Typography } from '@mui/material';
-import { PageHeader, VerificationMark, usePageTitle } from '@visin/frontend-core';
-import { useQuery } from '@tanstack/react-query';
+import { PageHeader, VerificationMark, usePageTitle, errorMessage } from '@visin/frontend-core';
 import { Link as RouterLink, Navigate, useParams } from 'react-router-dom';
 import PageBreadcrumbs from '../components/common/PageBreadcrumbs';
 import ScoresTable from '../components/evaluations/ScoresTable';
 import { checkpointLabel, EVIDENCE_META, publicDataText } from '../components/evaluations/verdict';
 import { checkpointSource } from '../components/evaluations/sources';
-import { publicLeaderboardService } from '../services/evaluationService';
 import type { PublicEvaluation } from '../types/evaluation';
 import { formatDateTime } from '../utils/dateUtils';
+import { usePublicEvaluation } from '../queries/useLeaderboards';
 
 /** The evidence behind one public entry: its scores, the checkpoint, the samples and the evaluator. Nothing else is public. */
 /** The checkpoint as a link to where it lives, or its label and identifying fact when it cannot be opened. */
@@ -30,16 +29,13 @@ const CheckpointFact: React.FC<{ checkpoint: PublicEvaluation['checkpoint'] }> =
 const PublicEvaluationPage: React.FC = () => {
   const { slug = '', version = '', id = '' } = useParams<{ slug: string; version: string; id: string }>();
   usePageTitle('Published result');
-  const { data, isLoading, isError, error } = useQuery({
-    queryKey: ['public-evaluation', id],
-    queryFn: () => publicLeaderboardService.evaluation(id)
-  });
+  const { data, isLoading, isError, error } = usePublicEvaluation(id);
 
   if (isLoading) return <PageSkeleton layout="detail" label="Loading evaluation" />;
   if (isError || !data) {
     return (
       <Container maxWidth="lg" sx={{ pb: 4 }}>
-        <Alert severity="error">{error instanceof Error ? error.message : 'Result not found'}</Alert>
+        <Alert severity="error">{errorMessage(error, 'Result not found')}</Alert>
       </Container>
     );
   }

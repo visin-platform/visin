@@ -11,3 +11,7 @@ cache
 **/docs/generated/
 # Written by tools/openapi-types from the API specs
 **/src/types/generated/
+# Written by scripts; a reformatted copy would fail its own drift check
+CHANGELOG.md
+apps/frontend/landing-front/public/openapi/
+apps/frontend/*/src/telemetryRoutes.ts

@@ -32,9 +32,13 @@ export const runRemoveGroup = async (datasetId: string, group: string): Promise<
   const dataset = await Dataset.findOne({ _id: datasetId, removingGroups: group });
   if (!dataset) return;
   for (;;) {
-    const batch = await DatasetItem.find({ datasetId: dataset._id, group }, { fileId: 1, thumbnailFileId: 1 }).limit(REMOVE_BATCH).lean();
+    const batch = await DatasetItem.find({ datasetId: dataset._id, group }, { fileId: 1, thumbnailFileId: 1 })
+      .limit(REMOVE_BATCH)
+      .lean();
     if (batch.length === 0) break;
-    const fileIds = batch.flatMap((item) => [item.fileId, item.thumbnailFileId]).filter((fileId): fileId is string => Boolean(fileId));
+    const fileIds = batch
+      .flatMap((item) => [item.fileId, item.thumbnailFileId])
+      .filter((fileId): fileId is string => Boolean(fileId));
     if (fileIds.length > 0) await files.deleteFiles(fileIds);
     await DatasetItem.deleteMany({ _id: { $in: batch.map((item) => item._id) } });
   }

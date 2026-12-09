@@ -1,76 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Box, type SxProps, type Theme } from '@mui/material';
-import { useQuery } from '@tanstack/react-query';
-import type { Visualization } from '../../types';
-import { freshImageUrl, useClassColours, useNearViewport } from '../../hooks/useOutputImages';
+import { freshImageUrl, useClassColours, useNearViewport } from '../../queries/useOutputImages';
 import {
   describePixel,
-  greyValues,
   hexRgb,
   isDecodedKind,
   paintConfidence,
   paintMask,
-  presentClasses,
   rampLut,
   type OutputClass,
   type Rgb
 } from '../../utils/outputPixels';
-
-type ShownVisualization = Pick<
-  Visualization,
-  'visualization_uuid' | 'type' | 'filename' | 'signedUrl' | 'urlExpiresAt'
->;
-
-interface Decoded {
-  width: number;
-  height: number;
-  /** one value per pixel, or `undefined` for a mask that already carries its own colours */
-  values?: Uint8Array;
-  /** the pixels as they are, for a mask with its own palette */
-  rgba?: Uint8ClampedArray;
-  present: number[];
-}
-
-/** The image's bytes, asking for a new link once when the one in hand has expired or is refused. */
-async function download(visualization: ShownVisualization): Promise<Blob> {
-  let response = await fetch(await freshImageUrl(visualization));
-  if (!response.ok) response = await fetch(await freshImageUrl(visualization, true));
-  if (!response.ok) throw new Error(`Image request failed: ${response.status}`);
-  return response.blob();
-}
-
-/**
- * The image's pixels as stored. `colorSpaceConversion: 'none'` keeps the browser from colour-managing a class index
- * into a neighbouring one; a thumbnail is scaled with nearest-neighbour sampling for the same reason.
- */
-async function decode(visualization: ShownVisualization, maxWidth?: number): Promise<Decoded> {
-  const full = await createImageBitmap(await download(visualization), {
-    colorSpaceConversion: 'none',
-    premultiplyAlpha: 'none'
-  });
-  const scaled =
-    maxWidth && full.width > maxWidth
-      ? await createImageBitmap(full, {
-          resizeWidth: maxWidth,
-          resizeHeight: Math.max(1, Math.round((full.height * maxWidth) / full.width)),
-          resizeQuality: 'pixelated'
-        })
-      : full;
-  const canvas = document.createElement('canvas');
-  canvas.width = scaled.width;
-  canvas.height = scaled.height;
-  const context = canvas.getContext('2d', { willReadFrequently: true });
-  if (!context) throw new Error('No 2D canvas');
-  context.drawImage(scaled, 0, 0);
-  const rgba = context.getImageData(0, 0, scaled.width, scaled.height).data;
-  const values = greyValues(rgba);
-  return {
-    width: scaled.width,
-    height: scaled.height,
-    ...(values ? { values } : { rgba }),
-    present: values ? presentClasses(values) : []
-  };
-}
+import { useDecodedOutput, type ShownVisualization } from '../../queries/useDecodedOutput';
 
 const canDecode = () => typeof createImageBitmap === 'function' && typeof document !== 'undefined';
 
@@ -176,14 +117,7 @@ const DecodedOutput: React.FC<OutputImageProps & { kind: 'mask' | 'confidence'; 
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const near = useNearViewport(canvasRef);
-  const { data, isError } = useQuery({
-    queryKey: ['output-pixels', visualization.visualization_uuid, maxWidth ?? 'full'],
-    queryFn: () => decode(visualization, maxWidth),
-    enabled: near,
-    staleTime: Infinity,
-    gcTime: 60_000,
-    retry: false
-  });
+  const { data, isError } = useDecodedOutput(visualization, maxWidth, near);
   const colourOf = useClassColours(classes);
   // Held aside so a caller's inline callback does not repaint the canvas on every render.
   const decodedRef = useRef(onDecoded);

@@ -21,7 +21,9 @@ it('deduplicates message retries and never overwrites their original body', asyn
 
 it('rejects assistant sends the assistant service refuses, while human messaging still works', async () => {
   const id = await create('assistant', []);
-  vi.mocked(assistants.prepare).mockRejectedValueOnce(new BadRequestError('The assistant is not configured. Human messaging is available.'));
+  vi.mocked(assistants.prepare).mockRejectedValueOnce(
+    new BadRequestError('The assistant is not configured. Human messaging is available.')
+  );
   expect(
     (await request(`/conversations/${id}/messages`, 'alice', { body: 'Hello', clientId: 'assistant-002' })).status
   ).toBe(400);

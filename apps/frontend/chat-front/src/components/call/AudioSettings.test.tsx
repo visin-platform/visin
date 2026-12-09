@@ -2,14 +2,14 @@ import { render, screen, waitFor, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../../services/audioDevices', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../services/audioDevices')>()),
+vi.mock('../../calls/audioDevices', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../calls/audioDevices')>()),
   listAudioDevices: vi.fn(),
   canChooseSpeaker: vi.fn(),
   watchAudioDevices: vi.fn(() => () => undefined)
 }));
 
-import { canChooseSpeaker, listAudioDevices, watchAudioDevices, type AudioDevices } from '../../services/audioDevices';
+import { canChooseSpeaker, listAudioDevices, watchAudioDevices, type AudioDevices } from '../../calls/audioDevices';
 import { AudioSettings, type AudioSettingsProps } from './AudioSettings';
 
 const SAME_HARDWARE: AudioDevices = {

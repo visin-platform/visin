@@ -21,11 +21,14 @@ export const profileService = {
 
   /** Sets the picture shown on the public page and beside what the account owns: the image itself is the body. */
   async uploadPicture(image: Blob): Promise<string> {
-    const response = await authApiClient.request<{ success: boolean; data: { picture: string } }>('/auth/profile/picture', {
-      method: 'PUT',
-      body: image,
-      headers: { 'Content-Type': image.type }
-    });
+    const response = await authApiClient.request<{ success: boolean; data: { picture: string } }>(
+      '/auth/profile/picture',
+      {
+        method: 'PUT',
+        body: image,
+        headers: { 'Content-Type': image.type }
+      }
+    );
     return response.data.picture;
   },
 
@@ -40,11 +43,9 @@ export const profileService = {
    * tokenVersion, so the old cookie stops working the moment this succeeds.
    */
   async changePassword(request: ChangePasswordRequest): Promise<string> {
-    const data = await authApiClient.post<{ success: boolean; message?: string }>(
-      '/auth/profile/password',
-      request,
-      { credentials: 'include' }
-    );
+    const data = await authApiClient.post<{ success: boolean; message?: string }>('/auth/profile/password', request, {
+      credentials: 'include'
+    });
     return data.message || 'Password updated';
   }
 };

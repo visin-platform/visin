@@ -2,7 +2,9 @@ import { expect, it } from 'vitest';
 import { answerTrail, runTrail, searchWords, trailSummary } from './thinking';
 
 it('reads the words of a search, the same way for each search tool', () => {
-  expect(searchWords('search_visin', { terms: ['autonomous vehicles', 'driving'] })).toBe('autonomous vehicles, driving');
+  expect(searchWords('search_visin', { terms: ['autonomous vehicles', 'driving'] })).toBe(
+    'autonomous vehicles, driving'
+  );
   expect(searchWords('list_projects', { search: 'road' })).toBe('road');
   expect(searchWords('list_datasets', { search: 'kitti' })).toBe('kitti');
   expect(searchWords('list_papers', { search: 'fusion' })).toBe('fusion');
@@ -16,7 +18,7 @@ it('has no words for another tool or an empty search, and flattens and cuts what
   expect(searchWords('list_projects', { search: 'a\n  b' })).toBe('a b');
   expect(searchWords('list_projects', { search: 'x'.repeat(100) })).toHaveLength(80);
 });
-it('shows a finished answer\'s searches with their words, in the order they happened', () => {
+it("shows a finished answer's searches with their words, in the order they happened", () => {
   const trail = answerTrail({
     thoughts: [{ text: 'I will search first.', at: '2026-11-20T12:00:00Z' }],
     evidence: [
@@ -31,7 +33,7 @@ it('shows a finished answer\'s searches with their words, in the order they happ
   ]);
   expect(trailSummary(trail)).toBe('2 sources');
 });
-it('shows a running run\'s steps, with the words only where the server recorded them', () => {
+it("shows a running run's steps, with the words only where the server recorded them", () => {
   expect(
     runTrail([
       { tool: 'search_visin', detail: 'driving, road', startedAt: '2026-11-20T12:00:00Z' },

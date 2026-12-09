@@ -34,20 +34,18 @@ const escapeLatex = (value: string) => value.replace(/[&%$#_{}~^\\]/g, '\\$&');
 export const generateLatexCode = (evaluation: RunEvaluation, taxonomy?: ResolvedTaxonomy): string => {
   const resolved = taxonomy ?? resolveTaxonomyFor(undefined, [evaluation]);
 
-  const conditions = resolved.conditions.filter(condition =>
-    isRecord(evaluation.test_results?.[condition.key])
-  );
+  const conditions = resolved.conditions.filter((condition) => isRecord(evaluation.test_results?.[condition.key]));
   const classes = resolved.classes;
 
   // Only include an overall column something actually reported.
-  const overallColumns: SummaryColumn[] = resolved.overallMetrics.map(metric => ({
+  const overallColumns: SummaryColumn[] = resolved.overallMetrics.map((metric) => ({
     key: metric.key,
     label: metric.label,
     decimals: metric.decimals,
     source: 'overall' as const
   }));
-  const inferenceColumns = INFERENCE_COLUMNS.filter(column =>
-    conditions.some(condition => {
+  const inferenceColumns = INFERENCE_COLUMNS.filter((column) =>
+    conditions.some((condition) => {
       const block = evaluation.test_results?.[condition.key];
       return isRecord(block) && readMetric(block.inference_time, column.key) !== undefined;
     })
@@ -56,7 +54,7 @@ export const generateLatexCode = (evaluation: RunEvaluation, taxonomy?: Resolved
   const totalColumns = classes.length * CLASS_METRICS.length + overallColumns.length + inferenceColumns.length;
 
   const metricGroups = CLASS_METRICS.map(
-    metric => `\\multicolumn{${classes.length}}{|c|}{${resolved.metric(metric).label}}`
+    (metric) => `\\multicolumn{${classes.length}}{|c|}{${resolved.metric(metric).label}}`
   );
   if (overallColumns.length > 0) {
     metricGroups.push(`\\multicolumn{${overallColumns.length}}{|c|}{Overall Metrics}`);
@@ -65,8 +63,8 @@ export const generateLatexCode = (evaluation: RunEvaluation, taxonomy?: Resolved
     metricGroups.push(`\\multicolumn{${inferenceColumns.length}}{|c|}{Inference Time}`);
   }
 
-  const classHeaders = CLASS_METRICS.flatMap(() => classes.map(c => escapeLatex(c.label)));
-  const summaryHeaders = [...overallColumns, ...inferenceColumns].map(c => escapeLatex(c.label));
+  const classHeaders = CLASS_METRICS.flatMap(() => classes.map((c) => escapeLatex(c.label)));
+  const summaryHeaders = [...overallColumns, ...inferenceColumns].map((c) => escapeLatex(c.label));
 
   let latex = `\\begin{table*}[ht]
 \\centering
@@ -77,18 +75,18 @@ export const generateLatexCode = (evaluation: RunEvaluation, taxonomy?: Resolved
 \\hline
 `;
 
-  conditions.forEach(condition => {
+  conditions.forEach((condition) => {
     const conditionData = evaluation.test_results[condition.key];
     if (!isRecord(conditionData)) return;
 
     const cells = [
-      ...CLASS_METRICS.flatMap(metric =>
-        classes.map(className => {
+      ...CLASS_METRICS.flatMap((metric) =>
+        classes.map((className) => {
           const value = readMetric(conditionData[className.key], metric);
           return value === undefined ? '-' : value.toFixed(resolved.metric(metric).decimals);
         })
       ),
-      ...[...overallColumns, ...inferenceColumns].map(column => {
+      ...[...overallColumns, ...inferenceColumns].map((column) => {
         const value = readMetric(conditionData[column.source], column.key);
         return value === undefined ? '-' : value.toFixed(column.decimals);
       })

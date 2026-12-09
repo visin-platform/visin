@@ -1,27 +1,16 @@
 import { Alert, Box, Button, Dialog, DialogContent, DialogTitle, IconButton, Link, Stack } from '@mui/material';
 import { Close, Download } from '@mui/icons-material';
-import { useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import { attachmentUrls } from '../../services/attachmentUrls';
 import type { Attachment } from '../../types/chat';
+import { useAttachmentUrls } from '../../queries/useAttachmentUrls';
 
 /** Only first-party stored files are rendered. URLs are minted after the server checks message visibility. */
 export function MessageAttachments({ conversationId, files }: { conversationId: string; files: Attachment[] }) {
   const [preview, setPreview] = useState<Attachment>();
-  const { data, isPending, error, refetch } = useQuery({
-    queryKey: ['chat-attachment-urls', conversationId, files.map((file) => file.fileId)],
-    queryFn: async () => ({
-      urls: await attachmentUrls(
-        conversationId,
-        files.map((file) => file.fileId)
-      )
-    }),
-    // The addresses last an hour. Not re-signed on a timer: a new address would restart a video or voice message
-    // that is playing. One that has run out fails to load, and is signed again then.
-    staleTime: 45 * 60 * 1000,
-    refetchOnWindowFocus: false,
-    retry: 1
-  });
+  const { data, isPending, error, refetch } = useAttachmentUrls(
+    conversationId,
+    files.map((file) => file.fileId)
+  );
   // Files signed again after failing to load, and files that failed again after that. A file is signed again once per
   // failure: a fresh address cures an expired one, but one that fails anyway (a deleted file, an unreachable file
   // host) would otherwise be signed and reloaded without end, and each reload moves the whole thread up and down.
@@ -60,7 +49,11 @@ export function MessageAttachments({ conversationId, files }: { conversationId: 
         const url = data?.urls[file.fileId];
         if (url && broken.has(file.fileId))
           return (
-            <Box key={file.fileId} role="status" sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+            <Box
+              key={file.fileId}
+              role="status"
+              sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}
+            >
               {file.name} · Could not load
               <Button size="small" onClick={() => retry(file.fileId)}>
                 Retry

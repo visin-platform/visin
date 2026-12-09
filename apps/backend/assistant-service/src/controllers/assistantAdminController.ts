@@ -1,49 +1,36 @@
-import { ok, routeParam } from '@visin/backend-core';
-import type { ModelsQuery, ProviderId, UsageQuery } from '../validation/assistantAdminSchemas';
-import type { Request, Response } from 'express';
+import { handler } from '@visin/backend-core';
 import * as service from '../services/assistantAdminService';
+import {
+  keyParamsSchema,
+  keySchema,
+  modelsQuerySchema,
+  pricesSchema,
+  settingsSchema,
+  usageQuerySchema
+} from '../validation/assistantAdminSchemas';
 
-export async function getSettings(req: Request, res: Response): Promise<void> {
-  const data = await service.getSettings();
-  ok(res, data);
-}
+export const getSettings = handler({}, () => service.getSettings());
 
-export async function listModels(req: Request, res: Response): Promise<void> {
-  const data = await service.listModels(req.query as ModelsQuery);
-  ok(res, data);
-}
+export const listModels = handler({ query: modelsQuerySchema }, ({ query }) => service.listModels(query));
 
-export async function updateSettings(req: Request, res: Response): Promise<void> {
-  const data = await service.updateSettings(req.user!.id, req.body);
-  ok(res, data);
-}
+export const updateSettings = handler({ body: settingsSchema }, ({ body, req }) =>
+  service.updateSettings(req.user!.id, body)
+);
 
-export async function getUsage(req: Request, res: Response): Promise<void> {
-  const data = await service.getUsage(req.query as unknown as UsageQuery);
-  ok(res, data);
-}
+export const getUsage = handler({ query: usageQuerySchema }, ({ query }) => service.getUsage(query));
 
-export async function updatePrices(req: Request, res: Response): Promise<void> {
-  const data = await service.updatePrices(req.user!.id, req.body);
-  ok(res, data);
-}
+export const updatePrices = handler({ body: pricesSchema }, ({ body, req }) =>
+  service.updatePrices(req.user!.id, body)
+);
 
-export async function backfillQuestionPrices(req: Request, res: Response): Promise<void> {
-  const data = await service.backfillQuestionPrices(req.user!.id);
-  ok(res, data);
-}
+export const backfillQuestionPrices = handler({}, ({ req }) => service.backfillQuestionPrices(req.user!.id));
 
-export async function refreshModelPrices(req: Request, res: Response): Promise<void> {
-  const data = await service.refreshModelPrices(req.user!.id);
-  ok(res, data);
-}
+export const refreshModelPrices = handler({}, ({ req }) => service.refreshModelPrices(req.user!.id));
 
-export async function saveKey(req: Request, res: Response): Promise<void> {
-  const data = await service.saveKey(req.user!.id, routeParam(req, 'provider') as ProviderId, req.body.key);
-  ok(res, data);
-}
+export const saveKey = handler({ params: keyParamsSchema, body: keySchema }, ({ params, body, req }) =>
+  service.saveKey(req.user!.id, params.provider, body.key)
+);
 
-export async function deleteKey(req: Request, res: Response): Promise<void> {
-  const data = await service.deleteKey(req.user!.id, routeParam(req, 'provider') as ProviderId);
-  ok(res, data);
-}
+export const deleteKey = handler({ params: keyParamsSchema }, ({ params, req }) =>
+  service.deleteKey(req.user!.id, params.provider)
+);

@@ -4,7 +4,9 @@ import ProjectThumb from './ProjectThumb';
 
 describe('ProjectThumb', () => {
   it('shows the project’s picture where it has one', () => {
-    const { container } = render(<ProjectThumb project={{ visibility: 'private', coverUrl: 'https://files.example.test/c.jpg' }} />);
+    const { container } = render(
+      <ProjectThumb project={{ visibility: 'private', coverUrl: 'https://files.example.test/c.jpg' }} />
+    );
 
     expect(container.querySelector('img')).toHaveAttribute('src', 'https://files.example.test/c.jpg');
   });

@@ -34,51 +34,98 @@ describe('training-config privacy with shared public configs', () => {
     app.use('/configs', apiKeyAuth('vision'), configRoutes);
     app.use(errorHandler);
     server = createServer(app);
-    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   }, 120_000);
 
   beforeEach(async () => {
-    await mongoose.connection.collection('users').insertMany([OWNER, STRANGER].map(id => ({ _id: new mongoose.Types.ObjectId(id), email: `${id}@example.test`, tokenVersion: 1 })));
+    await mongoose.connection.collection('users').insertMany(
+      [OWNER, STRANGER].map((id) => ({
+        _id: new mongoose.Types.ObjectId(id),
+        email: `${id}@example.test`,
+        tokenVersion: 1
+      }))
+    );
     // Each test token names a session whose id is its user's.
-    await mongoose.connection.collection('user_sessions').insertMany((await mongoose.connection.collection('users').find({}, { projection: { _id: 1 } }).toArray()).map(({ _id }) => ({ _id, userId: _id, expiresAt: new Date(Date.now() + 3_600_000) })));
+    await mongoose.connection.collection('user_sessions').insertMany(
+      (
+        await mongoose.connection
+          .collection('users')
+          .find({}, { projection: { _id: 1 } })
+          .toArray()
+      ).map(({ _id }) => ({ _id, userId: _id, expiresAt: new Date(Date.now() + 3_600_000) }))
+    );
     const project = await Project.create({ name: 'Private', owner: { kind: 'user', id: OWNER }, createdBy: OWNER });
-    const publicProject = await Project.create({ name: 'Public', owner: { kind: 'user', id: OWNER }, createdBy: OWNER, visibility: 'public' });
-    configId = String((await Config.create({ config_uuid: 'shared', summary: 'Public fixture', config_data: { learning_rate: 0.01 }, projectId: String(publicProject._id) }))._id);
+    const publicProject = await Project.create({
+      name: 'Public',
+      owner: { kind: 'user', id: OWNER },
+      createdBy: OWNER,
+      visibility: 'public'
+    });
+    configId = String(
+      (
+        await Config.create({
+          config_uuid: 'shared',
+          summary: 'Public fixture',
+          config_data: { learning_rate: 0.01 },
+          projectId: String(publicProject._id)
+        })
+      )._id
+    );
     privateProjectId = String(project._id);
     const trainings = await Training.create([
       { name: 'Private run', uuid: 'private-run', projectId: String(project._id), configId },
-      { name: 'Public run', uuid: 'public-run', projectId: String(publicProject._id), configId },
+      { name: 'Public run', uuid: 'public-run', projectId: String(publicProject._id), configId }
     ]);
-    [privateId, publicId] = trainings.map(row => String(row._id));
+    [privateId, publicId] = trainings.map((row) => String(row._id));
   });
 
   afterEach(async () => {
-    await Promise.all(Object.values(mongoose.connection.collections).map(collection => collection.deleteMany({})));
+    await Promise.all(Object.values(mongoose.connection.collections).map((collection) => collection.deleteMany({})));
   });
   afterAll(async () => {
     if (oldSecret === undefined) delete process.env.JWT_SECRET;
     else process.env.JWT_SECRET = oldSecret;
-    if (server) await new Promise<void>(resolve => server.close(() => resolve()));
-    try { await mongoose.disconnect(); } finally { await mongo?.stop(); }
+    if (server) await new Promise<void>((resolve) => server.close(() => resolve()));
+    try {
+      await mongoose.disconnect();
+    } finally {
+      await mongo?.stop();
+    }
   });
 
   const get = async (path: string, userId?: string) => {
-    const payload = [{ alg: 'HS256', typ: 'JWT' }, { id: userId, email: `${userId}@example.test`, tokenVersion: 1, sid: userId, typ: 'session', iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 60 }]
-      .map(value => Buffer.from(JSON.stringify(value)).toString('base64url')).join('.');
+    const payload = [
+      { alg: 'HS256', typ: 'JWT' },
+      {
+        id: userId,
+        email: `${userId}@example.test`,
+        tokenVersion: 1,
+        sid: userId,
+        typ: 'session',
+        iat: Math.floor(Date.now() / 1000),
+        exp: Math.floor(Date.now() / 1000) + 60
+      }
+    ]
+      .map((value) => Buffer.from(JSON.stringify(value)).toString('base64url'))
+      .join('.');
     const token = `${payload}.${createHmac('sha256', secret).update(payload).digest('base64url')}`;
     const response = await fetch(`${baseUrl}/${path}`, { headers: userId ? { Authorization: `Bearer ${token}` } : {} });
-    return { status: response.status, body: await response.json() as { data: Record<string, unknown> } };
+    return { status: response.status, body: (await response.json()) as { data: Record<string, unknown> } };
   };
 
-  it.each([undefined, STRANGER])('denies private associations to %s', async userId => {
+  it.each([undefined, STRANGER])('denies private associations to %s', async (userId) => {
     expect((await get(`trainings/${privateId}/configs`, userId)).status).toBe(404);
     await Training.updateOne({ _id: privateId }, { $unset: { configId: 1 } });
     expect((await get(`trainings/${privateId}/configs`, userId)).status).toBe(404);
   });
 
   it('allows the private owner and public viewers to read the same config association', async () => {
-    for (const [id, user] of [[privateId, OWNER], [publicId, undefined], [publicId, STRANGER]]) {
+    for (const [id, user] of [
+      [privateId, OWNER],
+      [publicId, undefined],
+      [publicId, STRANGER]
+    ]) {
       const response = await get(`trainings/${id}/configs`, user);
       expect(response.status).toBe(200);
       expect(response.body.data).toMatchObject({ total: 1, configs: [expect.objectContaining({ _id: configId })] });
@@ -115,7 +162,10 @@ describe('training-config privacy with shared public configs', () => {
 
   it('shows a config from before configs had a project to its author alone', async () => {
     // ownerId is immutable through the model; set both as a legacy import would have.
-    await Config.collection.updateOne({ _id: new mongoose.Types.ObjectId(configId) }, { $set: { ownerId: STRANGER }, $unset: { projectId: 1 } });
+    await Config.collection.updateOne(
+      { _id: new mongoose.Types.ObjectId(configId) },
+      { $set: { ownerId: STRANGER }, $unset: { projectId: 1 } }
+    );
     expect((await get(`configs/${configId}`)).status).toBe(404);
     expect((await get(`configs/${configId}`, OWNER)).status).toBe(404);
     expect((await get(`configs/${configId}`, STRANGER)).status).toBe(200);
@@ -147,5 +197,4 @@ describe('training-config privacy with shared public configs', () => {
       expect((await get(`trainings/${publicId}/configs`, user)).body.data).toMatchObject({ configs: [], total: 0 });
     }
   });
-
 });

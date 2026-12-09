@@ -2,7 +2,7 @@ import {
   deleteFolderBodySchema,
   listFilesQuerySchema,
   generateUploadUrlBodySchema,
-  generateDownloadUrlBodySchema,
+  generateDownloadUrlBodySchema
 } from '../../validation/fileSchemas';
 
 describe('fileSchemas', () => {
@@ -23,7 +23,7 @@ describe('fileSchemas', () => {
     expect(listFilesQuerySchema.parse({ prefix: 'a', maxKeys: '25' })).toEqual({
       prefix: 'a',
       maxKeys: 25,
-      recursive: true,
+      recursive: true
     });
     expect(listFilesQuerySchema.safeParse({ maxKeys: '-1' }).success).toBe(false);
   });
@@ -31,7 +31,7 @@ describe('fileSchemas', () => {
   it('generateUploadUrlBodySchema requires fileId and defaults expiry to 15 minutes', () => {
     expect(generateUploadUrlBodySchema.parse({ fileId: 'f.jpg' })).toEqual({
       fileId: 'f.jpg',
-      expiresInMinutes: 15,
+      expiresInMinutes: 15
     });
     expect(generateUploadUrlBodySchema.safeParse({}).success).toBe(false);
     expect(
@@ -42,7 +42,7 @@ describe('fileSchemas', () => {
   it('generateDownloadUrlBodySchema requires fileId and defaults expiry to 60 minutes', () => {
     expect(generateDownloadUrlBodySchema.parse({ fileId: 'f.jpg' })).toEqual({
       fileId: 'f.jpg',
-      expiresInMinutes: 60,
+      expiresInMinutes: 60
     });
     expect(generateDownloadUrlBodySchema.safeParse({ fileId: '' }).success).toBe(false);
   });

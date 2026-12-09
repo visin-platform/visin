@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const { config, authState } = vi.hoisted(() => ({
   config: {} as Record<string, string | undefined>,
-  authState: { user: null as { id: string } | null },
+  authState: { user: null as { id: string } | null }
 }));
 
 vi.mock('../config/ConfigProvider', () => ({ useConfig: () => config, getGlobalConfig: () => config }));
@@ -14,7 +14,7 @@ const dock = vi.hoisted(() => ({ available: false, openWith: vi.fn() }));
 vi.mock('../components/chat/chatDock', () => ({ useChatDock: () => dock }));
 vi.mock('../services/exploreApi', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../services/exploreApi')>()),
-  exploreApi: { user: vi.fn(), projects: vi.fn(), publicDatasets: vi.fn(), activity: vi.fn(), publicPapers: vi.fn() },
+  exploreApi: { user: vi.fn(), projects: vi.fn(), publicDatasets: vi.fn(), activity: vi.fn(), publicPapers: vi.fn() }
 }));
 
 import { clearVisits, readVisits } from '@visin/frontend-core';
@@ -33,14 +33,29 @@ const ann = {
   bio: 'Segmentation under bad weather',
   links: ['https://ann.example.test/', 'https://github.com/ann-lee'],
   showActivity: true,
-  createdAt: '2025-03-02T10:00:00Z',
+  createdAt: '2025-03-02T10:00:00Z'
 };
 const owner = { kind: 'user' as const, id: 'u9', name: 'Ann Lee', handle: 'ann-lee' };
 const projects = [
-  { _id: 'p1', name: 'Window ablations', slug: 'window-ablations', visibility: 'public' as const, owner, updatedAt: hoursAgo(3) },
+  {
+    _id: 'p1',
+    name: 'Window ablations',
+    slug: 'window-ablations',
+    visibility: 'public' as const,
+    owner,
+    updatedAt: hoursAgo(3)
+  }
 ];
 const datasets = [
-  { _id: 'd1', name: 'Harbour frames', visibility: 'public' as const, owner, imageCount: 12, groups: [], updatedAt: hoursAgo(5) },
+  {
+    _id: 'd1',
+    name: 'Harbour frames',
+    visibility: 'public' as const,
+    owner,
+    imageCount: 12,
+    groups: [],
+    updatedAt: hoursAgo(5)
+  }
 ];
 
 const datasetPage = (rows: typeof datasets, page = 1, pages = 1, total = rows.length) => ({
@@ -48,7 +63,13 @@ const datasetPage = (rows: typeof datasets, page = 1, pages = 1, total = rows.le
   pagination: { page, limit: 24, total, pages }
 });
 
-const paper = { id: 'pa1', title: 'Night segmentation', authors: [{ name: 'Ann Lee' }], year: 2025, results: { cited: 1, available: 1 } };
+const paper = {
+  id: 'pa1',
+  title: 'Night segmentation',
+  authors: [{ name: 'Ann Lee' }],
+  year: 2025,
+  results: { cited: 1, available: 1 }
+};
 
 const Where = () => {
   const { pathname, search } = useLocation();
@@ -70,14 +91,21 @@ const renderAt = (path = '/u/ann-lee?tab=projects') =>
 beforeEach(() => {
   vi.clearAllMocks();
   for (const key of Object.keys(config)) delete config[key];
-  Object.assign(config, { VISION_API_URL: 'https://vision-api.test', DATASET_API_URL: 'https://dataset-api.test' });
+  Object.assign(config, {
+    VISION_PUBLIC_URL: 'https://vision-api.test',
+    DATASET_PUBLIC_URL: 'https://dataset-api.test'
+  });
   authState.user = null;
   api.user.mockResolvedValue(ann);
   api.projects.mockResolvedValue(projects);
   api.publicDatasets.mockResolvedValue(datasetPage(datasets));
   api.publicPapers.mockResolvedValue({ papers: [paper], pagination: { page: 1, limit: 50, total: 3, pages: 1 } });
   api.activity.mockResolvedValue([
-    { kind: 'project.created', at: hoursAgo(3), project: { id: 'p1', name: 'Window ablations', slug: 'window-ablations' } },
+    {
+      kind: 'project.created',
+      at: hoursAgo(3),
+      project: { id: 'p1', name: 'Window ablations', slug: 'window-ablations' }
+    }
   ]);
 });
 
@@ -145,7 +173,7 @@ describe('ProfilePage', () => {
     expect(await screen.findByRole('link', { name: 'not a url' })).toBeInTheDocument();
   });
 
-  it('lists their public projects, asking for exactly that person\'s', async () => {
+  it("lists their public projects, asking for exactly that person's", async () => {
     renderAt();
 
     const link = await screen.findByRole('link', { name: 'Window ablations' });
@@ -285,7 +313,7 @@ describe('ProfilePage', () => {
   });
 
   it('lists only what the configured services can feed', async () => {
-    delete config.DATASET_API_URL;
+    delete config.DATASET_PUBLIC_URL;
     renderAt();
 
     await screen.findByText('Window ablations');
@@ -294,8 +322,8 @@ describe('ProfilePage', () => {
   });
 
   it('shows no lists where no service is configured', async () => {
-    delete config.VISION_API_URL;
-    delete config.DATASET_API_URL;
+    delete config.VISION_PUBLIC_URL;
+    delete config.DATASET_PUBLIC_URL;
     renderAt();
 
     await screen.findByRole('heading', { level: 1, name: 'Ann Lee' });
@@ -333,7 +361,18 @@ describe('messaging', () => {
 it('shows Vivi as a bot and opens a private assistant conversation instead of a human invitation', async () => {
   dock.available = true;
   authState.user = { id: 'viewer' };
-  api.user.mockResolvedValue({ id: 'bot-user', kind: 'assistant', assistantId: 'assistant-vivi', handle: 'vivi', name: 'Vivi', bio: 'Research assistant', managers: [{ handle: 'bot-manager', name: 'Bot manager' }], links: [], showActivity: false, createdAt: '2026-11-04T00:00:00.000Z' });
+  api.user.mockResolvedValue({
+    id: 'bot-user',
+    kind: 'assistant',
+    assistantId: 'assistant-vivi',
+    handle: 'vivi',
+    name: 'Vivi',
+    bio: 'Research assistant',
+    managers: [{ handle: 'bot-manager', name: 'Bot manager' }],
+    links: [],
+    showActivity: false,
+    createdAt: '2026-11-04T00:00:00.000Z'
+  });
   renderAt('/u/vivi');
   expect(await screen.findByText('Bot · AI assistant')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Bot manager' })).toHaveAttribute('href', '/u/bot-manager');

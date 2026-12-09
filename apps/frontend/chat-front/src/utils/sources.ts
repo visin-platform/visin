@@ -45,7 +45,8 @@ export function sourceLinks(message: Pick<Message, 'evidence'>): SourceLink[] {
         pages.set(paper, read);
       }
     }
-    const suite = typeof input.suite === 'string' ? /^([A-Za-z0-9][A-Za-z0-9._-]{0,79})@(\d{1,6})$/.exec(input.suite) : null;
+    const suite =
+      typeof input.suite === 'string' ? /^([A-Za-z0-9][A-Za-z0-9._-]{0,79})@(\d{1,6})$/.exec(input.suite) : null;
     if (suite) add({ key: `suite:${suite[1]}@${suite[2]}`, kind: 'suite', href: `/suites/${suite[1]}/${suite[2]}` });
   }
   return [...found.values()].map((link) => {
@@ -58,7 +59,7 @@ export function sourceLinks(message: Pick<Message, 'evidence'>): SourceLink[] {
 export function pageRanges(pages: number[]): string {
   const sorted = [...new Set(pages)].sort((a, b) => a - b);
   const ranges: string[] = [];
-  for (let i = 0; i < sorted.length; ) {
+  for (let i = 0; i < sorted.length;) {
     let j = i;
     while (sorted[j + 1] === sorted[j] + 1) j++;
     ranges.push(j > i ? `${sorted[i]}–${sorted[j]}` : String(sorted[i]));

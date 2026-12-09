@@ -1,28 +1,14 @@
-import { ok } from '@visin/backend-core';
-import type { Request, Response } from 'express';
+import { handler, routeParam, callerOf } from '@visin/backend-core';
 import * as service from '../services/discoveryService';
 
-export async function getCapabilities(req: Request, res: Response): Promise<void> {
-  const data = await service.getCapabilities(req.user!.id);
-  ok(res, data);
-}
+export const getCapabilities = handler({}, ({ req }) => service.getCapabilities(req.user!.id));
 
-export async function listGroups(req: Request, res: Response): Promise<void> {
-  const data = await service.listGroups(req.user!.id);
-  ok(res, data);
-}
+export const listGroups = handler({}, ({ req }) => service.listGroups(req.user!.id));
 
-export async function listProjects(req: Request, res: Response): Promise<void> {
-  const data = await service.listProjects(req);
-  ok(res, data);
-}
+export const listProjects = handler({}, ({ req }) => service.listProjects(callerOf(req)));
 
-export async function listContacts(req: Request, res: Response): Promise<void> {
-  const data = await service.listContacts(req);
-  ok(res, data);
-}
+export const listContacts = handler({}, ({ req }) =>
+  service.listContacts(callerOf(req), typeof req.query.groupId === 'string' ? req.query.groupId : undefined)
+);
 
-export async function getPerson(req: Request, res: Response): Promise<void> {
-  const data = await service.getPerson(req.params.handle);
-  ok(res, data);
-}
+export const getPerson = handler({}, ({ req }) => service.getPerson(routeParam(req, 'handle')));

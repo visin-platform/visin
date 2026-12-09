@@ -1,18 +1,37 @@
 #!/bin/sh
+# Identical in every front: change it in scripts/front-runtime/ and copy it over (`npm run front-runtime`).
+# Writes config.json from the environment, one entry for each name in config.keys, and the health check nginx
+# answers with. A front's own steps go in entrypoint.extras.sh.
+set -eu
 
-# Generate config.json at runtime using environment variables
-cat > /usr/share/nginx/html/config.json << EOF
-{
-  "FARO_COLLECTOR_URL": "${FARO_COLLECTOR_URL}",
-  "GOOGLE_CLIENT_ID": "${GOOGLE_CLIENT_ID}",
-  "AUTH_SERVICE_URL": "${AUTH_SERVICE_URL}",
-  "VISION_API_URL": "${VISION_API_URL}"
+HTML=/usr/share/nginx/html
+VISIN=/etc/nginx/visin
+
+# A value as it goes between the quotes of a JSON string.
+json_string() {
+  printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'
 }
-EOF
 
-echo "Generated config.json with runtime environment variables:"
-cat /usr/share/nginx/html/config.json
+{
+  printf '{'
+  separator=''
+  while IFS= read -r key || [ -n "$key" ]; do
+    case "$key" in '' | '#'*) continue ;; esac
+    printf '%s\n  "%s": "%s"' "$separator" "$key" "$(json_string "$(printenv "$key" || true)")"
+    separator=','
+  done < "$VISIN/config.keys"
+  printf '\n}\n'
+} > "$HTML/config.json"
 
-# Execute the original command
+cat > "$VISIN/health.conf" << HEALTH
+location = /health {
+  default_type application/json;
+  return 200 '{"status":"ok","service":"$FRONT_NAME","type":"frontend","timestamp":"\$time_iso8601","version":"$APP_VERSION"}';
+}
+HEALTH
+
+if [ -f /etc/nginx/visin/entrypoint.extras.sh ]; then
+  . /etc/nginx/visin/entrypoint.extras.sh
+fi
+
 exec "$@"
-

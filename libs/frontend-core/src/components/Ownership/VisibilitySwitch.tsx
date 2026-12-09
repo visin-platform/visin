@@ -14,9 +14,19 @@ export function VisibilitySwitch({ value, onChange, canMakePublic = true, disabl
   return (
     <FormControl disabled={disabled}>
       <FormLabel id="visibility-label">Who can see it</FormLabel>
-      <RadioGroup row aria-labelledby="visibility-label" value={value} onChange={(event) => onChange(event.target.value as Visibility)}>
+      <RadioGroup
+        row
+        aria-labelledby="visibility-label"
+        value={value}
+        onChange={(event) => onChange(event.target.value as Visibility)}
+      >
         <FormControlLabel value="private" control={<Radio />} label="Private" />
-        <FormControlLabel value="public" control={<Radio />} label="Public" disabled={disabled || (!canMakePublic && value !== 'public')} />
+        <FormControlLabel
+          value="public"
+          control={<Radio />}
+          label="Public"
+          disabled={disabled || (!canMakePublic && value !== 'public')}
+        />
       </RadioGroup>
       <FormHelperText>
         {value === 'public'

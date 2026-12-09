@@ -1,4 +1,4 @@
-import { logger } from '@visin/backend-core';
+import { logger, errorMessage } from '@visin/backend-core';
 import { PushPreference } from '../models/PushPreference';
 import { sendToUsers } from './pushService';
 
@@ -39,7 +39,7 @@ export async function notifyRunFinished(run: FinishedRun): Promise<number> {
       { topic: run.trainingId, ttlSeconds: 6 * 60 * 60 }
     );
   } catch (error) {
-    logger.warn('Run notification failed', { error: error instanceof Error ? error.message : 'unknown' });
+    logger.warn('Run notification failed', { error: errorMessage(error, 'unknown') });
     return 0;
   }
 }

@@ -14,8 +14,8 @@ describe('LabelTask model', () => {
       stratum: 'night',
       sensors: [
         { key: 'lidar', kind: 'image', fileId: 'datasets/d/items/i/lidar/a.png' },
-        { key: 'radar', kind: 'points', points: [{ u: 10, v: 20, value: 3.5 }] },
-      ],
+        { key: 'radar', kind: 'points', points: [{ u: 10, v: 20, value: 3.5 }] }
+      ]
     });
 
     expect(task.validateSync()).toBeUndefined();
@@ -66,7 +66,7 @@ describe('LabelAnnotation model', () => {
       ...base,
       status: 'done',
       objects: [{ id: 'o1', classKey: 'car', bbox: [1, 2, 30, 40], source: 'model', score: 0.8 }],
-      mask: { fileId: 'label/j/masks/m.png', width: 100, height: 50, pixels: { '1': 120 } },
+      mask: { fileId: 'label/j/masks/m.png', width: 100, height: 50, pixels: { '1': 120 } }
     });
 
     expect(annotation.validateSync()).toBeUndefined();
@@ -79,7 +79,7 @@ describe('LabelAnnotation model', () => {
       ...base,
       status: 'accepted',
       objects: [{ id: 'o', classKey: 'c', bbox: [0, 0, 1, 1], source: 'robot' }],
-      elapsedMs: -1,
+      elapsedMs: -1
     }).validateSync();
 
     expect(error?.errors.status).toBeDefined();
@@ -94,7 +94,7 @@ describe('LabelSuggestion model', () => {
       jobId: oid(),
       taskId: oid(),
       objects: [{ id: 'o1', classKey: 'car', bbox: [0, 0, 5, 5] }],
-      mask: { fileId: 'label/j/suggestions/s.png', width: 10, height: 10, pixels: {} },
+      mask: { fileId: 'label/j/suggestions/s.png', width: 10, height: 10, pixels: {} }
     });
 
     expect(suggestion.validateSync()).toBeUndefined();

@@ -1,13 +1,9 @@
-import type { Request, Response } from 'express';
+import { handler, paramId, callerOf } from '@visin/backend-core';
 import * as service from '../services/sharedAssistantService';
-import { paramId, ok } from '@visin/backend-core';
+import { sharedAssistantSchema } from '../validation/assistantSchemas';
 
-export async function getSharedAssistants(req: Request, res: Response): Promise<void> {
-  const data = await service.getSharedAssistants(req, paramId(req));
-  ok(res, data);
-}
+export const getSharedAssistants = handler({}, ({ req }) => service.getSharedAssistants(callerOf(req), paramId(req)));
 
-export async function updateSharedAssistants(req: Request, res: Response): Promise<void> {
-  const data = await service.updateSharedAssistants(req, paramId(req), req.body);
-  ok(res, data);
-}
+export const updateSharedAssistants = handler({ body: sharedAssistantSchema }, ({ body, req }) =>
+  service.updateSharedAssistants(callerOf(req), paramId(req), body)
+);

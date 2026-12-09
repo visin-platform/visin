@@ -36,7 +36,10 @@ export interface Pace {
  * (and not from zero at the run's creation) keeps those frames from inflating the pace. Null with fewer than two
  * points, or when no time passed between them: a guess is worse than no ETA.
  */
-export function inferencePace(training: Pick<Training, 'progress'>, epochs: Pick<Epoch, 'epoch' | 'timestamp'>[]): Pace | null {
+export function inferencePace(
+  training: Pick<Training, 'progress'>,
+  epochs: Pick<Epoch, 'epoch' | 'timestamp'>[]
+): Pace | null {
   const progress = training.progress;
   if (!progress) return null;
   const points = epochs
@@ -77,7 +80,11 @@ export interface ProgressSeries {
 
 const unitOf = (key: string): ProgressUnit => (key.endsWith('_rate') ? 'rate' : key.endsWith('_ms') ? 'ms' : 'value');
 /** `reject_rate` → "Reject rate", `latency_ms` → "Latency": the unit is the axis's to say. */
-const labelOf = (key: string) => key.replace(/_ms$/, '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+const labelOf = (key: string) =>
+  key
+    .replace(/_ms$/, '')
+    .replace(/_/g, ' ')
+    .replace(/^./, (c) => c.toUpperCase());
 
 /**
  * The running metrics an inference run reports with its progress, one series per number. A number at the top of
@@ -85,7 +92,10 @@ const labelOf = (key: string) => key.replace(/_ms$/, '').replace(/_/g, ' ').repl
  * series per member, in the group's unit. The unit is read from the key's suffix, so one chart never mixes units:
  * `_rate` is a share 0–1, `_ms` a duration; anything else is a plain value.
  */
-export function progressSeries(epochs: Pick<Epoch, 'epoch' | 'results'>[]): { frames: number[]; series: ProgressSeries[] } {
+export function progressSeries(epochs: Pick<Epoch, 'epoch' | 'results'>[]): {
+  frames: number[];
+  series: ProgressSeries[];
+} {
   const points = [...epochs].sort((a, b) => a.epoch - b.epoch);
   const order: string[] = [];
   const meta = new Map<string, { label: string; unit: ProgressUnit }>();

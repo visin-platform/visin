@@ -41,10 +41,12 @@ const ComparisonSchema: Schema = new Schema(
       required: true,
       index: true
     },
-    itemIds: [{
-      type: String,
-      required: true
-    }],
+    itemIds: [
+      {
+        type: String,
+        required: true
+      }
+    ],
     projectId: {
       type: String,
       index: true

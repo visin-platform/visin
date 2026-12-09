@@ -17,11 +17,7 @@ import {
   DialogContent,
   DialogActions
 } from '@mui/material';
-import {
-  CompareArrows as CompareIcon,
-  Delete as DeleteIcon,
-  ZoomIn as ZoomInIcon
-} from '@mui/icons-material';
+import { CompareArrows as CompareIcon, Delete as DeleteIcon, ZoomIn as ZoomInIcon } from '@mui/icons-material';
 import { surface } from '@visin/frontend-core';
 import { Visualization } from '../../types';
 import { formatDateTime } from '../../utils';
@@ -55,21 +51,26 @@ const VisualizationGrid: React.FC<VisualizationGridProps> = ({
   const [visualizationToDelete, setVisualizationToDelete] = useState<string | null>(null);
 
   // Group visualizations by type and epoch
-  const groupedVisualizations = visualizations.reduce((acc, viz) => {
-    const key = `${viz.type}-${viz.epoch}`;
-    if (!acc[key]) {
-      acc[key] = { type: viz.type, epoch: viz.epoch, items: [] };
-    }
-    acc[key].items.push(viz);
-    return acc;
-  }, {} as Record<string, { type: string; epoch?: number; items: Visualization[] }>);
+  const groupedVisualizations = visualizations.reduce(
+    (acc, viz) => {
+      const key = `${viz.type}-${viz.epoch}`;
+      if (!acc[key]) {
+        acc[key] = { type: viz.type, epoch: viz.epoch, items: [] };
+      }
+      acc[key].items.push(viz);
+      return acc;
+    },
+    {} as Record<string, { type: string; epoch?: number; items: Visualization[] }>
+  );
 
   // Where every epoch of a type holds a single image (a frame per point, say), a heading per image would stack them
   // one to a row: such a type is laid out as one grid, each image carrying its own point.
   const singles = new Set(
     Object.values(groupedVisualizations)
       .map((group) => group.type)
-      .filter((type) => Object.values(groupedVisualizations).every((group) => group.type !== type || group.items.length === 1))
+      .filter((type) =>
+        Object.values(groupedVisualizations).every((group) => group.type !== type || group.items.length === 1)
+      )
   );
   const groups = [
     ...Object.values(groupedVisualizations).filter((group) => !singles.has(group.type)),
@@ -77,7 +78,9 @@ const VisualizationGrid: React.FC<VisualizationGridProps> = ({
       type,
       epoch: undefined as number | undefined,
       perImage: true,
-      items: Object.values(groupedVisualizations).filter((group) => group.type === type).flatMap((group) => group.items)
+      items: Object.values(groupedVisualizations)
+        .filter((group) => group.type === type)
+        .flatMap((group) => group.items)
     }))
   ] as { type: string; epoch?: number; perImage?: boolean; items: Visualization[] }[];
 
@@ -94,30 +97,35 @@ const VisualizationGrid: React.FC<VisualizationGridProps> = ({
   return (
     <Box>
       {groups.map((group, groupIdx) => (
-        <Box key={groupIdx} sx={{
-          mb: 4
-        }}>
+        <Box
+          key={groupIdx}
+          sx={{
+            mb: 4
+          }}
+        >
           <Box
             sx={{
-              display: "flex",
-              alignItems: "center",
+              display: 'flex',
+              alignItems: 'center',
               mb: 2
-            }}>
+            }}
+          >
             <Typography
               variant="h6"
               sx={{
                 fontWeight: 600,
                 mr: 2
-              }}>
+              }}
+            >
               {group.type}
             </Typography>
             {group.epoch !== undefined && (
               <Chip label={`${pointLabel} ${group.epoch}`} size="small" color="primary" variant="outlined" />
             )}
           </Box>
-          
+
           <Grid container spacing={2}>
-            {group.items.map(viz => (
+            {group.items.map((viz) => (
               <Grid size={{ xs: 12, sm: 6, md: 4, lg: 3 }} key={viz.visualization_uuid}>
                 <Card
                   variant="outlined"
@@ -127,10 +135,10 @@ const VisualizationGrid: React.FC<VisualizationGridProps> = ({
                     flexDirection: 'column',
                     position: 'relative',
                     transition: 'all 0.2s',
-                    borderColor: selectedForCompare.find(v => v.visualization_uuid === viz.visualization_uuid)
+                    borderColor: selectedForCompare.find((v) => v.visualization_uuid === viz.visualization_uuid)
                       ? 'primary.main'
                       : 'divider',
-                    borderWidth: selectedForCompare.find(v => v.visualization_uuid === viz.visualization_uuid)
+                    borderWidth: selectedForCompare.find((v) => v.visualization_uuid === viz.visualization_uuid)
                       ? 2
                       : 1,
                     '&:hover': {
@@ -146,7 +154,7 @@ const VisualizationGrid: React.FC<VisualizationGridProps> = ({
                       classes={classes}
                       maxWidth={480}
                       onClick={() => handleImageClick(viz)}
-                      sx={{ 
+                      sx={{
                         position: 'absolute',
                         top: 0,
                         left: 0,
@@ -157,7 +165,7 @@ const VisualizationGrid: React.FC<VisualizationGridProps> = ({
                         p: 1
                       }}
                     />
-                    <Box 
+                    <Box
                       className="hover-actions"
                       sx={{
                         position: 'absolute',
@@ -177,42 +185,59 @@ const VisualizationGrid: React.FC<VisualizationGridProps> = ({
                       </Tooltip>
                     </Box>
                   </Box>
-                  
+
                   <CardContent sx={{ p: 1.5, flexGrow: 1 }}>
-                    <Typography variant="body2" noWrap title={viz.filename} sx={{
-                      fontWeight: 500
-                    }}>
+                    <Typography
+                      variant="body2"
+                      noWrap
+                      title={viz.filename}
+                      sx={{
+                        fontWeight: 500
+                      }}
+                    >
                       {viz.filename}
                     </Typography>
                     <Typography
                       variant="caption"
                       sx={{
-                        color: "text.secondary",
-                        display: "block"
-                      }}>
-                      {group.perImage && viz.epoch !== undefined ? `${pointLabel} ${viz.epoch.toLocaleString()} · ` : ''}
+                        color: 'text.secondary',
+                        display: 'block'
+                      }}
+                    >
+                      {group.perImage && viz.epoch !== undefined
+                        ? `${pointLabel} ${viz.epoch.toLocaleString()} · `
+                        : ''}
                       {formatDateTime(viz.uploadedAt)}
                     </Typography>
                   </CardContent>
-                  
+
                   <Divider />
-                  
+
                   <CardActions sx={{ p: 1, justifyContent: 'space-between' }}>
                     <Button
                       size="small"
                       startIcon={<CompareIcon />}
                       onClick={() => handleCompareToggle(viz)}
-                      disabled={selectedForCompare.length >= 4 && !selectedForCompare.find(v => v.visualization_uuid === viz.visualization_uuid)}
-                      color={selectedForCompare.find(v => v.visualization_uuid === viz.visualization_uuid) ? "primary" : "inherit"}
+                      disabled={
+                        selectedForCompare.length >= 4 &&
+                        !selectedForCompare.find((v) => v.visualization_uuid === viz.visualization_uuid)
+                      }
+                      color={
+                        selectedForCompare.find((v) => v.visualization_uuid === viz.visualization_uuid)
+                          ? 'primary'
+                          : 'inherit'
+                      }
                     >
-                      {selectedForCompare.find(v => v.visualization_uuid === viz.visualization_uuid) ? 'Selected' : 'Compare'}
+                      {selectedForCompare.find((v) => v.visualization_uuid === viz.visualization_uuid)
+                        ? 'Selected'
+                        : 'Compare'}
                     </Button>
                     {isAuthenticated && (
                       <Tooltip title="Delete">
                         <IconButton
                           size="small"
                           onClick={() => onDeleteClick(viz.visualization_uuid)}
-                          sx={{ 
+                          sx={{
                             color: 'text.secondary',
                             '&:hover': { color: 'error.main' }
                           }}
@@ -228,17 +253,18 @@ const VisualizationGrid: React.FC<VisualizationGridProps> = ({
           </Grid>
         </Box>
       ))}
-      <Dialog open={Boolean(visualizationToDelete)} onClose={() => setVisualizationToDelete(null)} maxWidth="xs" fullWidth>
+      <Dialog
+        open={Boolean(visualizationToDelete)}
+        onClose={() => setVisualizationToDelete(null)}
+        maxWidth="xs"
+        fullWidth
+      >
         <DialogTitle>Delete Visualization</DialogTitle>
         <DialogContent>
-          <Typography variant="body2">
-            Are you sure you want to delete this visualization?
-          </Typography>
+          <Typography variant="body2">Are you sure you want to delete this visualization?</Typography>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setVisualizationToDelete(null)}>
-            Cancel
-          </Button>
+          <Button onClick={() => setVisualizationToDelete(null)}>Cancel</Button>
           <Button onClick={handleConfirmDelete} color="error" variant="contained">
             Delete
           </Button>

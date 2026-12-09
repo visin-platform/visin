@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { WorkItem } from '../types';
 import { finishTask, getTask, getTaskAt, nextTask } from '../services/jobService';
 import { preloadImages } from './imageLoader';
+import { errorMessage } from '@visin/frontend-core';
 
 export interface WorkQueueOptions {
   /** Open this task first — a link someone shared to ask about a frame. */
@@ -122,7 +123,7 @@ export const useWorkQueue = (jobId: string, options: WorkQueueOptions): WorkQueu
         }
       } catch (err) {
         if (!cancelled) {
-          setError((err as Error).message);
+          setError(errorMessage(err));
           setStatus('error');
         }
       }
@@ -158,20 +159,31 @@ export const useWorkQueue = (jobId: string, options: WorkQueueOptions): WorkQueu
       try {
         await finishTask(current.task._id, outcome, elapsedMs);
         // Revising a frame already counted is a correction, not another frame done.
-        if (outcome === 'done' && current.annotation.mine?.status !== 'done' && !countedRef.current.has(current.task._id)) {
+        if (
+          outcome === 'done' &&
+          current.annotation.mine?.status !== 'done' &&
+          !countedRef.current.has(current.task._id)
+        ) {
           countedRef.current.add(current.task._id);
           setSessionDone((count) => count + 1);
         }
         if (!canPull) {
           // A job that hands out no work (a completed one, being corrected) has
           // no queue to return to: step on through its frames instead.
-          const following = current.position.index + 1 < current.position.total ? await getTaskAt(jobId, current.position.index + 1) : null;
+          const following =
+            current.position.index + 1 < current.position.total
+              ? await getTaskAt(jobId, current.position.index + 1)
+              : null;
           setCurrent(
             following ?? {
               ...current,
               annotation: {
                 ...current.annotation,
-                mine: { status: outcome === 'done' ? 'done' : 'skipped', objects: current.annotation.mine?.objects ?? [], updatedAt: new Date().toISOString() }
+                mine: {
+                  status: outcome === 'done' ? 'done' : 'skipped',
+                  objects: current.annotation.mine?.objects ?? [],
+                  updatedAt: new Date().toISOString()
+                }
               }
             }
           );
@@ -201,7 +213,7 @@ export const useWorkQueue = (jobId: string, options: WorkQueueOptions): WorkQueu
         setCurrent(item);
         setStatus('working');
       } catch (err) {
-        setError((err as Error).message);
+        setError(errorMessage(err));
         setStatus('error');
       } finally {
         setNavigating(false);
@@ -226,7 +238,7 @@ export const useWorkQueue = (jobId: string, options: WorkQueueOptions): WorkQueu
       setStatus('working');
       prefetchedRef.current = await pull([item.task._id]);
     } catch (err) {
-      setError((err as Error).message);
+      setError(errorMessage(err));
       setStatus('error');
     } finally {
       setNavigating(false);

@@ -1,7 +1,7 @@
 import { ackRequest, appendMessage } from '../chatClient';
 import { Conversation } from '../../models/ChatConversation';
 import { Message } from '../../models/ChatMessage';
-import { HttpError, deleteApiKey, logger } from '@visin/backend-core';
+import { HttpError, deleteApiKey, logger, errorMessage } from '@visin/backend-core';
 import { AssistantRun } from '../../models/AssistantRun';
 import { releaseLock } from '../../models/AssistantLock';
 import { assistantSettings } from '../settings';
@@ -32,7 +32,9 @@ async function publish(job: InstanceType<typeof AssistantRun>) {
       clientId: `assistant:${job.messageId}`,
       replyTo: job.messageId,
       evidence: job.evidence.map((e) => ({ tool: e.tool || '', input: e.input, at: e.at || new Date() })),
-      ...(job.thoughts?.length ? { thoughts: job.thoughts.map((t) => ({ text: t.text || '', at: t.at || new Date() })) } : {})
+      ...(job.thoughts?.length
+        ? { thoughts: job.thoughts.map((t) => ({ text: t.text || '', at: t.at || new Date() })) }
+        : {})
     });
   await AssistantRun.updateOne({ _id: job.id }, { $set: { published: true }, $unset: { draft: 1 } });
 }
@@ -41,7 +43,7 @@ async function publish(job: InstanceType<typeof AssistantRun>) {
 const refusedForGood = (error: unknown) =>
   error instanceof HttpError && error.statusCode >= 400 && error.statusCode < 500;
 
-export const reason = (error: unknown) => (error instanceof Error ? error.message : 'unknown');
+export const reason = (error: unknown) => errorMessage(error, 'unknown');
 
 /** What each look does before claiming: expires, publishes and recovers whatever was left unfinished. */
 export async function housekeeping() {

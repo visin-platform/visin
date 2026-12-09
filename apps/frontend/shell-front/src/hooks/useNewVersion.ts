@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { newVersionDeployed } from '../services/updateCheck';
+import { newVersionDeployed } from '../utils/updateCheck';
 
 /** How often a visible page asks, and the least time between two asks when it comes back into view. */
 export const CHECK_EVERY_MS = 10 * 60_000;

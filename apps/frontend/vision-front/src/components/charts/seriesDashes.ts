@@ -40,7 +40,10 @@ export function dashedSeriesSx(series: { id: string; dash?: string }[]): SxProps
           [
             `& .${legendClasses.item}[data-series=${selector}] .${labelMarkClasses.line} path`,
             {
-              strokeDasharray: dash!.split(' ').map((n) => Number(n) / 2).join(' '),
+              strokeDasharray: dash!
+                .split(' ')
+                .map((n) => Number(n) / 2)
+                .join(' '),
               strokeLinecap: 'butt'
             }
           ]

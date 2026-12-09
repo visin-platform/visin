@@ -18,15 +18,14 @@ import {
 } from '@mui/material';
 import { Scoreboard as EvaluationIcon } from '@mui/icons-material';
 import { Chip } from '@mui/material';
-import { EmptyState, ListSkeleton, useCompactLayout } from '@visin/frontend-core';
-import { useQuery } from '@tanstack/react-query';
+import { EmptyState, ListSkeleton, useCompactLayout, errorMessage } from '@visin/frontend-core';
 import { Link as RouterLink } from 'react-router-dom';
 import { MobileListRow } from '../common/MobileList';
-import { evaluationService } from '../../services/evaluationService';
 import type { Evaluation, EvaluationQuery, ValidationState } from '../../types/evaluation';
 import { formatDate } from '../../utils';
 import VerdictChip from './VerdictChip';
 import { checkpointLabel, STATE_META } from './verdict';
+import { useEvaluationList } from '../../queries/useEvaluations';
 
 interface EvaluationListProps {
   /** Only this project's evaluations; without it, every project the caller can read. */
@@ -65,18 +64,14 @@ const EvaluationList: React.FC<EvaluationListProps> = ({ projectId, suite, title
     limit
   };
 
-  const { data, isLoading, isError, error } = useQuery({
-    queryKey: ['evaluations', query],
-    queryFn: () => evaluationService.list(query),
-    placeholderData: (previous) => previous
-  });
+  const { data, isLoading, isError, error } = useEvaluationList(query);
   const rows = data?.evaluations ?? [];
 
   let content: React.ReactNode;
   if (isLoading) {
     content = <ListSkeleton rows={6} label="Loading evaluations" />;
   } else if (isError) {
-    content = <Alert severity="error">{error instanceof Error ? error.message : 'Failed to load evaluations'}</Alert>;
+    content = <Alert severity="error">{errorMessage(error, 'Failed to load evaluations')}</Alert>;
   } else if (rows.length === 0) {
     content = (
       <EmptyState

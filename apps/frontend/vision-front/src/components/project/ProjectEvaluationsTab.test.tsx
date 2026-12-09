@@ -11,7 +11,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => navigateMock };
 });
 vi.mock('../../services/comparisonService', () => ({
-  comparisonService: { createComparison: vi.fn() },
+  comparisonService: { createComparison: vi.fn() }
 }));
 
 import { comparisonService } from '../../services/comparisonService';
@@ -30,20 +30,24 @@ const evaluation = (id: string, trainingId: string) => ({
   _id: id,
   epoch: 3,
   timestamp: '2026-01-01T00:00:00.000Z',
-  training: { _id: trainingId, name: `Training ${trainingId}` },
+  training: { _id: trainingId, name: `Training ${trainingId}` }
 });
 
 const baseProps = {
   projectId: 'p1',
-  evaluationsResponse: { success: true, data: { evaluations: [], pagination: { page: 0, limit: 25, total: 0, pages: 1 } } },
-  isLoading: false,
+  evaluationsResponse: {
+    success: true,
+    data: { evaluations: [], pagination: { page: 0, limit: 25, total: 0, pages: 1 } }
+  },
+  isLoading: false
 };
 
 beforeEach(() => {
   vi.clearAllMocks();
 });
 
-const renderTab = (props = {}) => render(<ProjectEvaluationsTab {...baseProps} {...props} />, { wrapper: makeWrapper() });
+const renderTab = (props = {}) =>
+  render(<ProjectEvaluationsTab {...baseProps} {...props} />, { wrapper: makeWrapper() });
 
 describe('ProjectEvaluationsTab', () => {
   it('shows a spinner while loading', () => {
@@ -61,8 +65,9 @@ describe('ProjectEvaluationsTab', () => {
   it('lists evaluations with training name, epoch, and timestamp', () => {
     renderTab({
       evaluationsResponse: {
-        success: true, data: { evaluations: [evaluation('tr1', 't1')], pagination: { page: 0, limit: 25, total: 1, pages: 1 } },
-      },
+        success: true,
+        data: { evaluations: [evaluation('tr1', 't1')], pagination: { page: 0, limit: 25, total: 1, pages: 1 } }
+      }
     });
 
     expect(screen.getByText('Training t1')).toBeInTheDocument();
@@ -72,11 +77,15 @@ describe('ProjectEvaluationsTab', () => {
   it('opens the evaluation on its run, in context, from its row, but not from the checkbox', () => {
     renderTab({
       evaluationsResponse: {
-        success: true, data: { evaluations: [evaluation('tr1', 't1')], pagination: { page: 0, limit: 25, total: 1, pages: 1 } },
-      },
+        success: true,
+        data: { evaluations: [evaluation('tr1', 't1')], pagination: { page: 0, limit: 25, total: 1, pages: 1 } }
+      }
     });
 
-    expect(screen.getByRole('link', { name: 'Training t1' })).toHaveAttribute('href', '/trainings/t1?tab=evaluations&evaluation=tr1');
+    expect(screen.getByRole('link', { name: 'Training t1' })).toHaveAttribute(
+      'href',
+      '/trainings/t1?tab=evaluations&evaluation=tr1'
+    );
 
     fireEvent.click(screen.getAllByRole('checkbox')[1]);
     expect(navigateMock).not.toHaveBeenCalled();
@@ -87,7 +96,12 @@ describe('ProjectEvaluationsTab', () => {
 
   it('falls back to "Unknown" when the training is missing', () => {
     const orphan = { _id: 'tr1', epoch: 1, timestamp: '2026-01-01T00:00:00.000Z', training: null };
-    renderTab({ evaluationsResponse: { success: true, data: { evaluations: [orphan], pagination: { page: 0, limit: 25, total: 1, pages: 1 } } } });
+    renderTab({
+      evaluationsResponse: {
+        success: true,
+        data: { evaluations: [orphan], pagination: { page: 0, limit: 25, total: 1, pages: 1 } }
+      }
+    });
 
     expect(screen.getByText('Unknown')).toBeInTheDocument();
   });
@@ -119,7 +133,10 @@ describe('ProjectEvaluationsTab', () => {
       expect(screen.getByText('night-drive v2')).toBeInTheDocument();
       expect(screen.getByText('Ranked')).toBeInTheDocument();
       expect(screen.getByText('No suite')).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: 'Details of the evaluation of Training t1' })).toHaveAttribute('href', '/evaluations/e1');
+      expect(screen.getByRole('link', { name: 'Details of the evaluation of Training t1' })).toHaveAttribute(
+        'href',
+        '/evaluations/e1'
+      );
     });
 
     it('narrows to the ranked ones, the exploratory ones, or those needing attention', async () => {
@@ -165,7 +182,10 @@ describe('ProjectEvaluationsTab', () => {
 
     it('drops a filter when no result is on a suite any more, rather than hiding everything', async () => {
       const { rerender } = render(
-        <ProjectEvaluationsTab {...baseProps} evaluationsResponse={response(onSuite('e1', 't1', 'eligible'), evaluation('tr2', 't2')) as never} />,
+        <ProjectEvaluationsTab
+          {...baseProps}
+          evaluationsResponse={response(onSuite('e1', 't1', 'eligible'), evaluation('tr2', 't2')) as never}
+        />,
         { wrapper: makeWrapper() }
       );
       fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Show' }));
@@ -173,7 +193,9 @@ describe('ProjectEvaluationsTab', () => {
       expect(screen.queryByText('Training t2')).not.toBeInTheDocument();
 
       // The suite result is gone (trashed, say): the filter's control goes with it, and so does the filter.
-      rerender(<ProjectEvaluationsTab {...baseProps} evaluationsResponse={response(evaluation('tr2', 't2')) as never} />);
+      rerender(
+        <ProjectEvaluationsTab {...baseProps} evaluationsResponse={response(evaluation('tr2', 't2')) as never} />
+      );
       expect(screen.queryByRole('combobox', { name: 'Show' })).not.toBeInTheDocument();
       expect(screen.getByText('Training t2')).toBeInTheDocument();
     });
@@ -196,8 +218,12 @@ describe('ProjectEvaluationsTab', () => {
     mockedComparison.createComparison.mockResolvedValue({ success: true, data: { uuid: 'cmp-1' } } as never);
     renderTab({
       evaluationsResponse: {
-        success: true, data: { evaluations: [evaluation('tr1', 't1'), evaluation('tr2', 't2')], pagination: { page: 0, limit: 25, total: 2, pages: 1 } },
-      },
+        success: true,
+        data: {
+          evaluations: [evaluation('tr1', 't1'), evaluation('tr2', 't2')],
+          pagination: { page: 0, limit: 25, total: 2, pages: 1 }
+        }
+      }
     });
 
     const checkboxes = screen.getAllByRole('checkbox');
@@ -207,17 +233,23 @@ describe('ProjectEvaluationsTab', () => {
     const compareButton = screen.getByRole('button', { name: /compare selected \(2\)/i });
     fireEvent.click(compareButton);
 
-    await waitFor(() => expect(mockedComparison.createComparison).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'trainings', itemIds: expect.arrayContaining(['t1', 't2']) })
-    ));
+    await waitFor(() =>
+      expect(mockedComparison.createComparison).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'trainings', itemIds: expect.arrayContaining(['t1', 't2']) })
+      )
+    );
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/comparisons/cmp-1?tab=tests'));
   });
 
   it('toggles select-all', () => {
     renderTab({
       evaluationsResponse: {
-        success: true, data: { evaluations: [evaluation('tr1', 't1'), evaluation('tr2', 't2')], pagination: { page: 0, limit: 25, total: 2, pages: 1 } },
-      },
+        success: true,
+        data: {
+          evaluations: [evaluation('tr1', 't1'), evaluation('tr2', 't2')],
+          pagination: { page: 0, limit: 25, total: 2, pages: 1 }
+        }
+      }
     });
 
     const [selectAll] = screen.getAllByRole('checkbox');
@@ -233,11 +265,11 @@ describe('ProjectEvaluationsTab', () => {
     const scored = (id: string, trainingId: string, epoch: number, miou: number, loss = 1) => ({
       ...evaluation(id, trainingId),
       epoch,
-      test_results: { day: { overall: { mean_iou: miou, loss } } },
+      test_results: { day: { overall: { mean_iou: miou, loss } } }
     });
     const response = (...evaluations: unknown[]) => ({
       success: true,
-      data: { evaluations, pagination: { page: 1, limit: 500, total: evaluations.length, pages: 1 } },
+      data: { evaluations, pagination: { page: 1, limit: 500, total: evaluations.length, pages: 1 } }
     });
     const names = () =>
       screen
@@ -251,14 +283,14 @@ describe('ProjectEvaluationsTab', () => {
         epoch: 0,
         wholeRun: true,
         test_results: { day: { overall: { mean_iou: reject } } },
-        ...extra,
+        ...extra
       });
       renderTab({
         evaluationsResponse: response(
           judge('h', 'H', 0.99, { checkpoint: { kind: 'human', label: 'annotator_1' } }),
           judge('l', 'L', 0.5),
           judge('q', 'Q', 0.4)
-        ),
+        )
       });
 
       const rows = names();
@@ -270,11 +302,7 @@ describe('ProjectEvaluationsTab', () => {
 
     it('lists one row per run at its best test, best run first', () => {
       renderTab({
-        evaluationsResponse: response(
-          scored('a1', 'A', 5, 0.5),
-          scored('a2', 'A', 10, 0.8),
-          scored('b1', 'B', 7, 0.9)
-        ),
+        evaluationsResponse: response(scored('a1', 'A', 5, 0.5), scored('a2', 'A', 10, 0.8), scored('b1', 'B', 7, 0.9))
       });
 
       const rows = names();
@@ -287,7 +315,7 @@ describe('ProjectEvaluationsTab', () => {
 
     it('lists every test under "All evaluations"', () => {
       renderTab({
-        evaluationsResponse: response(scored('a1', 'A', 5, 0.5), scored('a2', 'A', 10, 0.8), scored('b1', 'B', 7, 0.9)),
+        evaluationsResponse: response(scored('a1', 'A', 5, 0.5), scored('a2', 'A', 10, 0.8), scored('b1', 'B', 7, 0.9))
       });
 
       fireEvent.click(screen.getByRole('button', { name: 'All evaluations' }));
@@ -298,7 +326,7 @@ describe('ProjectEvaluationsTab', () => {
     it.each(['scalar', 'mean'])('ranks by per-class AP reported as a %s', (shape) => {
       const ap = (id: string, trainingId: string, value: number) => ({
         ...evaluation(id, trainingId),
-        test_results: { day: { car: { ap: shape === 'mean' ? { mean: value } : value } } },
+        test_results: { day: { car: { ap: shape === 'mean' ? { mean: value } : value } } }
       });
       renderTab({ evaluationsResponse: response(ap('a1', 'A', 0.2), ap('b1', 'B', 0.9)) });
 
@@ -310,7 +338,7 @@ describe('ProjectEvaluationsTab', () => {
 
     it('re-ranks by the result you choose, reading a loss as lower is better', () => {
       renderTab({
-        evaluationsResponse: response(scored('a1', 'A', 5, 0.9, 0.9), scored('b1', 'B', 7, 0.1, 0.2)),
+        evaluationsResponse: response(scored('a1', 'A', 5, 0.9, 0.9), scored('b1', 'B', 7, 0.1, 0.2))
       });
       expect(names()[0]).toContain('Training A');
 
@@ -324,8 +352,8 @@ describe('ProjectEvaluationsTab', () => {
       renderTab({
         evaluationsResponse: {
           success: true,
-          data: { evaluations: [scored('a1', 'A', 5, 0.5)], pagination: { page: 1, limit: 500, total: 900, pages: 2 } },
-        },
+          data: { evaluations: [scored('a1', 'A', 5, 0.5)], pagination: { page: 1, limit: 500, total: 900, pages: 2 } }
+        }
       });
 
       expect(screen.getByText('Showing the newest 1 of 900 evaluations.')).toBeInTheDocument();
@@ -340,11 +368,11 @@ describe('ProjectEvaluationsTab', () => {
           evaluations: [
             { ...evaluation('a1', 'A'), epoch: 5, timestamp: '2026-01-01T00:00:00.000Z' },
             { ...evaluation('a2', 'A'), epoch: 9, timestamp: '2026-01-02T00:00:00.000Z' },
-            evaluation('b1', 'B'),
+            evaluation('b1', 'B')
           ],
-          pagination: { page: 1, limit: 500, total: 3, pages: 1 },
-        },
-      },
+          pagination: { page: 1, limit: 500, total: 3, pages: 1 }
+        }
+      }
     });
 
     const rows = screen.getAllByRole('row').slice(1);

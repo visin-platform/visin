@@ -48,27 +48,58 @@ describe('the public activity feed, with in-memory MongoDB', () => {
     ids[name] = String(_id);
     return String(_id);
   };
-  const finding = (projectId: string, title: string, authorUserId: string, when: string, extra: Record<string, unknown> = {}) =>
+  const finding = (
+    projectId: string,
+    title: string,
+    authorUserId: string,
+    when: string,
+    extra: Record<string, unknown> = {}
+  ) =>
     Finding.collection.insertOne({
-      projectId, title, body: 'x', authorKind: 'person', authorLabel: 'Ann', authorUserId, trainingIds: [],
-      deletedAt: null, createdAt: at(when), updatedAt: at(when), ...extra
+      projectId,
+      title,
+      body: 'x',
+      authorKind: 'person',
+      authorLabel: 'Ann',
+      authorUserId,
+      trainingIds: [],
+      deletedAt: null,
+      createdAt: at(when),
+      updatedAt: at(when),
+      ...extra
     });
   const run = (projectId: string, ownerId: string, when: string, extra: Record<string, unknown> = {}) =>
     Training.collection.insertOne({
-      uuid: `run-${new mongoose.Types.ObjectId()}`, name: 'run', ownerId, projectId, status: 'completed',
-      createdAt: new Date(when), updatedAt: new Date(when), ...extra
+      uuid: `run-${new mongoose.Types.ObjectId()}`,
+      name: 'run',
+      ownerId,
+      projectId,
+      status: 'completed',
+      createdAt: new Date(when),
+      updatedAt: new Date(when),
+      ...extra
     });
   const result = (projectId: string, ownerId: string, when: string, extra: Record<string, unknown> = {}) =>
     Evaluation.collection.insertOne({
-      uuid: `ev-${new mongoose.Types.ObjectId()}`, projectId, ownerId, status: 'completed', results: {}, validation: {},
-      contentHash: 'h', receivedAt: at(when), createdAt: at(when), updatedAt: at(when), ...extra
+      uuid: `ev-${new mongoose.Types.ObjectId()}`,
+      projectId,
+      ownerId,
+      status: 'completed',
+      results: {},
+      validation: {},
+      contentHash: 'h',
+      receivedAt: at(when),
+      createdAt: at(when),
+      updatedAt: at(when),
+      ...extra
     });
 
   const feed = async (query: string) => {
     const response = await fetch(`${url}/public/activity?${query}`);
     return { status: response.status, headers: response.headers, body: (await response.json()) as { data: Item[] } };
   };
-  const summary = async (query: string) => (await feed(query)).body.data.map((item) => `${item.kind}:${item.project.name}`);
+  const summary = async (query: string) =>
+    (await feed(query)).body.data.map((item) => `${item.kind}:${item.project.name}`);
 
   beforeAll(async () => {
     mongo = await MongoMemoryServer.create();
@@ -89,14 +120,27 @@ describe('the public activity feed, with in-memory MongoDB', () => {
   });
 
   beforeEach(async () => {
-    await Promise.all([Project, Training, Evaluation, Finding].map((model) => model.deleteMany({})));
+    await Promise.all([
+      Project.deleteMany({}),
+      Training.deleteMany({}),
+      Evaluation.deleteMany({}),
+      Finding.deleteMany({})
+    ]);
     const mine = { owner: { kind: 'user', id: ANN }, createdBy: ANN };
     const pub = await project('Ann public', { ...mine, createdAt: at('2026-09-01') });
     const priv = await project('Ann private', { ...mine, visibility: 'private' });
     const trashed = await project('Ann trashed', { ...mine, trashedAt: at('2026-09-10') });
     await project('Bob public', { owner: { kind: 'user', id: BOB }, createdBy: BOB, createdAt: at('2026-09-02') });
-    const team = await project('Team public', { owner: { kind: 'group', id: GROUP }, createdBy: BOB, createdAt: at('2026-09-05') });
-    const teamPrivate = await project('Team private', { owner: { kind: 'group', id: GROUP }, createdBy: BOB, visibility: 'private' });
+    const team = await project('Team public', {
+      owner: { kind: 'group', id: GROUP },
+      createdBy: BOB,
+      createdAt: at('2026-09-05')
+    });
+    const teamPrivate = await project('Team private', {
+      owner: { kind: 'group', id: GROUP },
+      createdBy: BOB,
+      visibility: 'private'
+    });
     const other = await project('Other team', { owner: { kind: 'group', id: OTHER_GROUP }, createdBy: BOB });
 
     await finding(pub, 'Assistant finding', ANN, '2026-09-02', { authorKind: 'assistant', authorLabel: 'Claude' });
@@ -145,11 +189,16 @@ describe('the public activity feed, with in-memory MongoDB', () => {
       expect(runs[1].at).toBe('2026-09-03T20:00:00.000Z');
     });
 
-    it("says whether an assistant wrote a finding, and shows only the results a stranger may see", async () => {
+    it('says whether an assistant wrote a finding, and shows only the results a stranger may see', async () => {
       const { body } = await feed(`user=${ANN}`);
 
       const found = body.data.find((item) => item.kind === 'finding.posted')!;
-      expect(found.finding).toEqual({ id: expect.any(String), title: 'Assistant finding', authorKind: 'assistant', authorLabel: 'Claude' });
+      expect(found.finding).toEqual({
+        id: expect.any(String),
+        title: 'Assistant finding',
+        authorKind: 'assistant',
+        authorLabel: 'Claude'
+      });
       const evaluations = body.data.filter((item) => item.kind === 'evaluation.recorded');
       // The run's own test, and the suite result a manager published; not the unpublished one.
       expect(evaluations.map((item) => (item.evaluation as { suite?: unknown }).suite)).toEqual([
@@ -165,7 +214,9 @@ describe('the public activity feed, with in-memory MongoDB', () => {
         expect(everything).not.toContain(hidden);
       }
       // Three runs on two days, one deleted and one in a private project not counted.
-      expect((await feed(`user=${ANN}&limit=100`)).body.data.filter((item) => item.kind === 'training.run')).toHaveLength(2);
+      expect(
+        (await feed(`user=${ANN}&limit=100`)).body.data.filter((item) => item.kind === 'training.run')
+      ).toHaveLength(2);
     });
 
     it("does not carry other people's work, and never an account id", async () => {
@@ -179,7 +230,11 @@ describe('the public activity feed, with in-memory MongoDB', () => {
 
     it('counts what they made in a group that owns it, since they made it', async () => {
       expect(await summary(`user=${BOB}&limit=100`)).toEqual(
-        expect.arrayContaining(['project.created:Bob public', 'project.created:Team public', 'project.created:Other team'])
+        expect.arrayContaining([
+          'project.created:Bob public',
+          'project.created:Team public',
+          'project.created:Other team'
+        ])
       );
       expect(await summary(`user=${BOB}&limit=100`)).not.toContain('project.created:Team private');
     });
@@ -206,14 +261,23 @@ describe('the public activity feed, with in-memory MongoDB', () => {
 
     it('lists no run whose project is gone, or that never had one', async () => {
       await run('not-an-id', ANN, '2026-09-12T09:00:00.000Z');
-      await Training.collection.insertOne({ uuid: 'orphan', name: 'orphan', ownerId: ANN, status: 'completed', createdAt: new Date(), updatedAt: new Date() });
+      await Training.collection.insertOne({
+        uuid: 'orphan',
+        name: 'orphan',
+        ownerId: ANN,
+        status: 'completed',
+        createdAt: new Date(),
+        updatedAt: new Date()
+      });
 
-      expect((await summary(`user=${ANN}&limit=100`)).filter((line) => line.startsWith('training.run'))).toHaveLength(2);
+      expect((await summary(`user=${ANN}&limit=100`)).filter((line) => line.startsWith('training.run'))).toHaveLength(
+        2
+      );
     });
   });
 
   describe('a group', () => {
-    it("lists everything in the public projects it owns, whoever did it", async () => {
+    it('lists everything in the public projects it owns, whoever did it', async () => {
       expect(await summary(`owner=${GROUP}&limit=100`)).toEqual([
         'training.run:Team public',
         'finding.posted:Team public',
@@ -224,7 +288,8 @@ describe('the public activity feed, with in-memory MongoDB', () => {
     it("leaves out its private projects, other groups' projects and every person's own", async () => {
       const text = JSON.stringify((await feed(`owner=${GROUP}&limit=100`)).body);
 
-      for (const hidden of ['Team private', 'Other team', 'Ann public', 'Bob public']) expect(text).not.toContain(hidden);
+      for (const hidden of ['Team private', 'Other team', 'Ann public', 'Bob public'])
+        expect(text).not.toContain(hidden);
     });
   });
 
@@ -237,7 +302,13 @@ describe('the public activity feed, with in-memory MongoDB', () => {
     });
 
     it('wants exactly one of a person or a group, as ids, with a sensible limit', async () => {
-      for (const query of ['', `user=${ANN}&owner=${GROUP}`, 'user=ann', `user=${ANN}&limit=0`, `user=${ANN}&limit=101`]) {
+      for (const query of [
+        '',
+        `user=${ANN}&owner=${GROUP}`,
+        'user=ann',
+        `user=${ANN}&limit=0`,
+        `user=${ANN}&limit=101`
+      ]) {
         expect((await feed(query)).status).toBe(400);
       }
     });

@@ -193,7 +193,8 @@ export async function guestContext(input: {
   const projectId =
     (linked.trainingId ? await runProjectId(linked.trainingId, input.signal).catch(() => undefined) : undefined) ??
     linked.projectId ??
-    input.projectId ?? pageRunProject;
+    input.projectId ??
+    pageRunProject;
   const before = input.previous;
   // The last answer is repeated to the model only while every project it drew on is still public and in view.
   let followUp = Boolean(before);
@@ -203,7 +204,8 @@ export async function guestContext(input: {
     projectId && projectId !== input.projectId
       ? await publicProject(projectId, input.signal).catch(() => undefined)
       : undefined;
-  if (!first && (input.projectId || pageRunProject)) first = await publicProject(input.projectId ?? pageRunProject!, input.signal);
+  if (!first && (input.projectId || pageRunProject))
+    first = await publicProject(input.projectId ?? pageRunProject!, input.signal);
   // The run on the page must belong to the project the answer is about. A link pasted into the question is the
   // visitor naming another page, so it overrides the page: the run is then simply not part of the answer.
   if (pageRunProject && !linked.projectId && !linked.trainingId && first?.id !== pageRunProject)

@@ -13,7 +13,9 @@ describe('classFor', () => {
   it('matches a model class to a job class by name or key, ignoring case and spacing', () => {
     expect(classFor(classes, 'car', 'box')?.key).toBe('car');
     expect(classFor(classes, ' CAR ', 'box')?.key).toBe('car');
-    expect(classFor([{ ...carClass, name: 'Traffic Light', key: 'traffic-light' }], 'traffic light', 'box')?.key).toBe('traffic-light');
+    expect(classFor([{ ...carClass, name: 'Traffic Light', key: 'traffic-light' }], 'traffic light', 'box')?.key).toBe(
+      'traffic-light'
+    );
     expect(classFor([{ ...carClass, name: 'Fire hydrant' }], 'fire_hydrant', 'box')?.name).toBe('Fire hydrant');
   });
 

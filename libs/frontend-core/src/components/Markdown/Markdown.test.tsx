@@ -101,7 +101,9 @@ describe('Markdown', () => {
 
   describe('what a stranger could try', () => {
     it('shows raw HTML as the text it is: nothing is created from it', () => {
-      const { container } = renderMarkdown('<script>alert(1)</script>\n\n<img src=x onerror=alert(1)>\n\n<a href="javascript:alert(1)">x</a>');
+      const { container } = renderMarkdown(
+        '<script>alert(1)</script>\n\n<img src=x onerror=alert(1)>\n\n<a href="javascript:alert(1)">x</a>'
+      );
 
       expect(container.querySelector('script, img, a')).toBeNull();
       expect(container).toHaveTextContent('<script>alert(1)</script>');
@@ -109,10 +111,15 @@ describe('Markdown', () => {
     });
 
     it('never loads an image: it shows its words and a link', () => {
-      const { container } = renderMarkdown('![a tracking pixel](https://tracker.test/p.png) ![bad](javascript:alert(1))');
+      const { container } = renderMarkdown(
+        '![a tracking pixel](https://tracker.test/p.png) ![bad](javascript:alert(1))'
+      );
 
       expect(container.querySelector('img')).toBeNull();
-      expect(screen.getByRole('link', { name: 'a tracking pixel (image)' })).toHaveAttribute('href', 'https://tracker.test/p.png');
+      expect(screen.getByRole('link', { name: 'a tracking pixel (image)' })).toHaveAttribute(
+        'href',
+        'https://tracker.test/p.png'
+      );
       expect(container).toHaveTextContent('bad');
     });
 

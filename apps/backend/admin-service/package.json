@@ -11,18 +11,17 @@
   "license": "AGPL-3.0-only",
   "scripts": {
     "start": "node --env-file-if-exists=.env dist/index.js",
-    "dev": "node --watch --env-file-if-exists=.env -r ts-node/register src/index.ts",
+    "dev": "NODE_ENV=development node --watch --env-file-if-exists=.env --import tsx src/index.ts",
     "build": "tsc",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "lint": "oxlint . --deny-warnings",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --project src/__tests__/tsconfig.json"
   },
   "dependencies": {
     "@visin/backend-core": "1.23.1",
     "express": "^5.3.0",
-    "mongoose": "~9.10.4",
-    "zod": "^4.6.7"
+    "mongoose": "~9.10.4"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
@@ -30,7 +29,7 @@
     "@vitest/coverage-istanbul": "^5.1.0",
     "mongodb-memory-server": "11.3.0",
     "oxlint": "^1.91.0",
-    "ts-node": "^10.9.2",
+    "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vitest": "^5.1.0"
   }

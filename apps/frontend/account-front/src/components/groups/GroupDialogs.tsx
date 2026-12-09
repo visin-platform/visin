@@ -1,13 +1,5 @@
 import React, { useState } from 'react';
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
-  TextField
-} from '@mui/material';
+import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, TextField } from '@mui/material';
 
 interface CreateGroupDialogProps {
   open: boolean;
@@ -47,7 +39,7 @@ export const CreateGroupDialog: React.FC<CreateGroupDialogProps> = ({ open, busy
             label="Group name"
             value={name}
             disabled={busy}
-            onChange={event => setName(event.target.value)}
+            onChange={(event) => setName(event.target.value)}
           />
         </DialogContent>
         <DialogActions>

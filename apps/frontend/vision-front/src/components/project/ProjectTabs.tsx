@@ -1,4 +1,4 @@
-import { useWriteCapabilities } from '../../hooks/useWriteCapabilities';
+import { useWriteCapabilities } from '../../queries/useWriteCapabilities';
 import PipelineKeys from './PipelineKeys';
 import FirstRunPanel from './FirstRunPanel';
 import ProjectReadme from './ProjectReadme';

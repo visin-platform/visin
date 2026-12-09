@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Alert, Avatar, Button, Stack, Typography } from '@mui/material';
-import { resizeToAvatar } from '@visin/frontend-core';
+import { resizeToAvatar, errorMessage } from '@visin/frontend-core';
 import { botPictureService } from '../../services/botPictureService';
 
 export function BotAvatarEditor({
@@ -23,7 +23,7 @@ export function BotAvatarEditor({
     try {
       await operation();
     } catch (cause) {
-      setError((cause as Error).message);
+      setError(errorMessage(cause));
     } finally {
       setBusy(false);
     }

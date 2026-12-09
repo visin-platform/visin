@@ -106,8 +106,7 @@ export const schemes = {
 export type ColorSchemeName = keyof typeof schemes;
 
 /** A token's CSS variable, e.g. `--vi-surface-chrome-edge`. */
-const cssVar = (group: string, key: string) =>
-  `--vi-${group}-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
+const cssVar = (group: string, key: string) => `--vi-${group}-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
 
 const refs = <T extends Record<string, string>>(group: string, values: T) =>
   Object.fromEntries(Object.keys(values).map((key) => [key, `var(${cssVar(group, key)})`])) as {

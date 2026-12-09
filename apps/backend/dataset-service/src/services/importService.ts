@@ -1,6 +1,6 @@
 import sharp from 'sharp';
 import { Types } from 'mongoose';
-import { logger } from '@visin/backend-core';
+import { logger, errorMessage } from '@visin/backend-core';
 import { Dataset, IDataset, ImportError, ManifestRow } from '../models/Dataset';
 import { DatasetItem } from '../models/DatasetItem';
 import * as files from '../clients/fileServiceClient';
@@ -95,7 +95,10 @@ const storeImage = async (
   const fileId = `${folder}${classified.path}`;
   // Stored exactly as it came out of the zip: an id map's pixel values are data.
   await files.putFile(fileId, data);
-  const thumbnail = await sharp(data).resize({ width: THUMBNAIL_WIDTH, withoutEnlargement: true }).jpeg({ quality: 80 }).toBuffer();
+  const thumbnail = await sharp(data)
+    .resize({ width: THUMBNAIL_WIDTH, withoutEnlargement: true })
+    .jpeg({ quality: 80 })
+    .toBuffer();
   const thumbnailFileId = `${folder}.thumbs/${classified.path}.jpg`;
   await files.putFile(thumbnailFileId, thumbnail);
 
@@ -174,7 +177,7 @@ const handleEntry = async (
     try {
       state.manifest = parseManifest(entry.data.toString('utf8'), classified.format);
     } catch (err) {
-      recordError(state, { path: classified.path, reason: (err as Error).message });
+      recordError(state, { path: classified.path, reason: errorMessage(err) });
     }
     return;
   }
@@ -198,7 +201,10 @@ export const summarizeItems = async (datasetId: Types.ObjectId) => {
     else group.jsons += row.count;
     groups.set(row._id.group, group);
   }
-  const cover = await DatasetItem.findOne({ datasetId, kind: 'image', variant: { $exists: false } }, { thumbnailFileId: 1, fileId: 1 }).sort({ group: 1, path: 1 });
+  const cover = await DatasetItem.findOne(
+    { datasetId, kind: 'image', variant: { $exists: false } },
+    { thumbnailFileId: 1, fileId: 1 }
+  ).sort({ group: 1, path: 1 });
   return {
     groups: [...groups.values()].sort((a, b) => a.name.localeCompare(b.name)),
     imageCount: [...groups.values()].reduce((sum, group) => sum + group.images, 0),
@@ -211,7 +217,11 @@ export const summarizeItems = async (datasetId: Types.ObjectId) => {
  * otherwise the automatic one — and a pick the new images no longer hold is
  * forgotten rather than left pointing at deleted files.
  */
-export const refreshCover = async (datasetId: Types.ObjectId, coverPath: string | undefined, automatic: string | undefined): Promise<void> => {
+export const refreshCover = async (
+  datasetId: Types.ObjectId,
+  coverPath: string | undefined,
+  automatic: string | undefined
+): Promise<void> => {
   const picked = coverPath ? await DatasetItem.findOne({ datasetId, path: coverPath, kind: 'image' }) : null;
   const coverFileId = picked ? picked.thumbnailFileId || picked.fileId : automatic;
   const unset: Record<string, ''> = {};
@@ -228,7 +238,13 @@ export const refreshCover = async (datasetId: Types.ObjectId, coverPath: string 
  * budget is spent — `runImport` never decides this, because from inside one
  * attempt a transient failure is indistinguishable from a final one.
  */
-export const markImportFailed = async (datasetId: string, importId: string, reason: string, deliveryId?: string, staleBefore?: Date): Promise<void> => {
+export const markImportFailed = async (
+  datasetId: string,
+  importId: string,
+  reason: string,
+  deliveryId?: string,
+  staleBefore?: Date
+): Promise<void> => {
   const dataset = await Dataset.findOneAndUpdate(
     {
       ...importDelivery(datasetId, importId, deliveryId),
@@ -327,7 +343,7 @@ export const runImport = async (datasetId: string, importId: string, deliveryId?
       return true;
     };
 
-    const zipStream = await files.getFileStream(current.archiveFileId);
+    const zipStream = await files.streamFile(current.archiveFileId);
     let failure: unknown;
     const limit = concurrency();
     for await (const entry of readZipEntries(zipStream, importZipLimits(), shouldRead, (copied) => {
@@ -371,20 +387,28 @@ export const runImport = async (datasetId: string, importId: string, deliveryId?
     );
     if (!finished) throw new ImportStopped();
     await refreshCover(dataset._id, finished.coverPath, summary.coverFileId);
-    logger.info('Dataset import finished', { datasetId, importId, status, processed: state.processed, errors: state.errors.length });
+    logger.info('Dataset import finished', {
+      datasetId,
+      importId,
+      status,
+      processed: state.processed,
+      errors: state.errors.length
+    });
   } catch (err) {
     await Promise.allSettled(inFlight);
     if (err instanceof ImportStopped) {
       // Cancelled: what landed stays and shows, and resuming stores the rest.
       const cancelled = await Dataset.updateOne(
         { ...work, 'import.status': 'cancelled' },
-        { $set: { 'import.processed': state.processed, 'import.skipped': state.skipped, 'import.errors': state.errors } }
+        {
+          $set: { 'import.processed': state.processed, 'import.skipped': state.skipped, 'import.errors': state.errors }
+        }
       );
       if (cancelled.matchedCount) await showStoredItems(dataset._id, dataset.coverPath);
       logger.info('Dataset import cancelled', { datasetId, importId, processed: state.processed });
       return;
     }
-    logger.error('Dataset import attempt failed', { datasetId, importId, error: (err as Error).message });
+    logger.error('Dataset import attempt failed', { datasetId, importId, error: errorMessage(err) });
     // Keep the partial progress (a retry skips what landed) but leave `status`
     // alone — see markImportFailed.
     await Dataset.updateOne(

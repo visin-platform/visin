@@ -1,5 +1,16 @@
 import React from 'react';
-import { Box, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import {
+  Box,
+  Button,
+  Paper,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Typography
+} from '@mui/material';
 import { Code as CodeIcon } from '@mui/icons-material';
 import SortableTableCell from './SortableTableCell';
 import type { BenchmarkResult } from '../../types';
@@ -86,7 +97,7 @@ const BenchmarkDeviceTable: React.FC<BenchmarkDeviceTableProps> = ({
   return (
     <Box>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-        <Typography variant="h6" component="h3" sx={{ fontWeight: "bold" }}>
+        <Typography variant="h6" component="h3" sx={{ fontWeight: 'bold' }}>
           {title}
         </Typography>
         <Button variant="outlined" startIcon={<CodeIcon />} onClick={onExportLatex} size="small">
@@ -97,28 +108,75 @@ const BenchmarkDeviceTable: React.FC<BenchmarkDeviceTableProps> = ({
         <Table>
           <TableHead>
             <TableRow>
-              <SortableTableCell column="training_name" sortColumn={sortColumn} sortDirection={sortDirection} onSort={onSort}>
+              <SortableTableCell
+                column="training_name"
+                sortColumn={sortColumn}
+                sortDirection={sortDirection}
+                onSort={onSort}
+              >
                 Training
               </SortableTableCell>
-              <SortableTableCell column="time" align="center" sortColumn={sortColumn} sortDirection={sortDirection} onSort={onSort}>
+              <SortableTableCell
+                column="time"
+                align="center"
+                sortColumn={sortColumn}
+                sortDirection={sortDirection}
+                onSort={onSort}
+              >
                 Time (ms)
               </SortableTableCell>
-              <SortableTableCell column="fps" align="right" sortColumn={sortColumn} sortDirection={sortDirection} onSort={onSort}>
+              <SortableTableCell
+                column="fps"
+                align="right"
+                sortColumn={sortColumn}
+                sortDirection={sortDirection}
+                onSort={onSort}
+              >
                 FPS
               </SortableTableCell>
-              <SortableTableCell column={memoryColumn} align="center" sortColumn={sortColumn} sortDirection={sortDirection} onSort={onSort}>
+              <SortableTableCell
+                column={memoryColumn}
+                align="center"
+                sortColumn={sortColumn}
+                sortDirection={sortDirection}
+                onSort={onSort}
+              >
                 {memoryLabel}
               </SortableTableCell>
-              <SortableTableCell column="parameters" align="center" sortColumn={sortColumn} sortDirection={sortDirection} onSort={onSort}>
+              <SortableTableCell
+                column="parameters"
+                align="center"
+                sortColumn={sortColumn}
+                sortDirection={sortDirection}
+                onSort={onSort}
+              >
                 Params (M)
               </SortableTableCell>
-              <SortableTableCell column="flops" align="center" sortColumn={sortColumn} sortDirection={sortDirection} onSort={onSort}>
+              <SortableTableCell
+                column="flops"
+                align="center"
+                sortColumn={sortColumn}
+                sortDirection={sortDirection}
+                onSort={onSort}
+              >
                 FLOPs (G)
               </SortableTableCell>
-              <SortableTableCell column="image_size" align="center" sortColumn={sortColumn} sortDirection={sortDirection} onSort={onSort}>
+              <SortableTableCell
+                column="image_size"
+                align="center"
+                sortColumn={sortColumn}
+                sortDirection={sortDirection}
+                onSort={onSort}
+              >
                 Image Size
               </SortableTableCell>
-              <SortableTableCell column="num_runs" align="center" sortColumn={sortColumn} sortDirection={sortDirection} onSort={onSort}>
+              <SortableTableCell
+                column="num_runs"
+                align="center"
+                sortColumn={sortColumn}
+                sortDirection={sortDirection}
+                onSort={onSort}
+              >
                 Num Runs
               </SortableTableCell>
             </TableRow>
@@ -151,7 +209,9 @@ const BenchmarkDeviceTable: React.FC<BenchmarkDeviceTableProps> = ({
                   </Typography>
                 </TableCell>
                 <TableCell align="center">
-                  <Typography variant="body2">{result.total_parameters_m ? result.total_parameters_m.toFixed(1) : 'N/A'}</Typography>
+                  <Typography variant="body2">
+                    {result.total_parameters_m ? result.total_parameters_m.toFixed(1) : 'N/A'}
+                  </Typography>
                 </TableCell>
                 <TableCell align="center">
                   <Typography variant="body2">{result.flops_giga ? result.flops_giga.toFixed(1) : 'N/A'}</Typography>

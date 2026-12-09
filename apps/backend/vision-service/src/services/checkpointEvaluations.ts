@@ -19,11 +19,16 @@ export interface CheckpointEvaluation {
 }
 
 /** The address of one project's checkpoint in the answer of `evaluationsByCheckpoint`. */
-export const checkpointAddress = (projectId: string, checkpointKey: string): string => `${projectId}\u0000${checkpointKey}`;
+export const checkpointAddress = (projectId: string, checkpointKey: string): string =>
+  `${projectId}\u0000${checkpointKey}`;
 
 interface Latest {
   _id: { projectId: string; checkpointKey: string; suite: string };
-  evaluation: { _id: { toString(): string }; receivedAt: Date; validation: { evidence?: EvidenceLevel; scores?: { overall?: Record<string, number> } } };
+  evaluation: {
+    _id: { toString(): string };
+    receivedAt: Date;
+    validation: { evidence?: EvidenceLevel; scores?: { overall?: Record<string, number> } };
+  };
 }
 
 /**
@@ -38,18 +43,15 @@ export async function evaluationsByCheckpoint(
 ): Promise<Map<string, CheckpointEvaluation[]>> {
   const found = new Map<string, CheckpointEvaluation[]>();
   const allowed = new Set([...scope.full, ...scope.published]);
-  const wanted = checkpoints.filter(item => allowed.has(item.projectId));
+  const wanted = checkpoints.filter((item) => allowed.has(item.projectId));
   if (wanted.length === 0) return found;
-  const asked = new Set(wanted.map(item => checkpointAddress(item.projectId, item.checkpointKey)));
+  const asked = new Set(wanted.map((item) => checkpointAddress(item.projectId, item.checkpointKey)));
   const latest = await Evaluation.aggregate<Latest>([
     {
       $match: {
-        checkpointKey: { $in: [...new Set(wanted.map(item => item.checkpointKey))] },
-        projectId: { $in: [...new Set(wanted.map(item => item.projectId))] },
-        $or: [
-          { projectId: { $in: scope.full } },
-          { projectId: { $in: scope.published }, ...readerVisible }
-        ],
+        checkpointKey: { $in: [...new Set(wanted.map((item) => item.checkpointKey))] },
+        projectId: { $in: [...new Set(wanted.map((item) => item.projectId))] },
+        $or: [{ projectId: { $in: scope.full } }, { projectId: { $in: scope.published }, ...readerVisible }],
         deletedAt: null,
         status: 'completed',
         'validation.state': 'eligible',
@@ -61,12 +63,22 @@ export async function evaluationsByCheckpoint(
     {
       $group: {
         _id: { projectId: '$projectId', checkpointKey: '$checkpointKey', suite: '$suite.id' },
-        evaluation: { $first: { _id: '$_id', receivedAt: '$receivedAt', validation: { evidence: '$validation.evidence', scores: { overall: '$validation.scores.overall' } } } }
+        evaluation: {
+          $first: {
+            _id: '$_id',
+            receivedAt: '$receivedAt',
+            validation: { evidence: '$validation.evidence', scores: { overall: '$validation.scores.overall' } }
+          }
+        }
       }
     }
   ]);
   const suites = new Map(
-    (await Suite.find({ _id: { $in: [...new Set(latest.map((row) => row._id.suite))] } }).select('slug version name protocol.metrics').lean()).map((suite) => [suite._id.toString(), suite])
+    (
+      await Suite.find({ _id: { $in: [...new Set(latest.map((row) => row._id.suite))] } })
+        .select('slug version name protocol.metrics')
+        .lean()
+    ).map((suite) => [suite._id.toString(), suite])
   );
   for (const row of latest) {
     const address = checkpointAddress(row._id.projectId, row._id.checkpointKey);
@@ -85,6 +97,7 @@ export async function evaluationsByCheckpoint(
     });
     found.set(address, list);
   }
-  for (const list of found.values()) list.sort((a, b) => a.suite.slug.localeCompare(b.suite.slug) || b.suite.version - a.suite.version);
+  for (const list of found.values())
+    list.sort((a, b) => a.suite.slug.localeCompare(b.suite.slug) || b.suite.version - a.suite.version);
   return found;
 }

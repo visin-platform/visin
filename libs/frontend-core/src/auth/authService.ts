@@ -50,7 +50,7 @@ export interface AuthCheckResult {
 }
 
 export interface AuthServiceOptions {
-  /** Base URL of auth-service, e.g. `() => getGlobalConfig().AUTH_SERVICE_URL`. */
+  /** Base URL of auth-service, e.g. `() => getGlobalConfig().AUTH_PUBLIC_URL`. */
   authServiceUrl: () => string;
   /** Base URL of the auth-front login page, e.g. `() => getGlobalConfig().AUTH_FRONT_URL`. */
   authFrontUrl: () => string;
@@ -83,10 +83,9 @@ export function createAuthService({ authServiceUrl, authFrontUrl }: AuthServiceO
 
     inFlightCheck = (async () => {
       try {
-        const data = await client.get<{ success: boolean; authenticated: boolean; user?: AuthUser }>(
-          '/auth/verify',
-          { skipAuthRedirect: true }
-        );
+        const data = await client.get<{ success: boolean; authenticated: boolean; user?: AuthUser }>('/auth/verify', {
+          skipAuthRedirect: true
+        });
 
         if (data.success) {
           return { authenticated: data.authenticated, user: data.user ?? null };

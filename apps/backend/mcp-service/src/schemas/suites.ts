@@ -43,7 +43,9 @@ export const suiteSchema = z
   })
   .loose();
 
-export const suitesResponseSchema = z.object({ suites: z.array(suiteSchema), pagination: pagination.optional() }).loose();
+export const suitesResponseSchema = z
+  .object({ suites: z.array(suiteSchema), pagination: pagination.optional() })
+  .loose();
 
 /**
  * Where a checkpoint lives. Only its kind is required: each kind's own fields are read where it is named
@@ -60,7 +62,9 @@ export const leaderboardSchema = z
         slug: z.string(),
         version: z.number(),
         name: z.string(),
-        headline: z.object({ key: z.string(), direction: z.enum(['max', 'min']).catch('max'), unit: z.string().optional() }).loose()
+        headline: z
+          .object({ key: z.string(), direction: z.enum(['max', 'min']).catch('max'), unit: z.string().optional() })
+          .loose()
       })
       .loose(),
     scope: z.object({ candidates: z.number().catch(0) }).loose(),
@@ -82,7 +86,16 @@ export const leaderboardSchema = z
         })
         .loose()
     ),
-    unranked: z.array(z.object({ state: z.string().catch('unknown'), reasons: z.array(z.object({ code: z.string() }).loose()).catch([]) }).loose()).catch([]),
+    unranked: z
+      .array(
+        z
+          .object({
+            state: z.string().catch('unknown'),
+            reasons: z.array(z.object({ code: z.string() }).loose()).catch([])
+          })
+          .loose()
+      )
+      .catch([]),
     pagination: pagination.optional()
   })
   .loose();
@@ -109,30 +122,70 @@ export const evaluationSchema = z
   })
   .loose();
 
-const judgeReferenceSchema = z.object({
-  total: z.number(), errorA: z.number(), errorB: z.number(), flips: z.number(), correctA: z.number(), correctB: z.number(),
-  errorRateA: z.number(), errorRateB: z.number(), keepUnlessBothDeleteErrorRate: z.number(), reviewedErrorRate: z.number()
-}).loose();
-export const judgePairSchema = z.object({
-  evaluationA: z.string(), evaluationB: z.string(),
-  suite: z.object({ slug: z.string(), version: z.number(), digest: z.string() }).loose(),
-  fields: z.array(z.object({
-    field: z.string(), groups: z.array(z.object({
-      groupBy: z.enum(['overall', 'class', 'size', 'role']), value: z.string().optional(), count: z.number(),
-      agreement: z.number(), divergence: z.number(), kappa: z.number().nullable(), binaryKappa: z.number().nullable().optional(),
-      weightedDivergence: z.number().nullable(), reference: judgeReferenceSchema.optional()
-    }).loose())
-  }).loose())
-}).loose();
+const judgeReferenceSchema = z
+  .object({
+    total: z.number(),
+    errorA: z.number(),
+    errorB: z.number(),
+    flips: z.number(),
+    correctA: z.number(),
+    correctB: z.number(),
+    errorRateA: z.number(),
+    errorRateB: z.number(),
+    keepUnlessBothDeleteErrorRate: z.number(),
+    reviewedErrorRate: z.number()
+  })
+  .loose();
+export const judgePairSchema = z
+  .object({
+    evaluationA: z.string(),
+    evaluationB: z.string(),
+    suite: z.object({ slug: z.string(), version: z.number(), digest: z.string() }).loose(),
+    fields: z.array(
+      z
+        .object({
+          field: z.string(),
+          groups: z.array(
+            z
+              .object({
+                groupBy: z.enum(['overall', 'class', 'size', 'role']),
+                value: z.string().optional(),
+                count: z.number(),
+                agreement: z.number(),
+                divergence: z.number(),
+                kappa: z.number().nullable(),
+                binaryKappa: z.number().nullable().optional(),
+                weightedDivergence: z.number().nullable(),
+                reference: judgeReferenceSchema.optional()
+              })
+              .loose()
+          )
+        })
+        .loose()
+    )
+  })
+  .loose();
 const sampleSideSchema = z.object({ fields: z.record(z.string(), z.string()), raw: z.string().optional() }).loose();
-export const judgeDisagreementsSchema = z.object({
-  field: z.string(),
-  samples: z.array(z.object({
-    id: z.string(), attrs: z.record(z.string(), z.unknown()), a: sampleSideSchema, b: sampleSideSchema,
-    reference: z.object({ fields: z.record(z.string(), z.string()).optional() }).loose().optional()
-  }).loose()),
-  pagination: z.object({ page: z.number(), limit: z.number(), total: z.number(), pages: z.number() }).loose()
-}).loose();
+export const judgeDisagreementsSchema = z
+  .object({
+    field: z.string(),
+    samples: z.array(
+      z
+        .object({
+          id: z.string(),
+          attrs: z.record(z.string(), z.unknown()),
+          a: sampleSideSchema,
+          b: sampleSideSchema,
+          reference: z
+            .object({ fields: z.record(z.string(), z.string()).optional() })
+            .loose()
+            .optional()
+        })
+        .loose()
+    ),
+    pagination: z.object({ page: z.number(), limit: z.number(), total: z.number(), pages: z.number() }).loose()
+  })
+  .loose();
 export type JudgePair = z.infer<typeof judgePairSchema>;
 export type JudgeDisagreements = z.infer<typeof judgeDisagreementsSchema>;
 

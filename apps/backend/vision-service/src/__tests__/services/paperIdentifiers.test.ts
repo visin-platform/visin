@@ -16,9 +16,12 @@ describe('paper identifiers', () => {
     expect(parseArxivId(input)).toBe(expected);
   });
 
-  it.each(['', 'night driving', '2401', '2401.1234567', 'https://example.test/abs/2401.01234', '10.1000/xyz'])('does not take %j for an arXiv id', (input) => {
-    expect(parseArxivId(input)).toBeUndefined();
-  });
+  it.each(['', 'night driving', '2401', '2401.1234567', 'https://example.test/abs/2401.01234', '10.1000/xyz'])(
+    'does not take %j for an arXiv id',
+    (input) => {
+      expect(parseArxivId(input)).toBeUndefined();
+    }
+  );
 
   it.each([
     ['10.1000/XYZ.123', '10.1000/xyz.123'],
@@ -30,14 +33,24 @@ describe('paper identifiers', () => {
     expect(parseDoi(input)).toBe(expected);
   });
 
-  it.each(['', '11.1000/xyz', '10.1/xyz', '10.1000/', '10.1000/%E0%A4%A', 'night driving'])('does not take %j for a DOI', (input) => {
-    expect(parseDoi(input)).toBeUndefined();
-  });
+  it.each(['', '11.1000/xyz', '10.1/xyz', '10.1000/', '10.1000/%E0%A4%A', 'night driving'])(
+    'does not take %j for a DOI',
+    (input) => {
+      expect(parseDoi(input)).toBeUndefined();
+    }
+  );
 
   it('keeps an http(s) address without a password, and nothing else', () => {
     expect(parseHttpUrl(' https://example.test/paper?x=1 ')).toBe('https://example.test/paper?x=1');
     expect(parseHttpUrl('http://example.test')).toBe('http://example.test/');
-    for (const bad of ['', 'example.test', 'javascript:alert(1)', 'ftp://example.test/p.pdf', 'https://user:pw@example.test/', 'data:text/html,hi']) {
+    for (const bad of [
+      '',
+      'example.test',
+      'javascript:alert(1)',
+      'ftp://example.test/p.pdf',
+      'https://user:pw@example.test/',
+      'data:text/html,hi'
+    ]) {
       expect(parseHttpUrl(bad)).toBeUndefined();
     }
   });

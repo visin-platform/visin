@@ -1,3 +1,4 @@
+import { paginationOf } from '@visin/backend-core';
 import type { QueryFilter, Types } from 'mongoose';
 import Project, { type IProject } from '../models/Project';
 import Training from '../models/Training';
@@ -34,7 +35,11 @@ export interface PublicProjectCard {
  * costs three reads however many cards it has.
  */
 export async function listPublicProjects({ search, sort, page, limit }: PublicProjectsQuery) {
-  const filter: QueryFilter<IProject> = { visibility: 'public', trashedAt: null, ...(search ? { $text: { $search: search } } : {}) };
+  const filter: QueryFilter<IProject> = {
+    visibility: 'public',
+    trashedAt: null,
+    ...(search ? { $text: { $search: search } } : {})
+  };
   const skip = (page - 1) * limit;
 
   // `updated` is the latest activity, which a project older than that field reads as its last edit.
@@ -85,7 +90,7 @@ export async function listPublicProjects({ search, sort, page, limit }: PublicPr
     };
   });
 
-  return { projects: cards, pagination: { page, limit, total, pages: Math.ceil(total / limit) } };
+  return { projects: cards, pagination: paginationOf({ page, limit, total }) };
 }
 
 /** A written conclusion in a public project, as Explore lists it: what it says it is, and where it lives. */

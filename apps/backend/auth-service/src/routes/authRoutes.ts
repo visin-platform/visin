@@ -31,24 +31,7 @@ import { createKey, listKeys, revealKey, revokeKey, removeKey } from '../control
 import { getToolCalls, getToolUsage } from '../controllers/auditController';
 import { authenticateToken, requireRole } from '../middleware/authMiddleware';
 import { requireInternalServiceToken } from '../middleware/internalServiceAuth';
-import { createRateLimiter, MAX_AVATAR_BYTES, validateRequest } from '@visin/backend-core';
-import {
-  validateTokenBodySchema,
-  linkGoogleBodySchema,
-  invalidateUserTokensBodySchema,
-  searchUsersQuerySchema,
-  handleParamsSchema,
-  directoryQuerySchema,
-  peopleSearchQuerySchema,
-  publicUsersBodySchema,
-  updateProfileBodySchema,
-  changePasswordBodySchema,
-  setupBodySchema,
-  registerBodySchema,
-  loginBodySchema,
-  createApiKeyBodySchema,
-  sessionIdParamsSchema
-} from '../validation/authSchemas';
+import { createRateLimiter, MAX_AVATAR_BYTES } from '@visin/backend-core';
 
 const router = Router();
 router.use('/admin/control', createAdminRoutes());
@@ -67,14 +50,14 @@ const keyLimiter = createRateLimiter({ max: 30 });
 const publicLimiter = createRateLimiter({ max: 120 });
 
 // Login route (public) – must remain public so user can obtain token
-router.post('/validate', validateRequest({ body: validateTokenBodySchema }), validateToken);
+router.post('/validate', validateToken);
 
 // Password strategy (public). /setup-status tells the sign-in page whether this
 // instance has any users yet, and /setup is self-closing once one exists.
 router.get('/setup-status', getSetupStatus);
-router.post('/setup', validateRequest({ body: setupBodySchema }), setupFirstUser);
-router.post('/register', validateRequest({ body: registerBodySchema }), register);
-router.post('/login', validateRequest({ body: loginBodySchema }), login);
+router.post('/setup', setupFirstUser);
+router.post('/register', register);
+router.post('/login', login);
 router.post('/recover', createRateLimiter({ windowMs: 60 * 60000, max: 10 }), recoverAccount);
 
 // Refresh token route (protected)
@@ -85,7 +68,7 @@ router.post('/logout', authenticateToken, logout);
 
 // Protected routes
 router.get('/profile', authenticateToken, getProfile);
-router.post('/profile/google', authenticateToken, validateRequest({ body: linkGoogleBodySchema }), linkGoogle);
+router.post('/profile/google', authenticateToken, linkGoogle);
 // The picture is the request body itself, a few hundred pixels at most (the app shrinks it first). A budget of its own:
 // each upload is a write and a re-signed session.
 const pictureLimiter = createRateLimiter({ windowMs: 60 * 60_000, max: 30 });
@@ -109,13 +92,8 @@ router.delete('/bots/:userId/picture', pictureLimiter, authenticateToken, remove
 // What a public page's `<img>` loads: anyone, so a budget of its own like the other public reads.
 router.get('/avatars/:userId', createRateLimiter({ max: 600 }), getPicture);
 
-router.put('/profile', authenticateToken, validateRequest({ body: updateProfileBodySchema }), updateProfile);
-router.post(
-  '/profile/password',
-  authenticateToken,
-  validateRequest({ body: changePasswordBodySchema }),
-  changePassword
-);
+router.put('/profile', authenticateToken, updateProfile);
+router.post('/profile/password', authenticateToken, changePassword);
 
 // Verify route now fully protected
 router.get('/verify', authenticateToken, verifyAuth);
@@ -126,7 +104,7 @@ router.get('/verify', authenticateToken, verifyAuth);
  */
 router.get('/sessions', authenticateToken, listSessions);
 router.post('/sessions/revoke-others', authenticateToken, revokeOtherSessions);
-router.delete('/sessions/:id', authenticateToken, validateRequest({ params: sessionIdParamsSchema }), revokeSession);
+router.delete('/sessions/:id', authenticateToken, revokeSession);
 
 /**
  * API keys — the credential a non-browser client acts with.
@@ -144,7 +122,7 @@ router.delete('/sessions/:id', authenticateToken, validateRequest({ params: sess
  * another: escalating one credential into a fresh one with wider scopes would
  * make every scope on every key advisory.
  */
-router.post('/api-keys', keyLimiter, authenticateToken, validateRequest({ body: createApiKeyBodySchema }), createKey);
+router.post('/api-keys', keyLimiter, authenticateToken, createKey);
 router.get('/api-keys', authenticateToken, listKeys);
 // POST, not GET: it mutates (reveals are counted), and a URL that returns a
 // live credential ends up in browser history, referrer headers and access logs.
@@ -153,43 +131,28 @@ router.post('/api-keys/:id/revoke', authenticateToken, revokeKey);
 router.delete('/api-keys/:id', authenticateToken, removeKey);
 
 // Finding people for the app's search. Public, like the pages it finds.
-router.get('/users', publicLimiter, validateRequest({ query: peopleSearchQuerySchema }), searchPublicUsers);
+router.get('/users', publicLimiter, searchPublicUsers);
 
 // Everyone with a public page, a page at a time: the app's People directory.
-router.get('/directory', publicLimiter, validateRequest({ query: directoryQuerySchema }), listPublicUsers);
+router.get('/directory', publicLimiter, listPublicUsers);
 
 // The public pages' addresses, which the app's robots.txt points search engines at.
 router.get('/sitemap.xml', publicLimiter, getSitemap);
 
 // What a chat or a feed unfurls for a link to a person's page.
-router.get('/share/users/:handle', publicLimiter, validateRequest({ params: handleParamsSchema }), getUserShare);
+router.get('/share/users/:handle', publicLimiter, getUserShare);
 
 // A person's public page. No sign-in: it is what a visitor opens from a project's owner.
-router.get('/users/:handle', publicLimiter, validateRequest({ params: handleParamsSchema }), getPublicUser);
+router.get('/users/:handle', publicLimiter, getPublicUser);
 
 // Internal: names and avatars for the owners of what vision- and dataset-service list.
-router.post(
-  '/internal/users/public',
-  requireInternalServiceToken,
-  validateRequest({ body: publicUsersBodySchema }),
-  lookupPublicUsers
-);
+router.post('/internal/users/public', requireInternalServiceToken, lookupPublicUsers);
 
 // Internal: group-service's "Add member" search.
-router.get(
-  '/internal/users/search',
-  requireInternalServiceToken,
-  validateRequest({ query: searchUsersQuerySchema }),
-  searchUsers
-);
+router.get('/internal/users/search', requireInternalServiceToken, searchUsers);
 
 // Internal service endpoints for token management
-router.post(
-  '/internal/invalidate-tokens',
-  requireInternalServiceToken,
-  validateRequest({ body: invalidateUserTokensBodySchema }),
-  invalidateUserTokens
-);
+router.post('/internal/invalidate-tokens', requireInternalServiceToken, invalidateUserTokens);
 
 // What a connected assistant has done, and what it cost. Session-scoped, like
 // the keys and connections it sits beside.

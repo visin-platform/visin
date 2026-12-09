@@ -35,7 +35,7 @@ const web = createServer(async (req, res) => {
     res.end(
       JSON.stringify({
         FARO_COLLECTOR_URL: `${webOrigin}/collect`,
-        VISION_API_URL: `${apiOrigin}/api`
+        VISION_PUBLIC_URL: `${apiOrigin}/api`
       })
     );
     return;

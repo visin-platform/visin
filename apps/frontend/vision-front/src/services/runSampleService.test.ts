@@ -12,6 +12,8 @@ describe('listRunSamples', () => {
     const page = { samples: [], pagination: { page: 2, limit: 50, total: 0, pages: 0 } };
     mockedApi.get.mockResolvedValue({ success: true, data: page });
     expect(await listRunSamples('r/1', { page: 2, limit: 50, attrs: { class: 'sign' }, fields: {} })).toEqual(page);
-    expect(mockedApi.get).toHaveBeenCalledWith('/trainings/r%2F1/samples', { params: { page: 2, limit: 50, attrs: '{"class":"sign"}' } });
+    expect(mockedApi.get).toHaveBeenCalledWith('/trainings/r%2F1/samples', {
+      params: { page: 2, limit: 50, attrs: '{"class":"sign"}' }
+    });
   });
 });

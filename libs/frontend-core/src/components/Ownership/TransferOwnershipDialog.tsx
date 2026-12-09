@@ -42,7 +42,8 @@ const CONTENTS: Record<NonNullable<TransferOwnershipDialogProps['resourceKind']>
 const ROLE_AFTER: Record<OwnerRole, string> = {
   owner: 'As the group’s owner you keep full control, and only the group’s owner can move it again.',
   admin: 'As an admin you can manage it, but only the group’s owner can move it again.',
-  member: 'As a member you can add to it and change what you added. Admins manage it, and only the group’s owner can move it again.'
+  member:
+    'As a member you can add to it and change what you added. Admins manage it, and only the group’s owner can move it again.'
 };
 
 const ROLE_NAME: Record<OwnerRole, string> = { owner: 'an owner', admin: 'an admin', member: 'a member' };

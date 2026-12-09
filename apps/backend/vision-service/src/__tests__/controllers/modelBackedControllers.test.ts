@@ -16,11 +16,11 @@ vi.mock('../../services/uploadReservationService', async () => {
       resourceId?: string
     ) {
       const files = await import('../../clients/fileServiceClient');
-      const metadata = files.getFileMetadata ? await files.getFileMetadata(_fileId) : undefined;
+      const metadata = files.getMetadata ? await files.getMetadata(_fileId) : undefined;
       return { resourceId: resourceId || 'reserved-id', size: metadata?.size ?? 10 };
     }),
     deleteReservedFile: vi.fn(async function (fileId: string) {
-      return (await import('../../clients/fileServiceClient')).deleteFile(fileId);
+      return (await import('../../clients/fileServiceClient')).tryDeleteFile(fileId);
     })
   }))();
   return Object.assign({ default: module }, module);
@@ -69,9 +69,9 @@ vi.mock('../../models/Training', async () => {
 vi.mock('../../clients/fileServiceClient', async () => {
   const module = await (() => ({
     getSignedUrl: vi.fn(),
-    getUploadSignedUrl: vi.fn(),
-    getFileMetadata: vi.fn(),
-    deleteFile: vi.fn()
+    getUploadUrl: vi.fn(),
+    getMetadata: vi.fn(),
+    tryDeleteFile: vi.fn()
   }))();
   return Object.assign({ default: module }, module);
 });
@@ -137,7 +137,7 @@ describe('configController', () => {
     mockChain(mockedConfig.find, [{ _id: 'c1' }]);
     const res = makeRes();
 
-    await configCtrl.getAllConfigs(makeReq({ query: { sortBy: 'createdAt', order: -1 } }), res);
+    await configCtrl.getAllConfigs(makeReq({ query: { sortBy: 'createdAt', order: 'desc' } }), res);
 
     expect(res.json.mock.calls[0][0].data).toEqual({ configs: [{ _id: 'c1' }], total: 1 });
   });
@@ -147,7 +147,7 @@ describe('configController', () => {
     mockedConfig.countDocuments.mockResolvedValue(11);
     const res = makeRes();
 
-    await configCtrl.getAllConfigs(makeReq({ query: { page: 2, limit: 5, sortBy: 'createdAt', order: -1 } }), res);
+    await configCtrl.getAllConfigs(makeReq({ query: { page: 2, limit: 5, sortBy: 'createdAt', order: 'desc' } }), res);
 
     expect(res.json.mock.calls[0][0].data.pagination).toEqual({
       page: 2,

@@ -39,13 +39,17 @@ describe('BestRunCard', () => {
     expect(await screen.findByRole('link', { name: 'clft v2' })).toHaveAttribute('href', '/trainings/t1');
     expect(screen.getByText('0.8123')).toBeInTheDocument();
     expect(screen.getByText(/at epoch 12 \(higher is better\)/)).toBeInTheDocument();
-    expect(screen.getByText(/picked from what the runs report because the project has not chosen a result/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/picked from what the runs report because the project has not chosen a result/)
+    ).toBeInTheDocument();
     expect(screen.getByText(/assumed from the name/)).toBeInTheDocument();
     expect(getBestRun).toHaveBeenCalledWith({ projectId: 'p1', datasetId: undefined });
   });
 
   it('says so plainly when the project chose the result and the direction', async () => {
-    vi.mocked(getBestRun).mockResolvedValue(best({ metric: { path: 'val.loss', direction: 'lower', directionFrom: 'taxonomy', source: 'project' } }));
+    vi.mocked(getBestRun).mockResolvedValue(
+      best({ metric: { path: 'val.loss', direction: 'lower', directionFrom: 'taxonomy', source: 'project' } })
+    );
     renderCard({ projectId: 'p1' });
 
     expect(await screen.findByText(/Ranked on val.loss, the result this project chose/)).toBeInTheDocument();

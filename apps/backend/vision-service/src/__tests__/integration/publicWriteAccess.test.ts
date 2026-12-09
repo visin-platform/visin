@@ -35,8 +35,8 @@ import * as files from '../../clients/fileServiceClient';
 vi.mock('../../clients/fileServiceClient', async () => {
   const module = await (async () => ({
     ...(await vi.importActual<typeof import('../../clients/fileServiceClient')>('../../clients/fileServiceClient')),
-    getUploadSignedUrl: vi.fn(async function () {
-      return 'https://files.invalid/upload';
+    getUploadUrl: vi.fn(async function () {
+      return { url: 'https://files.invalid/upload', expiresMs: 0 };
     }),
     getSignedUrl: vi.fn(async function () {
       return { signedUrl: 'https://files.invalid/download' };
@@ -44,10 +44,10 @@ vi.mock('../../clients/fileServiceClient', async () => {
     getPhotoSignedUrl: vi.fn(async function () {
       return { signedUrl: 'https://files.invalid/photo' };
     }),
-    getFileMetadata: vi.fn(async function () {
+    getMetadata: vi.fn(async function () {
       return { size: 10 };
     }),
-    deleteFile: vi.fn(async function () {
+    tryDeleteFile: vi.fn(async function () {
       return true;
     })
   }))();
@@ -112,9 +112,7 @@ describe('public reads and authorized writes with in-memory MongoDB', () => {
     );
     vi.clearAllMocks();
     vi.mocked(getUserGroups).mockResolvedValue([]);
-    vi.mocked(files.getFileMetadata).mockResolvedValue({ size: 10 } as Awaited<
-      ReturnType<typeof files.getFileMetadata>
-    >);
+    vi.mocked(files.getMetadata).mockResolvedValue({ size: 10 } as Awaited<ReturnType<typeof files.getMetadata>>);
     projectId = String(
       (
         await Project.create({
@@ -399,8 +397,10 @@ describe('public reads and authorized writes with in-memory MongoDB', () => {
     expect((await request(`write-capabilities?kind=project&ids=${projectId}`, 'GET', undefined, EDITOR)).status).toBe(
       500
     );
-    vi.mocked(getUserGroups).mockResolvedValue([{ id: groupId, name: 'Researchers' }]);
-    expect((await request('write-capabilities/groups')).body.data).toEqual([{ id: groupId, name: 'Researchers' }]);
+    vi.mocked(getUserGroups).mockResolvedValue([{ id: groupId, name: 'Researchers', role: 'member' }]);
+    expect((await request('write-capabilities/groups')).body.data).toEqual([
+      { id: groupId, name: 'Researchers', role: 'member' }
+    ]);
     expect((await request('write-capabilities/groups', 'GET', undefined, '')).status).toBe(401);
   });
 
@@ -408,7 +408,7 @@ describe('public reads and authorized writes with in-memory MongoDB', () => {
     const groupId = new mongoose.Types.ObjectId().toString();
     const members = new Set([OWNER, EDITOR]);
     vi.mocked(getUserGroups).mockImplementation(async function (userId) {
-      return userId && members.has(userId) ? [{ id: groupId, name: 'Researchers' }] : [];
+      return userId && members.has(userId) ? [{ id: groupId, name: 'Researchers', role: 'member' }] : [];
     });
     const project = await request('projects', 'POST', {
       name: 'Team project',
@@ -471,7 +471,7 @@ describe('public reads and authorized writes with in-memory MongoDB', () => {
   it('allows the owner to add and remove groups but rejects arbitrary group IDs and membership failures', async () => {
     const groupId = new mongoose.Types.ObjectId().toString();
     vi.mocked(getUserGroups).mockImplementation(async function (userId) {
-      return [OWNER, EDITOR].includes(userId || '') ? [{ id: groupId, name: 'Researchers' }] : [];
+      return [OWNER, EDITOR].includes(userId || '') ? [{ id: groupId, name: 'Researchers', role: 'member' }] : [];
     });
     expect(
       (await request(`projects/${projectId}`, 'PUT', { editorGroupIds: [new mongoose.Types.ObjectId().toString()] }))
@@ -576,7 +576,7 @@ describe('public reads and authorized writes with in-memory MongoDB', () => {
         JSON.stringify((await request('evaluations?epochUuids=secret-epoch', 'GET', undefined, STRANGER)).body)
       ).not.toContain('secret-test');
       vi.mocked(getUserGroups).mockImplementation(async function (userId) {
-        return userId === EDITOR ? [{ id: 'a'.repeat(24), name: 'Editors' }] : [];
+        return userId === EDITOR ? [{ id: 'a'.repeat(24), name: 'Editors', role: 'member' }] : [];
       });
       expect(JSON.stringify((await request('evaluations?epoch=73', 'GET', undefined, EDITOR)).body)).toContain(
         'secret-test'

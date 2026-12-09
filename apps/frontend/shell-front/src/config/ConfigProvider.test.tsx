@@ -30,36 +30,36 @@ describe('shell ConfigProvider', () => {
   // without anyone writing an .env for it.
   it('finds every app on its local dev port when nothing is configured', async () => {
     for (const name of [
-      'VITE_AUTH_SERVICE_URL',
+      'VITE_AUTH_PUBLIC_URL',
       'VITE_AUTH_FRONT_URL',
       'VITE_VISION_FRONT_URL',
       'VITE_LABEL_FRONT_URL',
       'VITE_ACCOUNT_FRONT_URL',
       'VITE_CHAT_FRONT_URL',
-      'VITE_CHAT_SERVICE_URL',
-      'VITE_ASSISTANT_SERVICE_URL',
+      'VITE_CHAT_PUBLIC_URL',
+      'VITE_ASSISTANT_PUBLIC_URL',
       'VITE_ADMIN_FRONT_URL',
-      'VITE_ADMIN_SERVICE_URL',
+      'VITE_ADMIN_PUBLIC_URL'
     ]) {
       vi.stubEnv(name, '');
     }
 
     expect(await renderProvider()).toEqual({
-      AUTH_SERVICE_URL: 'http://localhost:5001',
+      AUTH_PUBLIC_URL: 'http://localhost:5001',
       AUTH_FRONT_URL: 'http://localhost:3004',
       VISION_FRONT_URL: 'http://localhost:3012',
       LABEL_FRONT_URL: 'http://localhost:3008',
       ACCOUNT_FRONT_URL: 'http://localhost:3007',
       CHAT_FRONT_URL: 'http://localhost:3014',
-      CHAT_SERVICE_URL: 'http://localhost:5012',
-      ASSISTANT_SERVICE_URL: 'http://localhost:5018',
-      VISION_API_URL: 'http://localhost:4010',
-      LABEL_SERVICE_URL: 'http://localhost:5008',
-      GROUP_SERVICE_URL: 'http://localhost:5006',
-      DATASET_API_URL: 'http://localhost:5010',
+      CHAT_PUBLIC_URL: 'http://localhost:5012',
+      ASSISTANT_PUBLIC_URL: 'http://localhost:5018',
+      VISION_PUBLIC_URL: 'http://localhost:4010',
+      LABEL_PUBLIC_URL: 'http://localhost:5008',
+      GROUP_PUBLIC_URL: 'http://localhost:5006',
+      DATASET_PUBLIC_URL: 'http://localhost:5010',
       LANDING_FRONT_URL: 'http://localhost:3000',
       ADMIN_FRONT_URL: 'http://localhost:3016',
-      ADMIN_SERVICE_URL: 'http://localhost:5016',
+      ADMIN_PUBLIC_URL: 'http://localhost:5016'
     });
   });
 

@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
-import { sendSharePage, routeParam } from '@visin/backend-core';
+import { handler, routeParam, sendSharePage } from '@visin/backend-core';
 import { leaderboardSharePage, paperSharePage, projectSharePage, projectSitemap } from '../services/shareService';
+import { publicLeaderboardParamsSchema } from '../validation/evaluationSchemas';
 
 /** The page a link to a public project unfurls from, which sends people on to the app. */
 export const getProjectShare = async (req: Request, res: Response): Promise<void> => {
@@ -15,9 +16,9 @@ export const getSitemap = async (_req: Request, res: Response): Promise<void> =>
     .send(await projectSitemap());
 };
 
-export const getLeaderboardShare = async (req: Request, res: Response): Promise<void> => {
-  sendSharePage(res, await leaderboardSharePage(routeParam(req, 'slug'), Number(req.params.version)));
-};
+export const getLeaderboardShare = handler({ params: publicLeaderboardParamsSchema }, async ({ params, res }) => {
+  sendSharePage(res, await leaderboardSharePage(params.slug, params.version));
+});
 
 /** The page a link to a public paper unfurls from. */
 export const getPaperShare = async (req: Request, res: Response): Promise<void> => {

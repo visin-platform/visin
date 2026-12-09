@@ -92,7 +92,10 @@ describe('getEpochByUuid', () => {
 describe('createEpoch', () => {
   it('throws NotFoundError when the referenced training does not exist', async () => {
     mockTraining.findById.mockResolvedValueOnce(null as never);
-    const req = { body: { trainingId: 'missing' }, user: { id: 'u1' } } as unknown as Request;
+    const req = {
+      body: { trainingId: 'missing', training_uuid: 'tu', epoch: 1, results: {} },
+      user: { id: 'u1' }
+    } as unknown as Request;
 
     await expect(createEpoch(req, makeRes())).rejects.toThrow(NotFoundError);
   });
@@ -101,7 +104,10 @@ describe('createEpoch', () => {
     mockTraining.findById.mockResolvedValueOnce({ projectId: 'p1' } as never);
     mockCheckProjectAccess.mockResolvedValueOnce(false);
 
-    const req = { body: { trainingId: 't1' }, user: { id: 'u1' } } as unknown as Request;
+    const req = {
+      body: { trainingId: 't1', training_uuid: 'tu', epoch: 1, results: {} },
+      user: { id: 'u1' }
+    } as unknown as Request;
 
     await expect(createEpoch(req, makeRes())).rejects.toThrow(ForbiddenError);
   });

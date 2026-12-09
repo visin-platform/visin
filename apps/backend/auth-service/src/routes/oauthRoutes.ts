@@ -34,12 +34,7 @@ router.get('/authorize', optionalAuth, authorize);
 // urlencoded parsing, which the service does not mount globally. Unlike the GET
 // there is no anonymous path here: anyone submitting a decision has already
 // been through login, so this requires a real session.
-router.post(
-  '/authorize',
-  express.urlencoded({ extended: false }),
-  authenticateToken,
-  authorizeDecision
-);
+router.post('/authorize', express.urlencoded({ extended: false }), authenticateToken, authorizeDecision);
 
 // Both unauthenticated by design: registration grants nothing on its own, and
 // the token endpoint authenticates by the code or refresh token it carries.

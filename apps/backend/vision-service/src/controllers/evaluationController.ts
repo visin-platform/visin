@@ -1,90 +1,90 @@
-import { ok, routeParam } from '@visin/backend-core';
-import { Response } from 'express';
+import { handler, respond, routeParam } from '@visin/backend-core';
 import * as evaluationService from '../services/evaluationService';
 import * as moderation from '../services/moderationService';
 import * as recorded from '../services/recordedLeaderboardService';
 import { compareJudgePair, referenceEvaluation } from '../services/judgePairService';
 import { listJudgeDisagreements } from '../services/judgeDisagreementService';
-import { AuthRequest } from '../middleware/authMiddleware';
-import type { VerifyEvaluationBody, RecordedLeaderboardQuery, EvaluationBody, HideEvaluationBody, ListEvaluationsQuery, PromoteEvaluationBody, JudgeDisagreementsQuery } from '../validation/evaluationSchemas';
+import {
+  evaluationBodySchema,
+  evaluationUuidQuerySchema,
+  hideEvaluationBodySchema,
+  judgeDisagreementsQuerySchema,
+  listEvaluationsQuerySchema,
+  promoteEvaluationBodySchema,
+  recordedLeaderboardQuerySchema,
+  verifyEvaluationBodySchema
+} from '../validation/evaluationSchemas';
 
-export const compareJudges = async (req: AuthRequest, res: Response): Promise<void> => {
-  ok(res, await compareJudgePair(routeParam(req), routeParam(req, 'otherId'), req.user?.id));
-};
+export const compareJudges = handler({}, ({ req }) =>
+  compareJudgePair(routeParam(req), routeParam(req, 'otherId'), req.user?.id)
+);
 
-export const getReferenceEvaluation = async (req: AuthRequest, res: Response): Promise<void> => {
-  ok(res, await referenceEvaluation(routeParam(req), req.user?.id));
-};
+export const getReferenceEvaluation = handler({}, ({ req }) => referenceEvaluation(routeParam(req), req.user?.id));
 
-export const getJudgeDisagreements = async (req: AuthRequest, res: Response): Promise<void> => {
-  ok(res, await listJudgeDisagreements(routeParam(req), routeParam(req, 'otherId'), req.user?.id, req.query as unknown as JudgeDisagreementsQuery));
-};
+export const getJudgeDisagreements = handler({ query: judgeDisagreementsQuerySchema }, ({ query, req }) =>
+  listJudgeDisagreements(routeParam(req), routeParam(req, 'otherId'), req.user?.id, query)
+);
 
-export const getRecordedLeaderboard = async (req: AuthRequest, res: Response): Promise<void> => {
-  ok(res, await recorded.recordedLeaderboard(req.user?.id, req.query as unknown as RecordedLeaderboardQuery));
-};
+export const getRecordedLeaderboard = handler({ query: recordedLeaderboardQuerySchema }, ({ query, req }) =>
+  recorded.recordedLeaderboard(req.user?.id, query)
+);
 
-export const verifyEvaluation = async (req: AuthRequest, res: Response): Promise<void> => {
-  ok(res, await recorded.verifyEvaluation(routeParam(req), req.user?.id, (req.body as VerifyEvaluationBody).verified));
-};
+export const verifyEvaluation = handler({ body: verifyEvaluationBodySchema }, ({ body, req }) =>
+  recorded.verifyEvaluation(routeParam(req), req.user?.id, body.verified)
+);
 
-export const checkEvaluation = async (req: AuthRequest, res: Response): Promise<void> => {
-  ok(res, await evaluationService.checkEvaluation(req.user?.id, req.body as EvaluationBody));
-};
+export const checkEvaluation = handler({ body: evaluationBodySchema }, ({ body, req }) =>
+  evaluationService.checkEvaluation(req.user?.id, body)
+);
 
 /** 201 for a new evaluation; 200 with the stored one when the same result was already recorded under this uuid. */
-export const createEvaluation = async (req: AuthRequest, res: Response): Promise<void> => {
-  const { evaluation, created } = await evaluationService.createEvaluation(req.user?.id, req.body as EvaluationBody);
-  res
-    .status(created ? 201 : 200)
-    .json({ success: true, message: created ? 'Evaluation recorded' : 'Evaluation already recorded', data: evaluation });
-};
+export const createEvaluation = handler({ body: evaluationBodySchema }, async ({ body, req }) => {
+  const { evaluation, created } = await evaluationService.createEvaluation(req.user?.id, body);
+  return respond(evaluation, {
+    status: created ? 201 : 200,
+    message: created ? 'Evaluation recorded' : 'Evaluation already recorded'
+  });
+});
 
-export const getEvaluations = async (req: AuthRequest, res: Response): Promise<void> => {
-  ok(res, await evaluationService.listEvaluations(req.user?.id, req.query as unknown as ListEvaluationsQuery));
-};
+export const getEvaluations = handler({ query: listEvaluationsQuerySchema }, ({ query, req }) =>
+  evaluationService.listEvaluations(req.user?.id, query)
+);
 
-export const getEvaluation = async (req: AuthRequest, res: Response): Promise<void> => {
-  ok(res, await evaluationService.getEvaluation(routeParam(req), req.user?.id));
-};
+export const getEvaluation = handler({}, ({ req }) => evaluationService.getEvaluation(routeParam(req), req.user?.id));
 
-export const getEvaluationByUuid = async (req: AuthRequest, res: Response): Promise<void> => {
-  const { projectId } = req.query as unknown as { projectId: string };
-  ok(res, await evaluationService.getEvaluationByUuid(routeParam(req, 'uuid'), projectId, req.user?.id));
-};
+export const getEvaluationByUuid = handler({ query: evaluationUuidQuerySchema }, ({ query, req }) =>
+  evaluationService.getEvaluationByUuid(routeParam(req, 'uuid'), query.projectId, req.user?.id)
+);
 
-export const trashEvaluation = async (req: AuthRequest, res: Response): Promise<void> => {
-  ok(res, await evaluationService.setEvaluationTrashed(routeParam(req), req.user?.id, true));
-};
+export const trashEvaluation = handler({}, ({ req }) =>
+  evaluationService.setEvaluationTrashed(routeParam(req), req.user?.id, true)
+);
 
-export const restoreEvaluation = async (req: AuthRequest, res: Response): Promise<void> => {
-  ok(res, await evaluationService.setEvaluationTrashed(routeParam(req), req.user?.id, false));
-};
+export const restoreEvaluation = handler({}, ({ req }) =>
+  evaluationService.setEvaluationTrashed(routeParam(req), req.user?.id, false)
+);
 
 /** 201 for a new evaluation; 200 with the one already promoted from this test result onto this suite. */
-export const promoteEvaluation = async (req: AuthRequest, res: Response): Promise<void> => {
-  const { evaluation, created } = await evaluationService.promoteEvaluation(req.user?.id, req.body as PromoteEvaluationBody);
-  res
-    .status(created ? 201 : 200)
-    .json({ success: true, message: created ? 'Result promoted' : 'Result already promoted', data: evaluation });
-};
+export const promoteEvaluation = handler({ body: promoteEvaluationBodySchema }, async ({ body, req }) => {
+  const { evaluation, created } = await evaluationService.promoteEvaluation(req.user?.id, body);
+  return respond(evaluation, {
+    status: created ? 201 : 200,
+    message: created ? 'Result promoted' : 'Result already promoted'
+  });
+});
 
-export const publishEvaluation = async (req: AuthRequest, res: Response): Promise<void> => {
-  ok(res, await evaluationService.setEvaluationPublished(routeParam(req), req.user?.id, true));
-};
+export const publishEvaluation = handler({}, ({ req }) =>
+  evaluationService.setEvaluationPublished(routeParam(req), req.user?.id, true)
+);
 
-export const withdrawEvaluation = async (req: AuthRequest, res: Response): Promise<void> => {
-  ok(res, await evaluationService.setEvaluationPublished(routeParam(req), req.user?.id, false));
-};
+export const withdrawEvaluation = handler({}, ({ req }) =>
+  evaluationService.setEvaluationPublished(routeParam(req), req.user?.id, false)
+);
 
-export const approveEvaluation = async (req: AuthRequest, res: Response): Promise<void> => {
-  ok(res, await moderation.approveEvaluation(routeParam(req), req.user?.id));
-};
+export const approveEvaluation = handler({}, ({ req }) => moderation.approveEvaluation(routeParam(req), req.user?.id));
 
-export const hideEvaluation = async (req: AuthRequest, res: Response): Promise<void> => {
-  ok(res, await moderation.hideEvaluation(routeParam(req), req.user?.id, (req.body as HideEvaluationBody).reason));
-};
+export const hideEvaluation = handler({ body: hideEvaluationBodySchema }, ({ body, req }) =>
+  moderation.hideEvaluation(routeParam(req), req.user?.id, body.reason)
+);
 
-export const unhideEvaluation = async (req: AuthRequest, res: Response): Promise<void> => {
-  ok(res, await moderation.unhideEvaluation(routeParam(req), req.user?.id));
-};
+export const unhideEvaluation = handler({}, ({ req }) => moderation.unhideEvaluation(routeParam(req), req.user?.id));

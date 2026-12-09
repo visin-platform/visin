@@ -62,7 +62,7 @@ describe('auth-service responses match docs/openapi.yml', () => {
       INTERNAL_SERVICE_TOKEN: 'auth-contract-internal',
       API_KEY_ENCRYPTION_SECRET: 'auth-contract-key-secret',
       // Issuer, resource and sign-in page come from configuration, as a deployment's must.
-      AUTH_SERVICE_PUBLIC_URL: 'https://auth-api.example.test',
+      AUTH_PUBLIC_URL: 'https://auth-api.example.test',
       MCP_PUBLIC_URL: 'https://mcp.example.test',
       AUTH_FRONT_URL: 'https://auth.example.test'
     });
@@ -226,6 +226,11 @@ describe('auth-service responses match docs/openapi.yml', () => {
         })
       ).status
     ).toBe(400);
+    // A request that carries no body at all is a refusal too, not a crash.
+    for (const url of ['/oauth/register', '/oauth/token', '/auth/recover']) {
+      expect((await call('POST', url)).status).toBe(400);
+    }
+    expect((await call('POST', '/oauth/authorize', { auth: session })).status).toBe(400);
     expect((await call('DELETE', '/oauth/connections/none', { auth: session })).status).toBe(404);
     expect((await call('DELETE', '/auth/sessions/not-an-id', { auth: session })).status).toBe(400);
     expect((await call('POST', '/auth/logout', { auth: session })).status).toBe(200);

@@ -1,13 +1,13 @@
-import { type Request } from 'express';
+import { type Caller } from '@visin/backend-core';
 import { notify } from './wakeBus';
 import { AssistantRun } from '../models/AssistantRun';
 import { cancelRequests } from './chatClient';
 import { authorize } from './access';
 
 /** The person cancels their open questions in a conversation they may write in. */
-export async function cancelRuns(req: Request, conversationId: string) {
-  const c = await authorize(req, conversationId, true);
-  await cancelRunsFor({ conversationId: c.id, userId: req.user!.id });
+export async function cancelRuns(caller: Caller, conversationId: string) {
+  const c = await authorize(caller, conversationId, true);
+  await cancelRunsFor({ conversationId: c.id, userId: caller.id });
 }
 
 /**

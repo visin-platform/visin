@@ -39,11 +39,7 @@ const classFor = (job: ILabelJob, key: string): IJobClass => {
 };
 
 /** Boxes keep to the frame: an edge dragged past it is pulled back, and one wholly outside is dropped. */
-export const clampBox = (
-  bbox: IBoxObject['bbox'],
-  width?: number,
-  height?: number
-): IBoxObject['bbox'] | null => {
+export const clampBox = (bbox: IBoxObject['bbox'], width?: number, height?: number): IBoxObject['bbox'] | null => {
   let [x, y, w, h] = bbox;
   if (width !== undefined && height !== undefined) {
     const x2 = Math.min(width, x + w);
@@ -86,8 +82,24 @@ const ensureAnnotation = async (
       // `status` goes in one operator or the other, never both: MongoDB refuses an
       // update that names the same path in `$set` and `$setOnInsert`.
       reopen
-        ? { $set: { jobId: job._id, ...(task.generation ? { generation: task.generation } : {}), ...identity(user), status: 'draft', ...set } }
-        : { $set: { jobId: job._id, ...(task.generation ? { generation: task.generation } : {}), ...identity(user), ...set }, $setOnInsert: { status: 'draft' } },
+        ? {
+            $set: {
+              jobId: job._id,
+              ...(task.generation ? { generation: task.generation } : {}),
+              ...identity(user),
+              status: 'draft',
+              ...set
+            }
+          }
+        : {
+            $set: {
+              jobId: job._id,
+              ...(task.generation ? { generation: task.generation } : {}),
+              ...identity(user),
+              ...set
+            },
+            $setOnInsert: { status: 'draft' }
+          },
       { upsert: true, returnDocument: 'after' }
     )
   );
@@ -144,7 +156,9 @@ export const saveMask = async (
     throw new BadRequestError(`The mask is ${raw.width}×${raw.height} but the frame is ${width}×${height}`);
   }
   const pixels = countPixels(raw.data);
-  const allowed = new Set(job.classes.filter((candidate) => candidate.tools.includes('mask')).map((c) => String(c.maskIndex)));
+  const allowed = new Set(
+    job.classes.filter((candidate) => candidate.tools.includes('mask')).map((c) => String(c.maskIndex))
+  );
   const unknown = Object.keys(pixels).filter((index) => !allowed.has(index));
   if (unknown.length > 0) {
     throw new BadRequestError(`The mask uses values that are not mask classes of this job: ${unknown.join(', ')}`);
@@ -237,7 +251,7 @@ export const finishTask = async (
     )
   );
 
-  const newlyDone = outcome === 'done' && await recordTaskCompletion(task._id, user.id);
+  const newlyDone = outcome === 'done' && (await recordTaskCompletion(task._id, user.id));
   if (outcome === 'skipped') {
     await LabelTask.updateOne(
       { _id: task._id },

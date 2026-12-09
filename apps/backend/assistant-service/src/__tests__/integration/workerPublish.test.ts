@@ -38,7 +38,15 @@ it('lets go of an answer chat refuses for good, and stops for this look when cha
   const conversationId = String(thread._id);
   let seq = 0;
   const finished = async (name: string) => {
-    const question = await chatMessages.create({ conversationId, senderId: 'alice', senderName: 'Alice', kind: 'person', body: 'Q', clientId: `q-${name}`, seq: ++seq });
+    const question = await chatMessages.create({
+      conversationId,
+      senderId: 'alice',
+      senderName: 'Alice',
+      kind: 'person',
+      body: 'Q',
+      clientId: `q-${name}`,
+      seq: ++seq
+    });
     return AssistantRun.create({
       conversationId,
       messageId: String(question._id),
@@ -55,8 +63,8 @@ it('lets go of an answer chat refuses for good, and stops for this look when cha
   const later = await finished('later');
   const fine = await finished('fine');
   const chat = await choosyChat(refused.messageId, later.messageId);
-  const previous = process.env.CHAT_INTERNAL_URL;
-  process.env.CHAT_INTERNAL_URL = chat.url;
+  const previous = process.env.CHAT_SERVICE_URL;
+  process.env.CHAT_SERVICE_URL = chat.url;
   const worker = startWorker();
   try {
     await worker.tick();
@@ -69,7 +77,7 @@ it('lets go of an answer chat refuses for good, and stops for this look when cha
     await worker.tick();
   } finally {
     worker();
-    process.env.CHAT_INTERNAL_URL = previous;
+    process.env.CHAT_SERVICE_URL = previous;
     await chat.close();
   }
   expect(chat.published).toEqual([`assistant:${later.messageId}`, `assistant:${fine.messageId}`]);

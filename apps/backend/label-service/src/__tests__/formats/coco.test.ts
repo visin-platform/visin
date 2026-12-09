@@ -37,16 +37,16 @@ describe('COCO export', () => {
 
     expect(document.images).toEqual([
       { id: 1, file_name: '0001.jpg', width: WIDTH, height: HEIGHT },
-      { id: 2, file_name: '0002.jpg', width: WIDTH, height: HEIGHT },
+      { id: 2, file_name: '0002.jpg', width: WIDTH, height: HEIGHT }
     ]);
     expect(document.categories.map((category) => [category.id, category.name])).toEqual([
       [1, 'Car'],
       [2, 'Road'],
-      [3, 'Traffic sign'],
+      [3, 'Traffic sign']
     ]);
     expect(document.annotations.filter((entry) => entry.iscrowd === 0)).toEqual([
       { id: 1, image_id: 1, category_id: 1, bbox: [0, 0, 4, 2], area: 8, iscrowd: 0 },
-      { id: 2, image_id: 1, category_id: 3, bbox: [5, 1, 2, 2], area: 4, iscrowd: 0, score: 0.75 },
+      { id: 2, image_id: 1, category_id: 3, bbox: [5, 1, 2, 2], area: 4, iscrowd: 0, score: 0.75 }
     ]);
   });
 
@@ -77,8 +77,8 @@ describe('COCO export', () => {
         mask: undefined,
         objects: [
           { id: 'g', classKey: 'ghost', bbox: [0, 0, 2, 2], source: 'human' },
-          { id: 'z', classKey: 'car', bbox: [0, 0, 0, 2], source: 'human' },
-        ],
+          { id: 'z', classKey: 'car', bbox: [0, 0, 0, 2], source: 'human' }
+        ]
       })
     );
     expect(JSON.parse(exporter.finish()[0].data as string).annotations).toEqual([]);
@@ -108,7 +108,7 @@ describe('COCO import', () => {
     expect(labels.frames).toHaveLength(1);
     expect(labels.frames[0].boxes).toEqual([
       { className: 'Car', bbox: [0, 0, 4, 2] },
-      { className: 'Traffic sign', bbox: [5, 1, 2, 2], score: 0.75 },
+      { className: 'Traffic sign', bbox: [5, 1, 2, 2], score: 0.75 }
     ]);
     expect(Array.from(labels.frames[0].mask!.data)).toEqual(Array.from(mask().data));
   });
@@ -127,7 +127,7 @@ describe('COCO import', () => {
     const file = {
       images: [{ id: 7, file_name: 'a/0007.jpg', width: WIDTH, height: HEIGHT }],
       categories: [{ id: 5, name: 'person' }],
-      annotations: [{ image_id: 7, category_id: 5, segmentation: [[1, 1, 5, 1, 5, 4, 1, 4]] }],
+      annotations: [{ image_id: 7, category_id: 5, segmentation: [[1, 1, 5, 1, 5, 4, 1, 4]] }]
     };
 
     const labels = await coco.parse(source({ 'instances.json': JSON.stringify(file) }), { sizeOf });
@@ -148,17 +148,16 @@ describe('COCO import', () => {
     const region = (segmentation: unknown) => ({
       images: [{ id: 1, file_name: 'a.jpg' }],
       categories: [{ id: 1, name: 'thing' }],
-      annotations: [{ image_id: 1, category_id: 1, iscrowd: 1, segmentation }],
+      annotations: [{ image_id: 1, category_id: 1, iscrowd: 1, segmentation }]
     });
     const asString = countsToString(counts);
     const fromString = await coco.parse(
       source({ 'a.json': JSON.stringify(region({ size: [HEIGHT, WIDTH], counts: asString })) }),
       { sizeOf }
     );
-    const fromList = await coco.parse(
-      source({ 'a.json': JSON.stringify(region({ size: [HEIGHT, WIDTH], counts })) }),
-      { sizeOf }
-    );
+    const fromList = await coco.parse(source({ 'a.json': JSON.stringify(region({ size: [HEIGHT, WIDTH], counts })) }), {
+      sizeOf
+    });
 
     expect(Array.from(fromString.frames[0].mask!.data)).toEqual(Array.from(fromList.frames[0].mask!.data));
     expect(fromList.frames[0].mask!.data.filter((value) => value === 1)).toHaveLength(4);
@@ -168,13 +167,13 @@ describe('COCO import', () => {
     const file = {
       images: [
         { id: 1, file_name: 'unknown.jpg', width: 4, height: 2 },
-        { id: 2, file_name: 'a.jpg', width: WIDTH, height: HEIGHT },
+        { id: 2, file_name: 'a.jpg', width: WIDTH, height: HEIGHT }
       ],
       categories: [{ id: 1, name: 'thing' }],
       annotations: [
         { image_id: 1, category_id: 1, bbox: [0, 0, 1, 1], segmentation: { size: [2, 4], counts: [0, 8] } },
-        { image_id: 2, category_id: 1, segmentation: { size: [2, 2], counts: [0, 4] } },
-      ],
+        { image_id: 2, category_id: 1, segmentation: { size: [2, 2], counts: [0, 4] } }
+      ]
     };
 
     const labels = await coco.parse(source({ 'a.json': JSON.stringify(file) }), { sizeOf });
@@ -191,8 +190,8 @@ describe('COCO import', () => {
         { image_id: 1, category_id: 99, bbox: [0, 0, 1, 1] },
         { image_id: 1, category_id: 1, bbox: [0, 0, 0, 1] },
         { image_id: 1, category_id: 1, bbox: [0, 0, 2] },
-        { image_id: 2, category_id: 1, bbox: [0, 0, 1, 1] },
-      ],
+        { image_id: 2, category_id: 1, bbox: [0, 0, 1, 1] }
+      ]
     };
 
     const labels = await coco.parse(source({ 'a.json': JSON.stringify(file) }), { sizeOf });

@@ -9,9 +9,9 @@ const makeEvaluation = (id: string, epoch: number): RunEvaluation =>
     test_uuid: `uuid-${id}`,
     epoch,
     test_results: {
-      day_fair: { vehicle: { iou: 0.5, precision: 0.5, recall: 0.5, ap: 0.5 } },
-    },
-  } as unknown as RunEvaluation);
+      day_fair: { vehicle: { iou: 0.5, precision: 0.5, recall: 0.5, ap: 0.5 } }
+    }
+  }) as unknown as RunEvaluation;
 
 const baseProps = {
   allEvaluations: [] as RunEvaluation[],
@@ -20,7 +20,7 @@ const baseProps = {
   uploading: false,
   onLatexExport: vi.fn(),
   onDeleteEvaluation: vi.fn(),
-  isAuthenticated: true,
+  isAuthenticated: true
 };
 
 describe('RunEvaluationsList', () => {
@@ -39,7 +39,9 @@ describe('RunEvaluationsList', () => {
   it('says why a finished or running run has no results', () => {
     const { rerender } = render(<RunEvaluationsList {...baseProps} run={{ status: 'completed' }} />);
     expect(screen.getByText('No evaluations')).toBeInTheDocument();
-    expect(screen.getByText(/finished without reporting any\. The test stage may have been skipped/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/finished without reporting any\. The test stage may have been skipped/)
+    ).toBeInTheDocument();
 
     rerender(<RunEvaluationsList {...baseProps} run={{ status: 'running' }} />);
     expect(screen.getByText('No evaluations yet')).toBeInTheDocument();
@@ -48,9 +50,7 @@ describe('RunEvaluationsList', () => {
 
   it('groups results by epoch, sorted ascending', () => {
     const results = [makeEvaluation('a', 2), makeEvaluation('b', 1)];
-    render(
-      <RunEvaluationsList {...baseProps} allEvaluations={results} availableEpochs={[2, 1]} />
-    );
+    render(<RunEvaluationsList {...baseProps} allEvaluations={results} availableEpochs={[2, 1]} />);
 
     const headings = screen.getAllByText(/Epoch \d/).map((el) => el.textContent);
     expect(headings).toEqual(['Epoch 1', 'Epoch 2']);
@@ -102,8 +102,8 @@ describe('RunEvaluationsList', () => {
       wholeRun: true,
       test_results: {
         small: { overall: { reject_rate: 0.2 }, sign: { reject_rate: 0.25 } },
-        overall: { overall: { reject_rate: 0.21 }, sign: { reject_rate: 0.26 } },
-      },
+        overall: { overall: { reject_rate: 0.21 }, sign: { reject_rate: 0.26 } }
+      }
     } as unknown as RunEvaluation;
     render(<RunEvaluationsList {...baseProps} allEvaluations={[judged]} availableEpochs={[0]} />);
 

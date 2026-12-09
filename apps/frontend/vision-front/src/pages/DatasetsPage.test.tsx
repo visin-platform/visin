@@ -21,10 +21,19 @@ import DatasetsPage from './DatasetsPage';
 import { renderWithClient } from '../test/renderWithClient';
 
 const dataset = (overrides = {}) => ({
-  _id: 'd1', name: 'ZOD', owner: { kind: 'user', id: 'u1' }, visibility: 'public', groups: [], imageCount: 87279, usedBy: 0,
+  _id: 'd1',
+  name: 'ZOD',
+  owner: { kind: 'user', id: 'u1' },
+  visibility: 'public',
+  groups: [],
+  imageCount: 87279,
+  usedBy: 0,
   permissions: { read: true, contribute: true, manage: true, own: true },
   archive: { filename: 'zod.zip', size: 3.6 * 1024 ** 3, uploadedAt: '2026-09-01T00:00:00Z' },
-  coverUrl: 'cover.jpg', createdAt: '2026-09-01T00:00:00Z', updatedAt: '2026-09-02T00:00:00Z', ...overrides
+  coverUrl: 'cover.jpg',
+  createdAt: '2026-09-01T00:00:00Z',
+  updatedAt: '2026-09-02T00:00:00Z',
+  ...overrides
 });
 
 const submitCreate = async (file = new File(['zip'], 'vlm.zip')) => {
@@ -42,14 +51,40 @@ describe('DatasetsPage', () => {
     service.listDatasets.mockResolvedValue({
       datasets: [
         dataset(),
-        dataset({ _id: 'd2', name: 'Team set', visibility: 'private', owner: { kind: 'group', id: 'g1' }, archive: undefined, coverUrl: undefined, imageCount: 0, import: { status: 'running' } }),
-        dataset({ _id: 'd3', name: 'Migrated', archive: { filename: 'upload.zip', uploadedAt: '2026-09-01T00:00:00Z' }, imageCount: 5, uploading: { filename: 'next.zip' }, scan: { status: 'failed' }, contents: undefined }),
-        dataset({ _id: 'd4', name: 'Fresh', imageCount: 0, archive: { filename: 'fresh.zip', uploadedAt: '2026-09-01T00:00:00Z' }, scan: { status: 'running' } })
+        dataset({
+          _id: 'd2',
+          name: 'Team set',
+          visibility: 'private',
+          owner: { kind: 'group', id: 'g1' },
+          archive: undefined,
+          coverUrl: undefined,
+          imageCount: 0,
+          import: { status: 'running' }
+        }),
+        dataset({
+          _id: 'd3',
+          name: 'Migrated',
+          archive: { filename: 'upload.zip', uploadedAt: '2026-09-01T00:00:00Z' },
+          imageCount: 5,
+          uploading: { filename: 'next.zip' },
+          scan: { status: 'failed' },
+          contents: undefined
+        }),
+        dataset({
+          _id: 'd4',
+          name: 'Fresh',
+          imageCount: 0,
+          archive: { filename: 'fresh.zip', uploadedAt: '2026-09-01T00:00:00Z' },
+          scan: { status: 'running' }
+        })
       ],
       pagination: { page: 1, limit: 24, total: 30, pages: 2 }
     });
     service.listMyGroups.mockResolvedValue([{ id: 'g1', name: 'Team', role: 'admin' }]);
-    service.listLicenses.mockResolvedValue([{ id: 'mit', name: 'MIT' }, { id: 'other', name: 'Other' }]);
+    service.listLicenses.mockResolvedValue([
+      { id: 'mit', name: 'MIT' },
+      { id: 'other', name: 'Other' }
+    ]);
   });
 
   it('lists datasets with size, images, owner and import state', async () => {
@@ -68,9 +103,13 @@ describe('DatasetsPage', () => {
     expect(screen.getAllByRole('button', { name: /Download/ })).toHaveLength(3);
 
     fireEvent.click(screen.getByRole('button', { name: 'Go to page 2' }));
-    await waitFor(() => expect(service.listDatasets).toHaveBeenLastCalledWith({ search: undefined, owner: undefined, page: 2, limit: 24 }));
+    await waitFor(() =>
+      expect(service.listDatasets).toHaveBeenLastCalledWith({ search: undefined, owner: undefined, page: 2, limit: 24 })
+    );
     fireEvent.change(screen.getByLabelText('Search datasets'), { target: { value: 'zod' } });
-    await waitFor(() => expect(service.listDatasets).toHaveBeenLastCalledWith({ search: 'zod', owner: undefined, page: 1, limit: 24 }));
+    await waitFor(() =>
+      expect(service.listDatasets).toHaveBeenLastCalledWith({ search: 'zod', owner: undefined, page: 1, limit: 24 })
+    );
   });
 
   it('shows the placeholder, not a broken-image icon, for a cover that fails to load', async () => {
@@ -96,16 +135,23 @@ describe('DatasetsPage', () => {
 
   it('creates, uploads, then continues on the new dataset', async () => {
     service.createDataset.mockResolvedValue(dataset({ _id: 'new' }));
-    service.uploadArchive.mockImplementation(async (_id: string, _file: File, onProgress: (n: number) => void) => onProgress(0.5));
+    service.uploadArchive.mockImplementation(async (_id: string, _file: File, onProgress: (n: number) => void) =>
+      onProgress(0.5)
+    );
     renderWithClient(<DatasetsPage />, { route: '/datasets', path: '/datasets' });
     await screen.findByText('ZOD');
     const file = await submitCreate();
     await waitFor(() => expect(screen.getByTestId('elsewhere')).toBeInTheDocument());
-    expect(service.createDataset).toHaveBeenCalledWith({ name: 'vlm', description: '', visibility: 'private', owner: { kind: 'user', id: 'u1' } });
+    expect(service.createDataset).toHaveBeenCalledWith({
+      name: 'vlm',
+      description: '',
+      visibility: 'private',
+      owner: { kind: 'user', id: 'u1' }
+    });
     expect(service.uploadArchive).toHaveBeenCalledWith('new', file, expect.any(Function), expect.any(AbortSignal));
   });
 
-  it('opens the form from the menu\'s New (?create=1), for a signed-in user only', async () => {
+  it("opens the form from the menu's New (?create=1), for a signed-in user only", async () => {
     renderWithClient(<DatasetsPage />, { route: '/datasets', path: '/datasets?create=1' });
     expect(await screen.findByTestId('dataset-zip-input')).toBeInTheDocument();
   });
@@ -150,7 +196,9 @@ describe('DatasetsPage', () => {
     await screen.findByText('ZOD');
     fireEvent.mouseDown(screen.getByRole('combobox', { name: /^Owner/ }));
     fireEvent.click(await screen.findByRole('option', { name: 'Team' }));
-    await waitFor(() => expect(service.listDatasets).toHaveBeenLastCalledWith({ search: undefined, owner: 'g1', page: 1, limit: 24 }));
+    await waitFor(() =>
+      expect(service.listDatasets).toHaveBeenLastCalledWith({ search: undefined, owner: 'g1', page: 1, limit: 24 })
+    );
     service.listDatasets.mockResolvedValue({ datasets: [], pagination: { page: 1, limit: 24, total: 0, pages: 0 } });
     fireEvent.mouseDown(screen.getByRole('combobox', { name: /^Owner/ }));
     fireEvent.click(await screen.findByRole('option', { name: 'Me' }));
@@ -162,7 +210,13 @@ describe('DatasetsPage', () => {
     const trashedAt = '2026-09-01T00:00:00Z';
     service.listTrash.mockResolvedValue([
       dataset({ _id: 't1', name: 'Old scans', trashedAt }),
-      dataset({ _id: 't2', name: 'Team leftovers', trashedAt, owner: { kind: 'group', id: 'g1' }, permissions: { read: true, contribute: true, manage: true, own: false } })
+      dataset({
+        _id: 't2',
+        name: 'Team leftovers',
+        trashedAt,
+        owner: { kind: 'group', id: 'g1' },
+        permissions: { read: true, contribute: true, manage: true, own: false }
+      })
     ]);
     service.restoreDataset.mockRejectedValueOnce(new Error('Not now')).mockResolvedValueOnce(dataset({ _id: 't1' }));
     service.deleteDatasetForever.mockResolvedValue(undefined);

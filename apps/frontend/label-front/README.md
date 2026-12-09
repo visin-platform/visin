@@ -13,22 +13,22 @@ An annotator opens a job and the next frame is already on screen. They pick a cl
 (`1`–`9`), draw a box or paint the mask, and press `Enter`: the frame is saved and the
 next one opens. There is no save button.
 
-| Key | |
-|---|---|
-| `1`–`9` | pick a class |
-| `B` / `P` / `E` | box, brush, eraser |
-| `[` / `]` | smaller / larger brush |
-| `Shift` + paint | paint over other classes (otherwise the brush leaves them alone) |
-| `Del` | delete the selected box |
-| `Ctrl+Z` / `Ctrl+Shift+Z` | undo / redo |
-| `Enter` | done: save, open the next frame |
-| `K` | skip this frame |
-| `←` / `→` | previous / next frame |
-| `V` | cycle LiDAR / radar over the camera frame |
-| `A` / `X` | accept / dismiss suggestions |
-| `D` | suggest boxes with your model |
-| `S` | segment: click the object, right-click what is not it; `Enter`, changing tools/classes, or Done keeps a ready mask |
-| `Space` + drag, scroll | pan, zoom · `F` fits the frame |
+| Key                       |                                                                                                                    |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `1`–`9`                   | pick a class                                                                                                       |
+| `B` / `P` / `E`           | box, brush, eraser                                                                                                 |
+| `[` / `]`                 | smaller / larger brush                                                                                             |
+| `Shift` + paint           | paint over other classes (otherwise the brush leaves them alone)                                                   |
+| `Del`                     | delete the selected box                                                                                            |
+| `Ctrl+Z` / `Ctrl+Shift+Z` | undo / redo                                                                                                        |
+| `Enter`                   | done: save, open the next frame                                                                                    |
+| `K`                       | skip this frame                                                                                                    |
+| `←` / `→`                 | previous / next frame                                                                                              |
+| `V`                       | cycle LiDAR / radar over the camera frame                                                                          |
+| `A` / `X`                 | accept / dismiss suggestions                                                                                       |
+| `D`                       | suggest boxes with your model                                                                                      |
+| `S`                       | segment: click the object, right-click what is not it; `Enter`, changing tools/classes, or Done keeps a ready mask |
+| `Space` + drag, scroll    | pan, zoom · `F` fits the frame                                                                                     |
 
 - **Work is never lost.** Every change is kept on this device (IndexedDB) at once and
   sent about a second later; a closed tab or a dropped connection resumes from there.
@@ -39,7 +39,7 @@ next one opens. There is no save button.
 - **A model on your own computer** (optional): the **Model** chip connects the editor to a `visin-infer` server
   running on your GPU (its own repository, `visin-inference`). Your browser talks to it directly — Visin's servers
   never do. Connected, it suggests boxes as each unlabeled frame opens (the classes it knows by name or by a class's
-  *model name*; the rest are not shown) and the **Segment** tool turns a click into a mask. If it is off or
+  _model name_; the rest are not shown) and the **Segment** tool turns a click into a mask. If it is off or
   unreachable, nothing changes: you label by hand. The address, token and threshold are kept in this browser.
 - **Model class mappings belong to the job.** Managers can edit them after activation from
   **Model → Configure class mappings**, or **job page → More actions → Model class mapping**.

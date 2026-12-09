@@ -55,7 +55,9 @@ export function describeEmpty(part: RunPart, run?: RunState, now = Date.now()): 
     case 'failed':
       return {
         ...settled,
-        body: afterTraining ? `This run failed before it got to ${stage}.` : 'This run failed before it finished an epoch.'
+        body: afterTraining
+          ? `This run failed before it got to ${stage}.`
+          : 'This run failed before it finished an epoch.'
       };
     case 'completed':
       return {

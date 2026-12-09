@@ -16,8 +16,16 @@ const validBody = {
 
 describe('modelClassMappingBodySchema', () => {
   it('accepts explicit names or resetting to name matching, and rejects invalid maps', () => {
-    expect(modelClassMappingBodySchema.parse({ mapping: { vehicle: ' car ', human: null } })).toEqual({ mapping: { vehicle: 'car', human: null } });
-    for (const mapping of [{}, { vehicle: '' }, { vehicle: 1 }, { vehicle: 'x'.repeat(61) }, Object.fromEntries(Array.from({ length: 101 }, (_, i) => [`c${i}`, 'car']))]) {
+    expect(modelClassMappingBodySchema.parse({ mapping: { vehicle: ' car ', human: null } })).toEqual({
+      mapping: { vehicle: 'car', human: null }
+    });
+    for (const mapping of [
+      {},
+      { vehicle: '' },
+      { vehicle: 1 },
+      { vehicle: 'x'.repeat(61) },
+      Object.fromEntries(Array.from({ length: 101 }, (_, i) => [`c${i}`, 'car']))
+    ]) {
       expect(modelClassMappingBodySchema.safeParse({ mapping }).success).toBe(false);
     }
   });
@@ -55,9 +63,19 @@ describe('createJobBodySchema', () => {
     const parse = (sensors: unknown) => createJobBodySchema.safeParse({ ...validBody, sensors }).success;
 
     expect(parse([{ key: 'lidar', group: 'l' }])).toBe(false);
-    expect(parse([{ key: 'camera', group: 'a' }, { key: 'camera', group: 'b' }])).toBe(false);
+    expect(
+      parse([
+        { key: 'camera', group: 'a' },
+        { key: 'camera', group: 'b' }
+      ])
+    ).toBe(false);
     expect(parse([{ key: 'camera', group: 'a', kind: 'points' }])).toBe(false);
-    expect(parse([{ key: 'camera', group: 'a' }, { key: 'lidar', group: 'l' }])).toBe(true);
+    expect(
+      parse([
+        { key: 'camera', group: 'a' },
+        { key: 'lidar', group: 'l' }
+      ])
+    ).toBe(true);
   });
 
   it('needs a class, and a valid key, colour and hotkey on each', () => {

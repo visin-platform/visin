@@ -109,6 +109,10 @@ it('refuses to save a finding from an answer to a question that was not about a 
     clientId: 'general-answer-1',
     replyTo: question.id
   });
-  const saved = await request(`/conversations/${id}/findings`, 'alice', { messageId: answer.id, title: 'x', body: 'x' });
+  const saved = await request(`/conversations/${id}/findings`, 'alice', {
+    messageId: answer.id,
+    title: 'x',
+    body: 'x'
+  });
   expect(saved.status).toBe(400);
 });

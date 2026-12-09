@@ -26,4 +26,8 @@ export type HubSource = z.infer<typeof hubSourceSchema>;
 export const hubSourcePaths = { repo: String, revision: String };
 
 /** What a client may see of a Hub source. */
-export const hubSourceView = (source: HubSource) => ({ provider: source.provider, repo: source.repo, revision: source.revision });
+export const hubSourceView = (source: HubSource) => ({
+  provider: source.provider,
+  repo: source.repo,
+  revision: source.revision
+});

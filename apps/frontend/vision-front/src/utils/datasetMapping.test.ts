@@ -10,7 +10,13 @@ const folder = (path: string, images: number, jsons = 0): ContentsFolder => ({
   jsons,
   bytes: 0
 });
-const contents = (folders: ContentsFolder[]): DatasetContents => ({ entries: 0, totalBytes: 0, truncated: false, folders, extensions: [] });
+const contents = (folders: ContentsFolder[]): DatasetContents => ({
+  entries: 0,
+  totalBytes: 0,
+  truncated: false,
+  folders,
+  extensions: []
+});
 
 describe('datasetMapping', () => {
   it('formats sizes and folder labels', () => {
@@ -33,12 +39,23 @@ describe('datasetMapping', () => {
     expect(suggestMapping(undefined)).toEqual([]);
     expect(suggestMapping(contents([folder('', 0), folder('lidar', 0)]))).toEqual([]);
     expect(
-      suggestMapping(contents([folder('', 4, 1), folder('annotations', 2, 1), folder('annotations/verify', 2, 1), folder('frames', 2), folder('x', 0), folder('x/frames', 0)]))
+      suggestMapping(
+        contents([
+          folder('', 4, 1),
+          folder('annotations', 2, 1),
+          folder('annotations/verify', 2, 1),
+          folder('frames', 2),
+          folder('x', 0),
+          folder('x/frames', 0)
+        ])
+      )
     ).toEqual([
       { folder: 'annotations/verify', group: 'verify' },
       { folder: 'frames', group: 'frames' }
     ]);
-    expect(suggestMapping(contents([folder('', 2), folder('a', 1), folder('a/cam', 1), folder('b', 1), folder('b/cam', 1)]))).toEqual([
+    expect(
+      suggestMapping(contents([folder('', 2), folder('a', 1), folder('a/cam', 1), folder('b', 1), folder('b/cam', 1)]))
+    ).toEqual([
       { folder: 'a/cam', group: 'cam' },
       { folder: 'b/cam', group: 'cam' }
     ]);
@@ -49,10 +66,21 @@ describe('datasetMapping', () => {
     const leaves = conditions.flatMap((condition) =>
       ['annotation', 'camera', 'lidar_png'].map((kind) => folder(`waymo_dataset/labeled/${condition}/${kind}`, 10))
     );
-    const between = ['waymo_dataset/labeled', 'waymo_dataset/labeled/day', 'waymo_dataset/labeled/night', ...conditions.map((c) => `waymo_dataset/labeled/${c}`)];
+    const between = [
+      'waymo_dataset/labeled',
+      'waymo_dataset/labeled/day',
+      'waymo_dataset/labeled/night',
+      ...conditions.map((c) => `waymo_dataset/labeled/${c}`)
+    ];
     const counts = (path: string) => leaves.filter((leaf) => leaf.path.startsWith(`${path}/`)).length * 10;
     const suggested = suggestMapping(
-      contents([folder('', 120), folder('waymo_dataset', 120), folder('waymo_dataset/splits_clft', 0), ...between.map((path) => folder(path, counts(path))), ...leaves])
+      contents([
+        folder('', 120),
+        folder('waymo_dataset', 120),
+        folder('waymo_dataset/splits_clft', 0),
+        ...between.map((path) => folder(path, counts(path))),
+        ...leaves
+      ])
     );
     expect(suggested).toHaveLength(12);
     expect(new Set(suggested.map((row) => row.group))).toEqual(new Set(['annotation', 'camera', 'lidar_png']));
@@ -70,10 +98,15 @@ describe('datasetMapping', () => {
 
   it('falls back to top-level folders when a zip has a folder per sequence', () => {
     const sequences = Array.from({ length: 40 }, (_, i) => folder(`segments/s${i}`, 1));
-    const suggested = suggestMapping(contents([folder('', 40), folder('segments', 40), ...sequences, folder('lidar', 0)]));
+    const suggested = suggestMapping(
+      contents([folder('', 40), folder('segments', 40), ...sequences, folder('lidar', 0)])
+    );
     expect(suggested).toEqual([{ folder: 'segments', group: 'segments' }]);
 
     const withRootImage = suggestMapping(contents([folder('', 41), folder('segments', 40), ...sequences]));
-    expect(withRootImage).toEqual([{ folder: '', group: 'root' }, { folder: 'segments', group: 'segments' }]);
+    expect(withRootImage).toEqual([
+      { folder: '', group: 'root' },
+      { folder: 'segments', group: 'segments' }
+    ]);
   });
 });

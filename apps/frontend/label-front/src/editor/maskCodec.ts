@@ -16,12 +16,12 @@ export const encodeMaskRle = (width: number, height: number, data: Uint8Array): 
   for (const size of [width, height]) {
     out.push(size & 0xff, (size >>> 8) & 0xff, (size >>> 16) & 0xff, (size >>> 24) & 0xff);
   }
-  for (let i = 0; i < data.length; ) {
+  for (let i = 0; i < data.length;) {
     const value = data[i];
     let end = i + 1;
     while (end < data.length && data[end] === value) end++;
     out.push(value);
-    for (let length = end - i; ; ) {
+    for (let length = end - i; ;) {
       if (length < 0x80) {
         out.push(length);
         break;
@@ -36,7 +36,14 @@ export const encodeMaskRle = (width: number, height: number, data: Uint8Array): 
 
 /** The inverse, used to restore a locally kept draft. Returns null for bytes that are not a mask. */
 export const decodeMaskRle = (bytes: Uint8Array): { width: number; height: number; data: Uint8Array } | null => {
-  if (bytes.length < HEADER_BYTES || bytes[0] !== 0x56 || bytes[1] !== 0x4d || bytes[2] !== 0x53 || bytes[3] !== 0x4b || bytes[4] !== 1) {
+  if (
+    bytes.length < HEADER_BYTES ||
+    bytes[0] !== 0x56 ||
+    bytes[1] !== 0x4d ||
+    bytes[2] !== 0x53 ||
+    bytes[3] !== 0x4b ||
+    bytes[4] !== 1
+  ) {
     return null;
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -44,7 +51,7 @@ export const decodeMaskRle = (bytes: Uint8Array): { width: number; height: numbe
   const height = view.getUint32(9, true);
   const data = new Uint8Array(width * height);
   let filled = 0;
-  for (let pos = HEADER_BYTES; pos < bytes.length; ) {
+  for (let pos = HEADER_BYTES; pos < bytes.length;) {
     const value = bytes[pos++];
     let length = 0;
     let shift = 0;

@@ -104,7 +104,11 @@ it('does not take what a question is about when the chat is opened', async () =>
 it('checks what a question is about as the asker, and keeps it with the question', async () => {
   const { NotFoundError } = await vi.importActual<typeof import('@visin/backend-core')>('@visin/backend-core');
   const chat = String((await request('/conversations', 'alice', { kind: 'assistant', title: 'Vivi' })).body.data._id);
-  vi.mocked(peer).mockResolvedValueOnce({ _id: '111111111111111111111111', name: 'IseAuto', owner: { kind: 'user', id: 'alice' } });
+  vi.mocked(peer).mockResolvedValueOnce({
+    _id: '111111111111111111111111',
+    name: 'IseAuto',
+    owner: { kind: 'user', id: 'alice' }
+  });
   const asked = await request(`/conversations/${chat}/messages`, 'alice', {
     body: 'How is it going?',
     clientId: 'about-project-1',

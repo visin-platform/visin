@@ -1,4 +1,12 @@
-import { atLeast, ConflictError, ForbiddenError, logger, NotFoundError, type Permission, trashPurgeAt } from '@visin/backend-core';
+import {
+  atLeast,
+  ConflictError,
+  ForbiddenError,
+  logger,
+  NotFoundError,
+  type Permission,
+  trashPurgeAt
+} from '@visin/backend-core';
 import Project, { IProject } from '../models/Project';
 import Training from '../models/Training';
 import Epoch from '../models/Epoch';
@@ -22,7 +30,9 @@ export const trashProject = async (id: string, userId: string): Promise<void> =>
   const marked = await Project.updateOne({ _id: project._id, trashedAt: null }, { $set: { trashedAt: now } });
   if (marked.matchedCount === 0) throw new ConflictError('The project is already in the trash');
   const projectId = project._id.toString();
-  const trainingIds = (await Training.find({ projectId, deletedAt: null }).select('_id')).map(training => training._id.toString());
+  const trainingIds = (await Training.find({ projectId, deletedAt: null }).select('_id')).map((training) =>
+    training._id.toString()
+  );
   await Training.updateMany({ _id: { $in: trainingIds }, deletedAt: null }, { $set: { deletedAt: now } });
   await Epoch.updateMany({ trainingId: { $in: trainingIds }, deletedAt: null }, { $set: { deletedAt: now } });
   await trashRunEvaluations({ trainingIds }, now);
@@ -47,7 +57,7 @@ export const listTrashedProjects = async (userId: string): Promise<(ProjectView 
   requireUserCredential();
   const projects = await Project.find(await projectFilter(userId, 'manage', { trashed: true })).sort({ trashedAt: -1 });
   return Promise.all(
-    projects.map(async project => ({
+    projects.map(async (project) => ({
       ...(await toProjectView(project, userId)),
       purgeAt: trashPurgeAt(project.trashedAt!)
     }))
@@ -59,7 +69,9 @@ export const restoreProject = async (id: string, userId: string): Promise<Projec
   const project = await trashedProject(id, userId, 'own');
   const trashedAt = project.trashedAt!;
   const projectId = project._id.toString();
-  const trainingIds = (await Training.find({ projectId, deletedAt: trashedAt }).select('_id')).map(training => training._id.toString());
+  const trainingIds = (await Training.find({ projectId, deletedAt: trashedAt }).select('_id')).map((training) =>
+    training._id.toString()
+  );
   await restoreRunEvaluations({ trainingIds }, trashedAt);
   await Epoch.updateMany({ trainingId: { $in: trainingIds }, deletedAt: trashedAt }, { $unset: { deletedAt: 1 } });
   await Training.updateMany({ _id: { $in: trainingIds }, deletedAt: trashedAt }, { $unset: { deletedAt: 1 } });

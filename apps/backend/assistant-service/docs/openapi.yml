@@ -2,9 +2,9 @@ openapi: 3.1.0
 info:
   title: Visin Assistant API
   version: 1.0.0
-  description: "Vivi: the assistants, their settings and queue, usage and findings, and the guest bot.
+  description: 'Vivi: the assistants, their settings and queue, usage and findings, and the guest bot.
     Chat is another service, which this one reads and asks to change its data. An assistant never
-    widens what a person may read."
+    widens what a person may read.'
   license:
     name: AGPL-3.0-only
     url: https://www.gnu.org/licenses/agpl-3.0.html
@@ -25,28 +25,28 @@ paths:
       operationId: getAssistantSettings
       summary: Read the analyst settings
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Only a platform administrator may use this
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "502":
+        '502':
           description: The assistant provider could not be reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
-      description: "Whether the analyst is on, its provider (Anthropic or OpenAI), model and daily token
+      description: 'Whether the analyst is on, its provider (Anthropic or OpenAI), model and daily token
         limit per person, where those came from (an administrator, or the defaults until one saves:
         on, with whichever provider has a key, and no model), the tokens one question reserves of
         that limit (`tokenReservation`), the server settings still missing that only its operator
         can add, by name only, and the providers the page offers with whether each has a key (and
-        its last characters). Keys themselves are never returned."
+        its last characters). Keys themselves are never returned.'
     put:
       tags:
         - Assistants
@@ -54,21 +54,21 @@ paths:
       operationId: updateAssistantSettings
       summary: Turn the analyst on or off and choose its provider and model
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Only a platform administrator may use this
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "502":
+        '502':
           description: The assistant provider could not be reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       description: Applies to the whole deployment, to the next question; turning it off also stops
         questions already being answered. A model is only accepted from the chosen provider's own
@@ -89,21 +89,21 @@ paths:
       operationId: listAssistantModels
       summary: List the models a provider offers
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Only a platform administrator may use this
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "502":
+        '502':
           description: The assistant provider could not be reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       description: The chat models available to the server's key for that provider (the one in use when
         none is named), newest first. The newest model of each plain kind is marked with its `tier`
@@ -124,23 +124,23 @@ paths:
       operationId: getAssistantUsage
       summary: Read what the analyst has used, and what that costs
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Only a platform administrator may use this
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "502":
+        '502':
           description: The assistant provider could not be reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
-      description: "Administrators only. Answered questions in the last `days` UTC days (1 to 365, default
+      description: 'Administrators only. Answered questions in the last `days` UTC days (1 to 365, default
         30; today counts as a day): their tokens in total and by day, model and person, and what
         they cost. Each question is costed at the price that was kept with it when it was answered,
         so a price changed later affects only later questions; `byModel[].pricesInPeriod` says when
@@ -157,7 +157,7 @@ paths:
         cacheWritePerMillion rates are saved with each run; a missing applicable rate leaves that
         question unpriced. performance reports cacheReadTokens, cacheWriteTokens, providerRequests,
         toolCalls and total durationMs for completed questions. performance.measuredQuestions counts
-        timed answers, so legacy records are excluded from average latency."
+        timed answers, so legacy records are excluded from average latency.'
       parameters:
         - name: days
           in: query
@@ -171,24 +171,24 @@ paths:
       operationId: updateAssistantPrices
       summary: Set what each model costs
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Only a platform administrator may use this
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
-      description: "Administrators only. Replaces the whole price table: a price is removed by leaving it
+      description: 'Administrators only. Replaces the whole price table: a price is removed by leaving it
         out. Prices are per million input and output tokens, in one currency for the deployment, and
         apply to questions answered from then on: a question keeps the price it was asked at.
-        Providers return no price with an answer and change prices, so none is built in."
+        Providers return no price with an answer and change prices, so none is built in.'
       requestBody:
         required: true
         content:
@@ -203,19 +203,19 @@ paths:
       operationId: refreshAssistantPrices
       summary: Fetch current prices from the price list
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Only a platform administrator may use this
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       description: "Administrators only. Fetches LiteLLM's public price list and sets a fetched price for
         every model that has answered a question and every model already in the table as fetched. A
@@ -232,19 +232,19 @@ paths:
       operationId: backfillAssistantPrices
       summary: Price earlier questions that have no price
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Only a platform administrator may use this
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       description: Administrators only. Prices answered questions that were asked before their model had a
         price, at the price in the table now, and marks each as backfilled. It is an estimate (the
@@ -261,21 +261,21 @@ paths:
       operationId: saveAssistantKey
       summary: Save the deployment key for a provider
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Only a platform administrator may use this
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "502":
+        '502':
           description: The assistant provider could not be reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       description: "Administrators only. The key is checked with the provider before it is kept, then
         stored encrypted with API_KEY_ENCRYPTION_SECRET (which must be set). It replaces any key
@@ -301,21 +301,21 @@ paths:
       operationId: removeAssistantKey
       summary: Remove the saved key for a provider
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Only a platform administrator may use this
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "502":
+        '502':
           description: The assistant provider could not be reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       description: Administrators only. The provider falls back to the key in the server environment, if
         there is one.
@@ -333,19 +333,19 @@ paths:
       operationId: cancelChatAnalysis
       summary: Cancel pending and running private analysis
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       parameters:
         - name: id
@@ -362,21 +362,21 @@ paths:
       operationId: saveChatFinding
       summary: Save a reviewed assistant conclusion idempotently
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "502":
+        '502':
           description: vision-service could not save the finding
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       parameters:
         - name: id
@@ -405,19 +405,19 @@ paths:
             schema:
               $ref: ./generated/request-schemas.json#/ScreenResult
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Screen call not found, already answered or expired
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       parameters:
         - name: id
@@ -446,13 +446,13 @@ paths:
           schema:
             $ref: ./generated/request-schemas.json#/ScreenCallsQuery/properties/tab
       responses:
-        "200":
+        '200':
           description: Pending calls for this conversation, user and tab; no calls for shared conversations
-        "400":
+        '400':
           description: Invalid tab identifier
-        "401":
+        '401':
           description: Sign-in required
-        "404":
+        '404':
           description: Conversation unavailable
   /usage/me:
     get:
@@ -465,11 +465,11 @@ paths:
         Tokens held by a question still running are not counted as used. Reads the budget the worker
         charges and changes nothing.
       responses:
-        "200":
+        '200':
           description: requests, tokens, remainingShare (the smaller share left) and resetsAt
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Vivi is turned off for this account
         4XX:
           description: Request rejected
@@ -481,9 +481,9 @@ paths:
       operationId: chatDefaultAssistant
       summary: Resolve the current user default assistant or the published platform fallback
       responses:
-        "200":
+        '200':
           description: Effective assistant ID and name, or null; no private instructions
-        "401":
+        '401':
           description: Sign-in required
   /capabilities:
     get:
@@ -492,9 +492,9 @@ paths:
       operationId: getAssistantCapabilities
       summary: Whether Vivi can answer, with what, and whether this person can set it up
       responses:
-        "200":
+        '200':
           description: Success
-        "401":
+        '401':
           description: Sign-in required
         4XX:
           description: Request rejected
@@ -513,7 +513,7 @@ paths:
             schema:
               $ref: ./generated/request-schemas.json#/PrepareQuestion
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
@@ -522,13 +522,13 @@ paths:
                 properties:
                   data:
                     type: object
-        "400":
+        '400':
           description: Invalid input
-        "401":
+        '401':
           description: Missing or wrong internal token
-        "404":
+        '404':
           description: Conversation or message unavailable
-        "409":
+        '409':
           description: The conversation changed meanwhile
         4XX:
           description: Request rejected
@@ -538,8 +538,8 @@ paths:
         - Assistants
       x-internal: true
       operationId: resolveAssistant
-      summary: "Which assistant a person means: the named one if they may use it, else their default (chat
-        only)"
+      summary: 'Which assistant a person means: the named one if they may use it, else their default (chat
+        only)'
       requestBody:
         required: true
         content:
@@ -547,7 +547,7 @@ paths:
             schema:
               $ref: ./generated/request-schemas.json#/ResolveAssistant
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
@@ -557,14 +557,14 @@ paths:
                   data:
                     type:
                       - object
-                      - "null"
-        "400":
+                      - 'null'
+        '400':
           description: Invalid input
-        "401":
+        '401':
           description: Missing or wrong internal token
-        "404":
+        '404':
           description: Conversation or message unavailable
-        "409":
+        '409':
           description: The conversation changed meanwhile
         4XX:
           description: Request rejected
@@ -582,15 +582,15 @@ paths:
             schema:
               $ref: ./generated/request-schemas.json#/CancelRuns
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input
-        "401":
+        '401':
           description: Missing or wrong internal token
-        "404":
+        '404':
           description: Conversation or message unavailable
-        "409":
+        '409':
           description: The conversation changed meanwhile
         4XX:
           description: Request rejected
@@ -608,15 +608,15 @@ paths:
             schema:
               $ref: ./generated/request-schemas.json#/CancelMessageRuns
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input
-        "401":
+        '401':
           description: Missing or wrong internal token
-        "404":
+        '404':
           description: Conversation or message unavailable
-        "409":
+        '409':
           description: The conversation changed meanwhile
         4XX:
           description: Request rejected
@@ -634,7 +634,7 @@ paths:
           schema:
             $ref: ./generated/request-schemas.json#/CapabilitiesQuery/properties/userId
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
@@ -643,13 +643,13 @@ paths:
                 properties:
                   data:
                     type: object
-        "400":
+        '400':
           description: Invalid input
-        "401":
+        '401':
           description: Missing or wrong internal token
-        "404":
+        '404':
           description: Conversation or message unavailable
-        "409":
+        '409':
           description: The conversation changed meanwhile
         4XX:
           description: Request rejected
@@ -661,19 +661,19 @@ paths:
       operationId: getGlobalPolicy
       summary: Read the Vivi access policy everyone gets
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Only a platform administrator may use this
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
     put:
       tags:
@@ -682,21 +682,21 @@ paths:
       operationId: saveGlobalPolicy
       summary: Save a new revision of the global access policy
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Only a platform administrator may use this
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "409":
+        '409':
           description: Settings changed; reload before saving
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       requestBody:
         required: true
@@ -712,19 +712,19 @@ paths:
       operationId: getAccountPolicy
       summary: Read one account's override, what it inherits and what results
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Only a platform administrator may use this
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       parameters:
         - name: id
@@ -739,21 +739,21 @@ paths:
       operationId: saveAccountPolicy
       summary: Save a new revision of one account's override
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Only a platform administrator may use this
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "409":
+        '409':
           description: Settings changed; reload before saving
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       parameters:
         - name: id
@@ -775,19 +775,19 @@ paths:
       operationId: listAdminRuns
       summary: Report the latest questions, provider usage and the guest budget
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Only a platform administrator may use this
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       parameters:
         - name: userId
@@ -806,19 +806,19 @@ paths:
       operationId: cancelAdminRun
       summary: Stop a queued or running question
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Only a platform administrator may use this
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       parameters:
         - name: id
@@ -834,19 +834,19 @@ paths:
       operationId: getPlatformAssistantProfile
       summary: Read the platform assistant's name and public page
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Only a platform administrator may use this
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
     put:
       tags:
@@ -855,21 +855,21 @@ paths:
       operationId: savePlatformAssistantProfile
       summary: Change the platform assistant's name and public page
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Only a platform administrator may use this
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "409":
+        '409':
           description: That handle is already taken
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       requestBody:
         required: true
@@ -885,19 +885,19 @@ paths:
       operationId: listPublicAssistants
       summary: List the public assistants anyone signed in can ask
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
   /assistants:
     get:
@@ -907,19 +907,19 @@ paths:
       operationId: listAssistants
       summary: List the assistants you manage
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
     post:
       tags:
@@ -928,19 +928,19 @@ paths:
       operationId: createAssistant
       summary: Create an assistant
       responses:
-        "201":
+        '201':
           description: Created
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       requestBody:
         required: true
@@ -956,19 +956,19 @@ paths:
       operationId: getAssistantProfile
       summary: Read an assistant's public page settings
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       parameters:
         - name: id
@@ -983,21 +983,21 @@ paths:
       operationId: saveAssistantProfile
       summary: Set an assistant's handle, bio and whether its page is public
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "409":
+        '409':
           description: That handle is already taken
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       parameters:
         - name: id
@@ -1019,19 +1019,19 @@ paths:
       operationId: updateAssistant
       summary: Change an assistant you manage
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       parameters:
         - name: id
@@ -1053,19 +1053,19 @@ paths:
       operationId: deleteAssistant
       summary: Delete an assistant you manage
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       parameters:
         - name: id
@@ -1081,19 +1081,19 @@ paths:
       operationId: getSharedAssistants
       summary: Read which assistants a shared conversation has and who consented
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       parameters:
         - name: id
@@ -1108,21 +1108,21 @@ paths:
       operationId: changeSharedAssistants
       summary: Add or remove a shared assistant, consent, or change who may add one
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input or service not configured
-        "401":
+        '401':
           description: Sign-in required
-        "403":
+        '403':
           description: Action not permitted
-        "404":
+        '404':
           description: Conversation or resource unavailable
-        "409":
+        '409':
           description: The conversation changed; reload and try again
-        "429":
+        '429':
           description: Rate limit reached
-        "503":
+        '503':
           description: An authorization dependency is unavailable
       parameters:
         - name: id
@@ -1145,17 +1145,17 @@ paths:
       summary: Say whether a visitor without an account can ask Vivi
       security: []
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input
-        "403":
+        '403':
           description: Origin, guest session or verification refused
-        "404":
+        '404':
           description: Not found
-        "429":
+        '429':
           description: Rate limit or guest allowance reached
-        "503":
+        '503':
           description: Guest Vivi is not available
   /guest/projects:
     get:
@@ -1166,17 +1166,17 @@ paths:
       summary: Search the public projects a visitor can ask about
       security: []
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input
-        "403":
+        '403':
           description: Origin, guest session or verification refused
-        "404":
+        '404':
           description: Not found
-        "429":
+        '429':
           description: Rate limit or guest allowance reached
-        "503":
+        '503':
           description: Guest Vivi is not available
       parameters:
         - name: q
@@ -1194,17 +1194,17 @@ paths:
       description: Needs an allowed `Origin` and a JSON body.
       security: []
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input
-        "403":
+        '403':
           description: Origin, guest session or verification refused
-        "404":
+        '404':
           description: Not found
-        "429":
+        '429':
           description: Rate limit or guest allowance reached
-        "503":
+        '503':
           description: Guest Vivi is not available
   /guest/runs/{id}:
     get:
@@ -1215,17 +1215,17 @@ paths:
       summary: Read the answer to a guest question of this session
       security: []
       responses:
-        "200":
+        '200':
           description: Success
-        "400":
+        '400':
           description: Invalid input
-        "403":
+        '403':
           description: Origin, guest session or verification refused
-        "404":
+        '404':
           description: Not found
-        "429":
+        '429':
           description: Rate limit or guest allowance reached
-        "503":
+        '503':
           description: Guest Vivi is not available
       parameters:
         - name: id
@@ -1270,17 +1270,17 @@ paths:
                   type: string
                   maxLength: 2048
       responses:
-        "202":
+        '202':
           description: Success
-        "400":
+        '400':
           description: Invalid input
-        "403":
+        '403':
           description: Origin, guest session or verification refused
-        "404":
+        '404':
           description: Not found
-        "429":
+        '429':
           description: Rate limit or guest allowance reached
-        "503":
+        '503':
           description: Guest Vivi is not available
 components:
   securitySchemes:

@@ -100,7 +100,7 @@ describe('job publication and task access with in-memory MongoDB', () => {
       groups: [{ name: 'frames', images: 1, jsons: 0 }]
     });
     (addHold as Mock).mockResolvedValue(undefined);
-    sign.mockResolvedValue({ 'frame-file': 'SIGNED_IMAGE_URL' });
+    sign.mockResolvedValue({ urls: { 'frame-file': 'SIGNED_IMAGE_URL' }, expiresMs: 0 });
   });
   afterEach(async () => {
     expect(problems.splice(0)).toEqual([]);
@@ -135,8 +135,12 @@ describe('job publication and task access with in-memory MongoDB', () => {
       },
       ...(body ? { body: JSON.stringify(body) } : {})
     });
-    const json = await response.clone().json().catch(() => undefined);
-    if (json !== undefined) problems.push(...responseProblems({ method, url: path, status: response.status, body: json }));
+    const json = await response
+      .clone()
+      .json()
+      .catch(() => undefined);
+    if (json !== undefined)
+      problems.push(...responseProblems({ method, url: path, status: response.status, body: json }));
     return response;
   };
   const fixture = async (status: JobStatus = 'active', isPublic?: boolean) => {

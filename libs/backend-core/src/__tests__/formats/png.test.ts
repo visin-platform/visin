@@ -131,7 +131,9 @@ describe('decoding what other tools write', () => {
 
   it('unpacks 1, 2 and 4-bit palette rows to one byte per pixel', () => {
     // 4-bit: 0x12 0x30 → 1 2 3 (the last nibble of the row is padding).
-    const four = decodePng(build({ width: 3, height: 1, bitDepth: 4, colorType: 3, rows: [[0x12, 0x30]], palette: [[0, 0, 0]] }));
+    const four = decodePng(
+      build({ width: 3, height: 1, bitDepth: 4, colorType: 3, rows: [[0x12, 0x30]], palette: [[0, 0, 0]] })
+    );
     expect(Array.from(four.data)).toEqual([1, 2, 3]);
     // 2-bit: 0b01_10_11_00 → 1 2 3 0
     const two = decodePng(build({ width: 4, height: 1, bitDepth: 2, colorType: 0, rows: [[0b01101100]] }));

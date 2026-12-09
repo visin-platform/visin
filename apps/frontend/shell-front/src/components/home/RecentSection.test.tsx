@@ -26,7 +26,10 @@ describe('RecentSection', () => {
   });
 
   it('lists what was visited, newest first, with what kind of place it is and how long ago', () => {
-    recordVisit({ kind: 'project', id: 'p1', name: 'Window ablations', path: '/projects/window-ablations' }, hoursAgo(5));
+    recordVisit(
+      { kind: 'project', id: 'p1', name: 'Window ablations', path: '/projects/window-ablations' },
+      hoursAgo(5)
+    );
     recordVisit({ kind: 'dataset', id: 'd1', name: 'Harbour frames', path: '/datasets/d1' }, hoursAgo(2));
     recordVisit({ kind: 'person', id: 'u1', name: 'Ann Lee', path: '/u/ann-lee' }, hoursAgo(1));
     recordVisit({ kind: 'group', id: 'g1', name: 'Road lab', path: '/g/road-lab' }, hoursAgo(26));

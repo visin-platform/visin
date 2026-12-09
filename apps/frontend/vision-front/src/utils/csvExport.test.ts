@@ -13,8 +13,8 @@ const makeTraining = (overrides: Partial<Training> = {}): Training =>
     updatedAt: '2026-01-16T08:00:00.000Z',
     tags: ['a', 'b'],
     metrics: { totalTime: 3661, cpuCost: 1.234, gpuCost: 5.678, totalCost: 6.912, epochCount: 10, maxEpoch: 10 },
-    ...overrides,
-  } as unknown as Training);
+    ...overrides
+  }) as unknown as Training;
 
 let clickSpy: ReturnType<typeof vi.fn<() => void>>;
 let createObjectURLSpy: ReturnType<typeof vi.spyOn>;
@@ -55,7 +55,11 @@ describe('exportTrainingsToCSV', () => {
   it('formats duration with hours, minutes, and seconds', () => {
     const blobParts = captureBlobContent();
 
-    exportTrainingsToCSV([makeTraining({ metrics: { totalTime: 3661, cpuCost: 0, gpuCost: 0, totalCost: 0, epochCount: 1, maxEpoch: 1 } as never })]);
+    exportTrainingsToCSV([
+      makeTraining({
+        metrics: { totalTime: 3661, cpuCost: 0, gpuCost: 0, totalCost: 0, epochCount: 1, maxEpoch: 1 } as never
+      })
+    ]);
 
     expect(blobParts[0]).toContain('1h 1m 1s');
   });
@@ -63,7 +67,11 @@ describe('exportTrainingsToCSV', () => {
   it('rounds a fractional duration to the nearest second, as the tables do', () => {
     const blobParts = captureBlobContent();
 
-    exportTrainingsToCSV([makeTraining({ metrics: { totalTime: 59.6, cpuCost: 0, gpuCost: 0, totalCost: 0, epochCount: 1, maxEpoch: 1 } as never })]);
+    exportTrainingsToCSV([
+      makeTraining({
+        metrics: { totalTime: 59.6, cpuCost: 0, gpuCost: 0, totalCost: 0, epochCount: 1, maxEpoch: 1 } as never
+      })
+    ]);
 
     expect(blobParts[0]).toContain('1m');
     expect(blobParts[0]).not.toContain('59s');
@@ -72,7 +80,11 @@ describe('exportTrainingsToCSV', () => {
   it('formats zero duration as "0s"', () => {
     const blobParts = captureBlobContent();
 
-    exportTrainingsToCSV([makeTraining({ metrics: { totalTime: 0, cpuCost: 0, gpuCost: 0, totalCost: 0, epochCount: 0, maxEpoch: 0 } as never })]);
+    exportTrainingsToCSV([
+      makeTraining({
+        metrics: { totalTime: 0, cpuCost: 0, gpuCost: 0, totalCost: 0, epochCount: 0, maxEpoch: 0 } as never
+      })
+    ]);
 
     expect(blobParts[0]).toContain('"0s"');
   });
@@ -80,9 +92,7 @@ describe('exportTrainingsToCSV', () => {
   it('handles a training with no metrics, description, or tags', () => {
     const blobParts = captureBlobContent();
 
-    exportTrainingsToCSV([
-      makeTraining({ metrics: undefined, description: undefined, tags: undefined } as never),
-    ]);
+    exportTrainingsToCSV([makeTraining({ metrics: undefined, description: undefined, tags: undefined } as never)]);
 
     const csv = blobParts[0];
     expect(csv).toContain('My Training');
@@ -94,8 +104,18 @@ describe('exportTrainingsToCSV', () => {
     const blobParts = captureBlobContent();
 
     exportTrainingsToCSV([
-      makeTraining({ metrics: { totalTime: 60, cpuCost: 1.234, gpuCost: 5.678, totalCost: 6.912, currency: 'USD', epochCount: 1, maxEpoch: 1 } as never }),
-      makeTraining({ name: 'No rates' }),
+      makeTraining({
+        metrics: {
+          totalTime: 60,
+          cpuCost: 1.234,
+          gpuCost: 5.678,
+          totalCost: 6.912,
+          currency: 'USD',
+          epochCount: 1,
+          maxEpoch: 1
+        } as never
+      }),
+      makeTraining({ name: 'No rates' })
     ]);
 
     const [header, usd, none] = blobParts[0].split('\n');
@@ -109,7 +129,7 @@ describe('exportTrainingsToCSV', () => {
     const blobParts = captureBlobContent();
 
     exportTrainingsToCSV([
-      makeTraining({ metrics: { totalTime: 60, epochCount: 1, maxEpoch: 1, lastEpochTimestamp: null } }),
+      makeTraining({ metrics: { totalTime: 60, epochCount: 1, maxEpoch: 1, lastEpochTimestamp: null } })
     ]);
 
     expect(blobParts[0].split('\n')[1]).toContain('"","","",""');
@@ -132,7 +152,7 @@ describe('exportTrainingsToCSV', () => {
       makeTraining({ name: '+1' }),
       makeTraining({ name: '-cmd' }),
       makeTraining({ name: '@SUM(A1)' }),
-      makeTraining({ name: 'fine=1' }),
+      makeTraining({ name: 'fine=1' })
     ]);
 
     const rows = blobParts[0].split('\n').slice(1);

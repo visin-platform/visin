@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Box,
   Typography,
@@ -22,17 +21,14 @@ import {
   DialogTitle,
   DialogContent,
   DialogActions,
-  Button,
+  Button
 } from '@mui/material';
-import {
-  Delete as DeleteIcon,
-  Settings as SettingsIcon,
-} from '@mui/icons-material';
+import { Delete as DeleteIcon, Settings as SettingsIcon } from '@mui/icons-material';
 import { Benchmark } from '../types';
-import { benchmarkService } from '../services/benchmarkService';
 import type { Training } from '../types/training';
 import { describeEmpty } from '../utils/trainingStatus';
 import { logError } from '@visin/frontend-core';
+import { useDeleteBenchmark, useRunBenchmarks } from '../queries/useBenchmarks';
 
 interface TrainingBenchmarksTabProps {
   training_uuid: string;
@@ -44,36 +40,22 @@ interface TrainingBenchmarksTabProps {
 const TrainingBenchmarksTab: React.FC<TrainingBenchmarksTabProps> = ({ training_uuid, isAuthenticated, run }) => {
   const [actionError, setActionError] = useState<string | null>(null);
   const [benchmarkToDelete, setBenchmarkToDelete] = useState<string | null>(null);
-  const queryClient = useQueryClient();
   const empty = describeEmpty('benchmarks', run);
 
-  const {
-    data,
-    isLoading: loading,
-    error: loadError
-  } = useQuery({
-    queryKey: ['benchmarks', { training_uuid }],
-    queryFn: () =>
-      benchmarkService.getBenchmarks({
-        training_uuid,
-        sortBy: 'timestamp',
-        order: 'desc'
-      })
-  });
+  const { data, isLoading: loading, error: loadError } = useRunBenchmarks(training_uuid);
 
   const benchmarks: Benchmark[] = data?.data.benchmarks || [];
   const error = actionError || (loadError ? 'Failed to load benchmarks' : null);
 
-  const deleteMutation = useMutation({
-    mutationFn: (id: string) => benchmarkService.deleteBenchmark(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['benchmarks', { training_uuid }] });
-    },
-    onError: (err) => {
-      setActionError('Failed to delete benchmark');
-      logError('Error deleting benchmark:', err);
+  const deleteMutation = useDeleteBenchmark(
+    { training_uuid },
+    {
+      onError: (err) => {
+        setActionError('Failed to delete benchmark');
+        logError('Error deleting benchmark:', err);
+      }
     }
-  });
+  );
 
   const handleDeleteBenchmark = (id: string) => {
     setBenchmarkToDelete(id);
@@ -106,11 +88,12 @@ const TrainingBenchmarksTab: React.FC<TrainingBenchmarksTabProps> = ({ training_
     return (
       <Box
         sx={{
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          minHeight: "400px"
-        }}>
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          minHeight: '400px'
+        }}
+      >
         <CircularProgress />
       </Box>
     );
@@ -120,11 +103,12 @@ const TrainingBenchmarksTab: React.FC<TrainingBenchmarksTabProps> = ({ training_
     <Box>
       <Box
         sx={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
           mb: 3
-        }}>
+        }}
+      >
         <Typography variant="h6" component="h2">
           Training Benchmarks
         </Typography>
@@ -147,11 +131,14 @@ const TrainingBenchmarksTab: React.FC<TrainingBenchmarksTabProps> = ({ training_
         <Box>
           {benchmarks.map((benchmark) => {
             // Group results by device type
-            const gpuResults = benchmark.results.filter(result =>
-              result.device_type === 'cuda' || result.device?.toLowerCase().includes('gpu') || result.device?.toLowerCase().includes('cuda')
+            const gpuResults = benchmark.results.filter(
+              (result) =>
+                result.device_type === 'cuda' ||
+                result.device?.toLowerCase().includes('gpu') ||
+                result.device?.toLowerCase().includes('cuda')
             );
-            const cpuResults = benchmark.results.filter(result =>
-              result.device_type === 'cpu' || result.device?.toLowerCase().includes('cpu')
+            const cpuResults = benchmark.results.filter(
+              (result) => result.device_type === 'cpu' || result.device?.toLowerCase().includes('cpu')
             );
 
             // Get system info from benchmark
@@ -163,21 +150,18 @@ const TrainingBenchmarksTab: React.FC<TrainingBenchmarksTabProps> = ({ training_
                   {/* Header with timestamp and delete button */}
                   <Box
                     sx={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
                       mb: 2
-                    }}>
+                    }}
+                  >
                     <Typography variant="h6" component="h3">
                       Benchmark - {formatTimestamp(benchmark.timestamp)}
                     </Typography>
                     {isAuthenticated && (
                       <Tooltip title="Delete Benchmark">
-                        <IconButton
-                          size="small"
-                          color="error"
-                          onClick={() => handleDeleteBenchmark(benchmark._id)}
-                        >
+                        <IconButton size="small" color="error" onClick={() => handleDeleteBenchmark(benchmark._id)}>
                           <DeleteIcon />
                         </IconButton>
                       </Tooltip>
@@ -185,9 +169,11 @@ const TrainingBenchmarksTab: React.FC<TrainingBenchmarksTabProps> = ({ training_
                   </Box>
 
                   {/* System Information */}
-                  <Box sx={{
-                    mb: 3
-                  }}>
+                  <Box
+                    sx={{
+                      mb: 3
+                    }}
+                  >
                     <Typography variant="subtitle1" gutterBottom sx={{ display: 'flex', alignItems: 'center' }}>
                       <SettingsIcon sx={{ mr: 1 }} />
                       System Information
@@ -236,18 +222,27 @@ const TrainingBenchmarksTab: React.FC<TrainingBenchmarksTabProps> = ({ training_
                     <Table>
                       <TableHead>
                         <TableRow>
-                          <TableCell><strong>Metric</strong></TableCell>
-                          <TableCell align="center"><strong>CPU</strong></TableCell>
-                          <TableCell align="center"><strong>GPU</strong></TableCell>
+                          <TableCell>
+                            <strong>Metric</strong>
+                          </TableCell>
+                          <TableCell align="center">
+                            <strong>CPU</strong>
+                          </TableCell>
+                          <TableCell align="center">
+                            <strong>GPU</strong>
+                          </TableCell>
                         </TableRow>
                       </TableHead>
                       <TableBody>
-
                         {/* Parameters & FLOPs */}
                         <TableRow>
                           <TableCell>Trainable Parameters (M)</TableCell>
-                          <TableCell align="center">{cpuResults[0]?.trainable_parameters_m?.toFixed(2) || 'N/A'}</TableCell>
-                          <TableCell align="center">{gpuResults[0]?.trainable_parameters_m?.toFixed(2) || 'N/A'}</TableCell>
+                          <TableCell align="center">
+                            {cpuResults[0]?.trainable_parameters_m?.toFixed(2) || 'N/A'}
+                          </TableCell>
+                          <TableCell align="center">
+                            {gpuResults[0]?.trainable_parameters_m?.toFixed(2) || 'N/A'}
+                          </TableCell>
                         </TableRow>
                         <TableRow>
                           <TableCell>FLOPs (G)</TableCell>
@@ -348,15 +343,18 @@ const TrainingBenchmarksTab: React.FC<TrainingBenchmarksTabProps> = ({ training_
       <Dialog open={Boolean(benchmarkToDelete)} onClose={handleCancelDeleteBenchmark} maxWidth="xs" fullWidth>
         <DialogTitle>Delete Benchmark</DialogTitle>
         <DialogContent>
-          <Typography variant="body2">
-            Are you sure you want to delete this benchmark?
-          </Typography>
+          <Typography variant="body2">Are you sure you want to delete this benchmark?</Typography>
         </DialogContent>
         <DialogActions>
           <Button onClick={handleCancelDeleteBenchmark} disabled={deleteMutation.isPending}>
             Cancel
           </Button>
-          <Button onClick={handleConfirmDeleteBenchmark} color="error" variant="contained" disabled={deleteMutation.isPending}>
+          <Button
+            onClick={handleConfirmDeleteBenchmark}
+            color="error"
+            variant="contained"
+            disabled={deleteMutation.isPending}
+          >
             Delete
           </Button>
         </DialogActions>

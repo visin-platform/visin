@@ -3,7 +3,7 @@ import { act, screen, fireEvent } from '@testing-library/react';
 
 vi.mock('../services/jobService', () => ({
   getJob: vi.fn(),
-  setModelClassMapping: vi.fn(),
+  setModelClassMapping: vi.fn()
 }));
 vi.mock('../contexts/AuthContext', async () => {
   const { authState } = await import('../test/workbenchHarness');

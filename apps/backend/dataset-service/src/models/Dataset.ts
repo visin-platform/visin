@@ -119,7 +119,14 @@ export interface IDataset extends Document {
   /** `size` and `contents` are absent until the zip has been scanned (a migrated dataset starts that way) */
   archive?: { fileId: string; filename: string; size?: number; uploadedAt: Date };
   /** `size`/`lastModified` identify the browser's file, so choosing it again resumes the upload */
-  pendingUpload?: { fileId: string; filename: string; size?: number; lastModified?: number; expiresAt: Date; discarding?: boolean };
+  pendingUpload?: {
+    fileId: string;
+    filename: string;
+    size?: number;
+    lastModified?: number;
+    expiresAt: Date;
+    discarding?: boolean;
+  };
   contents?: DatasetContents;
   scan?: DatasetScan;
   groups: DatasetGroup[];
@@ -158,7 +165,10 @@ const DatasetSchema = new Schema<IDataset>(
     description: { type: String, trim: true, maxlength: 10000 },
     visibility: { type: String, enum: VISIBILITIES, default: 'private' },
     // Validated on the way in (`licenseSchema`); a listed id carries nothing else, and its name is looked up on read.
-    license: { type: new Schema({ id: { type: String, required: true }, name: String, url: String }, { _id: false }), default: undefined },
+    license: {
+      type: new Schema({ id: { type: String, required: true }, name: String, url: String }, { _id: false }),
+      default: undefined
+    },
     credit: { type: String, trim: true, maxlength: 1000 },
     storagePrefix: { type: String, required: true },
     source: {

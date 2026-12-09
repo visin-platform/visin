@@ -48,7 +48,13 @@ const RemoveGroupDialog: React.FC<RemoveGroupDialogProps> = ({ open, groups, bus
         </DialogContentText>
         <RadioGroup value={group} onChange={(event) => setGroup(event.target.value)}>
           {groups.map((row) => (
-            <FormControlLabel key={row.name} value={row.name} control={<Radio />} label={`${row.name} — ${describe(row)}`} disabled={busy} />
+            <FormControlLabel
+              key={row.name}
+              value={row.name}
+              control={<Radio />}
+              label={`${row.name} — ${describe(row)}`}
+              disabled={busy}
+            />
           ))}
         </RadioGroup>
         {error && (

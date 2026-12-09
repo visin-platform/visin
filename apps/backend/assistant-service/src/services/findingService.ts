@@ -6,17 +6,18 @@ import {
   createApiKey,
   deleteApiKey,
   fetchWithTimeout,
-  logger
+  logger,
+  type Caller,
+  actorName,
+  errorMessage
 } from '@visin/backend-core';
-import { type Request } from 'express';
 import { setMessageFinding } from './chatClient';
 import { authorize, endpoint } from './access';
 import { Message } from '../models/ChatMessage';
-import { actorName } from '../utils/request';
 import type { SaveFindingInput } from '../validation/findingSchemas';
 
-export async function saveFinding(req: Request, conversationId: string, input: SaveFindingInput) {
-  const c = await authorize(req, conversationId, true);
+export async function saveFinding(caller: Caller, conversationId: string, input: SaveFindingInput) {
+  const c = await authorize(caller, conversationId, true);
   if (c.kind !== 'assistant') throw new BadRequestError('Save findings from a project analysis');
   const message = await Message.findOne({ _id: input.messageId, conversationId: c.id, kind: 'assistant' });
   if (!message) throw new NotFoundError('Assistant answer not found');
@@ -29,9 +30,9 @@ export async function saveFinding(req: Request, conversationId: string, input: S
   }
   // The write credential exists only for this deliberate save, never in the model's tool surface.
   const key = await createApiKey({
-    userId: req.user!.id,
-    userEmail: req.user!.email || '',
-    userName: actorName(req),
+    userId: caller.id,
+    userEmail: caller.email || '',
+    userName: actorName(caller),
     name: 'Visin analyst',
     scopes: ['analysis:write'],
     project: { id: about.projectId, name: about.projectName || c.title },
@@ -74,9 +75,9 @@ export async function saveFinding(req: Request, conversationId: string, input: S
     return finding;
   } finally {
     // It expires within a minute anyway; a failed cleanup must not hide the save's own outcome.
-    await deleteApiKey(req.user!.id, key.summary.id).catch((error: unknown) =>
+    await deleteApiKey(caller.id, key.summary.id).catch((error: unknown) =>
       logger.warn('Could not delete temporary finding key', {
-        error: error instanceof Error ? error.message : 'Unknown failure'
+        error: errorMessage(error, 'Unknown failure')
       })
     );
   }

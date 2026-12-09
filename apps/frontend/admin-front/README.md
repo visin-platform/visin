@@ -2,7 +2,7 @@
 
 Standalone platform-admin frontend on port 3016. Copy `.env.example` to `.env` for local development (the defaults
 already point at the other apps on their fixed ports), then run `npm run dev --workspace=admin-front` from the
-repository root. Docker generates `config.json` at startup from the public `ADMIN_SERVICE_URL`, `AUTH_SERVICE_URL`,
+repository root. Docker generates `config.json` at startup from the public `ADMIN_PUBLIC_URL`, `AUTH_PUBLIC_URL`,
 `AUTH_FRONT_URL`, and the optional `SHELL_FRONT_URL` ("Back to Visin") and `GRAFANA_URL`.
 
 It uses the shared Visin layout, theme and SSO cookie: the rail names an area (Users, Vivi, History), the bar above the

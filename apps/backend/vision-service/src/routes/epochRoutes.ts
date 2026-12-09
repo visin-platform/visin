@@ -9,32 +9,19 @@ import {
   deleteEpoch,
   createEpochsBatch
 } from '../controllers/epochController';
-import { authMiddleware, optionalAuthMiddleware } from '../middleware/authMiddleware';
-import { validateRequest } from '@visin/backend-core';
-import {
-  getEpochsByTrainingQuerySchema,
-  createEpochBodySchema,
-  updateEpochBodySchema,
-  createEpochFromJsonBodySchema,
-  createEpochsBatchBodySchema
-} from '../validation/epochSchemas';
+import { authenticateToken, optionalAuth } from '@visin/backend-core';
 
 const router = express.Router();
 
 // Reads are public + private (optional auth, scoped to the parent training's
 // project); writes require a logged-in user with access to that project.
-router.get(
-  '/training/:trainingId',
-  optionalAuthMiddleware,
-  validateRequest({ query: getEpochsByTrainingQuerySchema }),
-  getEpochsByTraining
-);
-router.get('/:id', optionalAuthMiddleware, getEpochById);
-router.get('/uuid/:uuid', optionalAuthMiddleware, getEpochByUuid);
-router.post('/', authMiddleware, validateRequest({ body: createEpochBodySchema }), createEpoch);
-router.post('/upload', authMiddleware, validateRequest({ body: createEpochFromJsonBodySchema }), createEpochFromJson);
-router.post('/batch', authMiddleware, validateRequest({ body: createEpochsBatchBodySchema }), createEpochsBatch);
-router.put('/:id', authMiddleware, validateRequest({ body: updateEpochBodySchema }), updateEpoch);
-router.delete('/:id', authMiddleware, deleteEpoch);
+router.get('/training/:trainingId', optionalAuth, getEpochsByTraining);
+router.get('/:id', optionalAuth, getEpochById);
+router.get('/uuid/:uuid', optionalAuth, getEpochByUuid);
+router.post('/', authenticateToken, createEpoch);
+router.post('/upload', authenticateToken, createEpochFromJson);
+router.post('/batch', authenticateToken, createEpochsBatch);
+router.put('/:id', authenticateToken, updateEpoch);
+router.delete('/:id', authenticateToken, deleteEpoch);
 
 export default router;

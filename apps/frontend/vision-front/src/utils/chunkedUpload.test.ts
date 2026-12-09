@@ -27,14 +27,11 @@ const makeXhr = (): FakeXhr => ({
 /** Collects every XHR the code under test constructs, so each can be answered. */
 const stubXhrQueue = (): FakeXhr[] => {
   const created: FakeXhr[] = [];
-  vi.stubGlobal(
-    'XMLHttpRequest',
-    function XMLHttpRequestStub(this: unknown) {
-      const xhr = makeXhr();
-      created.push(xhr);
-      return xhr;
-    } as unknown as typeof XMLHttpRequest
-  );
+  vi.stubGlobal('XMLHttpRequest', function XMLHttpRequestStub(this: unknown) {
+    const xhr = makeXhr();
+    created.push(xhr);
+    return xhr;
+  } as unknown as typeof XMLHttpRequest);
   return created;
 };
 
@@ -244,7 +241,9 @@ describe('uploadToSignedUrl', () => {
     waiting.abort();
     await stopped;
 
-    await expect(uploadToSignedUrl('http://upload', makeFile(10), undefined, controller.signal)).rejects.toBeInstanceOf(UploadCancelledError);
+    await expect(uploadToSignedUrl('http://upload', makeFile(10), undefined, controller.signal)).rejects.toBeInstanceOf(
+      UploadCancelledError
+    );
   });
 
   it('pauses longer before each consecutive retry', () => {

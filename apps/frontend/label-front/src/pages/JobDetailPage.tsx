@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
   Box,
@@ -16,21 +15,23 @@ import {
   TableRow,
   Typography
 } from '@mui/material';
-import { ConfirmDialog, Loader, OwnerChip, ResponsiveActions, useChartColors, type OwnerRole, type ResponsiveAction, usePageTitle } from '@visin/frontend-core';
+import {
+  ConfirmDialog,
+  Loader,
+  OwnerChip,
+  ResponsiveActions,
+  useChartColors,
+  type OwnerRole,
+  type ResponsiveAction,
+  usePageTitle,
+  errorMessage
+} from '@visin/frontend-core';
 import { useAuth } from '../contexts/AuthContext';
 import ExportDialog from '../components/ExportDialog';
 import ImportDialog from '../components/ImportDialog';
 import ModelClassMappingDialog from '../components/ModelClassMappingDialog';
-import {
-  JobAction,
-  deleteJob,
-  downloadExport,
-  getJob,
-  getJobStats,
-  getMyGroups,
-  transitionJob,
-  setJobVisibility
-} from '../services/jobService';
+import { downloadExport } from '../services/jobService';
+import { useDeleteJob, useJob, useJobStats, useJobTransition, useJobVisibility, useMyGroups } from '../queries/useJobs';
 
 const STATUS_COLORS: Record<string, 'default' | 'success' | 'warning' | 'info'> = {
   draft: 'default',
@@ -44,7 +45,6 @@ const JobDetailPage: React.FC = () => {
   const { id: jobId = '' } = useParams();
   const { isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const { adapt } = useChartColors();
   const [actionError, setActionError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -52,38 +52,23 @@ const JobDetailPage: React.FC = () => {
   const [importOpen, setImportOpen] = useState(false);
   const [modelMappingOpen, setModelMappingOpen] = useState(false);
 
-  const { data: job, isLoading, error: jobError } = useQuery({ queryKey: ['job', jobId], queryFn: () => getJob(jobId) });
+  const { data: job, isLoading, error: jobError } = useJob(jobId);
   usePageTitle(job ? `${job.name} - Labeling` : 'Job - Labeling');
-  const { data: stats } = useQuery({ queryKey: ['job-stats', jobId], queryFn: () => getJobStats(jobId) });
+  const { data: stats } = useJobStats(jobId);
   // Running the job is managing its dataset; the server says which it is for this caller.
   const isAdmin = Boolean(job?.canManage);
   // Names the dataset's owning group on its chip.
-  const { data: groups } = useQuery({ queryKey: ['my-groups'], queryFn: getMyGroups, enabled: isAuthenticated });
-  const ownerGroups = (groups || []).map((group) => ({ id: group.groupId, name: group.name, role: group.role as OwnerRole }));
+  const { data: groups } = useMyGroups(isAuthenticated);
+  const ownerGroups = (groups || []).map((group) => ({
+    id: group.groupId,
+    name: group.name,
+    role: group.role as OwnerRole
+  }));
 
-  const transition = useMutation({
-    mutationFn: (action: JobAction) => transitionJob(jobId, action),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['job', jobId] }),
-    onError: (err) => setActionError((err as Error).message)
-  });
-
-  const remove = useMutation({
-    mutationFn: () => deleteJob(jobId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['jobs'] });
-      navigate('/jobs');
-    }
-    // A refusal is shown in the dialog that asked, where the person is looking.
-  });
-
-  const visibility = useMutation({
-    mutationFn: (isPublic: boolean) => setJobVisibility(jobId, isPublic),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['job', jobId] });
-      queryClient.invalidateQueries({ queryKey: ['jobs'] });
-    },
-    onError: (err) => setActionError((err as Error).message)
-  });
+  const transition = useJobTransition(jobId, (err) => setActionError(err.message));
+  // A refusal is shown in the dialog that asked, where the person is looking.
+  const remove = useDeleteJob(jobId, () => navigate('/jobs'));
+  const visibility = useJobVisibility(jobId, (err) => setActionError(err.message));
 
   // Nothing below this is recoverable, and the labels are the labeling effort
   // itself — so the count goes in the prompt rather than a bare "are you sure".
@@ -110,7 +95,13 @@ const JobDetailPage: React.FC = () => {
     // Reviewing what has been labeled so far is the point of a shared link, so
     // it stands on its own rather than behind "start labeling".
     ...(job.tasksCount > 0
-      ? [{ label: 'Browse frames', to: `/jobs/${jobId}/work?browse=1`, primary: !(job.status === 'active' && isAuthenticated) }]
+      ? [
+          {
+            label: 'Browse frames',
+            to: `/jobs/${jobId}/work?browse=1`,
+            primary: !(job.status === 'active' && isAuthenticated)
+          }
+        ]
       : []),
     ...(isAdmin && job.status === 'draft' ? [{ label: 'Activate', onClick: () => transition.mutate('activate') }] : []),
     ...(isAdmin && job.status === 'active' ? [{ label: 'Pause', onClick: () => transition.mutate('pause') }] : []),
@@ -127,7 +118,9 @@ const JobDetailPage: React.FC = () => {
         },
         { label: 'Export labels…', onClick: () => setExportOpen(true) },
         { label: 'Model class mapping…', onClick: () => setModelMappingOpen(true) },
-        ...(job.tasksCount > 0 && job.status !== 'archived' ? [{ label: 'Import labels…', onClick: () => setImportOpen(true) }] : []),
+        ...(job.tasksCount > 0 && job.status !== 'archived'
+          ? [{ label: 'Import labels…', onClick: () => setImportOpen(true) }]
+          : []),
         // The classes, sensors and sampling spec the labels were made under.
         { label: 'Export job setup', onClick: exportManifest },
         { label: 'Delete', onClick: confirmDelete, disabled: remove.isPending, danger: true }
@@ -141,7 +134,12 @@ const JobDetailPage: React.FC = () => {
           {job.name}
         </Typography>
         <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', mt: 1 }}>
-          <Chip label={job.status} color={STATUS_COLORS[job.status]} size="small" sx={{ textTransform: 'capitalize' }} />
+          <Chip
+            label={job.status}
+            color={STATUS_COLORS[job.status]}
+            size="small"
+            sx={{ textTransform: 'capitalize' }}
+          />
           <Chip label={job.isPublic ? 'Public sharing enabled' : 'Private'} size="small" />
           {job.dataset && (
             <>
@@ -161,7 +159,12 @@ const JobDetailPage: React.FC = () => {
               key={entry.key}
               size="small"
               label={`${entry.name} · ${entry.tools.join(' + ')}`}
-              icon={<Box component="span" sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: adapt(entry.color), ml: '8px !important' }} />}
+              icon={
+                <Box
+                  component="span"
+                  sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: adapt(entry.color), ml: '8px !important' }}
+                />
+              }
             />
           ))}
         </Stack>
@@ -174,7 +177,8 @@ const JobDetailPage: React.FC = () => {
         {progress && (
           <Box sx={{ mt: 2 }}>
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              {progress.completed}/{progress.tasks} frames complete · {progress.skipped} skipped · {progress.myDone} by me
+              {progress.completed}/{progress.tasks} frames complete · {progress.skipped} skipped · {progress.myDone} by
+              me
             </Typography>
             <LinearProgress variant="determinate" value={completion} sx={{ mt: 1 }} />
           </Box>
@@ -196,14 +200,18 @@ const JobDetailPage: React.FC = () => {
             actions={[...labelingActions, ...adminActions]}
           />
         </Box>
-        {isAdmin && <Typography variant="body2" sx={{ mt: 2 }}>
-          Public sharing lets anyone view an active job, its frames, and anonymous results.
-          Turning it off stops new image links; links already issued expire within one hour.
-        </Typography>}
+        {isAdmin && (
+          <Typography variant="body2" sx={{ mt: 2 }}>
+            Public sharing lets anyone view an active job, its frames, and anonymous results. Turning it off stops new
+            image links; links already issued expire within one hour.
+          </Typography>
+        )}
       </Paper>
 
       <ExportDialog open={exportOpen} jobId={jobId} classes={job.classes} onClose={() => setExportOpen(false)} />
-      {isAdmin && modelMappingOpen && <ModelClassMappingDialog jobId={jobId} classes={job.classes} onClose={() => setModelMappingOpen(false)} />}
+      {isAdmin && modelMappingOpen && (
+        <ModelClassMappingDialog jobId={jobId} classes={job.classes} onClose={() => setModelMappingOpen(false)} />
+      )}
       <ImportDialog open={importOpen} jobId={jobId} classes={job.classes} onClose={() => setImportOpen(false)} />
 
       <ConfirmDialog
@@ -212,7 +220,7 @@ const JobDetailPage: React.FC = () => {
         confirmLabel="Delete job"
         busyLabel="Deleting..."
         busy={remove.isPending}
-        error={remove.error ? (remove.error as Error).message : null}
+        error={remove.error ? errorMessage(remove.error) : null}
         onConfirm={() => remove.mutate()}
         onCancel={() => setDeleteOpen(false)}
       >

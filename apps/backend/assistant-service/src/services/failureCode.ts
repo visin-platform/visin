@@ -1,4 +1,5 @@
 import { ProviderRequestError } from './providers';
+import { errorMessage } from '@visin/backend-core';
 
 /**
  * Why a question failed, as a short code the page can act on: a message is for reading, a code is for choosing what to
@@ -51,6 +52,6 @@ export function failureCodeOf(error: unknown): FailureCode {
     /timeout|timed out/i.test(error.message + error.name)
   )
     return 'timeout';
-  const text = error instanceof Error ? error.message : '';
+  const text = errorMessage(error, '');
   return RULES.find(([pattern]) => pattern.test(text))?.[1] ?? 'other';
 }

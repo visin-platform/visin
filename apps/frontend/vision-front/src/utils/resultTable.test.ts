@@ -8,8 +8,11 @@ describe('resultTable', () => {
       night: { overall: { mIoU: 0.5, mean_ap: 0.4 } }
     });
     expect(table.metrics).toEqual(['mIoU', 'iou', 'f1', 'mean_ap']);
-    expect(table.rows.map(row => [row.condition, row.scope])).toEqual([
-      ['day', 'overall'], ['day', 'vehicle'], ['day', 'pedestrian'], ['night', 'overall']
+    expect(table.rows.map((row) => [row.condition, row.scope])).toEqual([
+      ['day', 'overall'],
+      ['day', 'vehicle'],
+      ['day', 'pedestrian'],
+      ['night', 'overall']
     ]);
     expect(table.rows[1].values).toEqual({ iou: 0.8, f1: 0.7 });
     expect(table.omitted).toBe(0);
@@ -36,7 +39,11 @@ describe('resultTable', () => {
   });
 
   it('shows no more rows than the table can hold, and says how many it left out', () => {
-    const results = { day: Object.fromEntries(Array.from({ length: MAX_RESULT_ROWS + 25 }, (_, index) => [`class${index}`, { iou: index / 1000 }])) };
+    const results = {
+      day: Object.fromEntries(
+        Array.from({ length: MAX_RESULT_ROWS + 25 }, (_, index) => [`class${index}`, { iou: index / 1000 }])
+      )
+    };
     const table = resultTable(results);
     expect(table.rows).toHaveLength(MAX_RESULT_ROWS);
     expect(table.omitted).toBe(25);

@@ -11,7 +11,17 @@ export async function sampleDigest(trainingId: string): Promise<string> {
   for await (const row of cursor) {
     if (!first) hash.update(',');
     first = false;
-    hash.update(canonicalJson({ id: row.sampleId, attrs: row.attrs, fields: row.fields, abstained: row.abstained, parseFailed: row.parseFailed, raw: row.raw, latencyMs: row.latencyMs }));
+    hash.update(
+      canonicalJson({
+        id: row.sampleId,
+        attrs: row.attrs,
+        fields: row.fields,
+        abstained: row.abstained,
+        parseFailed: row.parseFailed,
+        raw: row.raw,
+        latencyMs: row.latencyMs
+      })
+    );
   }
   hash.update(']');
   return hash.digest('hex');

@@ -11,29 +11,29 @@ const Broken = () => {
 
 let labelBroken = false;
 
-vi.mock('../remotes', () => ({
+vi.mock('../federation/remotes', () => ({
   remoteComponent: vi.fn((app: string) => {
     if (app === 'label') return labelBroken ? Broken : Label;
     return app === 'vision' ? Vision : Account;
   }),
   forgetRemote: vi.fn(() => {
     labelBroken = false;
-  }),
+  })
 }));
 vi.mock('../components/LoginRedirect', () => ({ default: () => <div>login redirect</div> }));
 
 const { authState } = vi.hoisted(() => ({
-  authState: { user: { name: 'Jane Doe' }, isAuthenticated: true, isLoading: false },
+  authState: { user: { name: 'Jane Doe' }, isAuthenticated: true, isLoading: false }
 }));
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => authState }));
 vi.mock('../pages/HomePage', () => ({
-  HomePage: ({ userName }: { userName?: string }) => <div>home page for {userName}</div>,
+  HomePage: ({ userName }: { userName?: string }) => <div>home page for {userName}</div>
 }));
 vi.mock('../pages/ExplorePage', () => ({ ExplorePage: () => <div>explore page</div> }));
 vi.mock('../pages/SearchPage', () => ({ SearchPage: () => <div>search page</div> }));
 
 import ShellRoutes from './index';
-import { forgetRemote } from '../remotes';
+import { forgetRemote } from '../federation/remotes';
 
 const Path = () => {
   const { pathname, search } = useLocation();
@@ -133,7 +133,7 @@ describe('ShellRoutes', () => {
     ['/projects/p1', 'vision app'],
     ['/jobs/j1/work', 'label app'],
     ['/account/groups', 'account app'],
-    ['/invite', 'account app'],
+    ['/invite', 'account app']
   ])('renders the app that owns %s', (path, text) => {
     renderAt(path);
 

@@ -8,7 +8,7 @@ export const {
   apiSend: assistantApiSend,
   apiPut: assistantApiPut
 } = createServiceApi(() => {
-  const base = getGlobalConfig().ASSISTANT_SERVICE_URL;
+  const base = getGlobalConfig().ASSISTANT_PUBLIC_URL;
   if (!base) throw new Error('The assistants are not configured for this deployment');
   return `${base.replace(/\/$/, '')}/api/assistant`;
 });

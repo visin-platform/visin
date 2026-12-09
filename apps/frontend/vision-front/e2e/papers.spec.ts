@@ -32,7 +32,13 @@ const DETAIL = {
   url: 'https://example.test/paper',
   results: [
     { kind: 'project', available: true, ref: 'p1', name: 'ZOD weather ablations', note: 'Table 2' },
-    { kind: 'leaderboard', available: true, ref: 'zod-weather@1', name: 'ZOD, five weather test sets', project: { id: 'p1', name: 'ZOD weather ablations' } },
+    {
+      kind: 'leaderboard',
+      available: true,
+      ref: 'zod-weather@1',
+      name: 'ZOD, five weather test sets',
+      project: { id: 'p1', name: 'ZOD weather ablations' }
+    },
     { kind: 'training', available: false }
   ]
 };
@@ -51,7 +57,13 @@ async function mockApi(page: Page) {
     let status = 200;
     let body: unknown = { success: true, data: [] };
     if (pathname === '/api/public/papers') {
-      body = { success: true, data: { papers: [CARD, { ...CARD, id: 'pa2', title: 'Short title', abstract: undefined }], pagination: { page: 1, limit: 12, total: 2, pages: 1 } } };
+      body = {
+        success: true,
+        data: {
+          papers: [CARD, { ...CARD, id: 'pa2', title: 'Short title', abstract: undefined }],
+          pagination: { page: 1, limit: 12, total: 2, pages: 1 }
+        }
+      };
     } else if (pathname === '/api/papers/pa1') {
       body = { success: true, data: DETAIL };
     } else if (pathname.startsWith('/api/papers/')) {
@@ -87,20 +99,26 @@ test.describe('paper pages', () => {
       page.on('pageerror', (error) => pageErrors.push(error.message));
 
       await page.goto(path);
-      await expect((titled ? page.getByRole('heading', { name: heading }) : page.getByText(heading)).first()).toBeVisible();
+      await expect(
+        (titled ? page.getByRole('heading', { name: heading }) : page.getByText(heading)).first()
+      ).toBeVisible();
       await expect(page.getByRole('progressbar')).toHaveCount(0);
 
       const scheme = testInfo.project.name.endsWith('dark') ? 'dark' : 'light';
       await page.screenshot({ path: testInfo.outputPath(`${name}-${scheme}-desktop.png`), fullPage: true });
 
       const scan = await new AxeBuilder({ page }).analyze();
-      const serious = scan.violations.filter((violation) => violation.impact === 'serious' || violation.impact === 'critical');
+      const serious = scan.violations.filter(
+        (violation) => violation.impact === 'serious' || violation.impact === 'critical'
+      );
       expect(serious.map((violation) => `${violation.id}: ${violation.nodes[0]?.target}`)).toEqual([]);
 
       await page.setViewportSize({ width: 390, height: 844 });
       await page.waitForTimeout(150);
       await page.screenshot({ path: testInfo.outputPath(`${name}-${scheme}-phone.png`), fullPage: true });
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+      );
       expect(overflow, 'the page scrolls sideways on a phone').toBeLessThanOrEqual(1);
 
       expect(pageErrors, `Uncaught exceptions: ${pageErrors.join(', ')}`).toEqual([]);

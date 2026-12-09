@@ -1,4 +1,3 @@
-import { visionApi } from '../config/visionApi';
 vi.mock('../config/visionApi', () => ({ visionApi: { get: vi.fn(async () => ({ data: [] })) } }));
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
@@ -13,6 +12,7 @@ vi.mock('./project/PipelineKeys', () => ({ default: () => <div>pipeline-keys</di
 
 vi.mock('../services/projectService', () => ({
   projectService: {
+    getGroups: vi.fn(),
     updateProject: vi.fn(),
     transferProject: vi.fn()
   }
@@ -40,7 +40,6 @@ const project: Project = {
   updatedAt: '2026-01-01T10:00:00.000Z'
 };
 
-
 const makeQueryClient = () =>
   new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
 
@@ -58,12 +57,12 @@ const renderComponent = (value: Project = project, onMoveToTrash?: () => void) =
 describe('ProjectSettings', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(visionApi.get).mockResolvedValue({ data: [] });
+    mockedProjectService.getGroups.mockResolvedValue([]);
   });
 
   it('saves an editor group selected from the owner’s groups', async () => {
     const id = 'a'.repeat(24);
-    vi.mocked(visionApi.get).mockResolvedValue({ data: [{ id, name: 'Researchers' }] });
+    mockedProjectService.getGroups.mockResolvedValue([{ id, name: 'Researchers' }] as any);
     mockedProjectService.updateProject.mockResolvedValue({ data: project } as any);
     renderComponent();
     fireEvent.click(screen.getByRole('button', { name: 'Access and keys' }));
@@ -208,7 +207,7 @@ describe('ProjectSettings', () => {
 
   it('transfers the project to a selected group and displays a refused transfer', async () => {
     const id = 'a'.repeat(24);
-    vi.mocked(visionApi.get).mockResolvedValue({ data: [{ id, name: 'Researchers', role: 'member' }] });
+    mockedProjectService.getGroups.mockResolvedValue([{ id, name: 'Researchers', role: 'member' }] as any);
     mockedProjectService.transferProject.mockRejectedValueOnce(new Error('Membership changed'));
     renderComponent();
     fireEvent.click(screen.getByRole('button', { name: 'Ownership' }));

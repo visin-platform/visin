@@ -1,4 +1,11 @@
-import { extensionOf, folderOf, mimetypeFor, normalizeEntryPath, normalizeFolder, stemAndVariant } from '../../utils/zipPaths';
+import {
+  extensionOf,
+  folderOf,
+  mimetypeFor,
+  normalizeEntryPath,
+  normalizeFolder,
+  stemAndVariant
+} from '../../utils/zipPaths';
 
 describe('normalizeEntryPath', () => {
   it.each([

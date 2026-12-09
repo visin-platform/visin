@@ -6,6 +6,7 @@ import { runEvaluationService } from '../services/runEvaluationService';
 import { processEpochFiles, processEvaluationFiles, UploadResult } from '../utils/fileUploadHelpers';
 import { generateLatexCode } from '../utils/latexGenerator';
 import { resolveTaxonomyFor, useProjectTaxonomy } from '../taxonomy/useTaxonomy';
+import { errorMessage } from '@visin/frontend-core';
 
 interface UseTrainingActionsOptions {
   trainingId: string | undefined;
@@ -35,9 +36,8 @@ export function useTrainingActions({ trainingId, refetch, onTrainingDeleted }: U
       setUploadError(null);
       setUploadSuccess(null);
 
-      const results = type === 'epoch'
-        ? await processEpochFiles(files, trainingId)
-        : await processEvaluationFiles(files);
+      const results =
+        type === 'epoch' ? await processEpochFiles(files, trainingId) : await processEvaluationFiles(files);
 
       setUploadResults(results);
 
@@ -55,7 +55,7 @@ export function useTrainingActions({ trainingId, refetch, onTrainingDeleted }: U
         setUploadError(null);
       }, 5000);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to upload files';
+      const message = errorMessage(err, 'Failed to upload files');
       setUploadError(message);
     } finally {
       setUploading(false);
@@ -76,7 +76,7 @@ export function useTrainingActions({ trainingId, refetch, onTrainingDeleted }: U
       setUploadSuccess('Epoch deleted successfully');
       refetch();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to delete epoch';
+      const message = errorMessage(err, 'Failed to delete epoch');
       setUploadError(message);
     } finally {
       setUploading(false);
@@ -94,7 +94,7 @@ export function useTrainingActions({ trainingId, refetch, onTrainingDeleted }: U
       setUploadSuccess('Training deleted successfully');
       onTrainingDeleted();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to delete training';
+      const message = errorMessage(err, 'Failed to delete training');
       setUploadError(message);
     } finally {
       setUploading(false);
@@ -109,7 +109,7 @@ export function useTrainingActions({ trainingId, refetch, onTrainingDeleted }: U
       setUploadSuccess('Evaluation deleted successfully');
       refetch();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to delete evaluation';
+      const message = errorMessage(err, 'Failed to delete evaluation');
       setUploadError(message);
     } finally {
       setUploading(false);

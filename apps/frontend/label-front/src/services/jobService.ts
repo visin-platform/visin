@@ -59,7 +59,8 @@ export const setModelClassMapping = async (jobId: string, mapping: Record<string
 
 /** Irreversible: removes the job, its tasks, every label and the mask files. Export first. */
 export const deleteJob = async (jobId: string): Promise<{ tasks: number; annotations: number; suggestions: number }> =>
-  (await labelApi.delete<ApiResponse<{ tasks: number; annotations: number; suggestions: number }>>(`/jobs/${jobId}`)).data;
+  (await labelApi.delete<ApiResponse<{ tasks: number; annotations: number; suggestions: number }>>(`/jobs/${jobId}`))
+    .data;
 
 /** Open a specific task — what a shared `?task=` editor link resolves to. */
 export const getTask = async (taskId: string): Promise<WorkItem> =>
@@ -104,7 +105,7 @@ export const getJobStats = async (jobId: string): Promise<JobStats> =>
 export const getFormats = async (): Promise<LabelFormat[]> =>
   (await labelApi.get<ApiResponse<LabelFormat[]>>('/jobs/formats')).data;
 
-const API_BASE = (): string => `${getGlobalConfig().LABEL_SERVICE_URL || ''}/api`;
+const API_BASE = (): string => `${getGlobalConfig().LABEL_PUBLIC_URL || ''}/api`;
 
 /** Format ids that can be downloaded, plus the manifest — a JSON document, not a label set. */
 export type ExportKind = LabelFormatId | 'manifest';

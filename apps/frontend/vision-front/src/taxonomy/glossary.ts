@@ -14,7 +14,8 @@ const GLOSSARY: Record<string, string> = {
   miouforeground: 'Mean IoU over the foreground classes only, leaving out the background.',
   fwiou: 'Frequency-weighted IoU: each class counts in proportion to how much of the image it covers.',
   pixelaccuracy: 'The share of all pixels that got the right class.',
-  meanaccuracy: 'The share of correct pixels, worked out per class and then averaged, so rare classes count as much as common ones.',
+  meanaccuracy:
+    'The share of correct pixels, worked out per class and then averaged, so rare classes count as much as common ones.',
   accuracy: 'The share of predictions that were right.',
   top1: 'The share of images where the single best guess was right.',
   top5: 'The share of images where the right answer was among the five best guesses.',
@@ -30,7 +31,8 @@ const GLOSSARY: Record<string, string> = {
   map5095: 'mAP averaged over overlap thresholds from 50% to 95%: a stricter test that rewards tight boxes.',
   loss: 'What training tries to make small. Lower is better; it is only comparable between runs that use the same loss.',
   trainloss: 'The loss on the training images. Lower is better.',
-  valloss: 'The loss on images held back from training. If it rises while the training loss falls, the model is overfitting.',
+  valloss:
+    'The loss on images held back from training. If it rises while the training loss falls, the model is overfitting.',
   fps: 'Frames per second: how many images the model processes each second. Higher is faster.',
   throughputfps: 'Frames per second: how many images the model processes each second. Higher is faster.',
   flops: 'Floating-point operations for one image: a hardware-independent measure of how heavy the model is.',

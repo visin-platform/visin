@@ -1,3 +1,4 @@
+import { errorMessage } from '../errors/errorMessage';
 import mongoose from 'mongoose';
 import { logger } from '../logging/logger';
 import { observeCommands } from './commandMonitoring';
@@ -57,7 +58,7 @@ async function connectOnce(mongoUri: string, serviceName: string): Promise<void>
     registerConnectionListeners(serviceName);
     logger.info(`[${serviceName}] MongoDB connected`);
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
+    const message = errorMessage(err, String(err));
     logger.error(`[${serviceName}] MongoDB connection failed`, { error: message });
     throw err;
   }

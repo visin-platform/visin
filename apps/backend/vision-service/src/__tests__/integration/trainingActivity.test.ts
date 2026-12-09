@@ -59,4 +59,8 @@ it('aggregates real weekly activity, excludes private runs and deleted epochs, a
     { week: previous, trainings: 1, hours: 1 },
     { week: monday, trainings: 1, hours: 0.5 }
   ]);
+  expect((await getTrainingStats(undefined, { status: 'running' })).totalTrainings).toBe(0);
+  expect((await getTrainingStats(undefined, { datasetId: String(new mongoose.Types.ObjectId()) })).totalTrainings).toBe(
+    0
+  );
 });

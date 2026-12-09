@@ -63,8 +63,8 @@ const ModelDialog: React.FC<ModelDialogProps> = ({ open, model, onClose, onConfi
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 0.5 }}>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            Detection and click-to-segment run on your own GPU. Your browser talks to a small server on this
-            machine; nothing is sent anywhere else.
+            Detection and click-to-segment run on your own GPU. Your browser talks to a small server on this machine;
+            nothing is sent anywhere else.
           </Typography>
 
           <Box>
@@ -75,7 +75,15 @@ const ModelDialog: React.FC<ModelDialogProps> = ({ open, model, onClose, onConfi
               <Box
                 component="code"
                 data-testid="model-command"
-                sx={{ flexGrow: 1, p: 1, borderRadius: 1, bgcolor: 'action.hover', fontSize: 13, overflowX: 'auto', whiteSpace: 'nowrap' }}
+                sx={{
+                  flexGrow: 1,
+                  p: 1,
+                  borderRadius: 1,
+                  bgcolor: 'action.hover',
+                  fontSize: 13,
+                  overflowX: 'auto',
+                  whiteSpace: 'nowrap'
+                }}
               >
                 {command}
               </Box>
@@ -114,7 +122,11 @@ const ModelDialog: React.FC<ModelDialogProps> = ({ open, model, onClose, onConfi
           )}
           {model.status === 'unreachable' && model.error && <Alert severity="warning">{model.error}</Alert>}
 
-          {onConfigureClasses && <Button variant="outlined" onClick={onConfigureClasses}>Configure class mappings</Button>}
+          {onConfigureClasses && (
+            <Button variant="outlined" onClick={onConfigureClasses}>
+              Configure class mappings
+            </Button>
+          )}
 
           {connected && (
             <Stack spacing={1}>

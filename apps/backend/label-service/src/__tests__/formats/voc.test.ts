@@ -14,8 +14,12 @@ describe('Pascal VOC export', () => {
     expect(xml).toContain(`<width>${WIDTH}</width>`);
     expect(xml).toContain('<segmented>1</segmented>');
     // Car [0,0,4,2] → xmin 1, ymin 1, xmax 4, ymax 2; the sign is [5,1,2,2] → 6,2,7,3.
-    expect(xml).toMatch(/<name>Car<\/name>[\s\S]*<xmin>1<\/xmin>\s*<ymin>1<\/ymin>\s*<xmax>4<\/xmax>\s*<ymax>2<\/ymax>/);
-    expect(xml).toMatch(/<name>Traffic sign<\/name>[\s\S]*<xmin>6<\/xmin>\s*<ymin>2<\/ymin>\s*<xmax>7<\/xmax>\s*<ymax>3<\/ymax>/);
+    expect(xml).toMatch(
+      /<name>Car<\/name>[\s\S]*<xmin>1<\/xmin>\s*<ymin>1<\/ymin>\s*<xmax>4<\/xmax>\s*<ymax>2<\/ymax>/
+    );
+    expect(xml).toMatch(
+      /<name>Traffic sign<\/name>[\s\S]*<xmin>6<\/xmin>\s*<ymin>2<\/ymin>\s*<xmax>7<\/xmax>\s*<ymax>3<\/ymax>/
+    );
 
     const png = decodePng(files[1].data as Buffer);
     expect(png.colorType).toBe(3);
@@ -26,7 +30,7 @@ describe('Pascal VOC export', () => {
   it('marks a frame without a mask as not segmented and escapes names', () => {
     const exporter = voc.createExporter({
       ...job,
-      classes: [{ key: 'a', name: 'Fish & <Chips>', color: '#112233', tools: ['box'], maskIndex: 1 }],
+      classes: [{ key: 'a', name: 'Fish & <Chips>', color: '#112233', tools: ['box'], maskIndex: 1 }]
     });
 
     const files = exporter.frame(
@@ -46,8 +50,8 @@ describe('Pascal VOC export', () => {
         mask: undefined,
         objects: [
           { id: 'g', classKey: 'ghost', bbox: [0, 0, 2, 2], source: 'human' },
-          { id: 'z', classKey: 'car', bbox: [0, 0, 0, 2], source: 'human' },
-        ],
+          { id: 'z', classKey: 'car', bbox: [0, 0, 0, 2], source: 'human' }
+        ]
       })
     );
     expect(file.data).toContain('<width>0</width>');
@@ -75,7 +79,7 @@ describe('Pascal VOC import', () => {
     expect(labels.frames).toHaveLength(1);
     expect(labels.frames[0].boxes).toEqual([
       { className: 'Car', bbox: [0, 0, 4, 2] },
-      { className: 'Traffic sign', bbox: [5, 1, 2, 2] },
+      { className: 'Traffic sign', bbox: [5, 1, 2, 2] }
     ]);
     expect(Array.from(labels.frames[0].mask!.data)).toEqual(Array.from(mask().data));
   });
@@ -90,7 +94,7 @@ describe('Pascal VOC import', () => {
       source({
         'Annotations/a.xml': xml('person'),
         'Annotations/b.xml': xml('car') + xml('person'),
-        'SegmentationClass/a.png': encodePalettePng(WIDTH, HEIGHT, data, [[0, 0, 0]]),
+        'SegmentationClass/a.png': encodePalettePng(WIDTH, HEIGHT, data, [[0, 0, 0]])
       }),
       { sizeOf }
     );
@@ -127,13 +131,13 @@ describe('Pascal VOC import', () => {
       Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
       chunk('IHDR', header),
       chunk('IDAT', deflateSync(raw)),
-      chunk('IEND', Buffer.alloc(0)),
+      chunk('IEND', Buffer.alloc(0))
     ]);
 
     const labels = await voc.parse(
       source({
         'labelmap.txt': '# label:color_rgb:parts:actions\nbackground:0,0,0::\nCar:255,0,0::\nRoad:0,255,0::\n',
-        'SegmentationClass/a.png': png,
+        'SegmentationClass/a.png': png
       }),
       { sizeOf }
     );
@@ -148,7 +152,7 @@ describe('Pascal VOC import', () => {
     const labels = await voc.parse(
       source({
         'labelmap.txt': 'Car:255,0,0::\nRoad:0,255,0::\n',
-        'SegmentationClass/a.png': encodePalettePng(WIDTH, HEIGHT, new Uint8Array(WIDTH * HEIGHT).fill(1), [[0, 0, 0]]),
+        'SegmentationClass/a.png': encodePalettePng(WIDTH, HEIGHT, new Uint8Array(WIDTH * HEIGHT).fill(1), [[0, 0, 0]])
       }),
       { sizeOf }
     );
@@ -164,7 +168,7 @@ describe('Pascal VOC import', () => {
         'Annotations/a.xml':
           '<annotation><object><name>Bike</name><bndbox><xmin>1</xmin><ymin>1</ymin><xmax>3</xmax><ymax>3</ymax></bndbox></object>' +
           '<object><name>Car</name><bndbox><xmin>x</xmin><ymin>1</ymin><xmax>3</xmax><ymax>3</ymax></bndbox></object>' +
-          '<object><bndbox><xmin>1</xmin><ymin>1</ymin><xmax>3</xmax><ymax>3</ymax></bndbox></object></annotation>',
+          '<object><bndbox><xmin>1</xmin><ymin>1</ymin><xmax>3</xmax><ymax>3</ymax></bndbox></object></annotation>'
       }),
       { sizeOf }
     );
@@ -179,14 +183,14 @@ describe('Pascal VOC import', () => {
         'labelmap.txt': 'background:0,0,0::\nCar:255,0,0::\n',
         'SegmentationClass/small.png': encodePalettePng(2, 2, new Uint8Array(4), [[0, 0, 0]]),
         'SegmentationClass/alpha.png': flatPng(WIDTH, HEIGHT, 4, [1, 255]),
-        'SegmentationClass/gray.png': encodeGrayscalePng(WIDTH, HEIGHT, new Uint8Array(WIDTH * HEIGHT).fill(1)),
+        'SegmentationClass/gray.png': encodeGrayscalePng(WIDTH, HEIGHT, new Uint8Array(WIDTH * HEIGHT).fill(1))
       }),
       { sizeOf }
     );
 
     expect(labels.warnings).toEqual([
       'SegmentationClass/small.png: mask size differs from the frame',
-      'SegmentationClass/alpha.png: unsupported mask colour type 4',
+      'SegmentationClass/alpha.png: unsupported mask colour type 4'
     ]);
     // Grayscale is read like a palette index: value 1 is the first class.
     expect(labels.frames.map((frame) => frame.stem)).toEqual(['gray']);

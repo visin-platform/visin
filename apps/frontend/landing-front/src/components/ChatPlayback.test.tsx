@@ -5,14 +5,16 @@ import { render, screen, fireEvent, act, within } from '@testing-library/react';
 // reader sees is the live region, so the playing tests look there.
 const live = () => within(screen.getByTestId('chat-live'));
 import ChatPlayback from './ChatPlayback';
-import { ASK_CONVERSATION } from '../content';
+import { ASK_CONVERSATION } from '../config/content';
 
 const answer = ASK_CONVERSATION.find((turn) => turn.from === 'visin' && turn.chart)!;
 const writeUp = ASK_CONVERSATION.find((turn) => turn.code)!;
 
 describe('ChatPlayback, played', () => {
   beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
+    vi.useFakeTimers({
+      toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance']
+    });
     // On screen at once: the observer reports the chat visible as soon as it is watched.
     class VisibleAtOnce {
       private readonly callback: (entries: { isIntersecting: boolean }[]) => void;
@@ -77,7 +79,9 @@ describe('ChatPlayback, played', () => {
 
 describe('ChatPlayback, a reply that calls no tools', () => {
   beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
+    vi.useFakeTimers({
+      toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance']
+    });
     class VisibleAtOnce {
       private readonly callback: (entries: { isIntersecting: boolean }[]) => void;
       constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
@@ -97,7 +101,14 @@ describe('ChatPlayback, a reply that calls no tools', () => {
   });
 
   it('streams the answer straight after the question', () => {
-    render(<ChatPlayback turns={[{ from: 'you', text: 'Hi?' }, { from: 'visin', text: 'Hello there.' }]} />);
+    render(
+      <ChatPlayback
+        turns={[
+          { from: 'you', text: 'Hi?' },
+          { from: 'visin', text: 'Hello there.' }
+        ]}
+      />
+    );
 
     act(() => vi.advanceTimersByTime(5000));
     expect(live().getByText('Hello there.')).toBeInTheDocument();
@@ -109,7 +120,9 @@ describe('ChatPlayback, before it is on screen', () => {
   let report: (entries: { isIntersecting: boolean }[]) => void = () => {};
 
   beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
+    vi.useFakeTimers({
+      toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance']
+    });
     class Watched {
       constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
         report = callback;

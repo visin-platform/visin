@@ -8,7 +8,13 @@ import { dataTermsView } from './suiteDataTerms';
 import { renderBadge } from './badgeSvg';
 import { cachedPublic } from './publicCache';
 import { buildLeaderboard, type Candidate } from './leaderboardProjection';
-import { DEFAULT_LEADERBOARD_PAGE, leaderboardPage, leaderboardPool, selectedAttemptId, type PoolRow } from './leaderboardPoolService';
+import {
+  DEFAULT_LEADERBOARD_PAGE,
+  leaderboardPage,
+  leaderboardPool,
+  selectedAttemptId,
+  type PoolRow
+} from './leaderboardPoolService';
 import { resolveProject } from './projectAccessService';
 import type { LeaderboardPageQuery, LeaderboardQuery } from '../validation/evaluationSchemas';
 
@@ -129,7 +135,11 @@ async function buildPublicLeaderboards(query: LeaderboardPageQuery) {
 
 /** The published, still-public results of one suite, ranked: the one place a public ranking is built. */
 async function publicBoardOf(suite: ISuite, evidence?: 'observed') {
-  const { rows, projects } = await publishedPool(new Map([[suite._id.toString(), suite]]), suite._id.toString(), evidence);
+  const { rows, projects } = await publishedPool(
+    new Map([[suite._id.toString(), suite]]),
+    suite._id.toString(),
+    evidence
+  );
   const candidates: Candidate[] = rows.map((row) => ({
     id: row._id.toString(),
     attempts: row.attempts,
@@ -143,8 +153,14 @@ async function publicBoardOf(suite: ISuite, evidence?: 'observed') {
   return { rows, projects, board: buildLeaderboard(suite.protocol, candidates) };
 }
 
-export const getPublicLeaderboard = (slug: string, version: number, query: LeaderboardQuery = DEFAULT_LEADERBOARD_PAGE) =>
-  cachedPublic(`board:${slug}:${version}:${query.page}:${query.limit}:${query.evidence ?? ''}`, () => buildPublicLeaderboard(slug, version, query));
+export const getPublicLeaderboard = (
+  slug: string,
+  version: number,
+  query: LeaderboardQuery = DEFAULT_LEADERBOARD_PAGE
+) =>
+  cachedPublic(`board:${slug}:${version}:${query.page}:${query.limit}:${query.evidence ?? ''}`, () =>
+    buildPublicLeaderboard(slug, version, query)
+  );
 
 async function buildPublicLeaderboard(slug: string, version: number, query: LeaderboardQuery) {
   const found = await Suite.findOne({ slug, version, visibility: 'public' });
@@ -203,12 +219,15 @@ async function buildPublicEvaluation(id: string) {
     checkpointKey: { $exists: true },
     supersededById: { $exists: false },
     hiddenAt: { $exists: false }
-  }).select('suite checkpoint checkpointKey validation.scores validation.evidence sampleCounts provenance.evaluator projectId executedAt publishedAt verifiedAt');
+  }).select(
+    'suite checkpoint checkpointKey validation.scores validation.evidence sampleCounts provenance.evaluator projectId executedAt publishedAt verifiedAt'
+  );
   const suites = row?.suite ? await publicSuites([row.suite.id]) : new Map<string, ISuite>();
   const suite = row?.suite && suites.get(row.suite.id);
   if (!row || !suite || !isValidObjectId(row.projectId)) throw new NotFoundError('Evaluation not found');
   // A result that a newer ranked attempt has replaced on the board is not a public page any more.
-  if ((await selectedAttemptId(row.projectId, row.suite!.id, row.checkpointKey!)) !== row._id.toString()) throw new NotFoundError('Evaluation not found');
+  if ((await selectedAttemptId(row.projectId, row.suite!.id, row.checkpointKey!)) !== row._id.toString())
+    throw new NotFoundError('Evaluation not found');
   const project = await Project.findOne({ _id: row.projectId, visibility: 'public', trashedAt: null })
     .select('name slug')
     .lean();
@@ -252,22 +271,30 @@ export interface PublicStanding {
  * a checkpoint that is not published, or whose suite or project is no longer public, has no standing at all. Another
  * project's evaluation of the same checkpoint is another row and never answers for this one.
  */
-export async function publicStandings(checkpointKey: string, projectId: string, only?: { slug: string; version: number }): Promise<PublicStanding[]> {
-  const suiteIds = (await Evaluation.distinct('suite.id', {
-    checkpointKey,
-    projectId,
-    publishedAt: { $ne: null },
-    deletedAt: null,
-    status: 'completed',
-    'validation.state': 'eligible'
-  })).filter((id): id is string => isValidObjectId(id));
+export async function publicStandings(
+  checkpointKey: string,
+  projectId: string,
+  only?: { slug: string; version: number }
+): Promise<PublicStanding[]> {
+  const suiteIds = (
+    await Evaluation.distinct('suite.id', {
+      checkpointKey,
+      projectId,
+      publishedAt: { $ne: null },
+      deletedAt: null,
+      status: 'completed',
+      'validation.state': 'eligible'
+    })
+  ).filter((id): id is string => isValidObjectId(id));
   if (suiteIds.length === 0) return [];
   const suites = await publicSuites(suiteIds);
   const standings: PublicStanding[] = [];
   for (const suite of suites.values()) {
     if (only && (suite.slug !== only.slug || suite.version !== only.version)) continue;
     const { board } = await publicBoardOf(suite);
-    const entry = board.entries.find((candidate) => candidate.checkpointKey === checkpointKey && candidate.projectId === projectId);
+    const entry = board.entries.find(
+      (candidate) => candidate.checkpointKey === checkpointKey && candidate.projectId === projectId
+    );
     if (!entry) continue;
     const { headline } = entry.summary;
     standings.push({
@@ -288,9 +315,16 @@ const figure = (value: number): string => String(Number(value.toPrecision(4)));
  * The project (an id or slug) is part of the address, because two projects can each publish the same checkpoint.
  */
 export const getPublicBadge = (slug: string, version: number, checkpointKey: string, projectRef: string) =>
-  cachedPublic(`badge:${slug}:${version}:${projectRef}:${checkpointKey}`, () => buildPublicBadge(slug, version, checkpointKey, projectRef));
+  cachedPublic(`badge:${slug}:${version}:${projectRef}:${checkpointKey}`, () =>
+    buildPublicBadge(slug, version, checkpointKey, projectRef)
+  );
 
-async function buildPublicBadge(slug: string, version: number, checkpointKey: string, projectRef: string): Promise<string> {
+async function buildPublicBadge(
+  slug: string,
+  version: number,
+  checkpointKey: string,
+  projectRef: string
+): Promise<string> {
   const project = await resolveProject(projectRef);
   if (!project) throw new NotFoundError('Badge not found');
   const [standing] = await publicStandings(checkpointKey, project._id.toString(), { slug, version });

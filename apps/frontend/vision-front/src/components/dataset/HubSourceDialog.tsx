@@ -36,7 +36,16 @@ const COMMIT = /^[0-9a-fA-F]{40}$/;
  * files, and pins it to one commit so a run from last year still names the same
  * data. A zip kept on Visin stays as the fallback for machines without Hub access.
  */
-const HubSourceDialog: React.FC<HubSourceDialogProps> = ({ open, current, datasetId, hasZip, busy, error, onCancel, onSave }) => {
+const HubSourceDialog: React.FC<HubSourceDialogProps> = ({
+  open,
+  current,
+  datasetId,
+  hasZip,
+  busy,
+  error,
+  onCancel,
+  onSave
+}) => {
   const [repo, setRepo] = useState('');
   const [revision, setRevision] = useState('');
   const [touched, setTouched] = useState(false);
@@ -50,9 +59,10 @@ const HubSourceDialog: React.FC<HubSourceDialogProps> = ({ open, current, datase
   }, [open, current]);
 
   const repoError = repo.trim() !== '' && !REPO.test(repo.trim()) ? 'Expected a repo id like "org/name"' : '';
-  const revisionError = revision.trim() !== '' && !COMMIT.test(revision.trim())
-    ? 'Paste the full 40-character commit hash, not a branch or tag'
-    : '';
+  const revisionError =
+    revision.trim() !== '' && !COMMIT.test(revision.trim())
+      ? 'Paste the full 40-character commit hash, not a branch or tag'
+      : '';
   const valid = REPO.test(repo.trim()) && COMMIT.test(revision.trim());
 
   const save = () => {
@@ -86,7 +96,9 @@ const HubSourceDialog: React.FC<HubSourceDialogProps> = ({ open, current, datase
             value={revision}
             onChange={(event) => setRevision(event.target.value)}
             error={Boolean(revisionError) || (touched && !COMMIT.test(revision.trim()))}
-            helperText={revisionError || 'The exact version trainings will use. A branch name can move; a commit cannot.'}
+            helperText={
+              revisionError || 'The exact version trainings will use. A branch name can move; a commit cannot.'
+            }
             disabled={busy}
             size="small"
           />
@@ -102,7 +114,11 @@ const HubSourceDialog: React.FC<HubSourceDialogProps> = ({ open, current, datase
             A new repo is private unless you add <code>--public</code>.
           </Alert>
         )}
-        {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
+        {error && (
+          <Alert severity="error" sx={{ mt: 2 }}>
+            {error}
+          </Alert>
+        )}
       </DialogContent>
       <DialogActions>
         {current && (
@@ -110,8 +126,12 @@ const HubSourceDialog: React.FC<HubSourceDialogProps> = ({ open, current, datase
             {hasZip ? 'Use the zip instead' : 'Remove source'}
           </Button>
         )}
-        <Button onClick={onCancel} disabled={busy}>Cancel</Button>
-        <Button variant="contained" onClick={save} disabled={busy}>Save</Button>
+        <Button onClick={onCancel} disabled={busy}>
+          Cancel
+        </Button>
+        <Button variant="contained" onClick={save} disabled={busy}>
+          Save
+        </Button>
       </DialogActions>
     </Dialog>
   );

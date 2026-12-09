@@ -12,10 +12,15 @@ const classes: JobClass[] = [
   { key: 'vehicle', name: 'Vehicle', color: '#eb6834', tools: ['box', 'mask'], maskIndex: 2 },
   { key: 'road', name: 'Road', color: '#1baf7a', tools: ['mask'], maskIndex: 3 }
 ];
-beforeEach(() => { vi.clearAllMocks(); save.mockResolvedValue({} as never); });
+beforeEach(() => {
+  vi.clearAllMocks();
+  save.mockResolvedValue({} as never);
+});
 const open = (entries = classes) => {
   const close = vi.fn();
-  renderWithProviders(<ModelClassMappingDialog jobId="j1" classes={entries} modelClasses={['person', 'car']} onClose={close} />);
+  renderWithProviders(
+    <ModelClassMappingDialog jobId="j1" classes={entries} modelClasses={['person', 'car']} onClose={close} />
+  );
   return close;
 };
 

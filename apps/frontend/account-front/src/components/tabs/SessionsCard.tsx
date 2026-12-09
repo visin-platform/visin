@@ -12,7 +12,7 @@ import {
   Typography
 } from '@mui/material';
 import { Computer, Logout, Smartphone } from '@mui/icons-material';
-import { useRevokeOtherSessions, useRevokeSession, useSessions } from '../../hooks/useSessions';
+import { useRevokeOtherSessions, useRevokeSession, useSessions } from '../../queries/useSessions';
 import { Session, SignInMethod } from '../../types/session';
 import { ConfirmDialog } from '@visin/frontend-core';
 

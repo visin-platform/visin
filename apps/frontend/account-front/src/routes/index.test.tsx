@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import AppRoutes from './index';
 
 vi.mock('../components/ProtectedRoute', () => ({
-  ProtectedRoute: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  ProtectedRoute: ({ children }: { children: React.ReactNode }) => <div>{children}</div>
 }));
 vi.mock('../pages/AccountPage', () => ({ default: () => <div>account-page</div> }));
 vi.mock('../components/LoginRedirect', () => ({ default: () => <div>login-redirect</div> }));

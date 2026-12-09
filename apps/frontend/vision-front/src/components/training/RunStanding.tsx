@@ -1,10 +1,9 @@
 import React from 'react';
 import { Box, Button, Link, Paper, Typography } from '@mui/material';
-import { useQuery } from '@tanstack/react-query';
 import { Link as RouterLink } from 'react-router-dom';
-import { getBestRun } from '../../services/bestRunService';
 import { humanize } from '../../taxonomy/humanize';
 import { useTaxonomy } from '../../taxonomy/useTaxonomy';
+import { useBestRun } from '../../queries/useBestRun';
 
 const ordinal = (n: number) => {
   const rules = new Intl.PluralRules('en', { type: 'ordinal' });
@@ -18,11 +17,7 @@ const ordinal = (n: number) => {
  */
 const RunStanding: React.FC<{ trainingId: string; projectId: string }> = ({ trainingId, projectId }) => {
   const taxonomy = useTaxonomy();
-  const { data } = useQuery({
-    queryKey: ['best-run', projectId, null],
-    queryFn: () => getBestRun({ projectId }),
-    retry: false
-  });
+  const { data } = useBestRun(projectId);
   const ranking = data?.ranking;
   const best = data?.best;
   if (!ranking || !best || ranking.length < 2) return null;

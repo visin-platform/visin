@@ -2,6 +2,7 @@ import { BotAvatarEditor } from './BotAvatarEditor';
 import { useEffect, useState } from 'react';
 import { Alert, Button, Checkbox, FormControlLabel, Stack, TextField, Typography } from '@mui/material';
 import { assistantService } from '../../services/assistantService';
+import { errorMessage } from '@visin/frontend-core';
 
 export function AssistantProfileForm({
   assistantId,
@@ -50,7 +51,7 @@ export function AssistantProfileForm({
           setIdentity({ userId: value.userId, picture: value.picture });
           setSaved(true);
         } catch (cause) {
-          setError((cause as Error).message);
+          setError(errorMessage(cause));
         } finally {
           setSaving(false);
         }

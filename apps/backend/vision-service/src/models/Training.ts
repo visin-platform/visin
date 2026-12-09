@@ -1,5 +1,11 @@
 import mongoose, { Document, Schema, Types } from 'mongoose';
-import { DATASET_SOURCES, MODEL_LINK_PATHS, MODEL_LINK_PROVIDERS, type DatasetSourceKind, type ModelLink } from '../services/sourceRegistry';
+import {
+  DATASET_SOURCES,
+  MODEL_LINK_PATHS,
+  MODEL_LINK_PROVIDERS,
+  type DatasetSourceKind,
+  type ModelLink
+} from '../services/sourceRegistry';
 
 export interface DatasetReference {
   source: DatasetSourceKind;
@@ -68,8 +74,27 @@ const TrainingSchema: Schema = new Schema(
       maxlength: 200
     },
     kind: { type: String, enum: ['training', 'inference'], default: 'training', immutable: true },
-    suite: { type: new Schema({ slug: { type: String, required: true }, version: { type: Number, required: true }, digest: { type: String, required: true } }, { _id: false }), immutable: true },
-    progress: { type: new Schema({ done: { type: Number, required: true }, total: { type: Number, required: true }, unit: { type: String, enum: ['frame'], required: true } }, { _id: false }) },
+    suite: {
+      type: new Schema(
+        {
+          slug: { type: String, required: true },
+          version: { type: Number, required: true },
+          digest: { type: String, required: true }
+        },
+        { _id: false }
+      ),
+      immutable: true
+    },
+    progress: {
+      type: new Schema(
+        {
+          done: { type: Number, required: true },
+          total: { type: Number, required: true },
+          unit: { type: String, enum: ['frame'], required: true }
+        },
+        { _id: false }
+      )
+    },
     pendingSampleBatches: { type: [String], default: undefined, select: false },
     description: {
       type: String,
@@ -77,18 +102,31 @@ const TrainingSchema: Schema = new Schema(
       maxlength: 1000
     },
     notes: { type: String, maxlength: 5000 },
-    dataset: { type: new Schema({
-      source: { type: String, enum: DATASET_SOURCES, required: true },
-      id: String, name: { type: String, required: true }, revision: String, archiveRevision: String
-    }, { _id: false }) },
+    dataset: {
+      type: new Schema(
+        {
+          source: { type: String, enum: DATASET_SOURCES, required: true },
+          id: String,
+          name: { type: String, required: true },
+          revision: String,
+          archiveRevision: String
+        },
+        { _id: false }
+      )
+    },
     // The provider's own fields (a Hub link's repo and revision) are added by it; its schema is what requires them.
-    models: { type: [new Schema({
-      provider: { type: String, enum: MODEL_LINK_PROVIDERS, required: true },
-      kind: { type: String, enum: ['model'], required: true },
-      ...MODEL_LINK_PATHS,
-      epoch: Number,
-      addedAt: { type: Date, default: Date.now }
-    })], default: undefined },
+    models: {
+      type: [
+        new Schema({
+          provider: { type: String, enum: MODEL_LINK_PROVIDERS, required: true },
+          kind: { type: String, enum: ['model'], required: true },
+          ...MODEL_LINK_PATHS,
+          epoch: Number,
+          addedAt: { type: Date, default: Date.now }
+        })
+      ],
+      default: undefined
+    },
     provenance: { type: Schema.Types.Mixed },
     datasetId: {
       type: String,
@@ -108,11 +146,13 @@ const TrainingSchema: Schema = new Schema(
       default: 'pending',
       index: true
     },
-    tags: [{
-      type: String,
-      trim: true,
-      maxlength: 50
-    }],
+    tags: [
+      {
+        type: String,
+        trim: true,
+        maxlength: 50
+      }
+    ],
     lastSeenAt: { type: Date, index: true },
     startTime: {
       type: Date

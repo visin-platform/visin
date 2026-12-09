@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@visin/backend-core';
 
 /** What chat sends to the internal API. Plain data, checked here as chat's own requests are checked there. */
 const id = z.string().min(1).max(120);

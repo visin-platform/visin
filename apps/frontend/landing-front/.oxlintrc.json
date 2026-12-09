@@ -63,7 +63,29 @@
     "typescript/triple-slash-reference": "error",
     "no-array-constructor": "error",
     "no-unused-expressions": "error",
-    "typescript/no-extra-non-null-assertion": "error"
+    "typescript/no-extra-non-null-assertion": "error",
+    "visin/no-inline-query-key": "error",
+    "visin/no-mui-alpha": "error",
+    "visin/no-theme-palette": "error",
+    "visin/no-taxonomy-literals": "error",
+    "visin/no-hand-error-message": "error"
   },
-  "overrides": []
+  "overrides": [
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx", "**/__tests__/**/*.tsx", "src/test/**"],
+      "rules": {
+        "visin/no-inline-query-key": "off",
+        "visin/no-mui-alpha": "off",
+        "visin/no-theme-palette": "off",
+        "visin/no-taxonomy-literals": "off",
+        "visin/no-hand-error-message": "off"
+      }
+    }
+  ],
+  "jsPlugins": [
+    {
+      "name": "visin",
+      "specifier": "../../../scripts/oxlint-visin.mjs"
+    }
+  ]
 }

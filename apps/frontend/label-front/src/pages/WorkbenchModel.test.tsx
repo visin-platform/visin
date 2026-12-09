@@ -3,7 +3,7 @@ import { act, screen, fireEvent, waitFor } from '@testing-library/react';
 
 vi.mock('../services/jobService', () => ({
   getJob: vi.fn(),
-  setModelClassMapping: vi.fn(),
+  setModelClassMapping: vi.fn()
 }));
 vi.mock('../contexts/AuthContext', async () => {
   const { authState } = await import('../test/workbenchHarness');
@@ -29,7 +29,17 @@ vi.mock('../localModel/useLocalModel', async () => {
 import WorkbenchPage from './WorkbenchPage';
 import { renderWithProviders } from '../test/renderWithProviders';
 import { box, makeItem, makeJob } from '../test/fixtures';
-import { queueState, modelState, mockedGetJob, lidarItem, doc, setModelSuggestions, setFrame, key, installWorkbenchHarness } from '../test/workbenchHarness';
+import {
+  queueState,
+  modelState,
+  mockedGetJob,
+  lidarItem,
+  doc,
+  setModelSuggestions,
+  setFrame,
+  key,
+  installWorkbenchHarness
+} from '../test/workbenchHarness';
 
 const open = (route = '/jobs/j1/work') => renderWithProviders(<WorkbenchPage />, { route, path: '/jobs/:id/work' });
 
@@ -42,7 +52,7 @@ describe('a model on this computer', () => {
       info: { device: 'RTX 4070', classes: ['car'], supports: { detect: true, segment: true } },
       canDetect: true,
       canSegment: true,
-      ...extra,
+      ...extra
     });
 
   it('keeps the latest detection when an older request finishes later', async () => {
@@ -53,15 +63,24 @@ describe('a model on this computer', () => {
     await waitFor(() => expect(modelState.detect).toHaveBeenCalledTimes(1));
     key('d');
     await waitFor(() => expect(modelState.detect).toHaveBeenCalledTimes(2));
-    await act(async () => { answers[1]([{ bbox: [10, 10, 40, 30], class: 'car', score: 0.9 }]); });
-    await act(async () => { answers[0]([{ bbox: [10, 10, 40, 30], class: 'car', score: 0.5 }]); });
+    await act(async () => {
+      answers[1]([{ bbox: [10, 10, 40, 30], class: 'car', score: 0.9 }]);
+    });
+    await act(async () => {
+      answers[0]([{ bbox: [10, 10, 40, 30], class: 'car', score: 0.5 }]);
+    });
     expect(setModelSuggestions).toHaveBeenCalledTimes(1);
     expect(setModelSuggestions.mock.calls[0][0][0].score).toBe(0.9);
   });
 
   it('explains detections filtered by class mapping instead of silently showing nothing', async () => {
     connect();
-    mockedGetJob.mockResolvedValue(makeJob({ canManage: true, classes: [{ key: 'vehicle', name: 'Vehicle', color: '#2a78d6', tools: ['box'], maskIndex: 1 }] }));
+    mockedGetJob.mockResolvedValue(
+      makeJob({
+        canManage: true,
+        classes: [{ key: 'vehicle', name: 'Vehicle', color: '#2a78d6', tools: ['box'], maskIndex: 1 }]
+      })
+    );
     modelState.detect.mockResolvedValue([{ bbox: [10, 10, 40, 30], class: 'car', score: 0.9 }]);
     open();
     expect(await screen.findByText(/detected 1 objects \(car\), but none match/)).toBeInTheDocument();
@@ -121,7 +140,7 @@ describe('a model on this computer', () => {
     connect();
     modelState.detect.mockResolvedValue([
       { bbox: [10, 10, 40, 30], class: 'car', score: 0.9 },
-      { bbox: [0, 0, 20, 20], class: 'giraffe', score: 0.99 },
+      { bbox: [0, 0, 20, 20], class: 'giraffe', score: 0.99 }
     ]);
     open();
 
@@ -148,8 +167,11 @@ describe('a model on this computer', () => {
   });
 
   it.each([
-    ['the annotator has labeled it', { annotation: { count: 0, mine: { status: 'draft', objects: [], updatedAt: '2026-10-01' }, latest: null } }],
-    ['an import left suggestions on it', { suggestions: { objects: [box('i1')], mask: undefined } }],
+    [
+      'the annotator has labeled it',
+      { annotation: { count: 0, mine: { status: 'draft', objects: [], updatedAt: '2026-10-01' }, latest: null } }
+    ],
+    ['an import left suggestions on it', { suggestions: { objects: [box('i1')], mask: undefined } }]
   ])('leaves a frame alone when %s', async (_name, extra) => {
     connect();
     queueState.current = lidarItem(extra);
@@ -233,7 +255,10 @@ describe('a model on this computer', () => {
 
   it('shows a frame that could not be read for the model', async () => {
     connect({ settings: { url: 'http://localhost:8000', token: undefined, autoDetect: false, minScore: 0.35 } });
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 403 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: false, status: 403 }))
+    );
     open();
     await screen.findByText('Street scenes');
 

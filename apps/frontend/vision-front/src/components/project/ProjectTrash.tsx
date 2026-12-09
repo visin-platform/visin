@@ -2,6 +2,7 @@ import React from 'react';
 import type { OwnerGroup } from '@visin/frontend-core';
 import { projectService } from '../../services/projectService';
 import TrashList from '../TrashList';
+import { queryKeys } from '../../queries/keys';
 
 interface ProjectTrashProps {
   userId?: string;
@@ -14,7 +15,7 @@ const ProjectTrash: React.FC<ProjectTrashProps> = ({ userId, groups }) => (
     noun="project"
     userId={userId}
     groups={groups}
-    queryKey={['projects', 'trash', userId]}
+    queryKey={queryKeys.projects('trash', userId)}
     load={async () => (await projectService.getTrash()).data}
     invalidateKey={['projects']}
     restore={(project) => projectService.restoreProject(project._id)}

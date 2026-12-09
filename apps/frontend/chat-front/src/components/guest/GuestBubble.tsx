@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Avatar, Box } from '@mui/material';
 import { livePalette } from '@visin/frontend-core';
-import type { GuestCapabilities } from './useGuestCapabilities';
+import type { GuestCapabilities } from '../../queries/useGuestCapabilities';
 
 /** What the visitor said: on the right, in the brand colour, as in the signed-in chat. */
 export function VisitorBubble({ children }: { children: ReactNode }) {

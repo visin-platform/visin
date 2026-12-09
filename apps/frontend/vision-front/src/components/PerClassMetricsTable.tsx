@@ -52,7 +52,10 @@ export const PerClassMetricsTable: React.FC<PerClassMetricsTableProps> = ({
         <Typography
           variant="h6"
           gutterBottom={variant === 'paper' && !description}
-          sx={{ fontSize: variant === 'inline' ? '1rem' : undefined, fontWeight: variant === 'inline' ? 600 : undefined }}
+          sx={{
+            fontSize: variant === 'inline' ? '1rem' : undefined,
+            fontWeight: variant === 'inline' ? 600 : undefined
+          }}
         >
           {title}
         </Typography>
@@ -66,49 +69,58 @@ export const PerClassMetricsTable: React.FC<PerClassMetricsTableProps> = ({
   );
 
   const tableContent = (
-      <Table size={size}>
-        <TableHead sx={highlightHeader ? { bgcolor: tint(livePalette(theme).primary.main, 0.05) } : undefined}>
-          <TableRow>
-            <TableCell><strong>Class</strong></TableCell>
-            <TableCell align="right"><strong>IoU</strong></TableCell>
-            <TableCell align="right"><strong>Precision</strong></TableCell>
-            <TableCell align="right"><strong>Recall</strong></TableCell>
-            <TableCell align="right"><strong>F1 Score</strong></TableCell>
+    <Table size={size}>
+      <TableHead sx={highlightHeader ? { bgcolor: tint(livePalette(theme).primary.main, 0.05) } : undefined}>
+        <TableRow>
+          <TableCell>
+            <strong>Class</strong>
+          </TableCell>
+          <TableCell align="right">
+            <strong>IoU</strong>
+          </TableCell>
+          <TableCell align="right">
+            <strong>Precision</strong>
+          </TableCell>
+          <TableCell align="right">
+            <strong>Recall</strong>
+          </TableCell>
+          <TableCell align="right">
+            <strong>F1 Score</strong>
+          </TableCell>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {Object.entries(classMetrics).map(([className, metrics]: [string, EpochMetrics]) => (
+          <TableRow key={className} hover={hoverRows}>
+            <TableCell component="th" scope="row" sx={{ fontWeight: variant === 'inline' ? 500 : undefined }}>
+              {className}
+            </TableCell>
+            <TableCell align="right" sx={{ fontFamily: monospaceValues ? 'monospace' : undefined }}>
+              {metrics.iou?.toFixed(4) || '-'}
+            </TableCell>
+            <TableCell align="right" sx={{ fontFamily: monospaceValues ? 'monospace' : undefined }}>
+              {metrics.precision?.toFixed(4) || '-'}
+            </TableCell>
+            <TableCell align="right" sx={{ fontFamily: monospaceValues ? 'monospace' : undefined }}>
+              {metrics.recall?.toFixed(4) || '-'}
+            </TableCell>
+            <TableCell align="right" sx={{ fontFamily: monospaceValues ? 'monospace' : undefined }}>
+              {metrics.f1?.toFixed(4) || '-'}
+            </TableCell>
           </TableRow>
-        </TableHead>
-        <TableBody>
-          {Object.entries(classMetrics).map(([className, metrics]: [string, EpochMetrics]) => (
-            <TableRow key={className} hover={hoverRows}>
-              <TableCell component="th" scope="row" sx={{ fontWeight: variant === 'inline' ? 500 : undefined }}>
-                {className}
-              </TableCell>
-              <TableCell align="right" sx={{ fontFamily: monospaceValues ? 'monospace' : undefined }}>
-                {metrics.iou?.toFixed(4) || '-'}
-              </TableCell>
-              <TableCell align="right" sx={{ fontFamily: monospaceValues ? 'monospace' : undefined }}>
-                {metrics.precision?.toFixed(4) || '-'}
-              </TableCell>
-              <TableCell align="right" sx={{ fontFamily: monospaceValues ? 'monospace' : undefined }}>
-                {metrics.recall?.toFixed(4) || '-'}
-              </TableCell>
-              <TableCell align="right" sx={{ fontFamily: monospaceValues ? 'monospace' : undefined }}>
-                {metrics.f1?.toFixed(4) || '-'}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+        ))}
+      </TableBody>
+    </Table>
   );
 
-  const table = variant === 'inline' ? (
-    <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 1 }}>
-      {tableContent}
-    </TableContainer>
-  ) : (
-    <TableContainer sx={{ borderRadius: 1 }}>
-      {tableContent}
-    </TableContainer>
-  );
+  const table =
+    variant === 'inline' ? (
+      <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 1 }}>
+        {tableContent}
+      </TableContainer>
+    ) : (
+      <TableContainer sx={{ borderRadius: 1 }}>{tableContent}</TableContainer>
+    );
 
   if (variant === 'inline') {
     return (

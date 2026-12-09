@@ -1,3 +1,4 @@
+import { errorMessage } from '../errors/errorMessage';
 import type { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
 import type { Request, Response } from 'express';
@@ -81,7 +82,7 @@ export async function sendStoredFile(req: Request, res: Response, file: StoredFi
   try {
     await pipeline(stream, res);
   } catch (err) {
-    logger.warn('A stored file ended early in its response', { ...file.logContext, error: (err as Error).message });
+    logger.warn('A stored file ended early in its response', { ...file.logContext, error: errorMessage(err) });
     res.destroy();
   }
 }

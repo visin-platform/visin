@@ -37,6 +37,7 @@ export async function searchUsers(query: string, limit: number): Promise<UserMat
   }
   if (!response.ok) throw new BadGatewayError(`Could not search accounts: auth-service answered ${response.status}`);
   const body = (await response.json()) as { data?: UserMatch[] };
-  if (!Array.isArray(body.data)) throw new BadGatewayError('Could not search accounts: auth-service answered with something unexpected');
+  if (!Array.isArray(body.data))
+    throw new BadGatewayError('Could not search accounts: auth-service answered with something unexpected');
   return body.data;
 }

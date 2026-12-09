@@ -1,6 +1,5 @@
 import { usableAssistant } from './assistantAvailability';
-import { ForbiddenError, NotFoundError } from '@visin/backend-core';
-import type { Request } from 'express';
+import { ForbiddenError, NotFoundError, type Caller } from '@visin/backend-core';
 import { createHash } from 'node:crypto';
 import { Assistant } from '../models/Assistant';
 import { AssistantRun } from '../models/AssistantRun';
@@ -35,20 +34,20 @@ export function sharedEnabled(c: ChatConversation): boolean {
     members.every((p) => c.sharedAssistants?.consents.some((g) => g.userId === p.userId && g.audience === audience))
   );
 }
-export async function managesShared(req: Request, c: ChatConversation): Promise<boolean> {
+export async function managesShared(caller: Caller, c: ChatConversation): Promise<boolean> {
   if (c.kind === 'group' || c.kind === 'project') {
-    if (!c.groupId) return c.createdBy === req.user!.id;
-    const membership = await groups.checkMembership(c.groupId, req.user!.id);
+    if (!c.groupId) return c.createdBy === caller.id;
+    const membership = await groups.checkMembership(c.groupId, caller.id);
     return membership.member && ['owner', 'admin'].includes(membership.role || '');
   }
-  const member = c.participants.find((p) => p.userId === req.user!.id && p.state === 'active');
+  const member = c.participants.find((p) => p.userId === caller.id && p.state === 'active');
   return Boolean(member && (c.kind === 'direct' || ['owner', 'admin'].includes(member.role)));
 }
 /** Missing settings retain the original permission matrix. Direct chats have no unilateral administrator. */
 export function assistantAdditionPolicy(c: ChatConversation): 'everyone' | 'admins' {
   return c.kind === 'direct' ? 'everyone' : (c.sharedAssistants?.whoCanAdd ?? 'admins');
 }
-export async function sharedView(req: Request, c: ChatConversation) {
+export async function sharedView(caller: Caller, c: ChatConversation) {
   const bots = await ConversationAssistant.find({
     _id: { $in: c.sharedAssistantIds },
     conversationId: c._id.toString()
@@ -60,7 +59,7 @@ export async function sharedView(req: Request, c: ChatConversation) {
   }).select('_id');
   const ids = new Set(available.map((b) => b.id));
   const audience = audienceKey(c);
-  const canManage = await managesShared(req, c);
+  const canManage = await managesShared(caller, c);
   return {
     whoCanAdd: assistantAdditionPolicy(c),
     canAdd: !c.sharedAssistants?.lockedOff && (canManage || assistantAdditionPolicy(c) === 'everyone'),
@@ -68,7 +67,7 @@ export async function sharedView(req: Request, c: ChatConversation) {
     enabled: sharedEnabled(c),
     lockedOff: c.sharedAssistants?.lockedOff ?? false,
     policy: c.kind === 'direct' || c.kind === 'room' ? 'unanimous' : 'admins',
-    agreed: c.sharedAssistants?.consents.some((g) => g.userId === req.user!.id && g.audience === audience) ?? false,
+    agreed: c.sharedAssistants?.consents.some((g) => g.userId === caller.id && g.audience === audience) ?? false,
     canManage,
     canLock: c.kind !== 'direct',
     bots: bots.map((b) => ({
@@ -124,8 +123,8 @@ export async function runAllowed(
     throw error;
   }
 }
-export async function requireSharedManager(req: Request, c: ChatConversation) {
-  if (!(await managesShared(req, c)))
+export async function requireSharedManager(caller: Caller, c: ChatConversation) {
+  if (!(await managesShared(caller, c)))
     throw new ForbiddenError('Only conversation administrators can manage assistants');
 }
 

@@ -249,7 +249,10 @@ describe('holds', () => {
   it('refuses to delete a dataset held by something that would not let go', async () => {
     const id = await createDataset();
     await call(`/api/datasets/${id}`, { method: 'DELETE', user: OWNER });
-    await Dataset.updateOne({ _id: id }, { $push: { holds: { service: 'other-service', ref: 'x', createdAt: new Date() } } });
+    await Dataset.updateOne(
+      { _id: id },
+      { $push: { holds: { service: 'other-service', ref: 'x', createdAt: new Date() } } }
+    );
     expect((await call(`/api/datasets/${id}/permanent`, { method: 'DELETE', user: OWNER })).status).toBe(409);
     expect((await Dataset.findById(id).lean())?.deletingAt).toBeUndefined();
   });

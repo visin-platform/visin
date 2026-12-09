@@ -27,7 +27,8 @@ async function publicPage(params: Record<string, string>): Promise<PublicProject
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
   const response = await fetchWithTimeout(url, { redirect: 'error', cache: 'no-store', serviceName: 'vision-service' });
   const text = response.ok ? await response.text() : '';
-  if (!response.ok || text.length > MAX_BYTES) throw new ServiceUnavailableError('Public projects cannot be listed right now');
+  if (!response.ok || text.length > MAX_BYTES)
+    throw new ServiceUnavailableError('Public projects cannot be listed right now');
   let cards: unknown;
   try {
     cards = JSON.parse(text).data?.projects;
@@ -35,7 +36,10 @@ async function publicPage(params: Record<string, string>): Promise<PublicProject
     throw new ServiceUnavailableError('Public projects cannot be listed right now');
   }
   return (Array.isArray(cards) ? cards : [])
-    .filter((card): card is { id: string; name: string; slug?: unknown } => typeof card?.id === 'string' && typeof card?.name === 'string')
+    .filter(
+      (card): card is { id: string; name: string; slug?: unknown } =>
+        typeof card?.id === 'string' && typeof card?.name === 'string'
+    )
     .map((card) => ({
       id: card.id,
       name: card.name.slice(0, 200),
@@ -69,7 +73,8 @@ export function searchPublicProjects(query: string): Promise<PublicProjectOption
     ]);
     const found = [...matched];
     for (const project of recent)
-      if (project.name.toLowerCase().includes(q) && !found.some((existing) => existing.id === project.id)) found.push(project);
+      if (project.name.toLowerCase().includes(q) && !found.some((existing) => existing.id === project.id))
+        found.push(project);
     return found.slice(0, SHOWN);
   });
 }

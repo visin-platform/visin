@@ -39,5 +39,10 @@ export const recordResourceEvent = (input: RecordResourceEventInput): void => {
 };
 
 /** A group's history, newest first: everything it owned, or was given or lost. */
-export const listResourceEvents = async ({ groupId, limit = 100 }: { groupId: string; limit?: number }): Promise<IResourceEvent[]> =>
-  ResourceEvent.find({ groupIds: groupId }).sort({ at: -1 }).limit(limit).lean();
+export const listResourceEvents = async ({
+  groupId,
+  limit = 100
+}: {
+  groupId: string;
+  limit?: number;
+}): Promise<IResourceEvent[]> => ResourceEvent.find({ groupIds: groupId }).sort({ at: -1 }).limit(limit).lean();

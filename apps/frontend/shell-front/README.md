@@ -14,7 +14,7 @@ route change rather than a page load. Each of those apps also keeps running stan
 - Remote addresses are runtime config (`VISION_FRONT_URL`, `LABEL_FRONT_URL`, `ACCOUNT_FRONT_URL` in
   `config.json`); each remote serves `remoteEntry.js` at that root. An app that is down or unconfigured shows a
   retry panel in place of its pages.
-- `VISION_API_URL`, `DATASET_API_URL`, `LABEL_SERVICE_URL` and `GROUP_SERVICE_URL` feed the home and Explore pages
+- `VISION_PUBLIC_URL`, `DATASET_PUBLIC_URL`, `LABEL_PUBLIC_URL` and `GROUP_PUBLIC_URL` feed the home and Explore pages
   (each part is left out when its URL is unset). `LANDING_FRONT_URL` is where a visitor's Docs and About links go;
   unset, they are left out.
 
@@ -55,8 +55,8 @@ changing `favicon.svg`, re-render the PNGs from it (e.g. with `sharp`, flattened
 
 The public project, dataset, profile, group and leaderboard pages have Share buttons that copy HTML preview links
 from the owning API. Each API needs `SHELL_FRONT_URL` pointing to this shell; without it a preview returns 404.
-The shell serves `/og-image.jpg` and a plain-text `/robots.txt`. At startup, the existing `VISION_API_URL`,
-`DATASET_API_URL`, `AUTH_SERVICE_URL` (public profiles) and `GROUP_SERVICE_URL` (public groups) settings supply the
+The shell serves `/og-image.jpg` and a plain-text `/robots.txt`. At startup, the existing `VISION_PUBLIC_URL`,
+`DATASET_PUBLIC_URL`, `AUTH_PUBLIC_URL` (public profiles) and `GROUP_PUBLIC_URL` (public groups) settings supply the
 sitemap links. The services check current public visibility on every request and never cache the response.
 Unconfigured services have no sitemap link.
 

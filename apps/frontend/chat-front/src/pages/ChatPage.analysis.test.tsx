@@ -113,7 +113,12 @@ it('offers to retry the question behind a failed analysis, and only while it is 
       seq: 1,
       createdAt: '2026-11-02T12:00:00Z',
       evidence: [],
-      context: { projectId: 'p1', projectName: 'IseAuto', trainingIds: ['t1'], trainingLabels: [{ id: 't1', name: 'Base' }] }
+      context: {
+        projectId: 'p1',
+        projectName: 'IseAuto',
+        trainingIds: ['t1'],
+        trainingLabels: [{ id: 't1', name: 'Base' }]
+      }
     }
   ];
   state.runs = [{ _id: 'job1', messageId: 'q1', state: 'failed', activity: 'Failed', error: 'Provider unavailable' }];

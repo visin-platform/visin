@@ -3,7 +3,11 @@ import { clampBox, isDrawable } from '../editor/boxes';
 import { newBoxId } from '../editor/ids';
 import type { DetectedBox } from './client';
 
-const norm = (value: string): string => value.trim().toLowerCase().replace(/[\s_-]+/g, ' ');
+const norm = (value: string): string =>
+  value
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_-]+/g, ' ');
 
 /**
  * The job class a model's class name belongs to: the one it is named after, or

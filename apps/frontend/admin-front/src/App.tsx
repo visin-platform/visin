@@ -1,18 +1,17 @@
-import { useQuery } from '@tanstack/react-query';
 import { Button, CircularProgress } from '@mui/material';
 import { Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
 import { ApiError, AppLayout, type AppLayoutSiteLink } from '@visin/frontend-core';
 import { useConfig } from './config/ConfigProvider';
 import { useAuth } from './contexts/AuthContext';
-import { admin } from './services/admin';
-import { LEGACY_VIEWS, NAV_GROUPS } from './nav';
-import AnalystSetup from './components/tabs/AnalystSetup';
-import AnalystUsage from './components/tabs/AnalystUsage';
-import Audit from './Audit';
-import Gate from './Gate';
-import Policies from './Policies';
-import Runs from './Runs';
-import Users from './Users';
+import { LEGACY_VIEWS, NAV_GROUPS } from './config/nav';
+import UsagePage from './pages/UsagePage';
+import ViviPage from './pages/ViviPage';
+import Audit from './pages/AuditPage';
+import Gate from './components/Gate';
+import Policies from './pages/PoliciesPage';
+import Runs from './pages/RunsPage';
+import Users from './pages/UsersPage';
+import { useAdminMe } from './queries/useAdminMe';
 
 /** `/?view=vivi` and the like, from before each section had a path of its own, go to the section. */
 function Home() {
@@ -42,9 +41,9 @@ function Admin() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/users" element={<Users />} />
-        <Route path="/vivi" element={<AnalystSetup />} />
+        <Route path="/vivi" element={<ViviPage />} />
         <Route path="/policies" element={<Policies />} />
-        <Route path="/usage" element={<AnalystUsage />} />
+        <Route path="/usage" element={<UsagePage />} />
         <Route path="/runs" element={<Runs />} />
         <Route path="/history" element={<Audit />} />
         <Route path="*" element={<Navigate to="/users" replace />} />
@@ -60,15 +59,8 @@ function Admin() {
 export default function App() {
   const config = useConfig();
   const { user, isAuthenticated, isLoading, login, logout } = useAuth();
-  const me = useQuery({
-    queryKey: ['admin-me', user?.id],
-    queryFn: () => admin<{ id: string }>('/me'),
-    enabled: isAuthenticated,
-    retry: false
-  });
-  const backToVisin = config.SHELL_FRONT_URL ? (
-    <Button href={config.SHELL_FRONT_URL}>Back to Visin</Button>
-  ) : null;
+  const me = useAdminMe(user?.id, isAuthenticated);
+  const backToVisin = config.SHELL_FRONT_URL ? <Button href={config.SHELL_FRONT_URL}>Back to Visin</Button> : null;
 
   if (isLoading || (isAuthenticated && me.isPending))
     return (

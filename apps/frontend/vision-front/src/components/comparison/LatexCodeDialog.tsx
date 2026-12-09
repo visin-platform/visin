@@ -10,10 +10,7 @@ import {
   IconButton,
   Paper
 } from '@mui/material';
-import {
-  Close as CloseIcon,
-  ContentCopy as ContentCopyIcon
-} from '@mui/icons-material';
+import { Close as CloseIcon, ContentCopy as ContentCopyIcon } from '@mui/icons-material';
 
 interface LatexCodeDialogProps {
   open: boolean;
@@ -22,26 +19,12 @@ interface LatexCodeDialogProps {
   copyToClipboard: (text: string) => void;
 }
 
-const LatexCodeDialog: React.FC<LatexCodeDialogProps> = ({
-  open,
-  onClose,
-  latexCode,
-  copyToClipboard
-}) => {
+const LatexCodeDialog: React.FC<LatexCodeDialogProps> = ({ open, onClose, latexCode, copyToClipboard }) => {
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      maxWidth="md"
-      fullWidth
-    >
+    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
       <DialogTitle>
         LaTeX Table Code
-        <IconButton
-          onClick={onClose}
-          aria-label="Close dialog"
-          sx={{ position: 'absolute', right: 8, top: 8 }}
-        >
+        <IconButton onClick={onClose} aria-label="Close dialog" sx={{ position: 'absolute', right: 8, top: 8 }}>
           <CloseIcon />
         </IconButton>
       </DialogTitle>
@@ -73,12 +56,13 @@ const LatexCodeDialog: React.FC<LatexCodeDialogProps> = ({
         <Typography
           variant="caption"
           sx={{
-            color: "text.secondary",
+            color: 'text.secondary',
             mt: 1,
             display: 'block'
-          }}>
-          This code generates a LaTeX table comparing the selected trainings. You can paste this directly into your LaTeX document.
-          Requires the <code>booktabs</code> and <code>xcolor</code> packages.
+          }}
+        >
+          This code generates a LaTeX table comparing the selected trainings. You can paste this directly into your
+          LaTeX document. Requires the <code>booktabs</code> and <code>xcolor</code> packages.
         </Typography>
       </DialogContent>
       <DialogActions>

@@ -15,18 +15,18 @@ export type FakeCanvasProps = {
 };
 
 export const FakeCanvas = (props: FakeCanvasProps) => (
-    <div
-      data-testid="canvas"
-      data-tool={props.tool}
-      data-class={props.activeClass?.key ?? ''}
-      data-readonly={String(props.readOnly)}
-      data-radius={props.brushRadius}
-      data-lidar={String(props.overlays.lidar)}
-      data-radar={String(props.overlays.radar)}
-      data-sam-points={props.sam ? props.sam.points.length : -1}
-      data-sam-preview={props.sam?.preview ? props.sam.preview.data.filter((value) => value === 1).length : -1}
-    >
-      <button onClick={() => props.sam?.onPrompt([{ x: 3, y: 4, label: 1 }], null)}>fake-sam-click</button>
-      <button onClick={() => props.sam?.onPrompt([], null)}>fake-sam-clear</button>
-    </div>
-  );
+  <div
+    data-testid="canvas"
+    data-tool={props.tool}
+    data-class={props.activeClass?.key ?? ''}
+    data-readonly={String(props.readOnly)}
+    data-radius={props.brushRadius}
+    data-lidar={String(props.overlays.lidar)}
+    data-radar={String(props.overlays.radar)}
+    data-sam-points={props.sam ? props.sam.points.length : -1}
+    data-sam-preview={props.sam?.preview ? props.sam.preview.data.filter((value) => value === 1).length : -1}
+  >
+    <button onClick={() => props.sam?.onPrompt([{ x: 3, y: 4, label: 1 }], null)}>fake-sam-click</button>
+    <button onClick={() => props.sam?.onPrompt([], null)}>fake-sam-clear</button>
+  </div>
+);

@@ -27,8 +27,8 @@ const LabelingRedirectPage: React.FC = () => {
     return (
       <Box sx={{ pt: 6, px: 2, maxWidth: 600, mx: 'auto' }}>
         <Alert severity="info">
-          Labeling is not configured for this deployment. Set <code>LABEL_FRONT_URL</code> to
-          the address of your label-front instance to enable it.
+          Labeling is not configured for this deployment. Set <code>LABEL_FRONT_URL</code> to the address of your
+          label-front instance to enable it.
         </Alert>
       </Box>
     );

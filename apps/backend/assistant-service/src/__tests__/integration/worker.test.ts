@@ -266,7 +266,7 @@ it('asks what objects are in an image-only post, and retains its images for the 
   expect(followup.history.at(-1).content).toBe('What color is it?');
 });
 
-it('gives a plain private question the asker\'s own read-only key, so Vivi can look things up', async () => {
+it("gives a plain private question the asker's own read-only key, so Vivi can look things up", async () => {
   await enableAnalyst();
   const created = await request('/conversations', 'alice', { kind: 'assistant', title: 'Vivi' });
   vi.mocked(createApiKey).mockClear();
@@ -366,7 +366,7 @@ it('records safe provider diagnostics privately and identifies the running repla
   expect(health.headers.get('x-visin-assistant-replay')).toBe(PROVIDER_REPLAY_VERSION);
 });
 
-describe('a failed question and the day\'s budget', () => {
+describe("a failed question and the day's budget", () => {
   const failWith = async (clientId: string, spend?: (input: { spent: AnalysisSpend }) => void) => {
     await enableAnalyst('test');
     const id = await create('assistant', []);

@@ -14,7 +14,7 @@ import {
   TextField,
   Typography
 } from '@mui/material';
-import { useAssistants } from '../../hooks/useAssistants';
+import { useAssistants } from '../../queries/useAssistants';
 import type { PageContext } from '../../types/chat';
 export function Assistants({
   busy,

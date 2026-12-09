@@ -1,5 +1,5 @@
 import { QueryFilter, Types } from 'mongoose';
-import { NotFoundError, escapeRegex } from '@visin/backend-core';
+import { NotFoundError, escapeRegex, paginationOf } from '@visin/backend-core';
 import { DatasetItem, IDatasetItem } from '../models/DatasetItem';
 import * as files from '../clients/fileServiceClient';
 import { DatasetAccess, readableDataset } from './accessService';
@@ -51,12 +51,14 @@ export const listItems = async (access: DatasetAccess, datasetId: string, query:
     DatasetItem.countDocuments(filter)
   ]);
   const { urls, expiresMs } = await files.getDownloadUrls(
-    items.flatMap((item) => [withData ? item.fileId : undefined, item.thumbnailFileId || item.fileId]).filter(Boolean) as string[],
+    items
+      .flatMap((item) => [withData ? item.fileId : undefined, item.thumbnailFileId || item.fileId])
+      .filter(Boolean) as string[],
     URL_MINUTES
   );
   return {
     items: items.map((item) => toItemView(item, urls, withData)),
-    pagination: { page: query.page, limit: query.limit, total, pages: Math.ceil(total / query.limit) },
+    pagination: paginationOf({ page: query.page, limit: query.limit, total }),
     urlsExpireAt: new Date(expiresMs).toISOString()
   };
 };
@@ -64,8 +66,13 @@ export const listItems = async (access: DatasetAccess, datasetId: string, query:
 /** One file with its full-size URL and, for JSON, its content. */
 export const getItem = async (access: DatasetAccess, datasetId: string, itemId: string) => {
   const dataset = await readableDataset(access, datasetId);
-  const item = Types.ObjectId.isValid(itemId) ? await DatasetItem.findOne({ _id: itemId, datasetId: dataset._id }) : null;
+  const item = Types.ObjectId.isValid(itemId)
+    ? await DatasetItem.findOne({ _id: itemId, datasetId: dataset._id })
+    : null;
   if (!item) throw new NotFoundError('Item not found');
-  const { urls } = await files.getDownloadUrls([item.fileId, item.thumbnailFileId].filter(Boolean) as string[], URL_MINUTES);
+  const { urls } = await files.getDownloadUrls(
+    [item.fileId, item.thumbnailFileId].filter(Boolean) as string[],
+    URL_MINUTES
+  );
   return toItemView(item, urls, true);
 };

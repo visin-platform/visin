@@ -15,10 +15,10 @@ const called = callService as unknown as Mock;
 
 beforeEach(() => {
   vi.clearAllMocks();
-  process.env.DATASET_INTERNAL_URL = 'http://dataset-service:5010';
+  process.env.DATASET_SERVICE_URL = 'http://dataset-service:5010';
 });
 
-afterAll(() => delete process.env.DATASET_INTERNAL_URL);
+afterAll(() => delete process.env.DATASET_SERVICE_URL);
 
 describe('datasets client', () => {
   it('lists through dataset-service with the forwarded key, from the first page', async () => {
@@ -54,7 +54,7 @@ describe('datasets client', () => {
   });
 
   it('falls back to the public address', async () => {
-    delete process.env.DATASET_INTERNAL_URL;
+    delete process.env.DATASET_SERVICE_URL;
     process.env.DATASET_SERVICE_URL = 'https://dataset-api.example.com/';
     called.mockResolvedValue({ datasets: [] });
     await datasets.list('k', {});

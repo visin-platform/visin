@@ -6,7 +6,13 @@ import type { PaperCard } from '../../types/paper';
 import PaperAuthors from './PaperAuthors';
 
 const clamp = (lines: number) =>
-  ({ display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: lines, overflow: 'hidden', overflowWrap: 'anywhere' }) as const;
+  ({
+    display: '-webkit-box',
+    WebkitBoxOrient: 'vertical',
+    WebkitLineClamp: lines,
+    overflow: 'hidden',
+    overflowWrap: 'anywhere'
+  }) as const;
 
 interface PaperListItemProps {
   paper: PaperCard;
@@ -22,7 +28,11 @@ const PaperListItem: React.FC<PaperListItemProps> = ({ paper, onRestore }) => {
     <Card elevation={0} sx={{ border: '1px solid', borderColor: 'divider' }} component="article">
       <CardContent sx={{ display: 'grid', gap: 1 }}>
         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, justifyContent: 'space-between' }}>
-          <Typography variant="h6" component="h2" sx={{ fontSize: '1.05rem', fontWeight: 700, lineHeight: 1.35, ...clamp(3) }}>
+          <Typography
+            variant="h6"
+            component="h2"
+            sx={{ fontSize: '1.05rem', fontWeight: 700, lineHeight: 1.35, ...clamp(3) }}
+          >
             <Link component={RouterLink} to={`/papers/${paper.id}`} underline="hover" color="inherit">
               {paper.title}
             </Link>

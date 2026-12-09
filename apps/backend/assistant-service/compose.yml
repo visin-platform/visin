@@ -22,12 +22,11 @@ services:
       AUTH_SERVICE_URL: ${AUTH_SERVICE_URL}
       GROUP_SERVICE_URL: ${GROUP_SERVICE_URL}
       VISION_SERVICE_URL: ${VISION_SERVICE_URL}
-      MCP_INTERNAL_URL: ${MCP_INTERNAL_URL:-}
+      MCP_SERVICE_URL: ${MCP_SERVICE_URL:-}
       # Chat is its own service: this one reads its collections and asks it, here, to change them.
-      CHAT_INTERNAL_URL: ${CHAT_INTERNAL_URL:-http://chat-service:5012}
+      CHAT_SERVICE_URL: ${CHAT_SERVICE_URL:-http://chat-service:5012}
       CORS_ORIGIN: ${CORS_ORIGIN}
       # Pictures an assistant is shown are read from file-service.
-      FILE_SERVICE_INTERNAL_URL: ${FILE_SERVICE_INTERNAL_URL:-}
       FILE_SERVICE_URL: ${FILE_SERVICE_URL:-http://file-service:5002}
       FILE_SERVICE_API_KEY: ${FILE_SERVICE_API_KEY:?Set the same FILE_SERVICE_API_KEY as file-service}
       # Optional. With Redis, a worker finds a new question at once instead of at its next look (a second).
@@ -58,10 +57,9 @@ services:
       AUTH_SERVICE_URL: ${AUTH_SERVICE_URL}
       GROUP_SERVICE_URL: ${GROUP_SERVICE_URL}
       VISION_SERVICE_URL: ${VISION_SERVICE_URL}
-      MCP_INTERNAL_URL: ${MCP_INTERNAL_URL:-}
-      CHAT_INTERNAL_URL: ${CHAT_INTERNAL_URL:-http://chat-service:5012}
+      MCP_SERVICE_URL: ${MCP_SERVICE_URL:-}
+      CHAT_SERVICE_URL: ${CHAT_SERVICE_URL:-http://chat-service:5012}
       CORS_ORIGIN: ${CORS_ORIGIN}
-      FILE_SERVICE_INTERNAL_URL: ${FILE_SERVICE_INTERNAL_URL:-}
       FILE_SERVICE_URL: ${FILE_SERVICE_URL:-http://file-service:5002}
       FILE_SERVICE_API_KEY: ${FILE_SERVICE_API_KEY:?Set the same FILE_SERVICE_API_KEY as file-service}
       REDIS_URL: ${REDIS_URL:-}

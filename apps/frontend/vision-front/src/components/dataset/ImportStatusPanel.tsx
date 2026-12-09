@@ -41,7 +41,15 @@ const runningProgress = (imported: DatasetImport, archiveBytes?: number): { text
   return { text: `Importing images… ${imported.processed.toLocaleString()} stored${already}.` };
 };
 
-const ImportStatusPanel: React.FC<ImportStatusPanelProps> = ({ imported, archiveBytes, canWrite, cancelling, onCancel, onRemap, onResume }) => {
+const ImportStatusPanel: React.FC<ImportStatusPanelProps> = ({
+  imported,
+  archiveBytes,
+  canWrite,
+  cancelling,
+  onCancel,
+  onRemap,
+  onResume
+}) => {
   const [showErrors, setShowErrors] = useState(false);
   const active = imported.status === 'queued' || imported.status === 'running';
   const errors = imported.errors ?? [];
@@ -51,7 +59,13 @@ const ImportStatusPanel: React.FC<ImportStatusPanelProps> = ({ imported, archive
     return (
       <Alert
         severity="info"
-        action={canWrite && <Button color="inherit" size="small" onClick={onCancel} disabled={cancelling}>Cancel</Button>}
+        action={
+          canWrite && (
+            <Button color="inherit" size="small" onClick={onCancel} disabled={cancelling}>
+              Cancel
+            </Button>
+          )
+        }
         sx={{ mb: 3 }}
       >
         <Typography variant="body2" sx={{ mb: 1 }}>
@@ -69,10 +83,18 @@ const ImportStatusPanel: React.FC<ImportStatusPanelProps> = ({ imported, archive
     );
   }
 
-  const severity = imported.status === 'failed' ? 'error' : imported.status === 'cancelled' || errors.length > 0 || imported.stale ? 'warning' : 'success';
+  const severity =
+    imported.status === 'failed'
+      ? 'error'
+      : imported.status === 'cancelled' || errors.length > 0 || imported.stale
+        ? 'warning'
+        : 'success';
   // A stopped import keeps what it stored, which a resume skips.
   const stored = imported.processed + imported.skipped;
-  const kept = stored > 0 ? ` The ${stored.toLocaleString()} file${stored === 1 ? '' : 's'} it stored ${stored === 1 ? 'is' : 'are'} kept.` : '';
+  const kept =
+    stored > 0
+      ? ` The ${stored.toLocaleString()} file${stored === 1 ? '' : 's'} it stored ${stored === 1 ? 'is' : 'are'} kept.`
+      : '';
   const stopped = imported.status === 'failed' || imported.status === 'cancelled';
   const summary =
     imported.status === 'failed'
@@ -114,7 +136,11 @@ const ImportStatusPanel: React.FC<ImportStatusPanelProps> = ({ imported, archive
         <List dense sx={{ maxHeight: 240, overflow: 'auto' }}>
           {errors.slice(0, 200).map((error, index) => (
             <ListItem key={`${error.path}-${index}`} disableGutters>
-              <ListItemText primary={error.reason} secondary={error.path} slotProps={{ secondary: { sx: { fontFamily: 'monospace' } } }} />
+              <ListItemText
+                primary={error.reason}
+                secondary={error.path}
+                slotProps={{ secondary: { sx: { fontFamily: 'monospace' } } }}
+              />
             </ListItem>
           ))}
         </List>

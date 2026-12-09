@@ -67,7 +67,9 @@ export type HubModelLink = z.infer<typeof hubModelLinkSchema> & {
 export const hubModelLinkPaths = { repo: String, revision: String, path: String, space: String };
 
 /** What makes two links the same: the filter that finds an existing one. `path: null` matches one stored without. */
-export const hubModelLinkIdentity = (link: Pick<HubModelLink, 'provider' | 'repo' | 'revision'> & { path?: string | null }) => ({
+export const hubModelLinkIdentity = (
+  link: Pick<HubModelLink, 'provider' | 'repo' | 'revision'> & { path?: string | null }
+) => ({
   provider: link.provider,
   repo: link.repo,
   revision: link.revision,
@@ -123,11 +125,18 @@ export const hubDataSchema = z.strictObject({
 export type HubData = z.infer<typeof hubDataSchema>;
 
 /** The field in which two pins of a Hub dataset differ, or `undefined` when they are the same data. */
-export function hubDatasetMismatch(declared: Pick<HubData, 'repo' | 'commit'>, observed: Pick<HubData, 'repo' | 'commit'>): string | undefined {
+export function hubDatasetMismatch(
+  declared: Pick<HubData, 'repo' | 'commit'>,
+  observed: Pick<HubData, 'repo' | 'commit'>
+): string | undefined {
   if (declared.repo.toLowerCase() !== observed.repo.toLowerCase()) return 'repo';
   return declared.commit === observed.commit ? undefined : 'commit';
 }
 
 /** What a public page may say of a Hub dataset: the pin. */
-export const hubDatasetView = (data: Pick<HubData, 'repo' | 'commit'>) => ({ kind: HUB, repo: data.repo, commit: data.commit });
+export const hubDatasetView = (data: Pick<HubData, 'repo' | 'commit'>) => ({
+  kind: HUB,
+  repo: data.repo,
+  commit: data.commit
+});
 export type PublicHubData = ReturnType<typeof hubDatasetView>;

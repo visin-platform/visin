@@ -6,9 +6,11 @@ describe('TrainingDetailTabs', () => {
   it('renders every tab but Models when the run keeps no model', () => {
     render(<TrainingDetailTabs value="overview" onChange={vi.fn()} />);
 
-    ['Overview', 'Epochs', 'Evaluations', 'Visualizations', 'System Info', 'Config', 'Benchmarks', 'Analysis'].forEach((label) => {
-      expect(screen.getByRole('tab', { name: label })).toBeInTheDocument();
-    });
+    ['Overview', 'Epochs', 'Evaluations', 'Visualizations', 'System Info', 'Config', 'Benchmarks', 'Analysis'].forEach(
+      (label) => {
+        expect(screen.getByRole('tab', { name: label })).toBeInTheDocument();
+      }
+    );
     expect(screen.queryByRole('tab', { name: 'Models' })).not.toBeInTheDocument();
   });
 
@@ -22,7 +24,12 @@ describe('TrainingDetailTabs', () => {
 
   it('offers Samples and Audit, right after Overview, on an inference run only', () => {
     const { unmount } = render(<TrainingDetailTabs value="overview" onChange={vi.fn()} inference />);
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent).slice(0, 4)).toEqual(['Overview', 'Samples', 'Audit', 'Progress']);
+    expect(
+      screen
+        .getAllByRole('tab')
+        .map((tab) => tab.textContent)
+        .slice(0, 4)
+    ).toEqual(['Overview', 'Samples', 'Audit', 'Progress']);
     unmount();
     render(<TrainingDetailTabs value="overview" onChange={vi.fn()} />);
     expect(screen.queryByRole('tab', { name: 'Samples' })).not.toBeInTheDocument();
@@ -74,16 +81,19 @@ describe('TrainingDetailTabs on a phone', () => {
     asPhone();
     render(<TrainingDetailTabs value="overview" onChange={vi.fn()} />);
 
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Overview', 'Epochs', 'Evaluations', 'More']);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Overview',
+      'Epochs',
+      'Evaluations',
+      'More'
+    ]);
 
     fireEvent.click(screen.getByRole('tab', { name: 'More' }));
-    expect(within(screen.getByRole('menu')).getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
-      'Visualizations',
-      'System Info',
-      'Config',
-      'Benchmarks',
-      'Analysis'
-    ]);
+    expect(
+      within(screen.getByRole('menu'))
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent)
+    ).toEqual(['Visualizations', 'System Info', 'Config', 'Benchmarks', 'Analysis']);
   });
 
   it('opens a tab from the menu, and names it on the menu’s own tab so the bar still says where it is', () => {
@@ -119,4 +129,3 @@ describe('TrainingDetailTabs on a phone', () => {
     expect(screen.getByRole('menuitem', { name: 'Models' })).toBeInTheDocument();
   });
 });
-

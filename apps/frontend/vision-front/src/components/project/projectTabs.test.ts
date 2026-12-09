@@ -33,6 +33,8 @@ describe('hiddenProjectTabs', () => {
     expect(hiddenProjectTabs(inference, { visualizationsCount: 0, benchmarksCount: 0 })).toEqual(
       new Set(['comparisons', 'models', 'visualizations', 'benchmarks'])
     );
-    expect(hiddenProjectTabs(inference, { visualizationsCount: 4, benchmarksCount: 1 })).toEqual(new Set(['comparisons', 'models']));
+    expect(hiddenProjectTabs(inference, { visualizationsCount: 4, benchmarksCount: 1 })).toEqual(
+      new Set(['comparisons', 'models'])
+    );
   });
 });

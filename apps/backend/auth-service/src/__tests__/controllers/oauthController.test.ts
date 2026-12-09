@@ -112,7 +112,7 @@ const user = { id: 'u1', email: 'a@b.com', name: 'A B' };
 beforeEach(() => {
   vi.clearAllMocks();
   process.env.JWT_SECRET = SECRET;
-  process.env.AUTH_SERVICE_PUBLIC_URL = ISSUER;
+  process.env.AUTH_PUBLIC_URL = ISSUER;
   process.env.MCP_PUBLIC_URL = RESOURCE;
   process.env.AUTH_FRONT_URL = 'https://auth.example.test';
   mocked.findClient.mockResolvedValue(CLIENT);
@@ -120,7 +120,7 @@ beforeEach(() => {
 
 afterAll(() => {
   delete process.env.JWT_SECRET;
-  delete process.env.AUTH_SERVICE_PUBLIC_URL;
+  delete process.env.AUTH_PUBLIC_URL;
   delete process.env.MCP_PUBLIC_URL;
   delete process.env.AUTH_FRONT_URL;
 });
@@ -287,23 +287,20 @@ describe('authorize', () => {
   // deployment's addresses would name the wrong issuer in the tokens and send
   // users to someone else's sign-in page, so an unconfigured flow stops instead.
   it('refuses to run without its public URLs rather than assuming a domain', async () => {
-    delete process.env.AUTH_SERVICE_PUBLIC_URL;
-    delete process.env.AUTH_SERVICE_URL;
+    delete process.env.AUTH_PUBLIC_URL;
     delete process.env.MCP_PUBLIC_URL;
     delete process.env.AUTH_FRONT_URL;
     const res = makeRes();
 
     await expect(authorize(makeReq({ query: authorizeQuery() }), res)).rejects.toThrow(/set to a public address/);
     expect(res.redirect).not.toHaveBeenCalled();
-    expect(() => authorizationServerMetadata(makeReq({}), makeRes())).toThrow(
-      'AUTH_SERVICE_PUBLIC_URL or AUTH_SERVICE_URL'
-    );
+    expect(() => authorizationServerMetadata(makeReq({}), makeRes())).toThrow('AUTH_PUBLIC_URL');
   });
 
   it('trims a trailing slash off a configured URL', async () => {
     // Otherwise the issuer on the token and the one in the metadata differ by a
     // character, and a client checking `iss` rejects a perfectly good response.
-    process.env.AUTH_SERVICE_PUBLIC_URL = `${ISSUER}/`;
+    process.env.AUTH_PUBLIC_URL = `${ISSUER}/`;
     const res = makeRes();
 
     await authorize(makeReq({ query: authorizeQuery(), user }), res);

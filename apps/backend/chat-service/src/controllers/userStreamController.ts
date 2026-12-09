@@ -46,7 +46,8 @@ export function createUserStreamController(): RequestHandler {
     let timer: NodeJS.Timeout | undefined;
 
     const later = (busy: boolean) => {
-      if (!stopped) timer = setTimeout(() => void tick(), busy ? BUSY_POLL_MS : pollDelay(IDLE_POLL_MS, SIGNALLED_IDLE_POLL_MS));
+      if (!stopped)
+        timer = setTimeout(() => void tick(), busy ? BUSY_POLL_MS : pollDelay(IDLE_POLL_MS, SIGNALLED_IDLE_POLL_MS));
     };
     const write = (frame: string) => {
       wroteAt = Date.now();

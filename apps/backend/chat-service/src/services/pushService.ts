@@ -1,4 +1,4 @@
-import { decryptSecret, encryptSecret, isEncryptionConfigured, logger } from '@visin/backend-core';
+import { decryptSecret, encryptSecret, isEncryptionConfigured, logger, errorMessage } from '@visin/backend-core';
 import webpush from 'web-push';
 import { DeploymentSecret } from '../models/DeploymentSecret';
 import { PushSubscription } from '../models/PushSubscription';
@@ -198,7 +198,7 @@ export async function sendToUsers(
           { returnDocument: 'after' }
         );
         if (failed && failed.failureCount >= MAX_FAILURES) await PushSubscription.deleteOne({ _id: failed._id });
-        logger.warn('Web Push send failed', { status, error: (error as Error).message });
+        logger.warn('Web Push send failed', { status, error: errorMessage(error) });
       }
     })
   );

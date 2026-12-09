@@ -2,11 +2,11 @@ import { claimUpload, reserveUpload } from './uploadReservationService';
 import { assertEpochWrite } from './writeAccessService';
 import { randomUUID as uuidv4 } from 'crypto';
 import { QueryFilter } from 'mongoose';
-import { ConflictError, ForbiddenError, NotFoundError, logger, escapeRegex } from '@visin/backend-core';
+import { ConflictError, ForbiddenError, NotFoundError, logger, escapeRegex, paginationOf } from '@visin/backend-core';
 import EpochVisualization, { IEpochVisualization } from '../models/EpochVisualization';
 import Epoch from '../models/Epoch';
 import Training from '../models/Training';
-import { getSignedUrl, getUploadSignedUrl, type SignedUrlData } from '../clients/fileServiceClient';
+import { getSignedUrl, getUploadUrl, type SignedUrlData } from '../clients/fileServiceClient';
 import { checkProjectAccess, getVisibleTrainingIds, resolveProject } from './projectAccessService';
 import type { GetVisualizationsByTrainingQuery } from '../validation/visualizationSchemas';
 
@@ -86,7 +86,7 @@ export const getVisualizationUploadUrl = async (
   const fileId = `visualizations/${epoch._id}/${folder}/${visualization_uuid}.${extension}`;
 
   await reserveUpload(fileId, 'visualization', epoch_uuid, mimetype, userId, visualization_uuid);
-  const uploadUrl = await getUploadSignedUrl(fileId, mimetype, 15);
+  const { url: uploadUrl } = await getUploadUrl(fileId, { mimetype });
 
   logger.info('Visualization upload URL generated', {
     visualization_uuid,
@@ -296,7 +296,7 @@ export const getVisualizationsByTraining = async (
     return {
       visualizations: visualizationsWithUrls,
       total,
-      pagination: { page, limit, total, pages: Math.ceil(total / limit) }
+      pagination: paginationOf({ page, limit, total })
     };
   }
 
@@ -316,8 +316,7 @@ export const getVisualizationsByTraining = async (
     const [trainings, totalRuns] = perTraining
       ? await Promise.all([runQuery.skip((page - 1) * limit).limit(limit), Training.countDocuments(runFilter)])
       : [await runQuery, undefined];
-    const runPages =
-      totalRuns === undefined ? {} : { pagination: { page, limit, total: totalRuns, pages: Math.ceil(totalRuns / limit) } };
+    const runPages = totalRuns === undefined ? {} : { pagination: paginationOf({ page, limit, total: totalRuns }) };
 
     if (trainings.length === 0) {
       return { trainings: [], total: 0, ...runPages };
@@ -399,7 +398,7 @@ export const getVisualizationsByTraining = async (
   return {
     visualizations: visualizationsWithUrls,
     total,
-    pagination: { page, limit, total, pages: Math.ceil(total / limit) }
+    pagination: paginationOf({ page, limit, total })
   };
 };
 

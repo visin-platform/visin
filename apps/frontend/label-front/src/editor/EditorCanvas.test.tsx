@@ -46,7 +46,13 @@ const setup = (overrides: Partial<EditorCanvasProps> = {}, doc = new EditorDocum
   };
   const view = render(<EditorCanvas {...props} />);
   const surface = screen.getByTestId('editor-canvas');
-  const at = (x: number, y: number, extra: Record<string, unknown> = {}) => ({ clientX: x, clientY: y, button: 0, pointerId: 1, ...extra });
+  const at = (x: number, y: number, extra: Record<string, unknown> = {}) => ({
+    clientX: x,
+    clientY: y,
+    button: 0,
+    pointerId: 1,
+    ...extra
+  });
   const drag = (from: [number, number], to: [number, number], extra: Record<string, unknown> = {}) => {
     fireEvent.pointerDown(surface, at(from[0], from[1], extra));
     fireEvent.pointerMove(surface, at(to[0], to[1], extra));
@@ -128,7 +134,10 @@ describe('rendering', () => {
   });
 
   it('draws no radar when it is off, and clears what was there', () => {
-    const images = { frame: { url: 'f', width: WIDTH, height: HEIGHT }, sensors: [{ key: 'radar' as const, kind: 'points' as const, points: [{ u: 1, v: 1 }] }] };
+    const images = {
+      frame: { url: 'f', width: WIDTH, height: HEIGHT },
+      sensors: [{ key: 'radar' as const, kind: 'points' as const, points: [{ u: 1, v: 1 }] }]
+    };
 
     setup({ images, overlays: { lidar: false, radar: false } });
 
@@ -149,7 +158,13 @@ describe('rendering', () => {
   it('copes with a browser that gives no canvas context', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
 
-    setup({ images: { frame: { url: 'f', width: WIDTH, height: HEIGHT }, sensors: [{ key: 'radar', kind: 'points', points: [] }] }, overlays: { lidar: false, radar: true } });
+    setup({
+      images: {
+        frame: { url: 'f', width: WIDTH, height: HEIGHT },
+        sensors: [{ key: 'radar', kind: 'points', points: [] }]
+      },
+      overlays: { lidar: false, radar: true }
+    });
 
     expect(screen.getByTestId('editor-canvas')).toBeInTheDocument();
   });
@@ -184,7 +199,9 @@ describe('framing', () => {
     const { surface, props } = setup();
 
     act(() => {
-      surface.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, clientX: 0, clientY: 0, cancelable: true, bubbles: true }));
+      surface.dispatchEvent(
+        new WheelEvent('wheel', { deltaY: 100, clientX: 0, clientY: 0, cancelable: true, bubbles: true })
+      );
     });
 
     expect((props.onViewportChange as ReturnType<typeof vi.fn>).mock.calls.at(-1)![0].scale).toBeLessThan(1);
@@ -367,7 +384,10 @@ describe('painting', () => {
 
   it('does not paint over another class unless shift is held', () => {
     const doc = new EditorDocument(WIDTH, HEIGHT);
-    doc.load([], Uint8Array.from({ length: WIDTH * HEIGHT }, (_, i) => (i === 50 * WIDTH + 100 ? 1 : 0)));
+    doc.load(
+      [],
+      Uint8Array.from({ length: WIDTH * HEIGHT }, (_, i) => (i === 50 * WIDTH + 100 ? 1 : 0))
+    );
     const careful = setup({ tool: 'brush', activeClass: roadClass, brushRadius: 3 }, doc);
 
     careful.drag([100, 50], [100, 50]);
@@ -560,7 +580,11 @@ describe('segment tool', () => {
   });
 
   it('uses the class colour when there is no active class', () => {
-    setup({ tool: 'sam', activeClass: null, sam: sam({ preview: { width: WIDTH, height: HEIGHT, data: new Uint8Array(WIDTH * HEIGHT) } }) });
+    setup({
+      tool: 'sam',
+      activeClass: null,
+      sam: sam({ preview: { width: WIDTH, height: HEIGHT, data: new Uint8Array(WIDTH * HEIGHT) } })
+    });
     expect(screen.getByTestId('sam-preview')).toBeInTheDocument();
   });
 });

@@ -22,7 +22,13 @@ const makeEpoch = (mean_iou: number, precision = 0.5, recall = 0.5): TrainingCom
 
 const makeTraining = (id: string, name: string, epochs: TrainingComparison['epochs']): TrainingComparison => ({
   training: { _id: id, name, status: 'completed', createdAt: '', updatedAt: '' },
-  metrics: { totalEpochs: epochs.length, totalTime: 0, avgEpochTime: 0, maxEpochTime: 0, cost: { totalHours: 0, cpuCost: 0, gpuCost: 0, totalCost: 0 } },
+  metrics: {
+    totalEpochs: epochs.length,
+    totalTime: 0,
+    avgEpochTime: 0,
+    maxEpochTime: 0,
+    cost: { totalHours: 0, cpuCost: 0, gpuCost: 0, totalCost: 0 }
+  },
   lastEpoch: epochs[epochs.length - 1] ?? null,
   epochs,
   aggregatedEvaluations: null,
@@ -99,30 +105,27 @@ describe('sortTrainingsWithMetrics', () => {
 
   it('sorts descending by mean value', () => {
     const sorted = sortTrainingsWithMetrics(data, 'meanIoU', 'desc');
-    expect(sorted.map(d => d.training._id)).toEqual(['b', 'a']);
+    expect(sorted.map((d) => d.training._id)).toEqual(['b', 'a']);
   });
 
   it('sorts by training name when column is "training"', () => {
     const sorted = sortTrainingsWithMetrics(data, 'training', 'asc');
-    expect(sorted.map(d => d.training._id)).toEqual(['a', 'b']);
+    expect(sorted.map((d) => d.training._id)).toEqual(['a', 'b']);
   });
 
   it('sorts by training name descending', () => {
     const sorted = sortTrainingsWithMetrics(data, 'training', 'desc');
-    expect(sorted.map(d => d.training._id)).toEqual(['b', 'a']);
+    expect(sorted.map((d) => d.training._id)).toEqual(['b', 'a']);
   });
 
   it('sorts ascending by metric value and treats missing metrics as lowest', () => {
     const sorted = sortTrainingsWithMetrics(
-      [
-        ...data,
-        { training: { _id: 'd', name: 'D' } as any, metrics: {} }
-      ],
+      [...data, { training: { _id: 'd', name: 'D' } as any, metrics: {} }],
       'meanIoU',
       'asc'
     );
 
-    expect(sorted.map(d => d.training._id)).toEqual(['d', 'a', 'b']);
+    expect(sorted.map((d) => d.training._id)).toEqual(['d', 'a', 'b']);
   });
 });
 

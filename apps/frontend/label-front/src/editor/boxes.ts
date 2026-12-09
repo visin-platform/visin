@@ -35,7 +35,10 @@ export const clampBox = (bbox: Bbox, width: number, height: number): Bbox => {
 export const isDrawable = (bbox: Bbox): boolean => bbox[2] >= MIN_BOX_SIZE && bbox[3] >= MIN_BOX_SIZE;
 
 export const containsPoint = (bbox: Bbox, x: number, y: number, tolerance = 0): boolean =>
-  x >= bbox[0] - tolerance && x <= bbox[0] + bbox[2] + tolerance && y >= bbox[1] - tolerance && y <= bbox[1] + bbox[3] + tolerance;
+  x >= bbox[0] - tolerance &&
+  x <= bbox[0] + bbox[2] + tolerance &&
+  y >= bbox[1] - tolerance &&
+  y <= bbox[1] + bbox[3] + tolerance;
 
 /**
  * The box under a point. Later boxes are drawn on top, so they win; among boxes

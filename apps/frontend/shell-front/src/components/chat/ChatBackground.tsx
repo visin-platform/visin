@@ -1,5 +1,5 @@
 import { Component, Suspense, type ReactNode } from 'react';
-import { remoteChatCalls } from '../../remotes';
+import { remoteChatCalls } from '../../federation/remotes';
 import { useChatDock } from './chatDock';
 
 /** Chat's background part failing (chat down, mid-deploy) is not worth a message: the app goes on without it. */

@@ -13,7 +13,10 @@ setupChatTests();
 // worker to find, and tells it so.
 it('stores a question with its hidden request, and keeps the request out of what anyone reads', async () => {
   const id = await create('assistant', []);
-  const sent = await request(`/conversations/${id}/messages`, 'alice', { body: 'Explain validation', clientId: 'assistant-001' });
+  const sent = await request(`/conversations/${id}/messages`, 'alice', {
+    body: 'Explain validation',
+    clientId: 'assistant-001'
+  });
   expect(sent.status).toBe(201);
   expect(sent.body.data.assistantRequest).toBeUndefined();
   const stored = await Message.findOne({ conversationId: id }).select('+assistantRequest');
@@ -23,7 +26,11 @@ it('stores a question with its hidden request, and keeps the request out of what
 
 it('puts the question to an assistant as the person who asks, in this conversation, at its membership version', async () => {
   const id = await create('assistant', []);
-  await request(`/conversations/${id}/messages`, 'alice', { body: 'Which is best?', clientId: 'assistant-002', screen: { tabId: 'tab-12345', path: '/projects' } });
+  await request(`/conversations/${id}/messages`, 'alice', {
+    body: 'Which is best?',
+    clientId: 'assistant-002',
+    screen: { tabId: 'tab-12345', path: '/projects' }
+  });
   expect(assistants.prepare).toHaveBeenCalledWith(
     expect.objectContaining({
       person: { id: 'alice', email: 'alice@test.invalid', name: 'alice' },
@@ -48,9 +55,18 @@ it('binds a thread that had no assistant to the one the assistant service chose,
   await Conversation.updateOne({ _id: id }, { $unset: { assistantId: 1 } });
   vi.mocked(assistants.prepare).mockResolvedValueOnce({
     bindAssistantId: 'default-bot',
-    request: { userId: 'alice', email: 'alice@test.invalid', name: 'alice', assistantId: 'default-bot', assistantName: 'Default', membershipVersion: 1 }
+    request: {
+      userId: 'alice',
+      email: 'alice@test.invalid',
+      name: 'alice',
+      assistantId: 'default-bot',
+      assistantName: 'Default',
+      membershipVersion: 1
+    }
   });
-  expect((await request(`/conversations/${id}/messages`, 'alice', { body: 'Hello', clientId: 'assistant-004' })).status).toBe(201);
+  expect(
+    (await request(`/conversations/${id}/messages`, 'alice', { body: 'Hello', clientId: 'assistant-004' })).status
+  ).toBe(201);
   expect((await Conversation.findById(id))?.assistantId).toBe('default-bot');
 });
 
@@ -65,9 +81,13 @@ it('asks again for the assistant that is bound when another got there first', as
       return { bindAssistantId: 'default-bot', request: { ...request1, assistantId: 'default-bot' } };
     })
     .mockImplementationOnce(async (input) => ({ request: { ...request1, assistantId: input.assistantId ?? 'none' } }));
-  expect((await request(`/conversations/${id}/messages`, 'alice', { body: 'Hello', clientId: 'assistant-005' })).status).toBe(201);
+  expect(
+    (await request(`/conversations/${id}/messages`, 'alice', { body: 'Hello', clientId: 'assistant-005' })).status
+  ).toBe(201);
   expect((await Conversation.findById(id))?.assistantId).toBe('other-bot');
-  expect((await Message.findOne({ conversationId: id }).select('+assistantRequest'))?.assistantRequest?.assistantId).toBe('other-bot');
+  expect(
+    (await Message.findOne({ conversationId: id }).select('+assistantRequest'))?.assistantRequest?.assistantId
+  ).toBe('other-bot');
 });
 
 it('wakes the worker and the conversation’s streams when a question is saved', async () => {

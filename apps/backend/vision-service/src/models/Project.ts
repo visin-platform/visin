@@ -93,19 +93,25 @@ const ProjectSchema: Schema = new Schema(
       required: false
     },
     storage: {
-      type: new Schema({
-        provider: { type: String, enum: STORAGE_PROVIDERS, required: true },
-        // What the provider keeps about the project: validated by the provider's own schema, so its fields are its own.
-        settings: { type: Schema.Types.Mixed }
-      }, { _id: false, minimize: false }),
+      type: new Schema(
+        {
+          provider: { type: String, enum: STORAGE_PROVIDERS, required: true },
+          // What the provider keeps about the project: validated by the provider's own schema, so its fields are its own.
+          settings: { type: Schema.Types.Mixed }
+        },
+        { _id: false, minimize: false }
+      ),
       required: false
     },
     stallAfterMinutes: { type: Number, default: 30, min: 1, max: 10080 },
     cover: {
-      type: new Schema({
-        visualizationUuid: { type: String, required: true },
-        fileId: { type: String, required: true }
-      }, { _id: false }),
+      type: new Schema(
+        {
+          visualizationUuid: { type: String, required: true },
+          fileId: { type: String, required: true }
+        },
+        { _id: false }
+      ),
       required: false
     },
     costing: {

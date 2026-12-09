@@ -45,11 +45,17 @@ function renderPage(path = '/visualizations') {
 }
 
 const training1 = {
-  _id: 't1', uuid: 'uuid-1', name: 'Training One', total: 2,
+  _id: 't1',
+  uuid: 'uuid-1',
+  name: 'Training One',
+  total: 2,
   types: [{ type: 'segmentation', count: 2, epochs: [1, 2] }]
 };
 const training2 = {
-  _id: 't2', uuid: 'uuid-2', name: 'Training Two', total: 1,
+  _id: 't2',
+  uuid: 'uuid-2',
+  name: 'Training Two',
+  total: 1,
   types: [{ type: 'segmentation', count: 1, epochs: [1] }]
 };
 const page = (visualizations: unknown[], total = visualizations.length) => ({
@@ -162,7 +168,7 @@ describe('VisualizationsPage', () => {
     expect(await screen.findByText('Showing the latest 1 of 350')).toBeInTheDocument();
   });
 
-  it('shows an error when a type\'s images fail to load', async () => {
+  it("shows an error when a type's images fail to load", async () => {
     visualizationServiceMock.getVisualizationSummary.mockResolvedValue([training1]);
     visualizationServiceMock.getVisualizationsByTraining.mockRejectedValue(new Error('down'));
 
@@ -224,7 +230,10 @@ describe('VisualizationsPage', () => {
 
   describe('model outputs', () => {
     const outputsRun = {
-      _id: 't3', uuid: 'uuid-3', name: 'Outputs Run', total: 9,
+      _id: 't3',
+      uuid: 'uuid-3',
+      name: 'Outputs Run',
+      total: 9,
       types: [
         { type: 'mask', count: 3, epochs: [1, 2] },
         { type: 'segment', count: 3, epochs: [1, 2] },
@@ -258,7 +267,18 @@ describe('VisualizationsPage', () => {
       vi.mocked(trainingService.getTrainingById).mockResolvedValue({
         success: true,
         data: {
-          models: [{ provider: 'visin', epoch: 1, modelInfo: { train_classes: [{ name: 'road', index: 0 }, { name: 'car', index: 1 }] } }]
+          models: [
+            {
+              provider: 'visin',
+              epoch: 1,
+              modelInfo: {
+                train_classes: [
+                  { name: 'road', index: 0 },
+                  { name: 'car', index: 1 }
+                ]
+              }
+            }
+          ]
         }
       } as never);
     });
@@ -278,7 +298,10 @@ describe('VisualizationsPage', () => {
       expect(screen.getByLabelText('Confidence scale')).toHaveTextContent('0.50');
       expect(trainingService.getTrainingById).toHaveBeenCalledWith('t3');
 
-      expect(visualizationServiceMock.getVisualizationsByTraining).toHaveBeenCalledWith('uuid-3', expect.objectContaining({ type: 'mask', epoch: 1 }));
+      expect(visualizationServiceMock.getVisualizationsByTraining).toHaveBeenCalledWith(
+        'uuid-3',
+        expect.objectContaining({ type: 'mask', epoch: 1 })
+      );
 
       fireEvent.click(screen.getByRole('button', { name: 'Epoch 2' }));
       expect(await screen.findByRole('region', { name: 'Frame f9' })).toBeInTheDocument();
@@ -338,7 +361,11 @@ describe('VisualizationsPage', () => {
       ]);
       byType.mask = epochs.map((epoch) => output('mask', `e${epoch}`, epoch));
       visualizationServiceMock.getVisualizationsByTraining.mockImplementation(
-        async (_uuid: string, { epoch }: { epoch?: number }) => page(byType.mask.filter((row) => row.epoch === epoch), 250)
+        async (_uuid: string, { epoch }: { epoch?: number }) =>
+          page(
+            byType.mask.filter((row) => row.epoch === epoch),
+            250
+          )
       );
       vi.mocked(trainingService.getTrainingById).mockResolvedValue({ success: true, data: {} } as never);
       renderPage('/visualizations?training=uuid-3&view=outputs&epoch=3');

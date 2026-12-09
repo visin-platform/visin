@@ -101,11 +101,11 @@ const byOrderThenName = (a: TaxonomyTerm, b: TaxonomyTerm) => {
  */
 const mergeTerms = (configured: TaxonomyTerm[] | undefined, discovered: string[]): ResolvedTerm[] => {
   const ordered = [...(configured ?? [])].sort(byOrderThenName);
-  const seen = new Set(ordered.map(term => term.key));
-  const extras = discovered.filter(key => !seen.has(key)).sort((a, b) => a.localeCompare(b));
+  const seen = new Set(ordered.map((term) => term.key));
+  const extras = discovered.filter((key) => !seen.has(key)).sort((a, b) => a.localeCompare(b));
 
-  return [...ordered.map(t => t.key), ...extras].map((key, index) => {
-    const match = ordered.find(term => term.key === key);
+  return [...ordered.map((t) => t.key), ...extras].map((key, index) => {
+    const match = ordered.find((term) => term.key === key);
     return {
       key,
       label: match?.label?.trim() || humanize(key),
@@ -128,7 +128,7 @@ export const resolveTaxonomy = (
   const conditions = mergeTerms(taxonomy?.conditions, discovered.conditions ?? []);
   const classes = mergeTerms(taxonomy?.classes, discovered.classes ?? []);
 
-  const metricConfig = new Map((taxonomy?.metrics ?? []).map(m => [m.key, m]));
+  const metricConfig = new Map((taxonomy?.metrics ?? []).map((m) => [m.key, m]));
   const metric = (key: string) => resolveMetric(key, metricConfig.get(key));
 
   // configured `overallMetrics` wins; otherwise summarise whatever the data has
@@ -140,7 +140,7 @@ export const resolveTaxonomy = (
     metric(metricKey).direction === 'lower' ? a < b : a > b;
 
   const labelFrom = (terms: ResolvedTerm[]) => (key: string) =>
-    terms.find(term => term.key === key)?.label ?? humanize(key);
+    terms.find((term) => term.key === key)?.label ?? humanize(key);
 
   return {
     conditionLabel: taxonomy?.conditionLabel?.trim() || 'Condition',
@@ -154,7 +154,7 @@ export const resolveTaxonomy = (
     metric,
     isBetter,
     best: (metricKey, values) => {
-      const numbers = values.filter(v => typeof v === 'number' && Number.isFinite(v));
+      const numbers = values.filter((v) => typeof v === 'number' && Number.isFinite(v));
       if (numbers.length === 0) {
         return undefined;
       }

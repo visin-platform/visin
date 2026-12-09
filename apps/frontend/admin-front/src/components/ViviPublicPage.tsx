@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
   Button,
@@ -14,27 +13,13 @@ import {
 } from '@mui/material';
 import { Panel } from '@visin/frontend-core';
 import { useConfig } from '../config/ConfigProvider';
-import { admin } from '../services/admin';
+import { useSaveViviProfile, useViviProfile, type PublicProfile } from '../queries/useViviProfile';
 
-interface PublicProfile {
-  assistantId: string;
-  name: string;
-  handle: string;
-  bio: string;
-  public: boolean;
-}
-const PATH = '/vivi/admin/profile';
-const KEY = ['vivi-public-profile'];
 const HANDLE = /^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){1,28}[a-z0-9]$/;
 
 /** The existing /u/:handle page, configured through Vivi's platform-admin profile API. */
 export default function ViviPublicPage() {
-  const profile = useQuery({
-    queryKey: KEY,
-    queryFn: () => admin<PublicProfile>(PATH),
-    retry: false,
-    refetchOnWindowFocus: false
-  });
+  const profile = useViviProfile();
   return (
     <Panel aria-label="Vivi public page">
       <Stack spacing={2} sx={{ p: { xs: 2, sm: 3 } }}>
@@ -59,7 +44,6 @@ export default function ViviPublicPage() {
 
 function Editor({ profile }: { profile: PublicProfile }) {
   const config = useConfig();
-  const cache = useQueryClient();
   const [draft, setDraft] = useState(() => ({
     name: profile.name,
     handle: profile.handle,
@@ -74,20 +58,16 @@ function Editor({ profile }: { profile: PublicProfile }) {
   const root = config.SHELL_FRONT_URL?.replace(/\/$/, '');
   const preview = `${root || ''}/u/${handle}`;
   const savedLink = root && profile.public && profile.handle ? `${root}/u/${encodeURIComponent(profile.handle)}` : null;
-  const save = useMutation({
-    mutationFn: () => admin<PublicProfile>(PATH, 'PUT', { ...draft, name, handle }),
-    onSuccess: (saved) => {
-      cache.setQueryData(KEY, saved);
-      setDraft({ name: saved.name, handle: saved.handle, bio: saved.bio, public: saved.public });
-    }
-  });
+  const save = useSaveViviProfile((saved) =>
+    setDraft({ name: saved.name, handle: saved.handle, bio: saved.bio, public: saved.public })
+  );
   return (
     <Stack
       spacing={2}
       component="form"
       onSubmit={(event) => {
         event.preventDefault();
-        if (valid && changed && !save.isPending) save.mutate();
+        if (valid && changed && !save.isPending) save.mutate({ ...draft, name, handle });
       }}
     >
       <TextField

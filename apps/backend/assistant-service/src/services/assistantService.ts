@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { managedAssistant, usableAssistant } from './assistantAvailability';
-import { NotFoundError } from '@visin/backend-core';
+import { NotFoundError, usersCollection } from '@visin/backend-core';
 import { Assistant } from '../models/Assistant';
 import { revokeAssistantWork } from './sharedAssistants';
 import type { AssistantInput } from '../validation/assistantSchemas';
@@ -52,7 +52,11 @@ export async function createAssistant(userId: string, { default: makeDefault, ..
   return (await Assistant.findById(assistant.id).select('+defaultForUserIds'))!;
 }
 
-export async function updateAssistant(userId: string, assistantId: string, { default: makeDefault, ...input }: AssistantInput) {
+export async function updateAssistant(
+  userId: string,
+  assistantId: string,
+  { default: makeDefault, ...input }: AssistantInput
+) {
   const assistant = await Assistant.findOneAndUpdate(
     { _id: assistantId, ...managedAssistant(userId) },
     { $set: input },
@@ -62,12 +66,10 @@ export async function updateAssistant(userId: string, assistantId: string, { def
   if (makeDefault !== undefined) await setDefault(userId, assistant.id, makeDefault);
   if (input.paused) await revokeAssistantWork(assistant.id);
   if (assistant.profileUserId)
-    await mongoose.connection
-      .collection('users')
-      .updateOne(
-        { _id: new mongoose.Types.ObjectId(assistant.profileUserId), kind: 'assistant', assistantId: assistant.id },
-        { $set: { firstName: assistant.name, lastName: '', assistantPaused: assistant.paused, updatedAt: new Date() } }
-      );
+    await usersCollection().updateOne(
+      { _id: new mongoose.Types.ObjectId(assistant.profileUserId), kind: 'assistant', assistantId: assistant.id },
+      { $set: { firstName: assistant.name, lastName: '', assistantPaused: assistant.paused, updatedAt: new Date() } }
+    );
   return (await Assistant.findById(assistant.id).select('+defaultForUserIds'))!;
 }
 
@@ -82,12 +84,10 @@ export async function deleteAssistant(userId: string, assistantId: string) {
   if (!assistant) throw new NotFoundError('Assistant not found');
   await revokeAssistantWork(assistant.id);
   if (assistant.profileUserId)
-    await mongoose.connection
-      .collection('users')
-      .updateOne(
-        { _id: new mongoose.Types.ObjectId(assistant.profileUserId), kind: 'assistant', assistantId: assistant.id },
-        { $set: { profilePublic: false, assistantPaused: true, updatedAt: new Date() } }
-      );
+    await usersCollection().updateOne(
+      { _id: new mongoose.Types.ObjectId(assistant.profileUserId), kind: 'assistant', assistantId: assistant.id },
+      { $set: { profilePublic: false, assistantPaused: true, updatedAt: new Date() } }
+    );
   return { deleted: true };
 }
 

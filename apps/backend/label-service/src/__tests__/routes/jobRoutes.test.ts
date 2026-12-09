@@ -1,7 +1,11 @@
 import router from '../../routes/jobRoutes';
 
 type Layer = {
-  route?: { path: string; methods: Record<string, boolean>; stack: { name?: string }[] };
+  route?: {
+    path: string;
+    methods: Record<string, boolean>;
+    stack: { name?: string; handle: { requestSchemas?: Record<string, unknown> } }[];
+  };
   name?: string;
 };
 
@@ -12,13 +16,14 @@ const routes = layers
     path: layer.route!.path,
     methods: Object.keys(layer.route!.methods),
     handlerCount: layer.route!.stack.length,
+    // The last handler of a route is its controller, made by `handler`, which says what it checks.
+    checks: Object.keys(layer.route!.stack.at(-1)!.handle.requestSchemas ?? {}),
     // The service mounts `optionalAuth` globally, so a route demands a signed-in
     // caller only by naming `authenticateToken` in its own stack.
-    requiresAuth: layer.route!.stack.some((handler) => handler.name === 'authenticateToken'),
+    requiresAuth: layer.route!.stack.some((handler) => handler.name === 'authenticateToken')
   }));
 
-const find = (method: string, path: string) =>
-  routes.find((r) => r.path === path && r.methods.includes(method));
+const find = (method: string, path: string) => routes.find((r) => r.path === path && r.methods.includes(method));
 
 describe('jobRoutes', () => {
   it('registers all expected routes', () => {
@@ -38,22 +43,22 @@ describe('jobRoutes', () => {
     expect(find('get', '/:id/stats')).toBeDefined();
     expect(find('delete', '/:id')).toBeDefined();
     expect(find('put', '/:id/visibility')!.requiresAuth).toBe(true);
-    expect(find('put', '/:id/visibility')!.handlerCount).toBe(3);
+    expect(find('put', '/:id/visibility')!.handlerCount).toBe(2);
     expect(find('put', '/:id/model-mapping')!.requiresAuth).toBe(true);
-    expect(find('put', '/:id/model-mapping')!.handlerCount).toBe(3);
+    expect(find('put', '/:id/model-mapping')!.handlerCount).toBe(2);
     expect(routes).toHaveLength(17);
   });
 
   it('validates bodies/queries where schemas exist', () => {
-    // authenticateToken + validateRequest + controller
-    expect(find('post', '/')!.handlerCount).toBe(3);
-    expect(find('post', '/:id/materialize')!.handlerCount).toBe(3);
-    // Public, so validateRequest + controller only.
-    expect(find('get', '/')!.handlerCount).toBe(2);
-    expect(find('get', '/:id/tasks/at/:index')!.handlerCount).toBe(2);
-    // authenticateToken + validateRequest(query) + controller; the import body is the zip itself.
-    expect(find('get', '/:id/export')!.handlerCount).toBe(3);
-    expect(find('post', '/:id/import')!.handlerCount).toBe(3);
+    expect(find('post', '/')!.checks).toEqual(['body']);
+    expect(find('put', '/:id/visibility')!.checks).toEqual(['body']);
+    expect(find('put', '/:id/model-mapping')!.checks).toEqual(['body']);
+    expect(find('post', '/:id/materialize')!.checks).toEqual(['body']);
+    expect(find('get', '/')!.checks).toEqual(['query']);
+    expect(find('get', '/:id/tasks/at/:index')!.checks).toEqual(['params']);
+    // The import body is the zip itself, so only its query is checked.
+    expect(find('get', '/:id/export')!.checks).toEqual(['query']);
+    expect(find('post', '/:id/import')!.checks).toEqual(['query']);
   });
 
   it('declares the static formats route before /:id, which would otherwise swallow it', () => {

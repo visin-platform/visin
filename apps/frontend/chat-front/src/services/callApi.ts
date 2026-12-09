@@ -1,4 +1,4 @@
-import type { CallApi } from './callEngine';
+import type { CallApi } from '../calls/callEngine';
 import type { CallsConfig } from '../types/call';
 import { api, apiSend } from './apiClient';
 

@@ -6,6 +6,7 @@ import { clearDraft, loadDraft, saveDraft } from './draftStore';
 import { EditorDocument } from './EditorDocument';
 import { loadMask } from './imageLoader';
 import { decodeMaskRle } from './maskCodec';
+import { errorMessage } from '@visin/frontend-core';
 
 export interface SuggestionState {
   boxes: BoxObject[];
@@ -152,7 +153,12 @@ export const useFrameDocument = (item: WorkItem | null, options: FrameDocumentOp
         if (!readOnly && current.annotation.mine) {
           const draft = await loadDraft(taskId);
           if (draft && draft.savedAt > Date.parse(current.annotation.mine.updatedAt)) {
-            const draftMask = draft.mask === undefined ? maskData : draft.mask === null ? null : (decodeMaskRle(draft.mask)?.data ?? maskData);
+            const draftMask =
+              draft.mask === undefined
+                ? maskData
+                : draft.mask === null
+                  ? null
+                  : (decodeMaskRle(draft.mask)?.data ?? maskData);
             next.load(draft.objects, draftMask);
             restored = true;
           }
@@ -208,7 +214,7 @@ export const useFrameDocument = (item: WorkItem | null, options: FrameDocumentOp
         }
       } catch (err) {
         if (!cancelled) {
-          setError((err as Error).message);
+          setError(errorMessage(err));
           setLoading(false);
         }
       }

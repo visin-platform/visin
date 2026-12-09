@@ -2999,7 +2999,7 @@ paths:
             Content-Disposition:
               schema:
                 type: string
-              description: '`attachment` with the archive''s file name'
+              description: "`attachment` with the archive's file name"
             Content-Length:
               schema:
                 type: integer

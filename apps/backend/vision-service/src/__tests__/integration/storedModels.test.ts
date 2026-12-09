@@ -12,7 +12,7 @@ import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { errorHandler, logger } from '@visin/backend-core';
 import { getUserGroups } from '../../clients/projectGroupsClient';
-import { deleteFiles, getFileStream } from '../../clients/fileServiceClient';
+import { deleteFiles, streamFile } from '../../clients/fileServiceClient';
 import { identityContextMiddleware } from '../../middleware/requestIdentityContext';
 import Project from '../../models/Project';
 import Training from '../../models/Training';
@@ -31,12 +31,12 @@ vi.mock('../../clients/fileServiceClient', async () => {
     const { Readable } = await vi.importActual<typeof import('stream')>('stream');
     const { NotFoundError } = await vi.importActual<typeof import('@visin/backend-core')>('@visin/backend-core');
     return {
-      getUploadSignedUrl: vi.fn(async function (fileId: string) {
-        return `upload:${fileId}`;
+      getUploadUrl: vi.fn(async function (fileId: string) {
+        return { url: `upload:${fileId}`, expiresMs: 0 };
       }),
-      getFileMetadata: vi.fn(async function (fileId: string) {
+      getMetadata: vi.fn(async function (fileId: string) {
         const file = mockFiles.get(fileId);
-        if (!file) throw new NotFoundError('File not found');
+        if (!file) return null;
         return {
           size: file.length,
           lastModified: '',
@@ -45,12 +45,12 @@ vi.mock('../../clients/fileServiceClient', async () => {
           metadata: {}
         };
       }),
-      getFileStream: vi.fn(async function (fileId: string, range?: { start: number; end: number }) {
+      streamFile: vi.fn(async function (fileId: string, { range }: { range?: { start: number; end: number } } = {}) {
         const file = mockFiles.get(fileId);
         if (!file) throw new NotFoundError('File not found');
         return Readable.from([range ? file.subarray(range.start, range.end + 1) : file]);
       }),
-      deleteFile: vi.fn(async function (fileId: string) {
+      tryDeleteFile: vi.fn(async function (fileId: string) {
         return mockFiles.delete(fileId);
       }),
       deleteFiles: vi.fn(async function (fileIds: string[]) {
@@ -464,7 +464,7 @@ describe('models kept on this deployment', () => {
         { $set: { 'models.$.status': 'verifying' } }
       );
 
-      vi.mocked(getFileStream).mockRejectedValueOnce(new Error('file-service restarting'));
+      vi.mocked(streamFile).mockRejectedValueOnce(new Error('file-service restarting'));
       await verifyPendingModels();
       let model = (await Training.findById(trainingId).lean())!.models![0] as unknown as {
         status: string;
@@ -487,7 +487,7 @@ describe('models kept on this deployment', () => {
         { _id: trainingId, 'models._id': ready._id },
         { $set: { 'models.$.status': 'verifying', 'models.$.addedAt': new Date(Date.now() - 25 * 3_600_000) } }
       );
-      vi.mocked(getFileStream).mockRejectedValueOnce(new Error('file-service restarting'));
+      vi.mocked(streamFile).mockRejectedValueOnce(new Error('file-service restarting'));
       await verifyPendingModels();
       expect(await settled(trainingId, 'failed')).toMatchObject({
         status: 'failed',
@@ -514,10 +514,10 @@ describe('models kept on this deployment', () => {
       const trainingId = await run(await project());
       await publish(trainingId, weights(6));
       const ready = await settled(trainingId);
-      vi.mocked(getFileStream).mockClear();
+      vi.mocked(streamFile).mockClear();
       await scheduleVerificationNow(trainingId, String(ready._id)); // already ready
       await scheduleVerificationNow(trainingId, String(new mongoose.Types.ObjectId()));
-      expect(getFileStream).not.toHaveBeenCalled();
+      expect(streamFile).not.toHaveBeenCalled();
     });
 
     it('refuses a claim whose reservation ran out before it was claimed', async () => {
@@ -545,9 +545,9 @@ describe('models kept on this deployment', () => {
         { _id: trainingId, 'models._id': ready._id },
         { $set: { 'models.$.status': 'verifying', 'models.$.verifyingUntil': new Date(Date.now() + 60_000) } }
       );
-      vi.mocked(getFileStream).mockClear();
+      vi.mocked(streamFile).mockClear();
       expect(await verifyPendingModels()).toBe(0);
-      expect(getFileStream).not.toHaveBeenCalled();
+      expect(streamFile).not.toHaveBeenCalled();
     });
   });
 
@@ -585,7 +585,7 @@ describe('models kept on this deployment', () => {
       const info = vi.spyOn(logger, 'info').mockImplementation(function () {
         return logger;
       });
-      const downloads = () => info.mock.calls.filter(([message]) => message === 'Model downloaded').length;
+      const downloads = () => info.mock.calls.filter(([message]) => String(message) === 'Model downloaded').length;
 
       await (await raw(url(trainingId, model._id), {}, { user: '' })).arrayBuffer();
       expect(downloads()).toBe(1);
@@ -902,11 +902,11 @@ describe('models kept on this deployment', () => {
       const pth = weights(5);
       await publish(trainingId, pth, { modelInfo: { backbone: 'clft', transforms: { resize: 384 } } });
       const model = await settled(trainingId);
-      vi.mocked(getFileStream).mockClear();
+      vi.mocked(streamFile).mockClear();
 
       const response = await call(outputs(trainingId, model._id), { user: '' });
       expect(response.status).toBe(200);
-      expect(getFileStream).not.toHaveBeenCalled();
+      expect(streamFile).not.toHaveBeenCalled();
       const data = response.body.data;
 
       expect(data.metrics).toMatchObject({ epoch: 99, results: { val: { mean_iou: 0.81 } } });

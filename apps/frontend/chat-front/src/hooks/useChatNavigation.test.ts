@@ -80,7 +80,8 @@ it('preserves the selected older thread and draft on a transient restore failure
 });
 
 describe('asking the assistant', () => {
-  const open = (list = threads) => renderHook(() => useChatNavigation({ userId: 'alice', conversations: list, loaded: true }));
+  const open = (list = threads) =>
+    renderHook(() => useChatNavigation({ userId: 'alice', conversations: list, loaded: true }));
   const threads = [
     { _id: 'with-vivi', kind: 'assistant', assistantId: 'vivi', participants: [] },
     { _id: 'with-other', kind: 'assistant', assistantId: 'other', participants: [] }

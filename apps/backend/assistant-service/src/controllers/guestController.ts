@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { BadRequestError, ForbiddenError, parsed, ok } from '@visin/backend-core';
+import { BadRequestError, ForbiddenError, parsed, ok, reply } from '@visin/backend-core';
 import { searchPublicProjects } from '../services/guestCatalogue';
 import {
   assertGuestAvailable,
@@ -57,7 +57,7 @@ export const getRun = async (req: Request, res: Response): Promise<void> => {
     throw new ForbiddenError('Guest session required');
   const run = await guestRunView(sessionId, req.params.id);
   if (!run) {
-    res.status(404).json({ success: false, message: 'Guest question not found' });
+    reply(res, { message: 'Guest question not found' }, 404);
     return;
   }
   res.setHeader('Cache-Control', 'no-store');
@@ -66,6 +66,7 @@ export const getRun = async (req: Request, res: Response): Promise<void> => {
 
 export const askQuestion = async (req: Request, res: Response): Promise<void> => {
   const origin = requireAllowedOrigin(req);
+  // oxlint-disable-next-line visin/no-unchecked-body -- submitGuestQuestion checks it, after the origin
   const submission = await submitGuestQuestion(req.body, {
     sessionId: sessionOf(req),
     ip: req.ip || '',
@@ -73,12 +74,15 @@ export const askQuestion = async (req: Request, res: Response): Promise<void> =>
   });
   if (submission.kind === 'denied') {
     res.setHeader('Retry-After', String(submission.retryAfter));
-    res.status(429).json({
-      success: false,
-      message: 'Guest allowance or shared capacity is currently unavailable. Sign in or try again later.',
-      reason: submission.reason,
-      resetAt: submission.resetAt
-    });
+    reply(
+      res,
+      {
+        message: 'Guest allowance or shared capacity is currently unavailable. Sign in or try again later.',
+        reason: submission.reason,
+        resetAt: submission.resetAt
+      },
+      429
+    );
     return;
   }
   ok(res, submission.data, 202);

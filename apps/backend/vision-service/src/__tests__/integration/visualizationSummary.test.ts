@@ -37,36 +37,74 @@ describe('visualization summary', () => {
     app.use('/visualizations', apiKeyAuth('vision'), visualizationRoutes);
     app.use(errorHandler);
     server = createServer(app);
-    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   }, 120_000);
 
   const epoch = (training: { _id: unknown; uuid: string }, n: number, extra = {}) =>
     Epoch.create({
-      trainingId: String(training._id), training_uuid: training.uuid, epoch_uuid: `${training.uuid}-e${n}`,
-      epoch: n, timestamp: new Date(), results: {}, ...extra
+      trainingId: String(training._id),
+      training_uuid: training.uuid,
+      epoch_uuid: `${training.uuid}-e${n}`,
+      epoch: n,
+      timestamp: new Date(),
+      results: {},
+      ...extra
     });
   const viz = (epochUuid: string, type: string) =>
     EpochVisualization.create({
-      epoch_uuid: epochUuid, visualization_uuid: `${epochUuid}-${type}-${Math.random()}`,
-      filename: `${type}.png`, type, fileId: `files/${epochUuid}/${type}.png`
+      epoch_uuid: epochUuid,
+      visualization_uuid: `${epochUuid}-${type}-${Math.random()}`,
+      filename: `${type}.png`,
+      type,
+      fileId: `files/${epochUuid}/${type}.png`
     });
 
   beforeEach(async () => {
-    await mongoose.connection.collection('users').insertMany([OWNER, STRANGER].map(id => ({ _id: new mongoose.Types.ObjectId(id), email: `${id}@example.test`, tokenVersion: 1 })));
+    await mongoose.connection.collection('users').insertMany(
+      [OWNER, STRANGER].map((id) => ({
+        _id: new mongoose.Types.ObjectId(id),
+        email: `${id}@example.test`,
+        tokenVersion: 1
+      }))
+    );
     // Each test token names a session whose id is its user's.
-    await mongoose.connection.collection('user_sessions').insertMany((await mongoose.connection.collection('users').find({}, { projection: { _id: 1 } }).toArray()).map(({ _id }) => ({ _id, userId: _id, expiresAt: new Date(Date.now() + 3_600_000) })));
+    await mongoose.connection.collection('user_sessions').insertMany(
+      (
+        await mongoose.connection
+          .collection('users')
+          .find({}, { projection: { _id: 1 } })
+          .toArray()
+      ).map(({ _id }) => ({ _id, userId: _id, expiresAt: new Date(Date.now() + 3_600_000) }))
+    );
 
-    const privateProject = await Project.create({ name: 'Private', owner: { kind: 'user', id: OWNER }, createdBy: OWNER });
-    const publicProject = await Project.create({ name: 'Public', owner: { kind: 'user', id: OWNER }, createdBy: OWNER, visibility: 'public' });
+    const privateProject = await Project.create({
+      name: 'Private',
+      owner: { kind: 'user', id: OWNER },
+      createdBy: OWNER
+    });
+    const publicProject = await Project.create({
+      name: 'Public',
+      owner: { kind: 'user', id: OWNER },
+      createdBy: OWNER,
+      visibility: 'public'
+    });
     const [pub, priv, empty] = await Training.create([
       { name: 'Public run', uuid: 'public-run', projectId: String(publicProject._id) },
       { name: 'Private run', uuid: 'private-run', projectId: String(privateProject._id) },
       { name: 'No images', uuid: 'empty-run', projectId: String(publicProject._id) }
     ]);
-    await Promise.all([epoch(pub, 1), epoch(pub, 2), epoch(pub, 3, { deletedAt: new Date() }), epoch(priv, 1), epoch(empty, 1)]);
     await Promise.all([
-      viz('public-run-e1', 'prediction'), viz('public-run-e1', 'prediction'), viz('public-run-e2', 'prediction'),
+      epoch(pub, 1),
+      epoch(pub, 2),
+      epoch(pub, 3, { deletedAt: new Date() }),
+      epoch(priv, 1),
+      epoch(empty, 1)
+    ]);
+    await Promise.all([
+      viz('public-run-e1', 'prediction'),
+      viz('public-run-e1', 'prediction'),
+      viz('public-run-e2', 'prediction'),
       viz('public-run-e2', 'confusion'),
       // On a deleted epoch: not counted.
       viz('public-run-e3', 'prediction'),
@@ -75,25 +113,43 @@ describe('visualization summary', () => {
   });
 
   afterEach(async () => {
-    await Promise.all(Object.values(mongoose.connection.collections).map(collection => collection.deleteMany({})));
+    await Promise.all(Object.values(mongoose.connection.collections).map((collection) => collection.deleteMany({})));
   });
   afterAll(async () => {
     if (oldSecret === undefined) delete process.env.JWT_SECRET;
     else process.env.JWT_SECRET = oldSecret;
-    if (server) await new Promise<void>(resolve => server.close(() => resolve()));
-    try { await mongoose.disconnect(); } finally { await mongo?.stop(); }
+    if (server) await new Promise<void>((resolve) => server.close(() => resolve()));
+    try {
+      await mongoose.disconnect();
+    } finally {
+      await mongo?.stop();
+    }
   });
 
   const summary = async (userId?: string): Promise<SummaryRow[]> => {
-    const payload = [{ alg: 'HS256', typ: 'JWT' }, { id: userId, email: `${userId}@example.test`, tokenVersion: 1, sid: userId, typ: 'session', iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 60 }]
-      .map(value => Buffer.from(JSON.stringify(value)).toString('base64url')).join('.');
+    const payload = [
+      { alg: 'HS256', typ: 'JWT' },
+      {
+        id: userId,
+        email: `${userId}@example.test`,
+        tokenVersion: 1,
+        sid: userId,
+        typ: 'session',
+        iat: Math.floor(Date.now() / 1000),
+        exp: Math.floor(Date.now() / 1000) + 60
+      }
+    ]
+      .map((value) => Buffer.from(JSON.stringify(value)).toString('base64url'))
+      .join('.');
     const token = `${payload}.${createHmac('sha256', secret).update(payload).digest('base64url')}`;
-    const response = await fetch(`${baseUrl}/visualizations/summary`, { headers: userId ? { Authorization: `Bearer ${token}` } : {} });
+    const response = await fetch(`${baseUrl}/visualizations/summary`, {
+      headers: userId ? { Authorization: `Bearer ${token}` } : {}
+    });
     expect(response.status).toBe(200);
     return ((await response.json()) as { data: { trainings: SummaryRow[] } }).data.trainings;
   };
 
-  it('counts each training\'s visualizations by type and epoch, skipping deleted epochs', async () => {
+  it("counts each training's visualizations by type and epoch, skipping deleted epochs", async () => {
     const [publicRun] = await summary();
     expect(publicRun).toMatchObject({
       uuid: 'public-run',
@@ -107,9 +163,9 @@ describe('visualization summary', () => {
   });
 
   it('lists only trainings with images, and only the ones the caller may see', async () => {
-    expect((await summary()).map(row => row.uuid)).toEqual(['public-run']);
-    expect((await summary(STRANGER)).map(row => row.uuid)).toEqual(['public-run']);
-    expect((await summary(OWNER)).map(row => row.uuid).sort()).toEqual(['private-run', 'public-run']);
+    expect((await summary()).map((row) => row.uuid)).toEqual(['public-run']);
+    expect((await summary(STRANGER)).map((row) => row.uuid)).toEqual(['public-run']);
+    expect((await summary(OWNER)).map((row) => row.uuid).sort()).toEqual(['private-run', 'public-run']);
   });
 
   it('answers an empty list when nothing is visible', async () => {

@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import LandingPage from './LandingPage';
+import LandingPage from './pages/LandingPage';
 
 // Its own chunk: a visitor to the landing page downloads none of the docs.
 const DocsApp = lazy(() => import('./docs/DocsApp'));

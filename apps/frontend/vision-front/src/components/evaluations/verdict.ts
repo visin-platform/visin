@@ -1,18 +1,49 @@
 import type { EvidenceLevel, PublicSuite, ValidationReason, ValidationState } from '../../types/evaluation';
 import { describeData } from './sources';
 
-export const STATE_META: Record<ValidationState, { label: string; color: 'success' | 'warning' | 'error' | 'default'; meaning: string }> = {
-  eligible: { label: 'Ranked', color: 'success', meaning: 'Complete, in range and on the suite’s protocol, so it can be ranked.' },
+export const STATE_META: Record<
+  ValidationState,
+  { label: string; color: 'success' | 'warning' | 'error' | 'default'; meaning: string }
+> = {
+  eligible: {
+    label: 'Ranked',
+    color: 'success',
+    meaning: 'Complete, in range and on the suite’s protocol, so it can be ranked.'
+  },
   incomplete: { label: 'Incomplete', color: 'warning', meaning: 'Something the suite requires is missing.' },
-  incompatible: { label: 'Incompatible', color: 'error', meaning: 'It measured something other than what the suite measures.' },
-  exploratory: { label: 'Exploratory', color: 'default', meaning: 'No suite was named, so it is kept but never ranked.' },
-  'legacy-unverified': { label: 'Legacy', color: 'default', meaning: 'Recorded before suites existed, so it is kept but never ranked.' }
+  incompatible: {
+    label: 'Incompatible',
+    color: 'error',
+    meaning: 'It measured something other than what the suite measures.'
+  },
+  exploratory: {
+    label: 'Exploratory',
+    color: 'default',
+    meaning: 'No suite was named, so it is kept but never ranked.'
+  },
+  'legacy-unverified': {
+    label: 'Legacy',
+    color: 'default',
+    meaning: 'Recorded before suites existed, so it is kept but never ranked.'
+  }
 };
 
 export const EVIDENCE_META: Record<EvidenceLevel, { label: string; meaning: string }> = {
-  observed: { label: 'Observed', meaning: 'The evaluator sent the data, protocol and evaluator it ran, and each matched the suite. Visin has not verified them.' },
-  reported: { label: 'Reported', meaning: 'Ranked on the submitter’s word: the evaluator sent little or no evidence about the data, protocol or evaluator. Sending it marks a result observed.' },
-  attested: { label: 'Attested', meaning: 'A project manager promoted an older result and vouched for its checkpoint and sample counts. Nothing was observed.' },
+  observed: {
+    label: 'Observed',
+    meaning:
+      'The evaluator sent the data, protocol and evaluator it ran, and each matched the suite. Visin has not verified them.'
+  },
+  reported: {
+    label: 'Reported',
+    meaning:
+      'Ranked on the submitter’s word: the evaluator sent little or no evidence about the data, protocol or evaluator. Sending it marks a result observed.'
+  },
+  attested: {
+    label: 'Attested',
+    meaning:
+      'A project manager promoted an older result and vouched for its checkpoint and sample counts. Nothing was observed.'
+  },
   none: { label: 'Not ranked', meaning: 'The result names no suite, so it carries no evidence level.' }
 };
 
@@ -75,7 +106,7 @@ export function reasonText({ code, detail }: ValidationReason): string {
     default:
       return detail ? `${code}: ${detail}` : code;
   }
-};
+}
 
 export { checkpointLabel } from './sources';
 

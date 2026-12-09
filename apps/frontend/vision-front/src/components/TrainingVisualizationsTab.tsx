@@ -1,22 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import {
-  Box,
-  Typography,
-  Button,
-  CircularProgress,
-  Alert,
-  Stack,
-  Paper,
-  Pagination
-} from '@mui/material';
-import {
-  Upload as UploadIcon,
-  CompareArrows as CompareIcon,
-  Image as ImageIcon
-} from '@mui/icons-material';
+import { Box, Typography, Button, CircularProgress, Alert, Stack, Paper, Pagination } from '@mui/material';
+import { Upload as UploadIcon, CompareArrows as CompareIcon, Image as ImageIcon } from '@mui/icons-material';
 import { Epoch, Visualization } from '../types';
-import { useTrainingVisualizations } from '../hooks/useTrainingVisualizations';
+import { useTrainingVisualizations } from '../queries/useTrainingVisualizations';
 import VisualizationFilters from './visualizations/VisualizationFilters';
 import VisualizationGrid from './visualizations/VisualizationGrid';
 import UploadVisualizationDialog from './visualizations/UploadVisualizationDialog';
@@ -120,19 +107,23 @@ const TrainingVisualizationsTab: React.FC<TrainingVisualizationsTabProps> = ({
     setImageDialogOpen(true);
   }, [frameInAddress, visualizations]);
 
-  useScreenAction(visualizations.map((viz) => viz.visualization_uuid), (id) => {
-    const frame = visualizations.find((viz) => viz.visualization_uuid === id);
-    if (!frame) return { ok: false, summary: 'That frame is no longer loaded' };
-    openFrame(frame);
-    return { ok: true, summary: `Opened frame ${id}` };
-  }, visualizations.map((viz) => viz.filename || viz.visualization_uuid));
+  useScreenAction(
+    visualizations.map((viz) => viz.visualization_uuid),
+    (id) => {
+      const frame = visualizations.find((viz) => viz.visualization_uuid === id);
+      if (!frame) return { ok: false, summary: 'That frame is no longer loaded' };
+      openFrame(frame);
+      return { ok: true, summary: `Opened frame ${id}` };
+    },
+    visualizations.map((viz) => viz.filename || viz.visualization_uuid)
+  );
 
   // Handle compare selection
   const handleCompareToggle = (viz: Visualization) => {
-    setSelectedForCompare(prev => {
-      const exists = prev.find(v => v.visualization_uuid === viz.visualization_uuid);
+    setSelectedForCompare((prev) => {
+      const exists = prev.find((v) => v.visualization_uuid === viz.visualization_uuid);
       if (exists) {
-        return prev.filter(v => v.visualization_uuid !== viz.visualization_uuid);
+        return prev.filter((v) => v.visualization_uuid !== viz.visualization_uuid);
       } else if (prev.length < 4) {
         return [...prev, viz];
       } else {
@@ -149,32 +140,28 @@ const TrainingVisualizationsTab: React.FC<TrainingVisualizationsTabProps> = ({
       {/* Header Actions */}
       <Box
         sx={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
           mb: 3
-        }}>
-        <Typography variant="h6" sx={{
-          fontWeight: "bold"
-        }}>
+        }}
+      >
+        <Typography
+          variant="h6"
+          sx={{
+            fontWeight: 'bold'
+          }}
+        >
           Visualizations
         </Typography>
         <Stack direction="row" spacing={2}>
           {selectedForCompare.length >= 2 && (
-            <Button
-              variant="outlined"
-              startIcon={<CompareIcon />}
-              onClick={() => setCompareDialogOpen(true)}
-            >
+            <Button variant="outlined" startIcon={<CompareIcon />} onClick={() => setCompareDialogOpen(true)}>
               Compare ({selectedForCompare.length})
             </Button>
           )}
           {isAuthenticated && (
-            <Button
-              variant="contained"
-              startIcon={<UploadIcon />}
-              onClick={() => setUploadDialogOpen(true)}
-            >
+            <Button variant="contained" startIcon={<UploadIcon />} onClick={() => setUploadDialogOpen(true)}>
               Upload New
             </Button>
           )}
@@ -204,45 +191,48 @@ const TrainingVisualizationsTab: React.FC<TrainingVisualizationsTabProps> = ({
       {loading && (
         <Box
           sx={{
-            display: "flex",
-            justifyContent: "center",
+            display: 'flex',
+            justifyContent: 'center',
             py: 8
-          }}>
+          }}
+        >
           <CircularProgress />
         </Box>
       )}
       {/* Visualizations Grid */}
       {!loading && visualizations.length === 0 && (
-        <Paper 
-          elevation={0} 
-          variant="outlined" 
-          sx={{ 
-            p: 6, 
-            textAlign: 'center', 
+        <Paper
+          elevation={0}
+          variant="outlined"
+          sx={{
+            p: 6,
+            textAlign: 'center',
             borderRadius: 2,
             bgcolor: 'background.paper'
           }}
         >
           <ImageIcon sx={{ fontSize: 48, color: 'text.secondary', mb: 2, opacity: 0.5 }} />
-          <Typography variant="h6" gutterBottom sx={{
-            color: "text.secondary"
-          }}>
+          <Typography
+            variant="h6"
+            gutterBottom
+            sx={{
+              color: 'text.secondary'
+            }}
+          >
             {filtered ? 'No visualizations match these filters' : empty.title}
           </Typography>
           <Typography
             variant="body2"
             sx={{
-              color: "text.secondary",
+              color: 'text.secondary',
               mb: 3
-            }}>
-            {filtered ? 'Try adjusting your filters.' : empty.body}{isAuthenticated && ' You can also upload a visualization yourself.'}
+            }}
+          >
+            {filtered ? 'Try adjusting your filters.' : empty.body}
+            {isAuthenticated && ' You can also upload a visualization yourself.'}
           </Typography>
           {isAuthenticated && (
-            <Button
-              variant="outlined"
-              startIcon={<UploadIcon />}
-              onClick={() => setUploadDialogOpen(true)}
-            >
+            <Button variant="outlined" startIcon={<UploadIcon />} onClick={() => setUploadDialogOpen(true)}>
               Upload Visualization
             </Button>
           )}
@@ -261,11 +251,25 @@ const TrainingVisualizationsTab: React.FC<TrainingVisualizationsTabProps> = ({
         />
       )}
       {!loading && pages > 1 && (
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1, mt: 2 }}>
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 1,
+            mt: 2
+          }}
+        >
           <Typography variant="body2" color="text.secondary">
             {total.toLocaleString()} images
           </Typography>
-          <Pagination count={pages} page={page} onChange={(_event, next) => setPage(next)} aria-label="Visualization pages" />
+          <Pagination
+            count={pages}
+            page={page}
+            onChange={(_event, next) => setPage(next)}
+            aria-label="Visualization pages"
+          />
         </Box>
       )}
       {/* Upload Dialog */}
@@ -284,12 +288,7 @@ const TrainingVisualizationsTab: React.FC<TrainingVisualizationsTabProps> = ({
         classes={classes}
       />
       {/* Image View Dialog */}
-      <ImageViewDialog
-        open={imageDialogOpen}
-        onClose={closeFrame}
-        selectedImage={selectedImage}
-        classes={classes}
-      />
+      <ImageViewDialog open={imageDialogOpen} onClose={closeFrame} selectedImage={selectedImage} classes={classes} />
     </Box>
   );
 };

@@ -22,7 +22,11 @@ describe('AskViviButton', () => {
     window.addEventListener('visin:open-chat', opened);
     show();
     fireEvent.click(screen.getByRole('button', { name: 'Ask Vivi about this project' }));
-    expect((opened.mock.calls[0][0] as CustomEvent).detail).toEqual({ kind: 'project', projectId: 'p1', title: 'Road scenes' });
+    expect((opened.mock.calls[0][0] as CustomEvent).detail).toEqual({
+      kind: 'project',
+      projectId: 'p1',
+      title: 'Road scenes'
+    });
     window.removeEventListener('visin:open-chat', opened);
   });
 

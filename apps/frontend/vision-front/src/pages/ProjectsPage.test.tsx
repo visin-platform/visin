@@ -127,7 +127,7 @@ describe('ProjectsPage', () => {
     expect(screen.getByText('Private')).toBeInTheDocument();
   });
 
-  it('shows a project\'s picture beside its name where it has one', async () => {
+  it("shows a project's picture beside its name where it has one", async () => {
     projectServiceMock.getProjects.mockResolvedValue({
       data: [{ ...project1, coverUrl: 'https://files.example.test/cover.jpg' }, project2]
     });
@@ -200,7 +200,7 @@ describe('ProjectsPage', () => {
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/projects/p9'));
   });
 
-  it('opens the form from the menu\'s New (?create=1) without the guide\'s group default or redirect', async () => {
+  it("opens the form from the menu's New (?create=1) without the guide's group default or redirect", async () => {
     projectServiceMock.getProjects.mockResolvedValue({ data: [] });
     projectServiceMock.createProject.mockResolvedValue({ data: { ...project1, _id: 'p9' } });
 
@@ -225,7 +225,7 @@ describe('ProjectsPage', () => {
     expect(screen.queryByTestId('project-form-dialog')).not.toBeInTheDocument();
   });
 
-  it('lists only the projects matching the menu\'s search (?search=), until cleared', async () => {
+  it("lists only the projects matching the menu's search (?search=), until cleared", async () => {
     projectServiceMock.getProjects.mockResolvedValue({ data: [project1] });
 
     renderPage('/projects?search=night%20driving');
@@ -292,7 +292,11 @@ describe('ProjectsPage', () => {
     fireEvent.click(await screen.findByRole('option', { name: 'Name (A to Z)' }));
 
     await waitFor(() =>
-      expect(projectServiceMock.getProjects).toHaveBeenLastCalledWith({ sortBy: 'name', sortOrder: 'asc', search: undefined })
+      expect(projectServiceMock.getProjects).toHaveBeenLastCalledWith({
+        sortBy: 'name',
+        sortOrder: 'asc',
+        search: undefined
+      })
     );
   });
 });

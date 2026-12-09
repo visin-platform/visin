@@ -69,7 +69,13 @@ it('folds the thinking above an answer: its notes and its reads, in the order th
   ];
   const thoughts = [{ text: 'Now the curve, to see where validation peaked.', at: '2026-11-04T12:00:05Z' }];
   render(
-    <MessageBubble message={answer({ evidence, thoughts })} canSave={false} onCopy={noop} onReply={noop} onSave={noop} />
+    <MessageBubble
+      message={answer({ evidence, thoughts })}
+      canSave={false}
+      onCopy={noop}
+      onReply={noop}
+      onSave={noop}
+    />
   );
   const toggle = screen.getByRole('button', { name: /Thinking · 2 sources/ });
   expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -78,7 +84,11 @@ it('folds the thinking above an answer: its notes and its reads, in the order th
   expect(toggle).toHaveAttribute('aria-expanded', 'true');
   const lines = screen.getAllByRole('listitem').map((item) => item.textContent);
   // A note made at the same moment as a read comes before it: it says why the read was made.
-  expect(lines).toEqual(['Found the project', 'Now the curve, to see where validation peaked.', 'Read the training curve']);
+  expect(lines).toEqual([
+    'Found the project',
+    'Now the curve, to see where validation peaked.',
+    'Read the training curve'
+  ]);
   expect(screen.getByText(/Sources checked/)).toBeInTheDocument();
 });
 
@@ -112,7 +122,7 @@ it('says "source" for one, shows thinking with no reads, and folds nothing for a
   expect(screen.queryByRole('button', { name: /Thinking/ })).not.toBeInTheDocument();
 });
 
-it('shows reaction counts on a person\'s message, and lets you remove your own reaction from the chip', async () => {
+it("shows reaction counts on a person's message, and lets you remove your own reaction from the chip", async () => {
   const react = vi.fn().mockResolvedValue(undefined);
   const source = person({
     reactions: [
@@ -134,10 +144,23 @@ it('shows reaction counts on a person\'s message, and lets you remove your own r
   fireEvent.click(screen.getByRole('button', { name: '👍: 2 reactions, including yours' }));
   expect(react).toHaveBeenCalledWith(source, null);
 });
-it('shows no reactions, and offers none, on an assistant\'s answer', () => {
-  const source = answer({ reactions: [{ userId: 'alice', emoji: '👍' }, { userId: 'bob', emoji: '🔥' }] });
+it("shows no reactions, and offers none, on an assistant's answer", () => {
+  const source = answer({
+    reactions: [
+      { userId: 'alice', emoji: '👍' },
+      { userId: 'bob', emoji: '🔥' }
+    ]
+  });
   render(
-    <MessageBubble message={source} userId="alice" canSave={false} onCopy={noop} onReply={noop} onSave={noop} onReact={vi.fn()} />
+    <MessageBubble
+      message={source}
+      userId="alice"
+      canSave={false}
+      onCopy={noop}
+      onReply={noop}
+      onSave={noop}
+      onReact={vi.fn()}
+    />
   );
   expect(screen.queryByLabelText('Message reaction counts')).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'React to message' })).not.toBeInTheDocument();
@@ -169,29 +192,52 @@ const person = (patch: Partial<Message> = {}): Message => ({
 });
 
 it('names the sender only at the start of a run and times it only at the end', () => {
-  const view = render(<MessageBubble message={person()} first last={false} canSave={false} onCopy={noop} onReply={noop} onSave={noop} />);
+  const view = render(
+    <MessageBubble message={person()} first last={false} canSave={false} onCopy={noop} onReply={noop} onSave={noop} />
+  );
   expect(screen.getByText('Bob')).toBeInTheDocument();
   expect(view.container.querySelector('time')).toBeNull();
   view.unmount();
-  const middle = render(<MessageBubble message={person()} first={false} last canSave={false} onCopy={noop} onReply={noop} onSave={noop} />);
+  const middle = render(
+    <MessageBubble message={person()} first={false} last canSave={false} onCopy={noop} onReply={noop} onSave={noop} />
+  );
   expect(screen.queryByText('Bob')).toBeNull();
   expect(middle.container.querySelector('time')).toHaveAttribute('dateTime', '2026-11-04T12:00:00Z');
 });
 
 it('shows a notice as one quiet line with its time, and no actions', () => {
-  render(<MessageBubble message={person({ kind: 'system', body: 'Alice joined' })} canSave={false} onCopy={noop} onReply={noop} onSave={noop} />);
+  render(
+    <MessageBubble
+      message={person({ kind: 'system', body: 'Alice joined' })}
+      canSave={false}
+      onCopy={noop}
+      onReply={noop}
+      onSave={noop}
+    />
+  );
   expect(screen.getByText(/Alice joined/)).toBeInTheDocument();
   expect(screen.queryByRole('button')).toBeNull();
 });
 
 it('notes an answer that was saved as a finding beside its time', () => {
-  render(<MessageBubble message={answer({ findingId: 'f1' })} last={false} canSave onCopy={noop} onReply={noop} onSave={noop} />);
+  render(
+    <MessageBubble
+      message={answer({ findingId: 'f1' })}
+      last={false}
+      canSave
+      onCopy={noop}
+      onReply={noop}
+      onSave={noop}
+    />
+  );
   expect(screen.getByText(/Saved as finding/, { selector: 'span' })).toBeInTheDocument();
 });
 
 it('opens the message menu on a long press with a finger, and swallows the click that ends it', () => {
   vi.useFakeTimers();
-  const { container } = render(<MessageBubble message={person()} canSave={false} onCopy={noop} onReply={noop} onSave={noop} />);
+  const { container } = render(
+    <MessageBubble message={person()} canSave={false} onCopy={noop} onReply={noop} onSave={noop} />
+  );
   const bubble = screen.getByText('Run 7 looks off').parentElement!;
   fireEvent.pointerDown(bubble, { pointerType: 'mouse' });
   act(() => vi.advanceTimersByTime(LONG_PRESS_MS + 50));

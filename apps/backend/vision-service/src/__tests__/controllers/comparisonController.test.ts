@@ -99,7 +99,7 @@ describe('createComparison', () => {
     });
 
     const req = {
-      body: { name: 'n', itemIds: [], projectId: 'body-project' },
+      body: { name: 'n', type: 'trainings', itemIds: ['i1'], projectId: 'body-project' },
       projectId: 'token-project',
       user: { id: 'u1' }
     } as unknown as Request;
@@ -112,7 +112,7 @@ describe('createComparison', () => {
   it('throws ForbiddenError when access to the effective project is denied', async () => {
     mockCheckProjectAccess.mockResolvedValueOnce(false);
     const req = {
-      body: { name: 'n', itemIds: [], projectId: 'p1' },
+      body: { name: 'n', type: 'trainings', itemIds: ['i1'], projectId: 'p1' },
       user: { id: 'u1' }
     } as unknown as Request;
 

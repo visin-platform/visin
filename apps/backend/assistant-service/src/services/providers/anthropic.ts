@@ -1,6 +1,16 @@
 import { fetchWithTimeout } from '@visin/backend-core';
 import { MAX_OUTPUT_TOKENS, type ProviderAdapter } from './types';
-import { eventData, FRAMES_NOTE, imageContent, logRefusal, parseArguments, serverEvents, tokenCount, unavailable, withinLimit } from './wire';
+import {
+  eventData,
+  FRAMES_NOTE,
+  imageContent,
+  logRefusal,
+  parseArguments,
+  serverEvents,
+  tokenCount,
+  unavailable,
+  withinLimit
+} from './wire';
 
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1';
 const ANTHROPIC_VERSION = '2026-10-21';

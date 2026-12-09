@@ -1,4 +1,11 @@
-import { atLeast, canChangeItem, permissionRank, resolveAccess, resourceOwnerSchema, type OwnedResource } from '../../ownership';
+import {
+  atLeast,
+  canChangeItem,
+  permissionRank,
+  resolveAccess,
+  resourceOwnerSchema,
+  type OwnedResource
+} from '../../ownership';
 
 const ME = '000000000000000000000001';
 const OTHER = '000000000000000000000002';

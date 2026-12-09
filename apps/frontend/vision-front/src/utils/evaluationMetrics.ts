@@ -47,7 +47,9 @@ export const overallMean = (results: EvaluationResults, metric: string): number 
 
   // fall back to the top-level `overall` when no condition carries one
   const sources = blocks.length > 0 ? blocks : [results.overall].filter(isRecord);
-  return mean(sources.map(block => readMetric(block, metric)).filter((value): value is number => value !== undefined));
+  return mean(
+    sources.map((block) => readMetric(block, metric)).filter((value): value is number => value !== undefined)
+  );
 };
 
 /** Where a result's figure for a metric comes from: the mean over classes, or the run's own summary. */
@@ -92,7 +94,7 @@ export const bestPerRun = (
 
   const rows = [...byRun.values()].map((group): RunBest => {
     const scored = group
-      .map(result => ({ result, value: metricValue(result, metric) }))
+      .map((result) => ({ result, value: metricValue(result, metric) }))
       .filter((entry): entry is { result: RunEvaluation; value: number } => entry.value !== undefined);
     if (scored.length === 0) {
       const newest = [...group].sort((a, b) => time(b) - time(a))[0];

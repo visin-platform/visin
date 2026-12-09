@@ -7,11 +7,11 @@ const formatDate = (dateString: string) => {
   const day = date.getDate().toString().padStart(2, '0');
   const month = (date.getMonth() + 1).toString().padStart(2, '0');
   const year = date.getFullYear();
-  const time = date.toLocaleTimeString('en-GB', { 
-    hour: '2-digit', 
-    minute: '2-digit', 
+  const time = date.toLocaleTimeString('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
     second: '2-digit',
-    hour12: false 
+    hour12: false
   });
   return `${day}.${month}.${year} ${time}`;
 };
@@ -42,7 +42,7 @@ export const exportTrainingsToCSV = (trainings: Training[]) => {
     'Tags'
   ];
 
-  const csvData = trainings.map(training => [
+  const csvData = trainings.map((training) => [
     training.name,
     training.description || '',
     training.status,
@@ -59,9 +59,7 @@ export const exportTrainingsToCSV = (trainings: Training[]) => {
   ]);
 
   // Combine headers and data
-  const csvContent = [headers, ...csvData]
-    .map(row => row.map(csvField).join(','))
-    .join('\n');
+  const csvContent = [headers, ...csvData].map((row) => row.map(csvField).join(',')).join('\n');
 
   // Create and download the file
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });

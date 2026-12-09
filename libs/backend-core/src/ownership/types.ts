@@ -40,7 +40,8 @@ export type Permission = (typeof PERMISSIONS)[number];
 export const permissionRank = (permission: Permission): number => PERMISSIONS.indexOf(permission);
 
 /** Whether `held` is `needed` or more. */
-export const atLeast = (held: Permission, needed: Permission): boolean => permissionRank(held) >= permissionRank(needed);
+export const atLeast = (held: Permission, needed: Permission): boolean =>
+  permissionRank(held) >= permissionRank(needed);
 
 /** A group role, as a permission on what the group owns. */
 export const ROLE_PERMISSION: Record<GroupRole, Permission> = {

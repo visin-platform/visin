@@ -6,5 +6,5 @@ import { getGlobalConfig } from '../config/ConfigProvider';
  * createApiClient's default credentials: 'include'. Paths are relative to /api.
  */
 export const labelApi = createApiClient({
-  baseUrl: () => `${getGlobalConfig().LABEL_SERVICE_URL || ''}/api`
+  baseUrl: () => `${getGlobalConfig().LABEL_PUBLIC_URL || ''}/api`
 });

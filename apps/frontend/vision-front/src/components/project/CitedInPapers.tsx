@@ -2,8 +2,7 @@ import React from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { Box, Chip, Typography } from '@mui/material';
 import { Article as ArticleIcon } from '@mui/icons-material';
-import { useQuery } from '@tanstack/react-query';
-import { paperService } from '../../services/paperService';
+import { useProjectPapers } from '../../queries/usePapers';
 
 const SHOWN = 3;
 
@@ -12,11 +11,7 @@ const SHOWN = 3;
  * and when the list cannot be read, so a project page is never held up by it.
  */
 const CitedInPapers: React.FC<{ projectId: string }> = ({ projectId }) => {
-  const { data } = useQuery({
-    queryKey: ['papers', 'public', { project: projectId }],
-    queryFn: () => paperService.listPublic({ project: projectId, limit: SHOWN }),
-    retry: false
-  });
+  const { data } = useProjectPapers(projectId, SHOWN);
   if (!data || data.papers.length === 0) return null;
   const { total } = data.pagination;
   return (

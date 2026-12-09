@@ -135,16 +135,30 @@ describe('anonymous public project questions', () => {
         }
         if (/^http:\/\/vision\.invalid\/api\/public\/papers\/[a-f\d]{24}$/.test(String(url))) {
           bare();
-          return new Response(JSON.stringify({ data: { visibility: paperPublic ? 'public' : 'private', title: 'LiDAR fusion', abstract: 'Research on fusion.' } }));
+          return new Response(
+            JSON.stringify({
+              data: {
+                visibility: paperPublic ? 'public' : 'private',
+                title: 'LiDAR fusion',
+                abstract: 'Research on fusion.'
+              }
+            })
+          );
         }
         if (String(url).startsWith('http://vision.invalid/api/public/trainings?')) {
           bare();
-          return new Response(JSON.stringify({ data: { trainings: [{ _id: training, projectId: project, name: 'Fusion run', status: 'completed' }] } }));
+          return new Response(
+            JSON.stringify({
+              data: { trainings: [{ _id: training, projectId: project, name: 'Fusion run', status: 'completed' }] }
+            })
+          );
         }
         if (String(url).includes(`/api/public/trainings/${training}/summary`)) {
           bare();
           if (!publicVisible) return new Response('', { status: 404 });
-          return new Response(JSON.stringify({ data: { training: { projectId: project, name: 'Fusion run' }, metrics: [] } }));
+          return new Response(
+            JSON.stringify({ data: { training: { projectId: project, name: 'Fusion run' }, metrics: [] } })
+          );
         }
         if (String(url).startsWith('http://vision.invalid/api/public/projects?')) {
           // Like vision's text search: whole words only.
@@ -615,11 +629,13 @@ describe('anonymous public project questions', () => {
     it('searches and reads public runs and papers without a credential', async () => {
       await lookups(1);
       vi.mocked(ADAPTERS.anthropic.send)
-        .mockResolvedValueOnce(wants([
-          call('t1', 'search_public_runs', { query: 'fusion' }),
-          call('t2', 'read_public_run', { link: `/trainings/${training}` }),
-          call('t3', 'read_public_paper', { link: `/papers/${paper}` })
-        ]))
+        .mockResolvedValueOnce(
+          wants([
+            call('t1', 'search_public_runs', { query: 'fusion' }),
+            call('t2', 'read_public_run', { link: `/trainings/${training}` }),
+            call('t3', 'read_public_paper', { link: `/papers/${paper}` })
+          ])
+        )
         .mockResolvedValueOnce(answered('Public research.'));
       const run = await ask();
       expect(run.state).toBe('completed');
@@ -643,14 +659,20 @@ describe('anonymous public project questions', () => {
     it('rejects malformed run and paper links and empty run searches', async () => {
       await lookups(1);
       vi.mocked(ADAPTERS.anthropic.send)
-        .mockResolvedValueOnce(wants([
-          call('t1', 'read_public_run', { link: '/trainings/not-an-id' }),
-          call('t2', 'read_public_paper', { link: '/papers/not-an-id' }),
-          call('t3', 'search_public_runs', { query: '' })
-        ]))
+        .mockResolvedValueOnce(
+          wants([
+            call('t1', 'read_public_run', { link: '/trainings/not-an-id' }),
+            call('t2', 'read_public_paper', { link: '/papers/not-an-id' }),
+            call('t3', 'search_public_runs', { query: '' })
+          ])
+        )
         .mockResolvedValueOnce(answered('No results.'));
       await ask();
-      expect(told()).toEqual(['Give a public run link.', 'Give a public paper link.', 'Give some words to search for.']);
+      expect(told()).toEqual([
+        'Give a public run link.',
+        'Give a public paper link.',
+        'Give some words to search for.'
+      ]);
     });
 
     it('runs at most three lookups in a round, and still answers the rest so the provider accepts the turn', async () => {
@@ -810,7 +832,12 @@ describe('anonymous public project questions', () => {
 
     it('fails a question nobody took in time, and one whose worker went away, without calling the provider', async () => {
       stopWorker();
-      const base = { sessionId: 'visitor', question: 'q', month: '2026-11', expiresAt: new Date(Date.now() + 86400000) };
+      const base = {
+        sessionId: 'visitor',
+        question: 'q',
+        month: '2026-11',
+        expiresAt: new Date(Date.now() + 86400000)
+      };
       await GuestRun.create([
         { ...base, _id: 'untaken', state: 'admitting', queuedAt: new Date(Date.now() - 120000) },
         { ...base, _id: 'lost', state: 'running', leaseUntil: new Date(Date.now() - 1000) },

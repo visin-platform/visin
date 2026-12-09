@@ -15,11 +15,7 @@ interface TaxonomyProviderProps {
   children: React.ReactNode;
 }
 
-export const TaxonomyProvider: React.FC<TaxonomyProviderProps> = ({
-  taxonomy,
-  evaluations,
-  children
-}) => {
+export const TaxonomyProvider: React.FC<TaxonomyProviderProps> = ({ taxonomy, evaluations, children }) => {
   const value = useMemo(
     () => ({ taxonomy, resolved: resolveTaxonomyFor(taxonomy, evaluations ?? []) }),
     [taxonomy, evaluations]

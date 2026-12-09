@@ -1,3 +1,4 @@
+import { errorMessage } from '../errors/errorMessage';
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { requireEnv } from '../config/env';
@@ -63,7 +64,7 @@ export async function authenticateToken(req: Request, _res: Response, next: Next
   try {
     current = await isCurrentSession(claims);
   } catch (error) {
-    logger.error('Session check failed', { error: (error as Error)?.message });
+    logger.error('Session check failed', { error: errorMessage(error) });
     next(new ServiceUnavailableError('Authentication temporarily unavailable'));
     return;
   }
@@ -95,7 +96,7 @@ export async function optionalAuth(req: Request, _res: Response, next: NextFunct
     const claims = jwt.verify(token, requireEnv('JWT_SECRET'), { algorithms: ['HS256'] });
     // Same reasoning as authenticateToken: an access token is not a session.
     // Proceeding anonymously is this route's way of refusing.
-    if (!isAccessTokenClaims(claims) && await isCurrentSession(claims)) {
+    if (!isAccessTokenClaims(claims) && (await isCurrentSession(claims))) {
       req.user = claims as UserPayload;
     }
   } catch {

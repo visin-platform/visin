@@ -1,26 +1,31 @@
 import { usableAssistant } from './assistantAvailability';
-import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '@visin/backend-core';
-import { type Request } from 'express';
+import {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  type Caller,
+  actorName
+} from '@visin/backend-core';
 import { Assistant } from '../models/Assistant';
 import { ConversationAssistant } from '../models/ConversationAssistant';
 import { saveSharedAssistants } from './chatClient';
 import { authorize } from './access';
 import { assistantAdditionPolicy, audienceKey, requireSharedManager, sharedView } from './sharedAssistants';
-import { actorName } from '../utils/request';
 import type { SharedAssistantInput } from '../validation/assistantSchemas';
 
-export async function getSharedAssistants(req: Request, conversationId: string) {
-  const c = await authorize(req, conversationId, true);
+export async function getSharedAssistants(caller: Caller, conversationId: string) {
+  const c = await authorize(caller, conversationId, true);
   if (c.kind === 'assistant') throw new BadRequestError('Use your private assistant settings');
-  return await sharedView(req, c);
+  return await sharedView(caller, c);
 }
 
-export async function updateSharedAssistants(req: Request, conversationId: string, input: SharedAssistantInput) {
+export async function updateSharedAssistants(caller: Caller, conversationId: string, input: SharedAssistantInput) {
   if (input.whoCanAdd !== undefined && input.action !== 'addition-policy')
     throw new BadRequestError('Use the assistant addition policy action');
-  const c = await authorize(req, conversationId, true);
+  const c = await authorize(caller, conversationId, true);
   if (c.kind === 'assistant') throw new BadRequestError('Use your private assistant settings');
-  const userId = req.user!.id;
+  const userId = caller.id;
   const unanimous = c.kind === 'direct' || c.kind === 'room';
   let description: string;
   // What this change makes of the conversation's shared-assistant state, kept apart from chat's document: chat saves
@@ -31,7 +36,10 @@ export async function updateSharedAssistants(req: Request, conversationId: strin
       enabled: c.sharedAssistants?.enabled ?? false,
       lockedOff: c.sharedAssistants?.lockedOff ?? false,
       whoCanAdd: c.sharedAssistants?.whoCanAdd ?? undefined,
-      consents: (c.sharedAssistants?.consents ?? []).map((g) => ({ userId: g.userId as string, audience: g.audience as string }))
+      consents: (c.sharedAssistants?.consents ?? []).map((g) => ({
+        userId: g.userId as string,
+        audience: g.audience as string
+      }))
     }
   };
   if (input.action === 'consent') {
@@ -45,7 +53,7 @@ export async function updateSharedAssistants(req: Request, conversationId: strin
       ? 'agreed to shared assistants for this audience'
       : 'withdrew agreement to shared assistants';
   } else {
-    if (input.action !== 'add' || assistantAdditionPolicy(c) !== 'everyone') await requireSharedManager(req, c);
+    if (input.action !== 'add' || assistantAdditionPolicy(c) !== 'everyone') await requireSharedManager(caller, c);
     if (input.action === 'addition-policy') {
       if (c.kind === 'direct') throw new BadRequestError('Either person may add assistants in a direct chat');
       if (!input.whoCanAdd) throw new BadRequestError('Choose who may add assistants');
@@ -111,10 +119,10 @@ export async function updateSharedAssistants(req: Request, conversationId: strin
     policy: draft.policy,
     announce: {
       senderId: userId,
-      senderName: actorName(req),
-      body: `${actorName(req)} ${description}. Shared assistants use only this chat, with no project or dataset access.`
+      senderName: actorName(caller),
+      body: `${actorName(caller)} ${description}. Shared assistants use only this chat, with no project or dataset access.`
     }
   });
   if (!saved) throw new ConflictError('Conversation changed; reload and review assistant settings');
-  return await sharedView(req, await authorize(req, conversationId, true));
+  return await sharedView(caller, await authorize(caller, conversationId, true));
 }

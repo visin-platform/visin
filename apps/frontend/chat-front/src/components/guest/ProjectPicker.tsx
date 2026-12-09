@@ -1,15 +1,9 @@
 import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { Autocomplete, TextField } from '@mui/material';
-import { assistantApi as api } from '../../services/assistantApiClient';
 import { projectIdentifier } from './projectIdentifier';
+import { useGuestProjects, type PublicProject } from '../../queries/useGuestProjects';
 
-export interface PublicProject {
-  id: string;
-  name: string;
-  /** The run the visitor's page shows, when it shows exactly one. */
-  trainingId?: string;
-}
+export type { PublicProject };
 
 /**
  * Which public project to ask about, found by name: the list of public projects, narrowed as the visitor types. A
@@ -37,13 +31,7 @@ export default function ProjectPicker({
     return () => clearTimeout(timer);
   }, [typed]);
   const pasted = typed.includes('://') ? projectIdentifier(typed) : null;
-  const found = useQuery({
-    queryKey: ['guest-projects', pasted ? '' : search],
-    queryFn: () => api<{ projects: PublicProject[] }>(`/guest/projects?q=${encodeURIComponent(search)}`),
-    enabled: !pasted,
-    staleTime: 60_000,
-    retry: false
-  });
+  const found = useGuestProjects(search, pasted ? '' : search, !pasted);
   const options: PublicProject[] = pasted ? [{ id: pasted, name: `Project ${pasted}` }] : (found.data?.projects ?? []);
   return (
     <Autocomplete

@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const config = vi.hoisted(() => ({ ADMIN_FRONT_URL: undefined as string | undefined, ACCOUNT_FRONT_URL: undefined as string | undefined }));
+const config = vi.hoisted(() => ({
+  ADMIN_FRONT_URL: undefined as string | undefined,
+  ACCOUNT_FRONT_URL: undefined as string | undefined
+}));
 vi.mock('../config/ConfigProvider', () => ({ getGlobalConfig: () => config }));
 
 import { analystSettingsHref } from './analystSettingsLink';

@@ -13,14 +13,14 @@ import {
   TableRow,
   Typography
 } from '@mui/material';
-import { useQuery } from '@tanstack/react-query';
 import { Link as RouterLink } from 'react-router-dom';
-import { evaluationService, suiteService } from '../../services/evaluationService';
 import type { Evaluation, JudgePairGroup } from '../../types/evaluation';
 import type { Training } from '../../types/training';
 import { isRecord } from '../../taxonomy/discover';
 import { checkpointLabel } from '../evaluations/sources';
 import JudgeDisagreements, { type JudgeTransition } from '../evaluations/JudgeDisagreements';
+import { useEvaluationReference, useJudgePair, useRunSampleEvaluations } from '../../queries/useEvaluations';
+import { useSuite } from '../../queries/useSuites';
 
 const pct = (value: number | null | undefined) => (value == null ? '-' : `${(value * 100).toFixed(1)}%`);
 const kappa = (value: number | null | undefined) => (value == null ? '-' : value.toFixed(2));
@@ -44,45 +44,39 @@ const modelEvaluationOf = (evaluations: Evaluation[]) =>
  */
 const RunAuditTab: React.FC<{ training: Pick<Training, '_id' | 'suite'> }> = ({ training }) => {
   const [transition, setTransition] = React.useState<JudgeTransition>();
-  const evaluations = useQuery({
-    queryKey: ['run-sample-evaluations', training._id],
-    queryFn: () => evaluationService.list({ trainingId: training._id, status: 'completed', limit: 20 })
-  });
+  const evaluations = useRunSampleEvaluations(training._id);
   const own = evaluations.data?.evaluations ?? [];
   const isReference = own.some((item) => item.checkpoint?.kind === 'human');
   const model = modelEvaluationOf(own);
-  const reference = useQuery({
-    queryKey: ['evaluation-reference', model?._id],
-    queryFn: () => evaluationService.reference(model!._id),
-    enabled: Boolean(model),
-    retry: false
-  });
-  const pair = useQuery({
-    queryKey: ['judge-pair', model?._id, reference.data?._id],
-    queryFn: () => evaluationService.compareJudges(model!._id, reference.data!._id),
-    enabled: Boolean(model && reference.data)
-  });
+  const reference = useEvaluationReference(model?._id);
+  const pair = useJudgePair(model?._id, reference.data?._id, Boolean(model && reference.data));
   const pinned = training.suite;
-  const suite = useQuery({
-    queryKey: ['suite', pinned?.slug, String(pinned?.version)],
-    queryFn: () => suiteService.get(pinned!.slug, String(pinned!.version)),
-    enabled: Boolean(pinned)
-  });
+  const suite = useSuite(pinned?.slug, String(pinned?.version), Boolean(pinned));
 
   if (evaluations.isLoading || reference.isLoading || pair.isLoading || suite.isLoading) {
     return <CircularProgress aria-label="Loading the audit" />;
   }
   if (isReference) {
-    return <Alert severity="info">This run is the annotator's audit: it is the reference the models are measured against.</Alert>;
+    return (
+      <Alert severity="info">
+        This run is the annotator's audit: it is the reference the models are measured against.
+      </Alert>
+    );
   }
   if (!model) {
     return <Alert severity="info">This run has no completed sample evaluation to audit yet.</Alert>;
   }
   if (reference.isError || !reference.data) {
-    return <Alert severity="info">This run's suite has no human reference you can read, so there is no audit to show.</Alert>;
+    return (
+      <Alert severity="info">This run's suite has no human reference you can read, so there is no audit to show.</Alert>
+    );
   }
   if (pair.isError || !pair.data || !suite.data) {
-    return <Alert severity="error">{pair.error instanceof Error ? pair.error.message : 'The comparison with the annotator could not be loaded.'}</Alert>;
+    return (
+      <Alert severity="error">
+        {pair.error instanceof Error ? pair.error.message : 'The comparison with the annotator could not be loaded.'}
+      </Alert>
+    );
   }
 
   const annotator = checkpointLabel(reference.data.checkpoint);
@@ -118,7 +112,13 @@ const RunAuditTab: React.FC<{ training: Pick<Training, '_id' | 'suite'> }> = ({ 
         <Typography id="audit-agreement" variant="subtitle1" gutterBottom>
           Agreement by decision
         </Typography>
-        <TableContainer component={Paper} variant="outlined" tabIndex={0} role="region" aria-label="Agreement by decision table">
+        <TableContainer
+          component={Paper}
+          variant="outlined"
+          tabIndex={0}
+          role="region"
+          aria-label="Agreement by decision table"
+        >
           <Table size="small" aria-label="Agreement by decision">
             <TableHead>
               <TableRow>
@@ -151,9 +151,16 @@ const RunAuditTab: React.FC<{ training: Pick<Training, '_id' | 'suite'> }> = ({ 
             {outcome.field}: model against annotator
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-            Rows are what the model decided, columns what the annotator decided. Choose a disagreeing cell to see those decisions.
+            Rows are what the model decided, columns what the annotator decided. Choose a disagreeing cell to see those
+            decisions.
           </Typography>
-          <TableContainer component={Paper} variant="outlined" tabIndex={0} role="region" aria-label="Model against annotator table">
+          <TableContainer
+            component={Paper}
+            variant="outlined"
+            tabIndex={0}
+            role="region"
+            aria-label="Model against annotator table"
+          >
             <Table size="small" aria-label="Model against annotator">
               <TableHead>
                 <TableRow>
@@ -201,7 +208,13 @@ const RunAuditTab: React.FC<{ training: Pick<Training, '_id' | 'suite'> }> = ({ 
         <Typography id="audit-classes" variant="subtitle1" gutterBottom>
           By class
         </Typography>
-        <TableContainer component={Paper} variant="outlined" tabIndex={0} role="region" aria-label="Audit by class table">
+        <TableContainer
+          component={Paper}
+          variant="outlined"
+          tabIndex={0}
+          role="region"
+          aria-label="Audit by class table"
+        >
           <Table size="small" aria-label="Audit by class">
             <TableHead>
               <TableRow>
@@ -218,8 +231,12 @@ const RunAuditTab: React.FC<{ training: Pick<Training, '_id' | 'suite'> }> = ({ 
                   <TableCell>{group.value}</TableCell>
                   <TableCell align="right">{group.count.toLocaleString()}</TableCell>
                   <TableCell align="right">{pct(group.agreement)}</TableCell>
-                  {hasRates && <TableCell align="right">{pct(pooledMetric(model, group.value!, 'false_accept'))}</TableCell>}
-                  {hasRates && <TableCell align="right">{pct(pooledMetric(model, group.value!, 'false_reject'))}</TableCell>}
+                  {hasRates && (
+                    <TableCell align="right">{pct(pooledMetric(model, group.value!, 'false_accept'))}</TableCell>
+                  )}
+                  {hasRates && (
+                    <TableCell align="right">{pct(pooledMetric(model, group.value!, 'false_reject'))}</TableCell>
+                  )}
                 </TableRow>
               ))}
             </TableBody>
@@ -227,7 +244,8 @@ const RunAuditTab: React.FC<{ training: Pick<Training, '_id' | 'suite'> }> = ({ 
         </TableContainer>
         {hasRates && (
           <Typography variant="caption" color="text.secondary">
-            False accept and false reject are the run&apos;s scores on the suite, against the same annotator, for the masks it classifies.
+            False accept and false reject are the run&apos;s scores on the suite, against the same annotator, for the
+            masks it classifies.
           </Typography>
         )}
       </section>
@@ -237,7 +255,13 @@ const RunAuditTab: React.FC<{ training: Pick<Training, '_id' | 'suite'> }> = ({ 
           <Typography id="audit-sizes" variant="subtitle1" gutterBottom>
             By size
           </Typography>
-          <TableContainer component={Paper} variant="outlined" tabIndex={0} role="region" aria-label="Audit by size table">
+          <TableContainer
+            component={Paper}
+            variant="outlined"
+            tabIndex={0}
+            role="region"
+            aria-label="Audit by size table"
+          >
             <Table size="small" aria-label="Audit by size">
               <TableHead>
                 <TableRow>

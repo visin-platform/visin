@@ -1,5 +1,5 @@
-import { Request, Response } from 'express';
-import { UnauthorizedError, listToolCalls, summariseToolUsage, ok } from '@visin/backend-core';
+import type { Request } from 'express';
+import { UnauthorizedError, handler, listToolCalls, summariseToolUsage } from '@visin/backend-core';
 
 /**
  * What a connected assistant has been doing, and what it cost.
@@ -24,22 +24,20 @@ const DEFAULT_WINDOW_DAYS = 30;
  * by total tokens rather than by call count — a tool called twice that returns
  * a whole epoch series costs more than a hundred cheap lookups.
  */
-export const getToolUsage = async (req: Request, res: Response): Promise<void> => {
+export const getToolUsage = handler({}, async ({ req }) => {
   const userId = requireUserId(req);
   const { days } = req.query as { days?: string };
 
   const windowDays = Number(days) > 0 ? Math.min(Number(days), 365) : DEFAULT_WINDOW_DAYS;
   const since = new Date(Date.now() - windowDays * 24 * 60 * 60 * 1000);
 
-  ok(res, { windowDays, usage: await summariseToolUsage(userId, since) });
-};
+  return { windowDays, usage: await summariseToolUsage(userId, since) };
+});
 
 /** The individual calls, newest first — "what did it just do". */
-export const getToolCalls = async (req: Request, res: Response): Promise<void> => {
+export const getToolCalls = handler({}, ({ req }) => {
   const userId = requireUserId(req);
   const { limit } = req.query as { limit?: string };
 
-  const rows = Number(limit) > 0 ? Math.min(Number(limit), 500) : 100;
-
-  ok(res, await listToolCalls(userId, rows));
-};
+  return listToolCalls(userId, Number(limit) > 0 ? Math.min(Number(limit), 500) : 100);
+});

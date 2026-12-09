@@ -46,7 +46,11 @@ export function isPublicAddress(address: string): boolean {
   return !NOT_PUBLIC.check(address, family === 4 ? 'ipv4' : 'ipv6');
 }
 
-type LookupCallback = (error: NodeJS.ErrnoException | null, address: string | dns.LookupAddress[], family?: number) => void;
+type LookupCallback = (
+  error: NodeJS.ErrnoException | null,
+  address: string | dns.LookupAddress[],
+  family?: number
+) => void;
 
 /**
  * Resolves a name for a connection, and refuses anything that is not public. It is the lookup the socket itself uses,
@@ -158,7 +162,8 @@ export async function fetchPdf(address: string): Promise<Fetched> {
   } catch (error) {
     if (error instanceof BadRequestError || error instanceof BadGatewayError) throw error;
     if (signal.aborted) throw new GatewayTimeoutError('The PDF took too long to download');
-    if ((error as NodeJS.ErrnoException).code === 'EPUBLICONLY') throw new BadRequestError('The PDF address is not on the public internet');
+    if ((error as NodeJS.ErrnoException).code === 'EPUBLICONLY')
+      throw new BadRequestError('The PDF address is not on the public internet');
     throw new BadGatewayError('The PDF could not be downloaded');
   }
   throw new BadGatewayError('The PDF address redirected too many times');

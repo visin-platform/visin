@@ -1,7 +1,7 @@
 import { z } from '@visin/backend-core';
 import { DATASET_SOURCES } from '../services/sourceRegistry';
 import { accessFilterSchema } from './projectSchemas';
-import { MAX_PAGE_SIZE, sortOrderSchema } from './common';
+import { MAX_PAGE_SIZE, sortOrderSchema, freeform } from './common';
 
 export const datasetReferenceSchema = z.object({
   source: z.enum(DATASET_SOURCES),
@@ -141,8 +141,9 @@ export const getTrainingWithEpochsQuerySchema = z.object({
 });
 export type GetTrainingWithEpochsQuery = z.infer<typeof getTrainingWithEpochsQuerySchema>;
 
-const progressSchema = z.strictObject({ done: z.number().int().min(0), total: z.number().int().positive(), unit: z.literal('frame') })
-  .refine(value => value.done <= value.total, 'done must not exceed total');
+const progressSchema = z
+  .strictObject({ done: z.number().int().min(0), total: z.number().int().positive(), unit: z.literal('frame') })
+  .refine((value) => value.done <= value.total, 'done must not exceed total');
 
 export const createTrainingBodySchema = z.object({
   uuid: z.string().optional(),
@@ -161,7 +162,7 @@ export const createTrainingBodySchema = z.object({
   tags: z.union([z.string(), z.array(z.string())]).optional(),
   startTime: z.coerce.date().optional(),
   endTime: z.coerce.date().optional(),
-  metadata: z.unknown().optional()
+  metadata: freeform.optional()
 });
 
 export const updateTrainingBodySchema = z.object({
@@ -177,7 +178,7 @@ export const updateTrainingBodySchema = z.object({
   tags: z.union([z.string(), z.array(z.string())]).optional(),
   startTime: z.coerce.date().optional(),
   endTime: z.coerce.date().optional(),
-  metadata: z.unknown().optional()
+  metadata: freeform.optional()
 });
 
 export const compareTrainingsBodySchema = z.object({

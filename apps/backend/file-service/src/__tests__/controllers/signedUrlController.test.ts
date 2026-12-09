@@ -21,7 +21,7 @@ beforeEach(() => {
   directory = fs.mkdtempSync(path.join(os.tmpdir(), 'signed-upload-'));
   process.env.FILE_SERVICE_DATA_DIR = directory;
   process.env.FILE_SERVICE_HMAC_SECRET = 'test-hmac-secret';
-  process.env.FILE_SERVICE_URL = 'https://files.example.com/';
+  process.env.FILE_PUBLIC_URL = 'https://files.example.com/';
 });
 
 afterEach(() => {
@@ -31,7 +31,7 @@ afterEach(() => {
 
 afterAll(() => {
   delete process.env.FILE_SERVICE_HMAC_SECRET;
-  delete process.env.FILE_SERVICE_URL;
+  delete process.env.FILE_PUBLIC_URL;
 });
 
 describe('generateUploadUrl', () => {
@@ -59,8 +59,8 @@ describe('generateUploadUrl', () => {
     ).toBe(true);
   });
 
-  it('falls back to localhost when FILE_SERVICE_URL is unset', async () => {
-    delete process.env.FILE_SERVICE_URL;
+  it('falls back to localhost when FILE_PUBLIC_URL is unset', async () => {
+    delete process.env.FILE_PUBLIC_URL;
     const res = makeRes();
 
     await generateUploadUrl(makeReq({ fileId: 'f.jpg', expiresInMinutes: 5 }), res);
@@ -73,7 +73,7 @@ describe('generateDownloadUrl', () => {
   it('returns a signed download URL with a verifiable token', async () => {
     const res = makeRes();
 
-    generateDownloadUrl(makeReq({ fileId: 'grp/alb/file.jpg', expiresInMinutes: 60 }), res);
+    await generateDownloadUrl(makeReq({ fileId: 'grp/alb/file.jpg', expiresInMinutes: 60 }), res);
 
     const { data } = res.json.mock.calls[0][0];
     expect(data.downloadUrl).toContain('/files/download/grp/alb/file.jpg?token=');
@@ -84,10 +84,10 @@ describe('generateDownloadUrl', () => {
 });
 
 describe('generateDownloadUrls', () => {
-  it('signs every requested file with one shared expiry', () => {
+  it('signs every requested file with one shared expiry', async () => {
     const res = makeRes();
 
-    generateDownloadUrls(makeReq({ fileIds: ['a/1.jpg', 'b/2.png'], expiresInMinutes: 30 }), res);
+    await generateDownloadUrls(makeReq({ fileIds: ['a/1.jpg', 'b/2.png'], expiresInMinutes: 30 }), res);
 
     const { data } = res.json.mock.calls[0][0];
     expect(Object.keys(data.urls)).toEqual(['a/1.jpg', 'b/2.png']);
@@ -98,9 +98,9 @@ describe('generateDownloadUrls', () => {
     expect(data.expiresInMinutes).toBe(30);
   });
 
-  it('refuses a path that escapes the data directory', () => {
-    expect(() =>
+  it('refuses a path that escapes the data directory', async () => {
+    await expect(
       generateDownloadUrls(makeReq({ fileIds: ['ok.jpg', '../../etc/passwd'], expiresInMinutes: 1 }), makeRes())
-    ).toThrow();
+    ).rejects.toThrow();
   });
 });

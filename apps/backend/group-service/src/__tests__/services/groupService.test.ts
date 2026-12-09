@@ -267,7 +267,11 @@ describe('restoreGroup', () => {
 
 describe('permanentlyDeleteGroup', () => {
   beforeEach(() => {
-    ownedByGroup.mockResolvedValue({ projects: { count: 0, names: [] }, papers: { count: 0, names: [] }, datasets: { count: 0, names: [] } });
+    ownedByGroup.mockResolvedValue({
+      projects: { count: 0, names: [] },
+      papers: { count: 0, names: [] },
+      datasets: { count: 0, names: [] }
+    });
   });
 
   it('throws NotFound when no deleted group matches', async () => {
@@ -309,7 +313,8 @@ describe('permanentlyDeleteGroup', () => {
 
     await expect(permanentlyDeleteGroup('g1', 'owner@x.com')).rejects.toMatchObject({
       statusCode: 409,
-      message: 'The group still owns 1 paper in Vision ("Fog"). Transfer or delete them first, including any in the trash.'
+      message:
+        'The group still owns 1 paper in Vision ("Fog"). Transfer or delete them first, including any in the trash.'
     });
   });
 

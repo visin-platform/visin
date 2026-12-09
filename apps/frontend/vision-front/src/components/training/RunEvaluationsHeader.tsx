@@ -1,9 +1,5 @@
 import React, { useRef } from 'react';
-import {
-  Box,
-  Typography,
-  Button
-} from '@mui/material';
+import { Box, Typography, Button } from '@mui/material';
 import { CloudUpload as CloudUploadIcon } from '@mui/icons-material';
 
 interface RunEvaluationsHeaderProps {
@@ -32,14 +28,18 @@ const RunEvaluationsHeader: React.FC<RunEvaluationsHeaderProps> = ({
   return (
     <Box
       sx={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
         mb: 3
-      }}>
-      <Typography variant="h6" sx={{
-        fontWeight: "bold"
-      }}>
+      }}
+    >
+      <Typography
+        variant="h6"
+        sx={{
+          fontWeight: 'bold'
+        }}
+      >
         Evaluations
       </Typography>
       <Box>

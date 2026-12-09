@@ -5,7 +5,7 @@ import {
   setupBodySchema,
   registerBodySchema,
   loginBodySchema,
-  changePasswordBodySchema,
+  changePasswordBodySchema
 } from '../../validation/authSchemas';
 
 describe('authSchemas', () => {

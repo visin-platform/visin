@@ -1,12 +1,5 @@
 import React from 'react';
-import {
-  Box,
-  Breadcrumbs,
-  Link as MuiLink,
-  Typography,
-  SxProps,
-  Theme
-} from '@mui/material';
+import { Box, Breadcrumbs, Link as MuiLink, Typography, SxProps, Theme } from '@mui/material';
 import { Link } from 'react-router-dom';
 import { ChevronLeft } from '@mui/icons-material';
 import { useBarBack, useCompactLayout } from '@visin/frontend-core';
@@ -61,22 +54,19 @@ const PageBreadcrumbs: React.FC<PageBreadcrumbsProps> = ({ items, sx }) => {
         {items.map((item, index) => {
           if (item.current || !item.href) {
             return (
-              <Typography key={index} sx={{
-                color: "text.primary"
-              }}>
+              <Typography
+                key={index}
+                sx={{
+                  color: 'text.primary'
+                }}
+              >
                 {item.label}
               </Typography>
             );
           }
 
           return (
-            <MuiLink
-              key={index}
-              component={Link}
-              to={item.href}
-              underline="hover"
-              color="inherit"
-            >
+            <MuiLink key={index} component={Link} to={item.href} underline="hover" color="inherit">
               {item.label}
             </MuiLink>
           );

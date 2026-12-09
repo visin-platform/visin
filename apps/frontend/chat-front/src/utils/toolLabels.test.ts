@@ -10,8 +10,21 @@ it('says what the analyst is doing, and what it did, in words for a person', () 
 
 it('has words for every tool the analyst can use', () => {
   for (const tool of [
-    'list_projects', 'get_project', 'list_trainings', 'get_training', 'get_training_curve', 'compare_trainings',
-    'get_test_results', 'get_benchmarks', 'list_findings', 'get_finding', 'get_paper', 'search_paper', 'read_paper_pages', 'get_screen_context', 'show_on_screen'
+    'list_projects',
+    'get_project',
+    'list_trainings',
+    'get_training',
+    'get_training_curve',
+    'compare_trainings',
+    'get_test_results',
+    'get_benchmarks',
+    'list_findings',
+    'get_finding',
+    'get_paper',
+    'search_paper',
+    'read_paper_pages',
+    'get_screen_context',
+    'show_on_screen'
   ]) {
     expect(toolLabel(tool, 'doing')).not.toMatch(/_/);
     expect(toolLabel(tool, 'done')).not.toMatch(/_/);

@@ -1,9 +1,19 @@
 import { useEffect, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, Box, Button, CircularProgress, List, ListItem, ListItemText, MenuItem, TextField, Typography } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  List,
+  ListItem,
+  ListItemText,
+  MenuItem,
+  TextField,
+  Typography
+} from '@mui/material';
 import { Link as LinkIcon, PersonAdd } from '@mui/icons-material';
-import { groupService } from '../../services/groupService';
 import type { GroupRole } from '../../types/group';
+import { useCreateInvitation, useGroupCandidates, useInviteAccount } from '../../queries/useGroups';
 
 const MIN_QUERY = 3;
 const DEBOUNCE_MS = 300;
@@ -19,7 +29,6 @@ interface AddMemberProps {
  * send them instead, which they can sign up from.
  */
 export default function AddMember({ groupId, canInviteOwner }: AddMemberProps) {
-  const queryClient = useQueryClient();
   const [text, setText] = useState('');
   const [query, setQuery] = useState('');
   const [role, setRole] = useState<GroupRole>('member');
@@ -32,34 +41,16 @@ export default function AddMember({ groupId, canInviteOwner }: AddMemberProps) {
     return () => clearTimeout(timer);
   }, [text]);
 
-  const searchKey = ['group-candidates', groupId, query];
-  const candidates = useQuery({
-    queryKey: searchKey,
-    queryFn: () => groupService.searchCandidates(groupId, query),
-    enabled: query.length >= MIN_QUERY,
-    staleTime: 30_000
-  });
-
-  const invite = useMutation({
-    mutationFn: ({ userId }: { userId: string; label: string }) => groupService.inviteAccount(groupId, userId, role),
-    onSuccess: (_result, { label }) => {
-      setInvited(label);
-      // The person now has an invitation, so the search leaves them out.
-      queryClient.invalidateQueries({ queryKey: ['group-candidates', groupId] });
-    }
-  });
-
-  const createLink = useMutation({
-    mutationFn: () => groupService.createInvitation(groupId, role),
-    onSuccess: async (invitation) => {
-      const url = `${window.location.origin}/invite#${invitation.token}`;
-      setLink(url);
-      try {
-        await navigator.clipboard.writeText(url);
-        setCopied(true);
-      } catch {
-        setCopied(false);
-      }
+  const candidates = useGroupCandidates(groupId, query, query.length >= MIN_QUERY);
+  const invite = useInviteAccount(groupId, setInvited);
+  const createLink = useCreateInvitation(groupId, async (token) => {
+    const url = `${window.location.origin}/invite#${token}`;
+    setLink(url);
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+    } catch {
+      setCopied(false);
     }
   });
 
@@ -125,14 +116,17 @@ export default function AddMember({ groupId, canInviteOwner }: AddMemberProps) {
                     size="small"
                     startIcon={<PersonAdd />}
                     disabled={invite.isPending}
-                    onClick={() => invite.mutate({ userId: candidate.id, label })}
+                    onClick={() => invite.mutate({ userId: candidate.id, role, label })}
                     aria-label={`Invite ${label}`}
                   >
                     Invite
                   </Button>
                 }
               >
-                <ListItemText primary={candidate.name ?? candidate.email} secondary={candidate.name ? candidate.email : undefined} />
+                <ListItemText
+                  primary={candidate.name ?? candidate.email}
+                  secondary={candidate.name ? candidate.email : undefined}
+                />
               </ListItem>
             );
           })}
@@ -144,7 +138,12 @@ export default function AddMember({ groupId, canInviteOwner }: AddMemberProps) {
           <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1 }}>
             No account matches “{query}”. If they have not signed up yet, send them an invitation link.
           </Typography>
-          <Button size="small" startIcon={<LinkIcon />} disabled={createLink.isPending} onClick={() => createLink.mutate()}>
+          <Button
+            size="small"
+            startIcon={<LinkIcon />}
+            disabled={createLink.isPending}
+            onClick={() => createLink.mutate(role)}
+          >
             Copy invitation link
           </Button>
         </Box>
@@ -152,9 +151,17 @@ export default function AddMember({ groupId, canInviteOwner }: AddMemberProps) {
 
       {link && (
         <Box sx={{ mt: 1 }}>
-          <TextField fullWidth size="small" label="Invitation link" value={link} slotProps={{ input: { readOnly: true } }} />
+          <TextField
+            fullWidth
+            size="small"
+            label="Invitation link"
+            value={link}
+            slotProps={{ input: { readOnly: true } }}
+          />
           <Typography variant="caption" sx={{ color: copied ? 'success.main' : 'text.secondary' }}>
-            {copied ? 'Copied. It works once and expires in seven days.' : 'Select and copy the link. It works once and expires in seven days.'}
+            {copied
+              ? 'Copied. It works once and expires in seven days.'
+              : 'Select and copy the link. It works once and expires in seven days.'}
           </Typography>
         </Box>
       )}

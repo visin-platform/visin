@@ -3,15 +3,13 @@ import { Box, Typography, TextField, Button, Alert, CircularProgress, Grid, Pape
 import { ApiError } from '@visin/frontend-core';
 import { Person, Save } from '@mui/icons-material';
 import { profileService } from '../../services/profileService';
-import { useQueryClient } from '@tanstack/react-query';
 import PasswordCard from './PasswordCard';
 import AvatarEditor from './AvatarEditor';
 import PublicProfileCard from './PublicProfileCard';
 import { cleanLinks, type PublicProfileValues } from './publicProfile';
 import SessionsCard from './SessionsCard';
 import AppearanceCard from './AppearanceCard';
-import { sessionKeys } from '../../hooks/useSessions';
-import { profileKeys, useProfile } from '../../hooks/useProfile';
+import { useProfile, useProfileCache } from '../../queries/useProfile';
 import { User } from '../../types';
 
 /** The public-page fields as the form shows them. */
@@ -45,10 +43,7 @@ const ProfileTab: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [hasChanges, setHasChanges] = useState(false);
-  const queryClient = useQueryClient();
-
-  const updateCachedProfile = (update: (current: User | null) => User | null) =>
-    queryClient.setQueryData<User | null>(profileKeys.mine, (current) => update(current ?? null));
+  const { update: updateCachedProfile, passwordSet } = useProfileCache();
 
   // Seed the form from the first profile that arrives, and only that one: a
   // later cache update (a password set, a save) must not wipe unsaved edits.
@@ -244,14 +239,7 @@ const ProfileTab: React.FC = () => {
           </Grid>
 
           <Grid size={12}>
-            <PasswordCard
-              hasPassword={Boolean(user?.hasPassword)}
-              onChanged={() => {
-                updateCachedProfile((current) => (current ? { ...current, hasPassword: true } : current));
-                // A password change signs every other device out.
-                queryClient.invalidateQueries({ queryKey: sessionKeys.mine });
-              }}
-            />
+            <PasswordCard hasPassword={Boolean(user?.hasPassword)} onChanged={passwordSet} />
           </Grid>
 
           <Grid size={12}>

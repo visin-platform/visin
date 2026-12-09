@@ -61,14 +61,18 @@ it('only lets the sender unsend a person message and redacts quoted copies', asy
 it('unsends a message, and redacts its quotes, while the assistant service cannot be reached', async () => {
   const id = await direct();
   const message = await send(id);
-  await request(`/conversations/${id}/messages`, 'bob', { body: 'A reply', clientId: 'reply-while-away', replyTo: message._id });
+  await request(`/conversations/${id}/messages`, 'bob', {
+    body: 'A reply',
+    clientId: 'reply-while-away',
+    replyTo: message._id
+  });
   vi.mocked(assistants.cancelMessageRuns).mockRejectedValueOnce(new Error('assistant-service is away'));
   const removed = await request(`/conversations/${id}/messages/${message._id}/unsend`, 'alice', {});
   expect(removed.status).toBe(200);
   const reply = await Message.findOne({ conversationId: id, clientId: 'reply-while-away' });
   expect(reply?.quote).toMatchObject({ body: 'Message unsent', unsent: true });
 });
-it('does not take a reaction on an assistant\'s answer, though a person\'s message still does', async () => {
+it("does not take a reaction on an assistant's answer, though a person's message still does", async () => {
   const id = await direct();
   const person = await appendMessage({
     conversationId: id,

@@ -16,7 +16,12 @@ describe('visualizationService', () => {
 
   it('getUploadUrl posts upload-url request', async () => {
     mockedApi.post.mockResolvedValue({ success: true, data: { uploadUrl: 'http://x' } });
-    await visualizationService.getUploadUrl({ epoch_uuid: 'e1', filename: 'f.png', type: 'chart', mimetype: 'image/png' });
+    await visualizationService.getUploadUrl({
+      epoch_uuid: 'e1',
+      filename: 'f.png',
+      type: 'chart',
+      mimetype: 'image/png'
+    });
     expect(mockedApi.post).toHaveBeenCalledWith('/visualizations/upload-url', {
       epoch_uuid: 'e1',
       filename: 'f.png',
@@ -61,7 +66,10 @@ describe('visualizationService', () => {
       vi.stubGlobal('fetch', fetchMock);
 
       mockedApi.post
-        .mockResolvedValueOnce({ success: true, data: { uploadUrl: 'http://signed', visualization_uuid: 'vu1', fileId: 'm1' } })
+        .mockResolvedValueOnce({
+          success: true,
+          data: { uploadUrl: 'http://signed', visualization_uuid: 'vu1', fileId: 'm1' }
+        })
         .mockResolvedValueOnce({ success: true, data: { _id: 'v1' } });
 
       const file = new File(['content'], 'chart.png', { type: 'image/png' });

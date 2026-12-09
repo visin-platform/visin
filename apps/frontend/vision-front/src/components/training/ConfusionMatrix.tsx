@@ -48,9 +48,11 @@ const ConfusionMatrix: React.FC<ConfusionMatrixProps> = ({
         <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
           {title}
         </Typography>
-        <Typography sx={{
-          color: "text.secondary"
-        }}>
+        <Typography
+          sx={{
+            color: 'text.secondary'
+          }}
+        >
           No confusion matrix data available
         </Typography>
       </Paper>
@@ -74,13 +76,17 @@ const ConfusionMatrix: React.FC<ConfusionMatrixProps> = ({
           p: 2,
           bgcolor: tint(livePalette(theme).primary.main, 0.04),
           borderBottom: `1px solid ${livePalette(theme).divider}`
-        }}>
+        }}
+      >
         <Typography variant="h6" sx={{ fontWeight: 600 }}>
           {title}
         </Typography>
-        <Typography variant="body2" sx={{
-          color: "text.secondary"
-        }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: 'text.secondary'
+          }}
+        >
           Predicted vs Actual classes (rows = actual, columns = predicted)
         </Typography>
       </Box>
@@ -125,9 +131,7 @@ const ConfusionMatrix: React.FC<ConfusionMatrixProps> = ({
                     sx={{
                       fontFamily: 'monospace',
                       fontSize: '0.75rem',
-                      bgcolor: rowIndex === colIndex
-                        ? tint(livePalette(theme).success.main, 0.1)
-                        : 'inherit'
+                      bgcolor: rowIndex === colIndex ? tint(livePalette(theme).success.main, 0.1) : 'inherit'
                     }}
                   >
                     {formatNumber(value)}
@@ -139,11 +143,14 @@ const ConfusionMatrix: React.FC<ConfusionMatrixProps> = ({
         </Table>
       </TableContainer>
       <Box sx={{ p: 2, pt: 1 }}>
-        <Typography variant="caption" sx={{
-          color: "text.secondary"
-        }}>
-          Diagonal values (highlighted) represent correct predictions.
-          Total samples: {formatNumber(confusionMatrix.flat().reduce((sum, val) => sum + val, 0))}
+        <Typography
+          variant="caption"
+          sx={{
+            color: 'text.secondary'
+          }}
+        >
+          Diagonal values (highlighted) represent correct predictions. Total samples:{' '}
+          {formatNumber(confusionMatrix.flat().reduce((sum, val) => sum + val, 0))}
         </Typography>
       </Box>
     </Paper>

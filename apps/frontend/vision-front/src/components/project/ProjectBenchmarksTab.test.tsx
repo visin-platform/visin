@@ -6,7 +6,7 @@ import ProjectBenchmarksTab from './ProjectBenchmarksTab';
 import type { Benchmark, BenchmarksPaginatedResponse } from '../../types';
 
 vi.mock('../../services/benchmarkService', () => ({
-  benchmarkService: { deleteBenchmark: vi.fn() },
+  benchmarkService: { deleteBenchmark: vi.fn() }
 }));
 
 import { benchmarkService } from '../../services/benchmarkService';
@@ -19,21 +19,21 @@ const makeBenchmark = (overrides: Partial<Benchmark> = {}): Benchmark => ({
   system_info: {},
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
-  ...overrides,
+  ...overrides
 });
 
 const makeResponse = (benchmarks: Benchmark[]): BenchmarksPaginatedResponse => ({
   success: true,
   data: {
     benchmarks,
-    pagination: { page: 0, limit: 25, total: benchmarks.length, pages: 1 },
-  },
+    pagination: { page: 0, limit: 25, total: benchmarks.length, pages: 1 }
+  }
 });
 
 const baseProps = {
   benchmarksResponse: makeResponse([]),
   isLoading: false,
-  isOwner: true,
+  isOwner: true
 };
 
 let client: QueryClient;
@@ -65,7 +65,7 @@ describe('ProjectBenchmarksTab', () => {
   it('renders a linked training name, FPS, and parameters (M-scaled from total_parameters_m)', () => {
     const benchmark = makeBenchmark({
       training_id: { _id: 't1', name: 'Run 1', uuid: 'uuid-1' },
-      results: [{ fps: 30.456, total_parameters_m: 25.3 }],
+      results: [{ fps: 30.456, total_parameters_m: 25.3 }]
     });
     renderTab({ benchmarksResponse: makeResponse([benchmark]) });
 
@@ -77,7 +77,7 @@ describe('ProjectBenchmarksTab', () => {
   it('falls back to a raw parameter count converted to millions, and "-" when absent', () => {
     const withRawParams = makeBenchmark({ results: [{ total_parameters: 5_000_000 }] });
     const { rerender } = renderTab({
-      benchmarksResponse: makeResponse([withRawParams]),
+      benchmarksResponse: makeResponse([withRawParams])
     });
     expect(screen.getByText('Unknown')).toBeInTheDocument();
     expect(screen.getByText('5.0M')).toBeInTheDocument();
@@ -91,7 +91,7 @@ describe('ProjectBenchmarksTab', () => {
   it('hides the Actions column when not the owner', () => {
     renderTab({
       benchmarksResponse: makeResponse([makeBenchmark()]),
-      isOwner: false,
+      isOwner: false
     });
 
     expect(screen.queryByText('Actions')).not.toBeInTheDocument();
@@ -140,7 +140,7 @@ describe('ProjectBenchmarksTab', () => {
         _id: id,
         system_info: gpu ? { gpu_name: gpu } : {},
         results: fps === undefined ? [] : [{ fps }],
-        training_id: { _id: `t-${id}`, name, uuid: `u-${id}` },
+        training_id: { _id: `t-${id}`, name, uuid: `u-${id}` }
       });
 
     it('puts each benchmark under the hardware it ran on, the fastest first', () => {
@@ -149,8 +149,8 @@ describe('ProjectBenchmarksTab', () => {
           onDevice('1', 'RTX 3060', 40, 'slow-on-3060'),
           onDevice('2', 'A100', 200, 'fast-on-a100'),
           onDevice('3', 'RTX 3060', 90, 'quick-on-3060'),
-          onDevice('4', undefined, 10, 'no-device'),
-        ]),
+          onDevice('4', undefined, 10, 'no-device')
+        ])
       });
 
       const sections = screen.getAllByRole('region').map((section) => section.getAttribute('aria-label'));
@@ -168,9 +168,9 @@ describe('ProjectBenchmarksTab', () => {
           success: true,
           data: {
             benchmarks: [onDevice('1', 'A100', 200, 'run')],
-            pagination: { page: 1, limit: 500, total: 800, pages: 2 },
-          },
-        } as BenchmarksPaginatedResponse,
+            pagination: { page: 1, limit: 500, total: 800, pages: 2 }
+          }
+        } as BenchmarksPaginatedResponse
       });
 
       expect(screen.getByText('Showing the newest 1 of 800 benchmarks.')).toBeInTheDocument();

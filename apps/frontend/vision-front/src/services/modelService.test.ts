@@ -9,7 +9,9 @@ describe('modelService', () => {
   it('asks for the registry with the filters and unwraps the page', async () => {
     const page = { models: [], pagination: { page: 1, limit: 30, total: 0, pages: 0 } };
     vi.mocked(visionApi.get).mockResolvedValue({ success: true, data: page });
-    expect(await modelService.list({ projectId: 'p1', metric: 'val.loss', direction: 'min', sortBy: 'best' })).toEqual(page);
+    expect(await modelService.list({ projectId: 'p1', metric: 'val.loss', direction: 'min', sortBy: 'best' })).toEqual(
+      page
+    );
     expect(visionApi.get).toHaveBeenCalledWith('/models', {
       params: { projectId: 'p1', metric: 'val.loss', direction: 'min', sortBy: 'best' }
     });
@@ -18,7 +20,9 @@ describe('modelService', () => {
   it('fetches a run’s model card for a repo and epoch', async () => {
     vi.mocked(visionApi.get).mockResolvedValue({ success: true, data: { readme: '# card' } });
     expect(await modelService.card('t1', { repo: 'acme/m', epoch: 3 })).toBe('# card');
-    expect(visionApi.get).toHaveBeenLastCalledWith('/trainings/t1/model-card', { params: { repo: 'acme/m', epoch: 3 } });
+    expect(visionApi.get).toHaveBeenLastCalledWith('/trainings/t1/model-card', {
+      params: { repo: 'acme/m', epoch: 3 }
+    });
   });
 
   it('links and unlinks a demo Space on a model', async () => {

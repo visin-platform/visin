@@ -15,9 +15,7 @@ describe('useConfig', () => {
     const wrapper = ({ children }: { children: React.ReactNode }) =>
       createElement(ConfigContext.Provider, { value: undefined as unknown as AppConfig }, children);
 
-    expect(() => renderHook(() => useConfig(), { wrapper })).toThrow(
-      'useConfig must be used within a ConfigProvider'
-    );
+    expect(() => renderHook(() => useConfig(), { wrapper })).toThrow('useConfig must be used within a ConfigProvider');
   });
 
   it('returns the config value from context', () => {

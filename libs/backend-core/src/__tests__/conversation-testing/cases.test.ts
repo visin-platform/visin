@@ -10,6 +10,8 @@ describe('conversation access cases', () => {
 
   it('covers both answers, with the membership it depends on', () => {
     expect(CONVERSATION_ACCESS_CASES.some((c) => c.refused)).toBe(true);
-    expect(CONVERSATION_ACCESS_CASES.some((c) => !c.refused && c.conversation.participants.some((p) => p.userId === CALLER))).toBe(true);
+    expect(
+      CONVERSATION_ACCESS_CASES.some((c) => !c.refused && c.conversation.participants.some((p) => p.userId === CALLER))
+    ).toBe(true);
   });
 });

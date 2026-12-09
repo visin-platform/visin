@@ -72,9 +72,7 @@ const SingleMetricComparisonTable: React.FC<SingleMetricComparisonTableProps> = 
     [comparisonData, projectTaxonomy, metric]
   );
 
-  const shownClasses = classFilter
-    ? classes.filter(term => classFilter.includes(term.key))
-    : classes;
+  const shownClasses = classFilter ? classes.filter((term) => classFilter.includes(term.key)) : classes;
 
   const formatNumber = (value: number): string => (value * multiplier).toFixed(decimals);
 
@@ -90,8 +88,7 @@ const SingleMetricComparisonTable: React.FC<SingleMetricComparisonTableProps> = 
         const comparison = a.training.name.toLowerCase().localeCompare(b.training.name.toLowerCase());
         return direction === 'asc' ? comparison : -comparison;
       }
-      const comparison =
-        (valueOf(a, condition, column) ?? -Infinity) - (valueOf(b, condition, column) ?? -Infinity);
+      const comparison = (valueOf(a, condition, column) ?? -Infinity) - (valueOf(b, condition, column) ?? -Infinity);
       return direction === 'asc' ? comparison : -comparison;
     });
   };
@@ -102,7 +99,7 @@ const SingleMetricComparisonTable: React.FC<SingleMetricComparisonTableProps> = 
     taxonomy.best(
       metric,
       comparisonData
-        .map(comp => valueOf(comp, condition, className))
+        .map((comp) => valueOf(comp, condition, className))
         .filter((value): value is number => value !== undefined)
     );
 
@@ -112,11 +109,11 @@ const SingleMetricComparisonTable: React.FC<SingleMetricComparisonTableProps> = 
     const filterTitle = classFilter ? ` - ${classFilter.join(', ')}` : '';
     let latex = `\\begin{table*}[t]\n\\centering\n\\caption{${latexName} Metrics - ${conditionTitle}${filterTitle}}\n\\label{tab:${latexLabelPrefix}_metrics_${condition}}\n`;
     latex += `\\begin{tabular}{|l|${'c|'.repeat(shownClasses.length)}}\n\\hline\n`;
-    latex += `Training & ${shownClasses.map(c => `${c.label} ${metricLabel}`).join(' & ')} \\\\\n\\hline\n`;
+    latex += `Training & ${shownClasses.map((c) => `${c.label} ${metricLabel}`).join(' & ')} \\\\\n\\hline\n`;
 
-    comparisonData.forEach(comp => {
+    comparisonData.forEach((comp) => {
       latex += `${escapeLatex(comp.training.name)} `;
-      shownClasses.forEach(className => {
+      shownClasses.forEach((className) => {
         const value = valueOf(comp, condition, className.key);
         if (value !== undefined) {
           const isBest = value === bestValueFor(condition, className.key);
@@ -151,7 +148,8 @@ const SingleMetricComparisonTable: React.FC<SingleMetricComparisonTableProps> = 
     >
       <Box sx={{ p: 3, pb: 2 }}>
         <Typography variant="h6" sx={{ fontWeight: 600 }}>
-          {title}{classFilter ? ` - ${classFilter.join(', ')}` : ''}
+          {title}
+          {classFilter ? ` - ${classFilter.join(', ')}` : ''}
         </Typography>
         <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1 }}>
           {describe(
@@ -160,11 +158,20 @@ const SingleMetricComparisonTable: React.FC<SingleMetricComparisonTableProps> = 
           )}
         </Typography>
       </Box>
-      {conditions.map(condition => {
+      {conditions.map((condition) => {
         const conditionTitle = condition.label.toUpperCase();
         return (
           <Paper key={condition.key} sx={{ mb: 3, mx: 3 }}>
-            <Box sx={{ p: 2, pb: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', bgcolor: 'background.default' }}>
+            <Box
+              sx={{
+                p: 2,
+                pb: 1,
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                bgcolor: 'background.default'
+              }}
+            >
               <Typography variant="h6" sx={{ fontWeight: 600 }}>
                 {conditionTitle}
               </Typography>
@@ -185,7 +192,7 @@ const SingleMetricComparisonTable: React.FC<SingleMetricComparisonTableProps> = 
                     <SortableTableCell {...sortProps(condition.key)} column="training" align="left">
                       Evaluation
                     </SortableTableCell>
-                    {shownClasses.map(className => (
+                    {shownClasses.map((className) => (
                       <SortableTableCell
                         {...sortProps(condition.key)}
                         key={className.key}
@@ -198,16 +205,19 @@ const SingleMetricComparisonTable: React.FC<SingleMetricComparisonTableProps> = 
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {getSortedData(condition.key).map(comp => (
+                  {getSortedData(condition.key).map((comp) => (
                     <TableRow key={comp.training._id} sx={{ '&:nth-of-type(odd)': { bgcolor: 'action.hover' } }}>
                       <TableCell sx={{ fontWeight: 600, borderRight: `2px solid ${surface.divider}`, minWidth: 150 }}>
-                        <Link to={`/trainings/${comp.training._id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+                        <Link
+                          to={`/trainings/${comp.training._id}`}
+                          style={{ textDecoration: 'none', color: 'inherit' }}
+                        >
                           <Typography variant="body2" sx={{ fontWeight: 600, display: 'inline' }}>
                             {comp.training.name}
                           </Typography>
                         </Link>
                       </TableCell>
-                      {shownClasses.map(className => {
+                      {shownClasses.map((className) => {
                         const value = valueOf(comp, condition.key, className.key);
                         return (
                           <MetricCell
@@ -226,12 +236,7 @@ const SingleMetricComparisonTable: React.FC<SingleMetricComparisonTableProps> = 
           </Paper>
         );
       })}
-      <LatexModal
-        open={latexModalOpen}
-        onClose={() => setLatexModalOpen(false)}
-        title={latexTitle}
-        code={latexCode}
-      />
+      <LatexModal open={latexModalOpen} onClose={() => setLatexModalOpen(false)} title={latexTitle} code={latexCode} />
     </Paper>
   );
 };

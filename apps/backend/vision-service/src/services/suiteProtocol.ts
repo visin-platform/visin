@@ -26,7 +26,10 @@ export function normalizeProtocol(protocol: SuiteProtocol): SuiteProtocol {
     classes: [...protocol.classes].sort((a, b) => byText(a.id, b.id)),
     ignoredClasses: [...protocol.ignoredClasses].sort(byText),
     metrics: [...protocol.metrics].sort((a, b) => byText(a.key, b.key)),
-    input: { ...protocol.input, ...(protocol.input.sensors ? { sensors: [...protocol.input.sensors].sort(byText) } : {}) }
+    input: {
+      ...protocol.input,
+      ...(protocol.input.sensors ? { sensors: [...protocol.input.sensors].sort(byText) } : {})
+    }
   };
 }
 
@@ -35,5 +38,7 @@ export function normalizeProtocol(protocol: SuiteProtocol): SuiteProtocol {
  * it, so rewording the page never makes a new version; changing anything that decides a score does.
  */
 export function protocolDigest(protocol: SuiteProtocol): string {
-  return createHash('sha256').update(canonicalJson(normalizeProtocol(protocol))).digest('hex');
+  return createHash('sha256')
+    .update(canonicalJson(normalizeProtocol(protocol)))
+    .digest('hex');
 }

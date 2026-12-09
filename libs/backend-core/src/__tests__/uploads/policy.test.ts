@@ -29,7 +29,7 @@ describe('upload policy', () => {
   it('accepts unknown browser MIME only for a known filename', () => {
     expect(getUploadPolicy('bundle.zip').format).toBe('zip');
   });
-  it.each(['page.html', 'code.svg', 'a.exe', 'constructor'])('rejects unsupported active/unknown files: %s', file => {
+  it.each(['page.html', 'code.svg', 'a.exe', 'constructor'])('rejects unsupported active/unknown files: %s', (file) => {
     expect(() => getUploadPolicy(file)).toThrow('Unsupported');
   });
   it('rejects a mismatching declared media type', () => {

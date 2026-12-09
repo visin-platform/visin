@@ -7,7 +7,9 @@ describe('the first-run snippets', () => {
   it('name the project, and send the quickstart numbers with visin-py', () => {
     const python = pythonSnippet('road-seg');
     expect(python).toContain('visin.init("first run", project="road-seg")');
-    expect(python).toContain('run.log_epoch(epoch, train={"loss": train_loss}, val={"loss": val_loss, "mean_iou": val_miou})');
+    expect(python).toContain(
+      'run.log_epoch(epoch, train={"loss": train_loss}, val={"loss": val_loss, "mean_iou": val_miou})'
+    );
     expect(curlSnippet('p1')).toContain('"projectId": "p1"');
     expect(curlSnippet('p1')).toContain('$VISIN_URL/api/epochs/upload');
   });

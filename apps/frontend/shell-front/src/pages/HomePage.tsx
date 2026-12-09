@@ -1,10 +1,9 @@
 import { useMemo } from 'react';
 import { Box, Button } from '@mui/material';
 import { Assignment, AutoAwesome, TimerOutlined, Folder, ModelTraining, PlayArrow, School } from '@mui/icons-material';
-import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { useConfig } from '../config/ConfigProvider';
-import { homeApi, remainingTasks } from '../services/homeApi';
+import { remainingTasks } from '../services/homeApi';
 import { GreetingHeader } from '../components/home/GreetingHeader';
 import { QuickActions } from '../components/home/QuickActions';
 import { StatTiles, type StatTile } from '../components/home/StatTiles';
@@ -15,14 +14,20 @@ import { FindingsSection } from '../components/home/FindingsSection';
 import { GetStarted } from '../components/home/GetStarted';
 import { InvitationsCard } from '../components/home/InvitationsCard';
 import { useChatDock } from '../components/chat/chatDock';
-import { activityWeeks } from '../components/home/activity';
+import { activityWeeks } from '../components/home/activityWeeks';
 import { RecentSection } from '../components/home/RecentSection';
+import {
+  useHomeFindings,
+  useHomeProjects,
+  useHomeTrainings,
+  useInvitations,
+  useLabelingJobs,
+  useMyGroups,
+  useMyProjects
+} from '../queries/useHome';
 
 const RECENT_TRAININGS = 5;
 const RECENT_FINDINGS = 4;
-/** How often the home page re-reads while a run is training, and how often it looks for one starting. */
-const WATCH_MS = 5000;
-const IDLE_LOOK_MS = 15000;
 
 interface HomePageProps {
   userName?: string;
@@ -42,45 +47,22 @@ interface HomePageProps {
 export function HomePage({ userName, now }: HomePageProps) {
   const config = useConfig();
   const chat = useChatDock();
-  const vision = Boolean(config.VISION_API_URL);
-  const label = Boolean(config.LABEL_SERVICE_URL);
-  const groups = Boolean(config.GROUP_SERVICE_URL);
+  const vision = Boolean(config.VISION_PUBLIC_URL);
+  const label = Boolean(config.LABEL_PUBLIC_URL);
+  const groups = Boolean(config.GROUP_PUBLIC_URL);
   const today = useMemo(() => now ?? new Date(), [now]);
 
-  // A cheap look, now and then, for a run that has started; the list itself is read again quickly only while there
-  // is one to watch, so a quiet home page stays quiet.
-  const running = useQuery({
-    queryKey: ['home', 'trainings', 'running'],
-    queryFn: () => homeApi.trainings({ limit: 1, status: 'running' }),
-    enabled: vision,
-    refetchInterval: (query) => ((query.state.data?.total ?? 0) > 0 ? WATCH_MS : IDLE_LOOK_MS)
-  });
-  const recent = useQuery({
-    queryKey: ['home', 'trainings', 'recent'],
-    queryFn: () => homeApi.trainings({ limit: RECENT_TRAININGS }),
-    enabled: vision,
-    refetchInterval: (query) =>
-      query.state.data?.trainings.some((training) => training.status === 'running') || (running.data?.total ?? 0) > 0
-        ? WATCH_MS
-        : false
-  });
-  const stats = useQuery({
-    queryKey: ['home', 'training-stats'],
-    queryFn: homeApi.trainingStats,
-    enabled: vision,
-    staleTime: 60_000,
-    refetchInterval: (running.data?.total ?? 0) > 0 ? 30_000 : false
-  });
+  const { running, recent, stats } = useHomeTrainings(RECENT_TRAININGS, vision);
   const weeks = useMemo(
     () => (stats.data?.weekly ? activityWeeks(stats.data.weekly, now ?? new Date()) : undefined),
     [stats.data, now]
   );
   const latest = recent.data?.trainings.find((training) => training.projectId);
-  const projects = useQuery({ queryKey: ['home', 'projects'], queryFn: homeApi.projects, enabled: vision });
-  const invitations = useQuery({ queryKey: ['home', 'invitations'], queryFn: homeApi.invitations, enabled: groups });
+  const projects = useHomeProjects(vision);
+  const invitations = useInvitations(groups);
   // "Get started" is for someone with nothing yet: no project of their own and no group.
-  const myProjects = useQuery({ queryKey: ['home', 'my-projects'], queryFn: homeApi.myProjects, enabled: vision });
-  const myGroups = useQuery({ queryKey: ['home', 'my-groups'], queryFn: homeApi.myGroups, enabled: vision });
+  const myProjects = useMyProjects(vision);
+  const myGroups = useMyGroups(vision);
   const newcomer = myProjects.data?.length === 0 && myGroups.data?.length === 0;
   // `?tutorial=1` brings the card back for anyone; in the URL only, so nothing is remembered.
   const [searchParams, setSearchParams] = useSearchParams();
@@ -95,12 +77,8 @@ export function HomePage({ userName, now }: HomePageProps) {
       },
       { replace: true }
     );
-  const jobs = useQuery({ queryKey: ['home', 'jobs'], queryFn: homeApi.jobs, enabled: label });
-  const findings = useQuery({
-    queryKey: ['home', 'findings'],
-    queryFn: () => homeApi.findings(RECENT_FINDINGS),
-    enabled: vision
-  });
+  const jobs = useLabelingJobs(label);
+  const findings = useHomeFindings(RECENT_FINDINGS, vision);
 
   const projectNames = useMemo(
     () => new Map((projects.data ?? []).map((project) => [project._id, project.name])),

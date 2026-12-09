@@ -206,8 +206,8 @@ export const TrainingFormDialog: React.FC<TrainingFormDialogProps> = ({
           />
         </Box>
         <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 2 }}>
-          The training&apos;s dataset and config are set by the pipeline that reports it and cannot be changed here:
-          the config is on the Config tab.
+          The training&apos;s dataset and config are set by the pipeline that reports it and cannot be changed here: the
+          config is on the Config tab.
         </Typography>
       </DialogContent>
       <DialogActions>

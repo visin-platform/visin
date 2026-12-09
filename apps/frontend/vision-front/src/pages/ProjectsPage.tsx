@@ -15,12 +15,11 @@ import {
   PageHeader,
   Panel,
   useCompactLayout,
-  usePageTitle
+  usePageTitle,
+  errorMessage
 } from '@visin/frontend-core';
-import { useQuery } from '@tanstack/react-query';
-import { projectService } from '../services/projectService';
 import { Project } from '../types/Project';
-import { useProjectGroups } from '../hooks/useProjectGroups';
+import { useProjectGroups } from '../queries/useProjectGroups';
 import ProjectTrash from '../components/project/ProjectTrash';
 import ProjectThumb from '../components/project/ProjectThumb';
 import ProjectCard from '../components/project/ProjectCard';
@@ -28,6 +27,8 @@ import ProjectFormDialog from '../components/ProjectFormDialog';
 import { ProjectCosting, ProjectTaxonomy } from '../types/taxonomy';
 import { useAuth } from '../contexts/AuthContext';
 import { formatRelativeTime, runsLabel } from '../utils';
+import { useProjectList } from '../queries/useProjects';
+import { projectService } from '../services/projectService';
 
 type SortField = 'name' | 'createdAt' | 'lastActivityAt';
 type SortKey = `${SortField}:${'asc' | 'desc'}`;
@@ -68,10 +69,7 @@ const ProjectsPage: React.FC = () => {
   const [sort, setSort] = useState<SortKey>('lastActivityAt:desc');
   const [sortBy, sortOrder] = sort.split(':') as [SortField, 'asc' | 'desc'];
 
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['projects', user?.id, sortBy, sortOrder, search],
-    queryFn: () => projectService.getProjects({ sortBy, sortOrder, search })
-  });
+  const { data, isLoading, error, refetch } = useProjectList(sortBy, sortOrder, search);
 
   const projects = data?.data || [];
 
@@ -111,7 +109,7 @@ const ProjectsPage: React.FC = () => {
       setCosting({});
       refetch();
     } catch (err) {
-      setCreateError(err instanceof Error ? err.message : 'Failed to save project');
+      setCreateError(errorMessage(err, 'Failed to save project'));
     } finally {
       setCreating(false);
     }
@@ -271,7 +269,7 @@ const ProjectsPage: React.FC = () => {
       </Button>
       {error && (
         <Alert severity="error" sx={{ mb: 3 }}>
-          {error instanceof Error ? error.message : 'Failed to load projects'}
+          {errorMessage(error, 'Failed to load projects')}
         </Alert>
       )}
       {search && !showTrash && (

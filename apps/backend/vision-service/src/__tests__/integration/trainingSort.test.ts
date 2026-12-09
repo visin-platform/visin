@@ -17,13 +17,34 @@ describe('sorting the trainings list', () => {
   }, 120_000);
 
   afterAll(async () => {
-    try { await mongoose.disconnect(); } finally { await mongo?.stop(); }
+    try {
+      await mongoose.disconnect();
+    } finally {
+      await mongo?.stop();
+    }
   });
 
   beforeEach(async () => {
-    const cheap = await Project.create({ name: 'Cheap', owner: { kind: 'user', id: OWNER }, createdBy: OWNER, visibility: 'public', costing: { cpuRatePerHour: 1, gpuRatePerHour: 1 } });
-    const dear = await Project.create({ name: 'Dear', owner: { kind: 'user', id: OWNER }, createdBy: OWNER, visibility: 'public', costing: { cpuRatePerHour: 10, gpuRatePerHour: 20 } });
-    const unpriced = await Project.create({ name: 'Unpriced', owner: { kind: 'user', id: OWNER }, createdBy: OWNER, visibility: 'public' });
+    const cheap = await Project.create({
+      name: 'Cheap',
+      owner: { kind: 'user', id: OWNER },
+      createdBy: OWNER,
+      visibility: 'public',
+      costing: { cpuRatePerHour: 1, gpuRatePerHour: 1 }
+    });
+    const dear = await Project.create({
+      name: 'Dear',
+      owner: { kind: 'user', id: OWNER },
+      createdBy: OWNER,
+      visibility: 'public',
+      costing: { cpuRatePerHour: 10, gpuRatePerHour: 20 }
+    });
+    const unpriced = await Project.create({
+      name: 'Unpriced',
+      owner: { kind: 'user', id: OWNER },
+      createdBy: OWNER,
+      visibility: 'public'
+    });
     // [name, project, epoch seconds]: `alpha` runs longest but on the cheap rates.
     const runs: [string, { _id: unknown }, number[]][] = [
       ['alpha', cheap, [3600, 3600, 3600]],
@@ -33,27 +54,44 @@ describe('sorting the trainings list', () => {
     ];
     for (const [name, project, seconds] of runs) {
       const training = await Training.create({ name, uuid: name.toLowerCase(), projectId: String(project._id) });
-      await Epoch.create(seconds.map((epoch_time, i) => ({
-        trainingId: String(training._id), training_uuid: training.uuid, epoch_uuid: `${training.uuid}-${i}`,
-        epoch: i, epoch_time, timestamp: new Date(), results: {}
-      })));
+      await Epoch.create(
+        seconds.map((epoch_time, i) => ({
+          trainingId: String(training._id),
+          training_uuid: training.uuid,
+          epoch_uuid: `${training.uuid}-${i}`,
+          epoch: i,
+          epoch_time,
+          timestamp: new Date(),
+          results: {}
+        }))
+      );
     }
     // A deleted epoch counts for nothing.
     const bravo = await Training.findOne({ uuid: 'bravo' });
     await Epoch.create({
-      trainingId: String(bravo!._id), training_uuid: 'bravo', epoch_uuid: 'bravo-deleted', epoch: 9, epoch_time: 99999,
-      timestamp: new Date(), results: {}, deletedAt: new Date()
+      trainingId: String(bravo!._id),
+      training_uuid: 'bravo',
+      epoch_uuid: 'bravo-deleted',
+      epoch: 9,
+      epoch_time: 99999,
+      timestamp: new Date(),
+      results: {},
+      deletedAt: new Date()
     });
   });
 
   afterEach(async () => {
-    await Promise.all(Object.values(mongoose.connection.collections).map(collection => collection.deleteMany({})));
+    await Promise.all(Object.values(mongoose.connection.collections).map((collection) => collection.deleteMany({})));
   });
 
   const names = async (sortBy: TrainingSortField, order: 'asc' | 'desc', page = 1, limit = 10) => {
     const query = getTrainingsQuerySchema.parse({ sortBy, order, page, limit });
-    const result = await trainingService.getTrainings(OWNER, {}, { page, limit, sortBy: query.sortBy, order: query.order });
-    return (result as { trainings: { name: string }[] }).trainings.map(t => t.name);
+    const result = await trainingService.getTrainings(
+      OWNER,
+      {},
+      { page, limit, sortBy: query.sortBy, order: query.order }
+    );
+    return (result as { trainings: { name: string }[] }).trainings.map((t) => t.name);
   };
 
   it('sorts names as people read them, whatever the case', async () => {
@@ -69,7 +107,7 @@ describe('sorting the trainings list', () => {
     expect(await names('totalTime', 'asc')).toEqual(['delta', 'Bravo', 'alpha', 'charlie']);
   });
 
-  it('sorts by cost at each run\'s own project rates, unpriced runs last either way', async () => {
+  it("sorts by cost at each run's own project rates, unpriced runs last either way", async () => {
     // alpha: 3h × (1+1) = 6; Bravo: 1h × (10+20) = 30; delta: 0h = 0; charlie: no rates.
     expect(await names('totalCost', 'desc')).toEqual(['Bravo', 'alpha', 'delta', 'charlie']);
     expect(await names('totalCost', 'asc')).toEqual(['delta', 'alpha', 'Bravo', 'charlie']);
@@ -89,8 +127,12 @@ describe('sorting the trainings list', () => {
   it('searches while sorting, by a stored field and by a computed one', async () => {
     await Training.syncIndexes();
     for (const sortBy of ['name', 'updatedAt', 'totalTime'] as const) {
-      const result = await trainingService.getTrainings(OWNER, { search: 'alpha' }, { page: 1, limit: 10, sortBy, order: 1 });
-      expect((result as { trainings: { name: string }[] }).trainings.map(t => t.name)).toEqual(['alpha']);
+      const result = await trainingService.getTrainings(
+        OWNER,
+        { search: 'alpha' },
+        { page: 1, limit: 10, sortBy, order: 1 }
+      );
+      expect((result as { trainings: { name: string }[] }).trainings.map((t) => t.name)).toEqual(['alpha']);
     }
   });
 

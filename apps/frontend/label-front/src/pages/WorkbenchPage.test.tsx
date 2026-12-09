@@ -3,7 +3,7 @@ import { act, screen, fireEvent, waitFor } from '@testing-library/react';
 
 vi.mock('../services/jobService', () => ({
   getJob: vi.fn(),
-  setModelClassMapping: vi.fn(),
+  setModelClassMapping: vi.fn()
 }));
 vi.mock('../contexts/AuthContext', async () => {
   const { authState } = await import('../test/workbenchHarness');
@@ -30,7 +30,20 @@ import { useWorkQueue } from '../editor/useWorkQueue';
 import WorkbenchPage from './WorkbenchPage';
 import { renderWithProviders } from '../test/renderWithProviders';
 import { box, makeJob } from '../test/fixtures';
-import { authState, queueState, mockedGetJob, lidarItem, doc, flush, acceptAll, dismiss, adoptCopy, setFrame, key, installWorkbenchHarness } from '../test/workbenchHarness';
+import {
+  authState,
+  queueState,
+  mockedGetJob,
+  lidarItem,
+  doc,
+  flush,
+  acceptAll,
+  dismiss,
+  adoptCopy,
+  setFrame,
+  key,
+  installWorkbenchHarness
+} from '../test/workbenchHarness';
 
 const open = (route = '/jobs/j1/work') => renderWithProviders(<WorkbenchPage />, { route, path: '/jobs/:id/work' });
 
@@ -236,7 +249,7 @@ describe('finishing a frame', () => {
 
   it('will not skip a frame the annotator has already finished', async () => {
     queueState.current = lidarItem({
-      annotation: { count: 1, mine: { status: 'done', objects: [], updatedAt: '2026-10-01' }, latest: null },
+      annotation: { count: 1, mine: { status: 'done', objects: [], updatedAt: '2026-10-01' }, latest: null }
     });
     open();
     await screen.findByText('Street scenes');
@@ -434,7 +447,9 @@ describe('the toolbar', () => {
   });
 
   it('refuses a tool no class of the job can use', async () => {
-    mockedGetJob.mockResolvedValue(makeJob({ classes: [{ key: 'sign', name: 'Sign', color: '#1baf7a', tools: ['box'], maskIndex: 1 }] }));
+    mockedGetJob.mockResolvedValue(
+      makeJob({ classes: [{ key: 'sign', name: 'Sign', color: '#1baf7a', tools: ['box'], maskIndex: 1 }] })
+    );
     open();
     await screen.findByText('Street scenes');
 
@@ -504,6 +519,9 @@ describe('who may label', () => {
     open('/jobs/j1/work?browse=1&task=t9');
     await screen.findByText('Street scenes');
 
-    expect(useWorkQueue).toHaveBeenCalledWith('j1', expect.objectContaining({ startBrowsing: true, startTaskId: 't9', canPull: true }));
+    expect(useWorkQueue).toHaveBeenCalledWith(
+      'j1',
+      expect.objectContaining({ startBrowsing: true, startTaskId: 't9', canPull: true })
+    );
   });
 });

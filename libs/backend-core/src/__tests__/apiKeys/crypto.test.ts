@@ -75,7 +75,7 @@ describe('looksLikeApiKey', () => {
 
   it.each([
     ['a JWT', 'header.payload.signature'],
-    ["a vision-service project token", 'a1b2c3d4e5f6a1b2c3d4e5f6'],
+    ['a vision-service project token', 'a1b2c3d4e5f6a1b2c3d4e5f6'],
     ['a non-string', undefined]
   ])('rejects %s', (_label, token) => {
     expect(looksLikeApiKey(token)).toBe(false);
@@ -114,9 +114,7 @@ describe('encryptSecret / decryptSecret', () => {
     const flipped = Buffer.from(sealed.ciphertext, 'base64');
     flipped[0] ^= 0xff;
 
-    expect(() =>
-      decryptSecret({ ...sealed, ciphertext: flipped.toString('base64') })
-    ).toThrow();
+    expect(() => decryptSecret({ ...sealed, ciphertext: flipped.toString('base64') })).toThrow();
   });
 
   it('cannot decrypt what a different secret encrypted', () => {

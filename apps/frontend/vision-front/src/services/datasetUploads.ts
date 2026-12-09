@@ -2,6 +2,8 @@ import { useSyncExternalStore } from 'react';
 import type { QueryClient } from '@tanstack/react-query';
 import { UploadCancelledError } from '../utils/chunkedUpload';
 import { Dataset, uploadArchive } from './datasetService';
+import { queryKeys } from '../queries/keys';
+import { errorMessage } from '@visin/frontend-core';
 
 /**
  * Dataset zip uploads running in this tab.
@@ -42,7 +44,9 @@ const listeners = new Set<() => void>();
 let snapshot: DatasetUpload[] = [];
 
 const publish = (): void => {
-  snapshot = [...entries.values()].map(({ file: _file, controller: _controller, queryClient: _client, ...upload }) => upload);
+  snapshot = [...entries.values()].map(
+    ({ file: _file, controller: _controller, queryClient: _client, ...upload }) => upload
+  );
   listeners.forEach((listener) => listener());
 };
 
@@ -58,9 +62,9 @@ export const isActive = (upload?: Pick<DatasetUpload, 'status'>): boolean =>
 
 /** The dataset's view went stale: the server holds a new pending upload, zip or scan. */
 const refresh = ({ queryClient, datasetId }: Entry, dataset?: Dataset): void => {
-  if (dataset) queryClient.setQueryData(['dataset', datasetId], dataset);
-  else void queryClient.invalidateQueries({ queryKey: ['dataset', datasetId] });
-  void queryClient.invalidateQueries({ queryKey: ['datasets'] });
+  if (dataset) queryClient.setQueryData(queryKeys.dataset(datasetId), dataset);
+  else void queryClient.invalidateQueries({ queryKey: queryKeys.dataset(datasetId) });
+  void queryClient.invalidateQueries({ queryKey: queryKeys.datasets() });
 };
 
 const run = async (datasetId: string): Promise<void> => {
@@ -85,7 +89,7 @@ const run = async (datasetId: string): Promise<void> => {
     const cancelled = err instanceof UploadCancelledError || entry.controller.signal.aborted;
     update(datasetId, {
       status: cancelled ? 'cancelled' : 'failed',
-      error: cancelled ? undefined : err instanceof Error ? err.message : 'Upload failed'
+      error: cancelled ? undefined : errorMessage(err, 'Upload failed')
     });
     refresh(entry);
   }

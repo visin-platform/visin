@@ -29,7 +29,7 @@ export const discoverAggregateVocabulary = (
   const metrics = new Set<string>();
   const overallMetrics = new Set<string>();
 
-  comparisonData.forEach(comp => {
+  comparisonData.forEach((comp) => {
     if (!isRecord(comp.aggregatedResults)) return;
     Object.entries(comp.aggregatedResults).forEach(([conditionKey, conditionValue]) => {
       if (RESERVED_CONDITION_KEYS.has(conditionKey) || !isRecord(conditionValue)) return;
@@ -62,11 +62,9 @@ export const discoverAggregateVocabulary = (
       conditionLabel: projectTaxonomy.conditionLabel,
       conditions: projectTaxonomy.conditions.map((c, i) => ({ ...c, order: i })),
       classes: projectTaxonomy.classes.map((c, i) => ({ ...c, order: i })),
-      metrics: [...metrics, ...overallMetrics, ...candidateMetrics].map(key =>
-        projectTaxonomy.metric(key)
-      ),
+      metrics: [...metrics, ...overallMetrics, ...candidateMetrics].map((key) => projectTaxonomy.metric(key)),
       overallMetrics: projectTaxonomy.overallMetrics.length
-        ? projectTaxonomy.overallMetrics.map(m => m.key).filter(key => overallMetrics.has(key))
+        ? projectTaxonomy.overallMetrics.map((m) => m.key).filter((key) => overallMetrics.has(key))
         : undefined,
       taskType: projectTaxonomy.taskType
     },
@@ -79,9 +77,9 @@ export const discoverAggregateVocabulary = (
 
   // Only show a metric column something actually reported; fall back to the
   // candidate list when a comparison carries no per-class metrics at all.
-  const presentMetrics = candidateMetrics.filter(key => metrics.has(key));
+  const presentMetrics = candidateMetrics.filter((key) => metrics.has(key));
   const extraMetrics = Array.from(metrics)
-    .filter(key => !candidateMetrics.includes(key))
+    .filter((key) => !candidateMetrics.includes(key))
     .sort((a, b) => a.localeCompare(b));
 
   return {

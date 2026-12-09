@@ -57,7 +57,9 @@ describe('TrainingEpochsTab', () => {
   });
 
   it('calls the points of an inference run progress points, numbered by frames done', () => {
-    render(<TrainingEpochsTab {...baseProps} epochs={[makeEpoch(25)]} run={{ status: 'running', kind: 'inference' }} />);
+    render(
+      <TrainingEpochsTab {...baseProps} epochs={[makeEpoch(25)]} run={{ status: 'running', kind: 'inference' }} />
+    );
     expect(screen.getByText('Progress points')).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Frames done' })).toBeInTheDocument();
     expect(screen.queryByText('Epochs Management')).not.toBeInTheDocument();
@@ -84,7 +86,13 @@ describe('TrainingEpochsTab', () => {
 
   it('displays the upload error alert and opens results on "View Details"', async () => {
     const onSetUploadResultsOpen = vi.fn();
-    render(<TrainingEpochsTab {...baseProps} uploadError="Something failed" onSetUploadResultsOpen={onSetUploadResultsOpen} />);
+    render(
+      <TrainingEpochsTab
+        {...baseProps}
+        uploadError="Something failed"
+        onSetUploadResultsOpen={onSetUploadResultsOpen}
+      />
+    );
     expect(screen.getByText('Something failed')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /View Details/i }));
     expect(onSetUploadResultsOpen).toHaveBeenCalledWith(true);

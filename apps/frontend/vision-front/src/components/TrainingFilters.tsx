@@ -40,11 +40,11 @@ export const TrainingFilters: React.FC<TrainingFiltersProps> = ({
   const active = selectedTags.length + excludedTags.length;
 
   return (
-    <Paper 
+    <Paper
       elevation={0}
-      sx={{ 
-        p: 2, 
-        mb: 3, 
+      sx={{
+        p: 2,
+        mb: 3,
         borderRadius: 2,
         border: `1px solid ${livePalette(theme).divider}`,
         bgcolor: 'background.paper'
@@ -52,11 +52,12 @@ export const TrainingFilters: React.FC<TrainingFiltersProps> = ({
     >
       <Box
         sx={{
-          display: "flex",
+          display: 'flex',
           gap: 2,
-          flexWrap: "wrap",
-          alignItems: "center"
-        }}>
+          flexWrap: 'wrap',
+          alignItems: 'center'
+        }}
+      >
         <TextField
           placeholder="Search trainings..."
           value={searchTerm}
@@ -92,93 +93,89 @@ export const TrainingFilters: React.FC<TrainingFiltersProps> = ({
           </Button>
         )}
 
-        <Collapse in={!compact || open} unmountOnExit={compact} id="training-tag-filters" sx={{ width: compact ? '100%' : 'auto', flexGrow: 1 }}>
-        <Box sx={{ display: 'flex', gap: 2, flexGrow: 1, flexWrap: 'wrap' }}>
-          <Autocomplete
-            multiple
-            options={availableTags}
-            value={selectedTags}
-            onChange={(_, newValue) => onTagsChange(newValue)}
-            renderValue={(value, getItemProps) =>
-              value.map((option, index) => {
-                const { key, ...itemProps } = getItemProps({ index });
-                return (
-                  <Chip
-                    key={key}
-                    {...itemProps}
-                    label={option}
-                    size="small"
-                    sx={{
-                      bgcolor: tint(livePalette(theme).primary.main, 0.1),
-                      color: livePalette(theme).primary.main,
-                      fontWeight: 500
-                    }}
-                  />
-                );
-              })
-            }
-            renderInput={(params) => (
-              <TextField
-                {...params}
-                placeholder={selectedTags.length === 0 ? "Filter by tags" : undefined}
-                size="small"
-                slotProps={{
-                  ...params.slotProps,
-                  input: {
-                    ...params.slotProps.input,
-                    startAdornment: (
-                      <>
-                        <InputAdornment position="start">
-                          <FilterIcon fontSize="small" color="action" />
-                        </InputAdornment>
-                        {params.slotProps.input.startAdornment}
-                      </>
-                    ),
-                    sx: { borderRadius: 2 }
-                  }
-                }}
-              />
-            )}
-            sx={{ minWidth: { xs: '100%', md: 250 }, flexGrow: 1 }}
-          />
+        <Collapse
+          in={!compact || open}
+          unmountOnExit={compact}
+          id="training-tag-filters"
+          sx={{ width: compact ? '100%' : 'auto', flexGrow: 1 }}
+        >
+          <Box sx={{ display: 'flex', gap: 2, flexGrow: 1, flexWrap: 'wrap' }}>
+            <Autocomplete
+              multiple
+              options={availableTags}
+              value={selectedTags}
+              onChange={(_, newValue) => onTagsChange(newValue)}
+              renderValue={(value, getItemProps) =>
+                value.map((option, index) => {
+                  const { key, ...itemProps } = getItemProps({ index });
+                  return (
+                    <Chip
+                      key={key}
+                      {...itemProps}
+                      label={option}
+                      size="small"
+                      sx={{
+                        bgcolor: tint(livePalette(theme).primary.main, 0.1),
+                        color: livePalette(theme).primary.main,
+                        fontWeight: 500
+                      }}
+                    />
+                  );
+                })
+              }
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  placeholder={selectedTags.length === 0 ? 'Filter by tags' : undefined}
+                  size="small"
+                  slotProps={{
+                    ...params.slotProps,
+                    input: {
+                      ...params.slotProps.input,
+                      startAdornment: (
+                        <>
+                          <InputAdornment position="start">
+                            <FilterIcon fontSize="small" color="action" />
+                          </InputAdornment>
+                          {params.slotProps.input.startAdornment}
+                        </>
+                      ),
+                      sx: { borderRadius: 2 }
+                    }
+                  }}
+                />
+              )}
+              sx={{ minWidth: { xs: '100%', md: 250 }, flexGrow: 1 }}
+            />
 
-          <Autocomplete
-            multiple
-            options={availableTags}
-            value={excludedTags}
-            onChange={(_, newValue) => onExcludedTagsChange(newValue)}
-            renderValue={(value, getItemProps) =>
-              value.map((option, index) => {
-                const { key, ...itemProps } = getItemProps({ index });
-                return (
-                  <Chip
-                    key={key}
-                    {...itemProps}
-                    label={option}
-                    size="small"
-                    color="error"
-                    variant="outlined"
-                  />
-                );
-              })
-            }
-            renderInput={(params) => (
-              <TextField
-                {...params}
-                placeholder={excludedTags.length === 0 ? "Exclude tags" : undefined}
-                size="small"
-                slotProps={{
-                  ...params.slotProps,
-                  input: {
-                    ...params.slotProps.input,
-                    sx: { borderRadius: 2 }
-                  }
-                }}
-              />
-            )}
-            sx={{ minWidth: { xs: '100%', md: 250 }, flexGrow: 1 }}
-          />
-        </Box>
+            <Autocomplete
+              multiple
+              options={availableTags}
+              value={excludedTags}
+              onChange={(_, newValue) => onExcludedTagsChange(newValue)}
+              renderValue={(value, getItemProps) =>
+                value.map((option, index) => {
+                  const { key, ...itemProps } = getItemProps({ index });
+                  return <Chip key={key} {...itemProps} label={option} size="small" color="error" variant="outlined" />;
+                })
+              }
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  placeholder={excludedTags.length === 0 ? 'Exclude tags' : undefined}
+                  size="small"
+                  slotProps={{
+                    ...params.slotProps,
+                    input: {
+                      ...params.slotProps.input,
+                      sx: { borderRadius: 2 }
+                    }
+                  }}
+                />
+              )}
+              sx={{ minWidth: { xs: '100%', md: 250 }, flexGrow: 1 }}
+            />
+          </Box>
         </Collapse>
       </Box>
     </Paper>

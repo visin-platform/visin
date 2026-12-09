@@ -1,6 +1,6 @@
 import { Alert, Box, Button, List, ListItem, ListItemText, Typography } from '@mui/material';
 import { Panel } from '@visin/frontend-core';
-import { useAnswerInvitation, useMyInvitations } from '../../hooks/useGroups';
+import { useAnswerInvitation, useMyInvitations } from '../../queries/useGroups';
 
 /**
  * Invitations addressed to you, from a group's owner or admin who found you

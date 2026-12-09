@@ -29,10 +29,14 @@ export async function comparisonTable(id: string, userId: string | undefined): P
     }
   }
 
-  const paths = [...new Set(summaries.flatMap(summary => summary.metrics.map(metric => metric.path)))].sort();
+  const paths = [...new Set(summaries.flatMap((summary) => summary.metrics.map((metric) => metric.path)))].sort();
   const columns = [
-    'Run', 'Status', 'Dataset', 'Epochs', 'Models',
-    ...paths.flatMap(path => [`${path} best`, `${path} best epoch`, `${path} last`, `${path} better is`])
+    'Run',
+    'Status',
+    'Dataset',
+    'Epochs',
+    'Models',
+    ...paths.flatMap((path) => [`${path} best`, `${path} best epoch`, `${path} last`, `${path} better is`])
   ];
   const rows: Cell[][] = summaries.map(({ training, epochCount, metrics, models }) => [
     training.name,
@@ -40,23 +44,37 @@ export async function comparisonTable(id: string, userId: string | undefined): P
     training.dataset?.name ?? training.datasetId,
     epochCount,
     models.map(modelLinkSummary).join('; '),
-    ...paths.flatMap(path => {
-      const metric = metrics.find(candidate => candidate.path === path);
+    ...paths.flatMap((path) => {
+      const metric = metrics.find((candidate) => candidate.path === path);
       return metric
-        ? [metric.best.value, metric.best.epoch, metric.last.value, `${metric.direction}${metric.directionFrom === 'default' ? ' (assumed)' : ''}`]
+        ? [
+            metric.best.value,
+            metric.best.epoch,
+            metric.last.value,
+            `${metric.direction}${metric.directionFrom === 'default' ? ' (assumed)' : ''}`
+          ]
         : [null, null, null, null];
     })
   ]);
   return { name: comparison.name, table: { columns, rows } };
 }
 
-const fileStem = (name: string): string => name.normalize('NFKD').replace(/[^\w.-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 80) || 'comparison';
+const fileStem = (name: string): string =>
+  name
+    .normalize('NFKD')
+    .replace(/[^\w.-]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 80) || 'comparison';
 
 /**
  * The comparison as a file for a spreadsheet. "Better is" says which way each result was read,
  * and "(assumed)" marks a direction guessed from the result's name rather than set by the project.
  */
-export async function exportComparison(id: string, userId: string | undefined, format: ExportFormat): Promise<ComparisonFile> {
+export async function exportComparison(
+  id: string,
+  userId: string | undefined,
+  format: ExportFormat
+): Promise<ComparisonFile> {
   const { name, table } = await comparisonTable(id, userId);
   const stem = fileStem(name);
   return format === 'csv'

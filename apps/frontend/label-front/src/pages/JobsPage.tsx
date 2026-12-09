@@ -1,6 +1,5 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 import {
   Alert,
   Box,
@@ -15,11 +14,19 @@ import {
   useTheme
 } from '@mui/material';
 import { Add, AssignmentOutlined } from '@mui/icons-material';
-import { EmptyState, livePalette, Loader, PageHeader, Panel, RowIcon, usePageTitle } from '@visin/frontend-core';
+import {
+  EmptyState,
+  livePalette,
+  Loader,
+  PageHeader,
+  Panel,
+  RowIcon,
+  usePageTitle,
+  errorMessage
+} from '@visin/frontend-core';
 import { useAuth } from '../contexts/AuthContext';
-import { listJobs } from '../services/jobService';
-import { listDatasets } from '../services/datasetService';
 import { LabelJob } from '../types';
+import { useDatasets, useJobList } from '../queries/useJobs';
 
 /**
  * How far a job has got, and how much of it is this labeler's own doing.
@@ -42,8 +49,7 @@ const JobProgressBar: React.FC<{ job: LabelJob }> = ({ job }) => {
           {progress.completed.toLocaleString()} / {progress.tasks.toLocaleString()} frames done
         </Typography>
         <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-          {percent.toFixed(0)}%
-          {progress.skipped > 0 && <> · {progress.skipped.toLocaleString()} skipped</>}
+          {percent.toFixed(0)}%{progress.skipped > 0 && <> · {progress.skipped.toLocaleString()} skipped</>}
           {progress.myDone > 0 && <> · you labeled {progress.myDone.toLocaleString()}</>}
         </Typography>
       </Stack>
@@ -68,11 +74,11 @@ const JobsPage: React.FC = () => {
   usePageTitle('Jobs - Labeling');
   const theme = useTheme();
   const { isAuthenticated } = useAuth();
-  const { data: jobs, isLoading, error } = useQuery({ queryKey: ['jobs', 'worker'], queryFn: () => listJobs('worker') });
+  const { data: jobs, isLoading, error } = useJobList('worker');
   // A job is built on a dataset I manage; without one the wizard's dataset
   // picker would be empty, so offer the button only where it can be finished.
   // Only a signed-in caller can ask: anonymously it would be a 401.
-  const { data: datasets } = useQuery({ queryKey: ['datasets'], queryFn: listDatasets, enabled: isAuthenticated });
+  const { data: datasets } = useDatasets(isAuthenticated);
   const canCreate = (datasets || []).some((dataset) => dataset.imageCount > 0);
   const newJob = canCreate ? { label: 'New job', icon: <Add />, to: '/jobs/new' } : undefined;
 
@@ -80,7 +86,7 @@ const JobsPage: React.FC = () => {
     return <Loader message="Loading jobs..." />;
   }
   if (error) {
-    return <Alert severity="error">{(error as Error).message}</Alert>;
+    return <Alert severity="error">{errorMessage(error)}</Alert>;
   }
 
   if (!jobs || jobs.length === 0) {

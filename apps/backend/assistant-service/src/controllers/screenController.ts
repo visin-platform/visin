@@ -1,13 +1,10 @@
-import type { Request, Response } from 'express';
-import { answerScreen, screenCallsFor } from '../services/screen';
-import { paramId, ok } from '@visin/backend-core';
+import { handler, paramId, callerOf } from '@visin/backend-core';
+import { answerScreen, screenCallsFor, screenCallsQuerySchema, screenResultSchema } from '../services/screen';
 
-export async function answerScreenCall(req: Request, res: Response): Promise<void> {
-  await answerScreen(req.user!.id, paramId(req), req.body);
-  ok(res);
-}
+export const answerScreenCall = handler({ body: screenResultSchema }, async ({ body, req }) => {
+  await answerScreen(req.user!.id, paramId(req), body);
+});
 
-export async function listScreenCalls(req: Request, res: Response): Promise<void> {
-  const data = await screenCallsFor(req, paramId(req), (req.query as { tab: string }).tab);
-  ok(res, data);
-}
+export const listScreenCalls = handler({ query: screenCallsQuerySchema }, ({ query, req }) =>
+  screenCallsFor(callerOf(req), paramId(req), query.tab)
+);

@@ -41,7 +41,12 @@ const LinksField: React.FC<LinksFieldProps> = ({ value, onChange, disabled, exam
               placeholder={examples[index % examples.length]}
               onChange={(event) => set(index, event.target.value)}
               slotProps={{
-                htmlInput: { 'aria-label': `Link ${index + 1}`, maxLength: 300, autoCapitalize: 'none', spellCheck: false }
+                htmlInput: {
+                  'aria-label': `Link ${index + 1}`,
+                  maxLength: 300,
+                  autoCapitalize: 'none',
+                  spellCheck: false
+                }
               }}
             />
             {/* The only box left has nothing to remove but what is typed in it. */}

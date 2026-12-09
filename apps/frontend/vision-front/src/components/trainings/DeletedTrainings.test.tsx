@@ -76,7 +76,6 @@ describe('DeletedTrainings', () => {
     await waitFor(() => expect(mocked.restoreTraining).toHaveBeenCalledWith('t1'));
     expect(await screen.findByText('No deleted trainings.')).toBeInTheDocument();
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['trainings'] });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['trainings-all'] });
   });
 
   it('shows why a restore failed and keeps the run listed', async () => {

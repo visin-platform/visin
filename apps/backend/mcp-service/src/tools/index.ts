@@ -44,11 +44,7 @@ export const MODULES: ToolModule[] = [
  * Returns how many modules applied, so the caller can log an empty surface —
  * which almost always means a key was issued without the scopes its owner meant.
  */
-export function registerTools(
-  server: McpServer,
-  caller: Caller,
-  scopes: ApiKeyScope[]
-): number {
+export function registerTools(server: McpServer, caller: Caller, scopes: ApiKeyScope[]): number {
   const granted = new Set(scopes);
   const applicable = MODULES.filter((module) => module.scopes.every((scope) => granted.has(scope)));
 

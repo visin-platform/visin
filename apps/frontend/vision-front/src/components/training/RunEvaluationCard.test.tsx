@@ -20,19 +20,22 @@ const makeEvaluation = (overrides: Record<string, unknown> = {}): RunEvaluation 
           mean_accuracy: 0.6,
           fw_iou: 0.7,
           pixel_accuracy: 0.9,
-          confusion_matrix: [[10, 1], [2, 20]],
-          confusion_matrix_labels: ['background', 'vehicle'],
-        },
+          confusion_matrix: [
+            [10, 1],
+            [2, 20]
+          ],
+          confusion_matrix_labels: ['background', 'vehicle']
+        }
       },
-      overall: { mIoU_foreground: 0.55, mean_accuracy: 0.65, fw_iou: 0.75, pixel_accuracy: 0.95 },
+      overall: { mIoU_foreground: 0.55, mean_accuracy: 0.65, fw_iou: 0.75, pixel_accuracy: 0.95 }
     },
-    ...overrides,
-  } as unknown as RunEvaluation);
+    ...overrides
+  }) as unknown as RunEvaluation;
 
 const baseProps = {
   onLatexExport: vi.fn(),
   onDeleteEvaluation: vi.fn(),
-  isAuthenticated: true,
+  isAuthenticated: true
 };
 
 describe('RunEvaluationCard', () => {
@@ -87,7 +90,9 @@ describe('RunEvaluationCard', () => {
   });
 
   it('hides the delete button when not authenticated or no handler given', () => {
-    const { rerender } = render(<RunEvaluationCard {...baseProps} evaluation={makeEvaluation()} isAuthenticated={false} />);
+    const { rerender } = render(
+      <RunEvaluationCard {...baseProps} evaluation={makeEvaluation()} isAuthenticated={false} />
+    );
     expect(screen.queryByRole('button', { name: /delete result/i })).not.toBeInTheDocument();
 
     rerender(<RunEvaluationCard {...baseProps} evaluation={makeEvaluation()} onDeleteEvaluation={undefined} />);
@@ -99,9 +104,9 @@ describe('RunEvaluationCard', () => {
       test_results: {
         day_fair: {
           ...(makeEvaluation().test_results.day_fair as Record<string, unknown>),
-          'cyclist + pedestrian': metric(0.5),
-        },
-      },
+          'cyclist + pedestrian': metric(0.5)
+        }
+      }
     });
     render(<RunEvaluationCard {...baseProps} evaluation={withExtra} />);
 
@@ -111,7 +116,7 @@ describe('RunEvaluationCard', () => {
 
   it('renders an unfamiliar vocabulary from the data alone', () => {
     const factory = makeEvaluation({
-      test_results: { line_a: { scratch: metric(0.4), overall: { mean_dice: 0.6 } } },
+      test_results: { line_a: { scratch: metric(0.4), overall: { mean_dice: 0.6 } } }
     });
     render(<RunEvaluationCard {...baseProps} evaluation={factory} />);
 
@@ -124,8 +129,16 @@ describe('RunEvaluationCard', () => {
   it('labels confusion-matrix axes by position when the payload names none', () => {
     const unlabelled = makeEvaluation({
       test_results: {
-        day_fair: { vehicle: metric(0.8), overall: { confusion_matrix: [[1, 2], [3, 4]] } },
-      },
+        day_fair: {
+          vehicle: metric(0.8),
+          overall: {
+            confusion_matrix: [
+              [1, 2],
+              [3, 4]
+            ]
+          }
+        }
+      }
     });
     render(<RunEvaluationCard {...baseProps} evaluation={unlabelled} />);
 
@@ -163,7 +176,7 @@ describe('RunEvaluationCard', () => {
       expect(screen.queryByText('Ranked')).not.toBeInTheDocument();
     });
 
-    it('can be found by its id, so the project\'s list can bring it into view', () => {
+    it("can be found by its id, so the project's list can bring it into view", () => {
       const { container } = renderCard();
 
       expect(container.querySelector('#evaluation-tr1')).toBeInTheDocument();
@@ -187,7 +200,12 @@ describe('RunEvaluationCard actions', () => {
   it('has no ranking action: a result with no suite stays a plain evaluation', () => {
     render(
       <MemoryRouter>
-        <RunEvaluationCard evaluation={makeEvaluation()} onLatexExport={vi.fn()} onDeleteEvaluation={vi.fn()} isAuthenticated />
+        <RunEvaluationCard
+          evaluation={makeEvaluation()}
+          onLatexExport={vi.fn()}
+          onDeleteEvaluation={vi.fn()}
+          isAuthenticated
+        />
       </MemoryRouter>
     );
 

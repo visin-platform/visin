@@ -83,7 +83,10 @@ it('sends a new message at once when told of it, without waiting for the next po
     // An idle stream polls every two seconds, so seeing it within one is the signal's doing.
     const started = Date.now();
     while (!text.includes('Straight away') && Date.now() - started < 1200) {
-      const next = await Promise.race([reader.read(), new Promise<null>((resolve) => setTimeout(() => resolve(null), 1200))]);
+      const next = await Promise.race([
+        reader.read(),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 1200))
+      ]);
       if (next?.value) text += decoder.decode(next.value);
       else break;
     }

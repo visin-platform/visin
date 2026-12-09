@@ -6,8 +6,8 @@
  */
 export const pickHeadlineMetrics = (keys: string[], isLowerBetter: (key: string) => boolean, count = 2): string[] => {
   const lower = keys.find(isLowerBetter);
-  const higher = keys.find(key => !isLowerBetter(key));
+  const higher = keys.find((key) => !isLowerBetter(key));
   const picked = [lower, higher].filter((key): key is string => key !== undefined);
-  const rest = keys.filter(key => !picked.includes(key));
+  const rest = keys.filter((key) => !picked.includes(key));
   return [...picked, ...rest].slice(0, count);
 };

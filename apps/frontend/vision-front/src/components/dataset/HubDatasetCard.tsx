@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Alert, Box, Chip, CircularProgress, Collapse, Link, Paper, Stack, Typography, Button } from '@mui/material';
-import { useQuery } from '@tanstack/react-query';
-import { getHubInfo, listLicenses, type DatasetSource } from '../../services/datasetService';
+import { type DatasetSource } from '../../services/datasetService';
 import { formatBytes } from '../../utils/datasetMapping';
 import { hubDatasetUrl, shortRevision } from '../../utils/hubLinks';
+import { useDatasetHubInfo, useDatasetLicenses } from '../../queries/useDatasets';
+import { errorMessage } from '@visin/frontend-core';
 
 interface HubDatasetCardProps {
   datasetId: string;
@@ -23,17 +24,21 @@ const FILES_SHOWN = 20;
  * API at the pinned commit and nothing is copied, so a private repo, which the
  * server cannot read, shows only why.
  */
-const HubDatasetCard: React.FC<HubDatasetCardProps> = ({ datasetId, source, declaredLicenseId, onUseLicense, busy }) => {
+const HubDatasetCard: React.FC<HubDatasetCardProps> = ({
+  datasetId,
+  source,
+  declaredLicenseId,
+  onUseLicense,
+  busy
+}) => {
   const [showFiles, setShowFiles] = useState(false);
-  const { data, isLoading, isError, error } = useQuery({
-    queryKey: ['dataset-hub', datasetId, source.repo, source.revision],
-    queryFn: () => getHubInfo(datasetId),
-    retry: false
-  });
+  const { data, isLoading, isError, error } = useDatasetHubInfo(datasetId, source);
   // Only a licence Visin lists can be declared from the card; the Hub has others, and `other` says nothing.
-  const listed = useQuery({ queryKey: ['dataset-licenses'], queryFn: listLicenses, staleTime: Infinity, enabled: Boolean(onUseLicense) });
+  const listed = useDatasetLicenses(Boolean(onUseLicense));
   const hubLicense = data?.license?.toLowerCase();
-  const usable = Boolean(hubLicense && hubLicense !== 'other' && listed.data?.some((choice) => choice.id === hubLicense));
+  const usable = Boolean(
+    hubLicense && hubLicense !== 'other' && listed.data?.some((choice) => choice.id === hubLicense)
+  );
 
   return (
     <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2.5 }, mb: 3, borderRadius: 2 }}>
@@ -47,16 +52,22 @@ const HubDatasetCard: React.FC<HubDatasetCardProps> = ({ datasetId, source, decl
         at commit {shortRevision(source.revision)}. Read from the Hub; nothing is copied to Visin.
       </Typography>
       {isLoading && <CircularProgress size={24} />}
-      {isError && <Alert severity="info">{error instanceof Error ? error.message : 'Could not read the Hub'}</Alert>}
+      {isError && <Alert severity="info">{errorMessage(error, 'Could not read the Hub')}</Alert>}
       {data && (
         <>
           <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', mb: 2 }}>
             {data.license && <Chip size="small" label={`Hub card licence: ${data.license}`} />}
             {data.gated && <Chip size="small" color="warning" label="Gated: access must be requested" />}
             <Chip size="small" label={`${data.fileCount.toLocaleString()} files · ${formatBytes(data.totalBytes)}`} />
-            {data.taskCategories?.map((task) => <Chip key={task} size="small" variant="outlined" label={task} />)}
-            {data.sizeCategories?.map((size) => <Chip key={size} size="small" variant="outlined" label={size} />)}
-            {data.tags.slice(0, 8).map((tag) => <Chip key={tag} size="small" variant="outlined" label={tag} />)}
+            {data.taskCategories?.map((task) => (
+              <Chip key={task} size="small" variant="outlined" label={task} />
+            ))}
+            {data.sizeCategories?.map((size) => (
+              <Chip key={size} size="small" variant="outlined" label={size} />
+            ))}
+            {data.tags.slice(0, 8).map((tag) => (
+              <Chip key={tag} size="small" variant="outlined" label={tag} />
+            ))}
           </Stack>
           {hubLicense && hubLicense !== declaredLicenseId && (
             <Alert
@@ -92,7 +103,11 @@ const HubDatasetCard: React.FC<HubDatasetCardProps> = ({ datasetId, source, decl
                 {showFiles ? 'Hide files' : 'Show files'}
               </Button>
               <Collapse in={showFiles} unmountOnExit>
-                <Box component="ul" sx={{ m: 0, pl: 2.5, fontFamily: 'monospace', fontSize: '0.8rem' }} aria-label="Files">
+                <Box
+                  component="ul"
+                  sx={{ m: 0, pl: 2.5, fontFamily: 'monospace', fontSize: '0.8rem' }}
+                  aria-label="Files"
+                >
                   {data.files.slice(0, FILES_SHOWN).map((file) => (
                     <li key={file.path}>
                       {file.path}
@@ -102,7 +117,8 @@ const HubDatasetCard: React.FC<HubDatasetCardProps> = ({ datasetId, source, decl
                 </Box>
                 {(data.truncated || data.files.length > FILES_SHOWN) && (
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                    First {Math.min(FILES_SHOWN, data.files.length)} of {data.fileCount.toLocaleString()} files; the rest are on the Hub.
+                    First {Math.min(FILES_SHOWN, data.files.length)} of {data.fileCount.toLocaleString()} files; the
+                    rest are on the Hub.
                   </Typography>
                 )}
               </Collapse>

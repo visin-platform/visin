@@ -17,7 +17,12 @@ afterAll(async () => {
   await chat.close();
 });
 
-const internal = (path: string, body?: unknown, token: string | null = 'test', method = body === undefined ? 'GET' : 'POST') =>
+const internal = (
+  path: string,
+  body?: unknown,
+  token: string | null = 'test',
+  method = body === undefined ? 'GET' : 'POST'
+) =>
   fetch(`${base}/api/assistant/internal${path}`, {
     method,
     headers: { 'content-type': 'application/json', ...(token ? { 'x-internal-token': token } : {}) },
@@ -53,11 +58,19 @@ it('prepares a question to a private assistant, and says what to bind a thread t
   await request(`/assistants/${assistantId}/profile`, 'alice');
   await Assistant.updateOne({ _id: assistantId }, { $set: { defaultForUserIds: ['alice'] } });
   const thread = String((await seedAssistantChat('alice'))._id);
-  const response = await internal('/questions/prepare', prepared(thread, { screen: { tabId: 'tab-12345', path: '/projects' } }));
+  const response = await internal(
+    '/questions/prepare',
+    prepared(thread, { screen: { tabId: 'tab-12345', path: '/projects' } })
+  );
   const body = (await response.json()) as { data: { bindAssistantId?: string; request: Record<string, unknown> } };
   expect(response.status).toBe(200);
   expect(body.data.bindAssistantId).toBe(assistantId);
-  expect(body.data.request).toMatchObject({ userId: 'alice', assistantId, assistantName: 'Fusion Bot', membershipVersion: 1 });
+  expect(body.data.request).toMatchObject({
+    userId: 'alice',
+    assistantId,
+    assistantName: 'Fusion Bot',
+    membershipVersion: 1
+  });
 });
 
 it('refuses a question the assistants cannot take, in the words a person is shown', async () => {
@@ -80,25 +93,50 @@ it('says which assistant a person means, or none', async () => {
   expect(await (await internal('/assistants/resolve', { userId: 'alice' })).json()).toMatchObject({ data: null });
   const created = await request('/assistants', 'alice', { name: 'Mine', personality: '' });
   const id = String((created.body.data as { _id: string })._id);
-  const named = (await (await internal('/assistants/resolve', { userId: 'alice', assistantId: id })).json()) as { data: unknown };
+  const named = (await (await internal('/assistants/resolve', { userId: 'alice', assistantId: id })).json()) as {
+    data: unknown;
+  };
   expect(named.data).toEqual({ id, name: 'Mine' });
-  expect(await (await internal('/assistants/resolve', { userId: 'bob', assistantId: id })).json()).toMatchObject({ data: null });
+  expect(await (await internal('/assistants/resolve', { userId: 'bob', assistantId: id })).json()).toMatchObject({
+    data: null
+  });
 });
 
 it("cancels a person's open questions, and one question, and tells chat to take its requests back", async () => {
   const thread = String((await seedAssistantChat('alice'))._id);
-  const message = await chatMessages.create({ conversationId: thread, senderId: 'alice', senderName: 'Alice', kind: 'person', body: 'Q', clientId: 'cancel-q-1', seq: 1 });
+  const message = await chatMessages.create({
+    conversationId: thread,
+    senderId: 'alice',
+    senderName: 'Alice',
+    kind: 'person',
+    body: 'Q',
+    clientId: 'cancel-q-1',
+    seq: 1
+  });
   const run = (state: 'queued' | 'running', messageId: string, extra: Record<string, unknown> = {}) =>
-    AssistantRun.create({ conversationId: thread, messageId, userId: 'alice', email: 'a@example.test', name: 'Alice', state, ...extra });
+    AssistantRun.create({
+      conversationId: thread,
+      messageId,
+      userId: 'alice',
+      email: 'a@example.test',
+      name: 'Alice',
+      state,
+      ...extra
+    });
   const open = await run('queued', String(message._id));
   const other = await run('queued', 'someone-elses-message', { userId: 'bob' });
-  process.env.CHAT_INTERNAL_URL = chat.url;
+  process.env.CHAT_SERVICE_URL = chat.url;
   expect((await internal('/runs/cancel', { conversationId: thread, userId: 'alice' })).status).toBe(200);
   expect((await AssistantRun.findById(open.id))?.state).toBe('cancelled');
   expect((await AssistantRun.findById(other.id))?.state).toBe('queued');
-  expect(chat.calls.at(-1)).toMatchObject({ path: '/messages/cancel-requests', body: { conversationId: thread, senderId: 'alice' } });
+  expect(chat.calls.at(-1)).toMatchObject({
+    path: '/messages/cancel-requests',
+    body: { conversationId: thread, senderId: 'alice' }
+  });
   const unsent = await run('running', 'unsent-message-1', { userId: 'carol' });
-  expect((await internal('/runs/cancel-message', { conversationId: thread, messageId: 'unsent-message-1' })).status).toBe(200);
+  expect(
+    (await internal('/runs/cancel-message', { conversationId: thread, messageId: 'unsent-message-1' })).status
+  ).toBe(200);
   expect((await AssistantRun.findById(unsent.id))?.state).toBe('cancelled');
 });
 

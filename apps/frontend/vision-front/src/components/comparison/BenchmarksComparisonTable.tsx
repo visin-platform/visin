@@ -43,24 +43,44 @@ const BenchmarksComparisonTable: React.FC<BenchmarksComparisonTableProps> = ({ b
   };
 
   // Separate CPU and GPU results
-  const cpuResults = benchmarks.filter(b =>
-    b.results && b.results.some((r) => r.device_type === 'cpu' || r.device?.toLowerCase().includes('cpu'))
-  ).flatMap(b =>
-    b.results.filter((r) => r.device_type === 'cpu' || r.device?.toLowerCase().includes('cpu'))
-      .map((r) => ({ ...r, training_name: b.training_name || 'Unknown', benchmark_id: b._id }))
-  );
+  const cpuResults = benchmarks
+    .filter(
+      (b) => b.results && b.results.some((r) => r.device_type === 'cpu' || r.device?.toLowerCase().includes('cpu'))
+    )
+    .flatMap((b) =>
+      b.results
+        .filter((r) => r.device_type === 'cpu' || r.device?.toLowerCase().includes('cpu'))
+        .map((r) => ({ ...r, training_name: b.training_name || 'Unknown', benchmark_id: b._id }))
+    );
 
-  const gpuResults = benchmarks.filter(b =>
-    b.results && b.results.some((r) => r.device_type === 'gpu' || r.device_type === 'cuda' || r.device?.toLowerCase().includes('gpu') || (!r.device_type && !r.device))
-  ).flatMap(b =>
-    b.results.filter((r) => r.device_type === 'gpu' || r.device_type === 'cuda' || r.device?.toLowerCase().includes('gpu') || (!r.device_type && !r.device))
-      .map((r) => ({ ...r, training_name: b.training_name || 'Unknown', benchmark_id: b._id }))
-  );
+  const gpuResults = benchmarks
+    .filter(
+      (b) =>
+        b.results &&
+        b.results.some(
+          (r) =>
+            r.device_type === 'gpu' ||
+            r.device_type === 'cuda' ||
+            r.device?.toLowerCase().includes('gpu') ||
+            (!r.device_type && !r.device)
+        )
+    )
+    .flatMap((b) =>
+      b.results
+        .filter(
+          (r) =>
+            r.device_type === 'gpu' ||
+            r.device_type === 'cuda' ||
+            r.device?.toLowerCase().includes('gpu') ||
+            (!r.device_type && !r.device)
+        )
+        .map((r) => ({ ...r, training_name: b.training_name || 'Unknown', benchmark_id: b._id }))
+    );
 
   if (benchmarks.length === 0) {
     return (
       <Box sx={{ textAlign: 'center', py: 4 }}>
-        <Typography variant="body1" sx={{ color: "text.secondary" }}>
+        <Typography variant="body1" sx={{ color: 'text.secondary' }}>
           No benchmarks available for comparison
         </Typography>
       </Box>
@@ -93,7 +113,7 @@ const BenchmarksComparisonTable: React.FC<BenchmarksComparisonTableProps> = ({ b
       />
       {cpuResults.length === 0 && gpuResults.length === 0 && (
         <Box sx={{ textAlign: 'center', py: 4 }}>
-          <Typography variant="body1" sx={{ color: "text.secondary" }}>
+          <Typography variant="body1" sx={{ color: 'text.secondary' }}>
             No benchmark results found for comparison
           </Typography>
         </Box>

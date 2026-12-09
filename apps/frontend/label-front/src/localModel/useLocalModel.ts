@@ -11,6 +11,7 @@ import {
   normalizeUrl,
   segment as segmentCall
 } from './client';
+import { errorMessage } from '@visin/frontend-core';
 
 export interface LocalModelSettings extends ModelSettings {
   /** run the detector as each unlabeled frame opens */
@@ -98,7 +99,7 @@ export const useLocalModel = (): LocalModel => {
       if (id !== attempt.current) return false;
       setInfo(null);
       setStatus('unreachable');
-      setError((err as Error).message);
+      setError(errorMessage(err));
       return false;
     }
   }, []);
@@ -134,7 +135,7 @@ export const useLocalModel = (): LocalModel => {
   }, []);
 
   /** A call that failed because the server went away puts the chip back to unreachable. */
-  const guarded = useCallback(async <T,>(run: () => Promise<T>): Promise<T> => {
+  const guarded = useCallback(async <T>(run: () => Promise<T>): Promise<T> => {
     const id = attempt.current;
     try {
       return await run();
@@ -151,7 +152,10 @@ export const useLocalModel = (): LocalModel => {
     (image: Blob) => guarded(() => detectCall(settingsRef.current, image, settingsRef.current.minScore)),
     [guarded]
   );
-  const segment = useCallback((prompt: SegmentPrompt) => guarded(() => segmentCall(settingsRef.current, prompt)), [guarded]);
+  const segment = useCallback(
+    (prompt: SegmentPrompt) => guarded(() => segmentCall(settingsRef.current, prompt)),
+    [guarded]
+  );
 
   return {
     settings,

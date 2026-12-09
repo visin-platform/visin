@@ -23,7 +23,18 @@ interface NavButtonProps {
   ariaLabel?: string;
 }
 
-export function NavButton({ label, icon, active, current, mobile, target, onClick, expanded, badge = 0, ariaLabel }: NavButtonProps) {
+export function NavButton({
+  label,
+  icon,
+  active,
+  current,
+  mobile,
+  target,
+  onClick,
+  expanded,
+  badge = 0,
+  ariaLabel
+}: NavButtonProps) {
   const theme = useTheme();
 
   const palette = livePalette(theme);

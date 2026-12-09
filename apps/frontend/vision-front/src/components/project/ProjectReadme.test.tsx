@@ -40,7 +40,9 @@ describe('ProjectReadme', () => {
   it('still has a landing page for someone who cannot write a readme, when there is none', () => {
     renderReadme(project({}, false));
 
-    expect(screen.getByRole('region', { name: 'Readme' })).toHaveTextContent('No readme has been written for this project yet.');
+    expect(screen.getByRole('region', { name: 'Readme' })).toHaveTextContent(
+      'No readme has been written for this project yet.'
+    );
     expect(screen.queryByRole('button', { name: 'Write a readme' })).not.toBeInTheDocument();
   });
 
@@ -75,7 +77,9 @@ describe('ProjectReadme', () => {
   });
 
   it('shows a long readme whole, with nothing to fold or hide it', () => {
-    renderReadme(project({ readme: `# Study\n\n${'A sentence of the readme. '.repeat(60)}\n\n${'More. '.repeat(40)}` }, false));
+    renderReadme(
+      project({ readme: `# Study\n\n${'A sentence of the readme. '.repeat(60)}\n\n${'More. '.repeat(40)}` }, false)
+    );
 
     expect(screen.queryByRole('button', { name: /read more|show less/i })).not.toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Readme' })).toHaveTextContent('More.');
@@ -101,7 +105,9 @@ describe('ProjectReadme', () => {
       expect(screen.getAllByRole('listitem')).toHaveLength(2);
       fireEvent.click(screen.getByRole('button', { name: 'Save readme' }));
 
-      await waitFor(() => expect(service.updateProject).toHaveBeenCalledWith('p1', { readme: '## New heading\n\n- one\n- two' }));
+      await waitFor(() =>
+        expect(service.updateProject).toHaveBeenCalledWith('p1', { readme: '## New heading\n\n- one\n- two' })
+      );
       await waitFor(() => expect(screen.queryByRole('region', { name: 'Edit readme' })).not.toBeInTheDocument());
       expect(invalidate).toHaveBeenCalledWith({ queryKey: ['project'] });
       expect(invalidate).toHaveBeenCalledWith({ queryKey: ['projects'] });

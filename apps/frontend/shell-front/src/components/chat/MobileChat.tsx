@@ -1,7 +1,7 @@
 import { Suspense, useState } from 'react';
 import { Box } from '@mui/material';
 import { Loader } from '@visin/frontend-core';
-import { forgetChatPanel, remoteChatPanel } from '../../remotes';
+import { forgetChatPanel, remoteChatPanel } from '../../federation/remotes';
 import { RemoteBoundary } from '../RemoteBoundary';
 import { usePageMeta } from '../../hooks/usePageMeta';
 

@@ -119,10 +119,10 @@ describe('deleting files', () => {
 });
 
 describe('where file-service is', () => {
-  afterEach(() => delete process.env.FILE_SERVICE_INTERNAL_URL);
+  afterEach(() => delete process.env.FILE_SERVICE_URL);
 
   it('prefers the container-network address when one is set', async () => {
-    process.env.FILE_SERVICE_INTERNAL_URL = 'http://file-service:5002/';
+    process.env.FILE_SERVICE_URL = 'http://file-service:5002/';
     fetchMock.mockResolvedValue(jsonResponse({}));
 
     await client.deleteFolder('p/');

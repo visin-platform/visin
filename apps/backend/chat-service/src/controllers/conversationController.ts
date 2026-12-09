@@ -1,44 +1,33 @@
-import type { Request, Response } from 'express';
+import { created, handler, paramId, routeParam, callerOf } from '@visin/backend-core';
 import * as service from '../services/conversationService';
-import { paramId, ok, routeParam } from '@visin/backend-core';
-import type { ListConversationsQuery } from '../validation/conversationSchemas';
+import { createSchema, groupParamsSchema, listQuerySchema } from '../validation/conversationSchemas';
 
-export async function listConversations(req: Request, res: Response): Promise<void> {
-  const data = await service.listConversations(req, req.query as unknown as ListConversationsQuery);
-  ok(res, data);
-}
+export const listConversations = handler({ query: listQuerySchema }, ({ query, req }) =>
+  service.listConversations(callerOf(req), query)
+);
 
-export async function createConversation(req: Request, res: Response): Promise<void> {
-  const data = await service.createConversation(req, req.body);
-  ok(res, data, 201);
-}
+export const createConversation = handler({ body: createSchema }, async ({ body, req }) =>
+  created(await service.createConversation(callerOf(req), body))
+);
 
-export async function openGroupChannel(req: Request, res: Response): Promise<void> {
-  const data = await service.openGroupChannel(req, routeParam(req, 'groupId'));
-  ok(res, data);
-}
+export const openGroupChannel = handler({ params: groupParamsSchema }, ({ req }) =>
+  service.openGroupChannel(callerOf(req), routeParam(req, 'groupId'))
+);
 
-export async function getConversation(req: Request, res: Response): Promise<void> {
-  const data = await service.getConversation(req, paramId(req));
-  ok(res, data);
-}
+export const getConversation = handler({}, ({ req }) => service.getConversation(callerOf(req), paramId(req)));
 
-export async function hideConversation(req: Request, res: Response): Promise<void> {
-  await service.hideConversation(req, paramId(req));
-  ok(res);
-}
+export const hideConversation = handler({}, async ({ req }) => {
+  await service.hideConversation(callerOf(req), paramId(req));
+});
 
-export async function unhideConversation(req: Request, res: Response): Promise<void> {
-  await service.unhideConversation(req, paramId(req));
-  ok(res);
-}
+export const unhideConversation = handler({}, async ({ req }) => {
+  await service.unhideConversation(callerOf(req), paramId(req));
+});
 
-export async function deleteConversation(req: Request, res: Response): Promise<void> {
-  await service.deleteConversation(req, paramId(req));
-  ok(res);
-}
+export const deleteConversation = handler({}, async ({ req }) => {
+  await service.deleteConversation(callerOf(req), paramId(req));
+});
 
-export async function startNewTopic(req: Request, res: Response): Promise<void> {
-  const data = await service.startNewTopic(req, paramId(req));
-  ok(res, data, 201);
-}
+export const startNewTopic = handler({}, async ({ req }) =>
+  created(await service.startNewTopic(callerOf(req), paramId(req)))
+);

@@ -1,6 +1,15 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Conversation } from '../types/chat';
-import { aboutLabel, analysisOf, assistantChat, contextKey, placeOf, requestFromUrl, sameAbout, samePage } from './chatContext';
+import {
+  aboutLabel,
+  analysisOf,
+  assistantChat,
+  contextKey,
+  placeOf,
+  requestFromUrl,
+  sameAbout,
+  samePage
+} from './chatContext';
 it('finds the one chat with an assistant, and keeps assistants apart', () => {
   const chats = [
     { _id: 'direct', kind: 'direct' },
@@ -20,17 +29,26 @@ it('says in words what a question is about, and nothing when it is about nothing
   expect(aboutLabel({ projectId: 'p1', projectName: 'IseAuto', trainingIds: [] })).toBe('IseAuto');
   expect(aboutLabel({ projectId: 'p1', projectName: 'IseAuto', trainingIds: ['a', 'b'] })).toBe('IseAuto · 2 runs');
   expect(
-    aboutLabel({ projectId: 'p1', projectName: 'IseAuto', trainingIds: ['a'], trainingLabels: [{ id: 'a', name: 'run-7' }] })
+    aboutLabel({
+      projectId: 'p1',
+      projectName: 'IseAuto',
+      trainingIds: ['a'],
+      trainingLabels: [{ id: 'a', name: 'run-7' }]
+    })
   ).toBe('IseAuto · run-7');
   expect(aboutLabel({ projectId: 'p1', title: 'IseAuto trainings' })).toBe('IseAuto trainings');
   expect(aboutLabel({ projectId: 'p1', trainingIds: ['a', 'b'], title: 'Compare 2 runs' })).toBe('Compare 2 runs');
-  expect(aboutLabel({ projectId: 'p1', projectName: 'IseAuto', trainingIds: ['a'], title: 'run-9' })).toBe('IseAuto · run-9');
+  expect(aboutLabel({ projectId: 'p1', projectName: 'IseAuto', trainingIds: ['a'], title: 'run-9' })).toBe(
+    'IseAuto · run-9'
+  );
   expect(aboutLabel({ projectId: 'p1' })).toBe('Project');
   expect(aboutLabel({ paperId: 'x', paperTitle: 'CLFTv2' })).toBe('Paper: CLFTv2');
 });
 
 it('treats the same project and runs, in any order, as the same thing asked about', () => {
-  expect(sameAbout({ projectId: 'p', trainingIds: ['a', 'b'] }, { projectId: 'p', trainingIds: ['b', 'a'] })).toBe(true);
+  expect(sameAbout({ projectId: 'p', trainingIds: ['a', 'b'] }, { projectId: 'p', trainingIds: ['b', 'a'] })).toBe(
+    true
+  );
   expect(sameAbout({ projectId: 'p', trainingIds: ['a'] }, { projectId: 'p', trainingIds: [] })).toBe(false);
   expect(sameAbout(undefined, { paperId: 'x' })).toBe(false);
   expect(sameAbout(undefined, undefined)).toBe(true);

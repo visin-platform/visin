@@ -1,4 +1,4 @@
-import { fetchWithTimeout, logger } from '@visin/backend-core';
+import { fetchWithTimeout, logger, errorMessage } from '@visin/backend-core';
 import { createHmac } from 'node:crypto';
 
 /**
@@ -93,7 +93,7 @@ async function cloudflare(): Promise<IceConfig | null> {
     return { iceServers, relay: true, mode: 'cloudflare', expiresAt: expiry() };
   } catch (error) {
     // A relay that is down is a degraded call, not a broken one: the next tier is used.
-    logger.warn('Could not get Cloudflare TURN credentials', { error: (error as Error).message });
+    logger.warn('Could not get Cloudflare TURN credentials', { error: errorMessage(error) });
     return null;
   }
 }

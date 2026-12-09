@@ -25,7 +25,6 @@ async function run(conversationId: string, patch: Record<string, unknown> = {}) 
   });
 }
 
-
 describe('cancelling', () => {
   it('is cleared by cancelling', async () => {
     const id = await create('assistant', []);
@@ -85,9 +84,16 @@ describe('the worker saves the draft', () => {
     const id = await create('direct', ['bob']);
     await request(`/conversations/${id}/membership`, 'bob', { action: 'accept' });
     await request(`/conversations/${id}/assistants`, 'alice', { action: 'add', assistantId: assistant.id });
-    for (const user of ['alice', 'bob']) await request(`/conversations/${id}/assistants`, user, { action: 'consent', enabled: true });
+    for (const user of ['alice', 'bob'])
+      await request(`/conversations/${id}/assistants`, user, { action: 'consent', enabled: true });
     expect(
-      (await request(`/conversations/${id}/messages`, 'bob', { body: 'Explain', clientId: 'shared-draft-001', assistantId: assistant.id })).status
+      (
+        await request(`/conversations/${id}/messages`, 'bob', {
+          body: 'Explain',
+          clientId: 'shared-draft-001',
+          assistantId: assistant.id
+        })
+      ).status
     ).toBe(201);
     const worker = startWorker();
     worker();
@@ -133,9 +139,14 @@ describe('the worker records what the analyst did', () => {
   it('keeps the words a search used with its step, and only for a search', async () => {
     await enableAnalyst('test');
     const id = await create('assistant', []);
-    await request(`/conversations/${id}/messages`, 'alice', { body: 'Anything on driving?', clientId: 'detail-question-1' });
+    await request(`/conversations/${id}/messages`, 'alice', {
+      body: 'Anything on driving?',
+      clientId: 'detail-question-1'
+    });
     (analyze as Mock).mockImplementationOnce(
-      async (input: { step?: { start: (tool: string, detail?: string) => Promise<void>; end: (tool: string) => Promise<void> } }) => {
+      async (input: {
+        step?: { start: (tool: string, detail?: string) => Promise<void>; end: (tool: string) => Promise<void> };
+      }) => {
         await input.step?.start('search_visin', 'autonomous vehicles, driving');
         await input.step?.end('search_visin');
         await input.step?.start('get_project');
@@ -156,10 +167,19 @@ describe('the worker records what the analyst did', () => {
   it('records a note the analyst wrote before reading as a thought, and publishes its thinking with the answer', async () => {
     await enableAnalyst('test');
     const id = await create('assistant', []);
-    await request(`/conversations/${id}/messages`, 'alice', { body: 'Does it overfit?', clientId: 'thought-question-1' });
+    await request(`/conversations/${id}/messages`, 'alice', {
+      body: 'Does it overfit?',
+      clientId: 'thought-question-1'
+    });
     const at = new Date('2026-11-17T10:00:00Z');
     (analyze as Mock).mockImplementationOnce(
-      async (input: { step?: { thought?: (text: string) => Promise<void>; start: (tool: string) => Promise<void>; end: (tool: string) => Promise<void> } }) => {
+      async (input: {
+        step?: {
+          thought?: (text: string) => Promise<void>;
+          start: (tool: string) => Promise<void>;
+          end: (tool: string) => Promise<void>;
+        };
+      }) => {
         await input.step?.thought?.('I will compare the best and last epochs.');
         await input.step?.start('get_training');
         await input.step?.end('get_training');
@@ -194,12 +214,16 @@ describe('the worker records what the analyst did', () => {
     const id = await create('direct', ['bob']);
     await request(`/conversations/${id}/membership`, 'bob', { action: 'accept' });
     await request(`/conversations/${id}/assistants`, 'alice', { action: 'add', assistantId: assistant.id });
-    for (const user of ['alice', 'bob']) await request(`/conversations/${id}/assistants`, user, { action: 'consent', enabled: true });
-    await request(`/conversations/${id}/messages`, 'bob', { body: 'Explain', clientId: 'shared-step-001', assistantId: assistant.id });
+    for (const user of ['alice', 'bob'])
+      await request(`/conversations/${id}/assistants`, user, { action: 'consent', enabled: true });
+    await request(`/conversations/${id}/messages`, 'bob', {
+      body: 'Explain',
+      clientId: 'shared-step-001',
+      assistantId: assistant.id
+    });
     const worker = startWorker();
     worker();
     await worker.tick();
     expect((analyze as Mock).mock.calls.at(-1)![0].step).toBeUndefined();
   });
 });
-

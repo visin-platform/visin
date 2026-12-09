@@ -31,7 +31,15 @@ function unzip(zip: Buffer): Record<string, string> {
 
 describe('toCsv', () => {
   it('writes rows as RFC 4180, numbers bare, with a byte-order mark and CRLF line ends', () => {
-    expect(toCsv({ columns: ['Run', 'Score'], rows: [['baseline', 0.7], ['b', null]] })).toBe(`${BOM}Run,Score\r\nbaseline,0.7\r\nb,\r\n`);
+    expect(
+      toCsv({
+        columns: ['Run', 'Score'],
+        rows: [
+          ['baseline', 0.7],
+          ['b', null]
+        ]
+      })
+    ).toBe(`${BOM}Run,Score\r\nbaseline,0.7\r\nb,\r\n`);
   });
 
   it('quotes a field that holds a comma, a quote or a line break, doubling the quotes', () => {
@@ -40,8 +48,18 @@ describe('toCsv', () => {
   });
 
   it('makes text a spreadsheet would run as a formula inert, and leaves minus signs on numbers alone', () => {
-    const csv = toCsv({ columns: ['n', 'v'], rows: [['=HYPERLINK("x")', -0.5], ['+1', 1], ['-cmd', 2], ['@SUM(A1)', 3], ['\tx', 4], ['safe=1', 5]] });
-    expect(csv).toContain("\r\n\"'=HYPERLINK(\"\"x\"\")\",-0.5\r\n");
+    const csv = toCsv({
+      columns: ['n', 'v'],
+      rows: [
+        ['=HYPERLINK("x")', -0.5],
+        ['+1', 1],
+        ['-cmd', 2],
+        ['@SUM(A1)', 3],
+        ['\tx', 4],
+        ['safe=1', 5]
+      ]
+    });
+    expect(csv).toContain('\r\n"\'=HYPERLINK(""x"")",-0.5\r\n');
     expect(csv).toContain("\r\n'+1,1\r\n");
     expect(csv).toContain("\r\n'-cmd,2\r\n");
     expect(csv).toContain("\r\n'@SUM(A1),3\r\n");
@@ -55,10 +73,27 @@ describe('toCsv', () => {
 });
 
 describe('toXlsx', () => {
-  const files = unzip(toXlsx({ columns: ['Run', 'Score', 'Note'], rows: [['A & B <1>', 0.75, null], ['=1+1', -2, 'x']] }, 'My: sheet/1'));
+  const files = unzip(
+    toXlsx(
+      {
+        columns: ['Run', 'Score', 'Note'],
+        rows: [
+          ['A & B <1>', 0.75, null],
+          ['=1+1', -2, 'x']
+        ]
+      },
+      'My: sheet/1'
+    )
+  );
 
   it('is a workbook of five parts that name each other', () => {
-    expect(Object.keys(files).sort()).toEqual(['[Content_Types].xml', '_rels/.rels', 'xl/_rels/workbook.xml.rels', 'xl/workbook.xml', 'xl/worksheets/sheet1.xml']);
+    expect(Object.keys(files).sort()).toEqual([
+      '[Content_Types].xml',
+      '_rels/.rels',
+      'xl/_rels/workbook.xml.rels',
+      'xl/workbook.xml',
+      'xl/worksheets/sheet1.xml'
+    ]);
     expect(files['[Content_Types].xml']).toContain('/xl/worksheets/sheet1.xml');
     expect(files['_rels/.rels']).toContain('Target="xl/workbook.xml"');
     expect(files['xl/_rels/workbook.xml.rels']).toContain('Target="worksheets/sheet1.xml"');
@@ -74,7 +109,9 @@ describe('toXlsx', () => {
       expect(unzip(toXlsx(table, name))['xl/workbook.xml']).toContain('sheet name="Comparison"');
     }
     expect(unzip(toXlsx(table, "'Baseline'"))['xl/workbook.xml']).toContain('sheet name="Baseline"');
-    expect(unzip(toXlsx(table, `${'a'.repeat(30)}'tail`))['xl/workbook.xml']).toContain(`sheet name="${'a'.repeat(30)}"`);
+    expect(unzip(toXlsx(table, `${'a'.repeat(30)}'tail`))['xl/workbook.xml']).toContain(
+      `sheet name="${'a'.repeat(30)}"`
+    );
   });
 
   it('keeps text as text (escaped, never evaluated) and numbers as numbers, in a header frozen on its first row', () => {
@@ -89,7 +126,12 @@ describe('toXlsx', () => {
   });
 
   it('numbers columns past Z as a spreadsheet does, and drops characters XML forbids', () => {
-    const wide = unzip(toXlsx({ columns: Array.from({ length: 28 }, (_, i) => `c${i}`), rows: [[`bad${String.fromCharCode(1, 0xfffe, 0xffff)}char`]] }));
+    const wide = unzip(
+      toXlsx({
+        columns: Array.from({ length: 28 }, (_, i) => `c${i}`),
+        rows: [[`bad${String.fromCharCode(1, 0xfffe, 0xffff)}char`]]
+      })
+    );
     expect(wide['xl/worksheets/sheet1.xml']).toContain('r="Z1"');
     expect(wide['xl/worksheets/sheet1.xml']).toContain('r="AB1"');
     expect(wide['xl/worksheets/sheet1.xml']).toContain('>badchar<');

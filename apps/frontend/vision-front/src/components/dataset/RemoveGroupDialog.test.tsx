@@ -19,7 +19,16 @@ describe('RemoveGroupDialog', () => {
 
   it('shows a refusal and can be cancelled', () => {
     const onCancel = vi.fn();
-    render(<RemoveGroupDialog open groups={groups} busy={false} error="In use by a labeling job" onCancel={onCancel} onConfirm={vi.fn()} />);
+    render(
+      <RemoveGroupDialog
+        open
+        groups={groups}
+        busy={false}
+        error="In use by a labeling job"
+        onCancel={onCancel}
+        onConfirm={vi.fn()}
+      />
+    );
     expect(screen.getByText('In use by a labeling job')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onCancel).toHaveBeenCalled();

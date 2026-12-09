@@ -18,7 +18,7 @@ const baseProps = {
   onSetUploadResultsOpen: vi.fn(),
   onSetLatexModalOpen: vi.fn(),
   onDeleteEvaluation: vi.fn(),
-  isAuthenticated: true,
+  isAuthenticated: true
 };
 
 describe('TrainingEvaluationsTab', () => {

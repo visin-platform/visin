@@ -13,7 +13,20 @@ const MAX_RUNS = 2000;
  * validation block first. They are names a result commonly has, not a vocabulary a
  * pipeline must use: a project reporting something else just has to name its own.
  */
-const QUALITY_LEAVES = ['mean_iou', 'miou', 'miou_foreground', 'map', 'map_50', 'accuracy', 'top1', 'f1_score', 'f1', 'dice_score', 'ap', 'iou'];
+const QUALITY_LEAVES = [
+  'mean_iou',
+  'miou',
+  'miou_foreground',
+  'map',
+  'map_50',
+  'accuracy',
+  'top1',
+  'f1_score',
+  'f1',
+  'dice_score',
+  'ap',
+  'iou'
+];
 const VALIDATION_BLOCKS = ['val', 'validation'];
 
 const normal = (name: string) => name.toLowerCase();
@@ -24,15 +37,20 @@ const normal = (name: string) => name.toLowerCase();
  * `null` when the runs report nothing that reads as a score, because crowning a run
  * on an arbitrary number would be worse than showing no badge.
  */
-export function headlineMetric(paths: string[], primary: string | undefined): { path: string; source: 'project' | 'guessed' } | null {
+export function headlineMetric(
+  paths: string[],
+  primary: string | undefined
+): { path: string; source: 'project' | 'guessed' } | null {
   if (primary) return { path: primary, source: 'project' };
-  const inValidation = paths.filter(path => VALIDATION_BLOCKS.includes(normal(path.split('.')[0])) && path.includes('.'));
+  const inValidation = paths.filter(
+    (path) => VALIDATION_BLOCKS.includes(normal(path.split('.')[0])) && path.includes('.')
+  );
   const pool = inValidation.length ? inValidation : paths;
   for (const leaf of QUALITY_LEAVES) {
-    const found = pool.filter(path => normal(path.split('.').pop() ?? '') === leaf).sort()[0];
+    const found = pool.filter((path) => normal(path.split('.').pop() ?? '') === leaf).sort()[0];
     if (found) return { path: found, source: 'guessed' };
   }
-  const loss = pool.filter(path => normal(path.split('.').pop() ?? '') === 'loss').sort()[0];
+  const loss = pool.filter((path) => normal(path.split('.').pop() ?? '') === 'loss').sort()[0];
   return loss ? { path: loss, source: 'guessed' } : null;
 }
 
@@ -48,7 +66,12 @@ interface Candidate {
   reached: Map<string, { value: number; epoch: number }>;
 }
 
-async function candidateFor(projectId: string, runIds: string[], primary: string | undefined, taxonomyMetrics: { key: string; direction?: 'higher' | 'lower' }[] | undefined): Promise<Candidate | null> {
+async function candidateFor(
+  projectId: string,
+  runIds: string[],
+  primary: string | undefined,
+  taxonomyMetrics: { key: string; direction?: 'higher' | 'lower' }[] | undefined
+): Promise<Candidate | null> {
   // The latest epoch of several runs, so the headline is what the runs report, not what one long run does.
   const segmentsOf = new Map<string, string[]>();
   for (const { results } of await latestEpochs(runIds)) {
@@ -58,8 +81,15 @@ async function candidateFor(projectId: string, runIds: string[], primary: string
   if (!headline) return null;
 
   const { direction, directionFrom } = directionOf(headline.path, taxonomyMetrics);
-  const reached = await bestByRun(runIds, headline.path, direction === 'higher' ? 'max' : 'min', segmentsOf.get(headline.path));
-  const winner = [...reached].sort(([, a], [, b]) => (direction === 'higher' ? b.value - a.value : a.value - b.value) || a.epoch - b.epoch)[0];
+  const reached = await bestByRun(
+    runIds,
+    headline.path,
+    direction === 'higher' ? 'max' : 'min',
+    segmentsOf.get(headline.path)
+  );
+  const winner = [...reached].sort(
+    ([, a], [, b]) => (direction === 'higher' ? b.value - a.value : a.value - b.value) || a.epoch - b.epoch
+  )[0];
   return {
     projectId,
     runs: runIds.length,
@@ -84,7 +114,11 @@ export async function getBestRun(userId: string | undefined, query: BestRunQuery
   const projectIds = await scopedProjectIds(userId, query.projectId);
   const filter: QueryFilter<ITraining> = { deletedAt: null, projectId: { $in: projectIds } };
   if (query.datasetId) filter.$or = [{ datasetId: query.datasetId }, { 'dataset.id': query.datasetId }];
-  const trainings = await Training.find(filter).sort({ createdAt: -1 }).limit(MAX_RUNS).select('_id projectId name uuid status createdAt').lean();
+  const trainings = await Training.find(filter)
+    .sort({ createdAt: -1 })
+    .limit(MAX_RUNS)
+    .select('_id projectId name uuid status createdAt')
+    .lean();
   if (trainings.length === 0) return { runs: 0, best: null };
 
   const byProject = new Map<string, string[]>();
@@ -92,13 +126,15 @@ export async function getBestRun(userId: string | undefined, query: BestRunQuery
     const id = training.projectId ?? '';
     byProject.set(id, [...(byProject.get(id) ?? []), training._id.toString()]);
   }
-  const projects = await Project.find({ _id: { $in: [...byProject.keys()].filter(isValidObjectId).map(id => new Types.ObjectId(id)) } })
+  const projects = await Project.find({
+    _id: { $in: [...byProject.keys()].filter(isValidObjectId).map((id) => new Types.ObjectId(id)) }
+  })
     .select('name slug taxonomy.primaryMetric taxonomy.metrics')
     .lean();
 
   const candidates = (
     await Promise.all(
-      projects.map(project =>
+      projects.map((project) =>
         candidateFor(
           project._id.toString(),
           byProject.get(project._id.toString()) ?? [],
@@ -117,19 +153,30 @@ export async function getBestRun(userId: string | undefined, query: BestRunQuery
     groups.set(key, [...(groups.get(key) ?? []), candidate]);
   }
   const [group] = [...groups.values()].sort(
-    (a, b) => b.reduce((n, c) => n + c.runs, 0) - a.reduce((n, c) => n + c.runs, 0) || a[0].path.localeCompare(b[0].path)
+    (a, b) =>
+      b.reduce((n, c) => n + c.runs, 0) - a.reduce((n, c) => n + c.runs, 0) || a[0].path.localeCompare(b[0].path)
   );
-  const winner = group.sort((a, b) => (a.direction === 'higher' ? b.best!.value - a.best!.value : a.best!.value - b.best!.value))[0];
+  const winner = group.sort((a, b) =>
+    a.direction === 'higher' ? b.best!.value - a.best!.value : a.best!.value - b.best!.value
+  )[0];
 
-  const training = trainings.find(run => run._id.toString() === winner.best!.trainingId)!;
-  const project = projects.find(item => item._id.toString() === winner.projectId)!;
+  const training = trainings.find((run) => run._id.toString() === winner.best!.trainingId)!;
+  const project = projects.find((item) => item._id.toString() === winner.projectId)!;
   // A project's own page also wants every run in order, not only the first. Not for a dataset: runs there come from
   // several projects, and a list across them would rank results that were never measured the same way.
   const ranking = query.projectId
     ? [...winner.reached]
         .flatMap(([id, reading]) => {
-          const run = trainings.find(item => item._id.toString() === id);
-          return run ? [{ training: { _id: id, name: run.name, status: run.status, createdAt: run.createdAt }, value: reading.value, epoch: reading.epoch }] : [];
+          const run = trainings.find((item) => item._id.toString() === id);
+          return run
+            ? [
+                {
+                  training: { _id: id, name: run.name, status: run.status, createdAt: run.createdAt },
+                  value: reading.value,
+                  epoch: reading.epoch
+                }
+              ]
+            : [];
         })
         .sort((a, b) => (winner.direction === 'higher' ? b.value - a.value : a.value - b.value) || a.epoch - b.epoch)
     : undefined;
@@ -137,9 +184,20 @@ export async function getBestRun(userId: string | undefined, query: BestRunQuery
     runs: trainings.length,
     ...(ranking ? { ranking } : {}),
     best: {
-      training: { _id: training._id.toString(), uuid: training.uuid, name: training.name, status: training.status, projectId: training.projectId },
+      training: {
+        _id: training._id.toString(),
+        uuid: training.uuid,
+        name: training.name,
+        status: training.status,
+        projectId: training.projectId
+      },
       project: { _id: project._id.toString(), name: project.name, slug: project.slug },
-      metric: { path: winner.path, direction: winner.direction, directionFrom: winner.directionFrom, source: winner.source },
+      metric: {
+        path: winner.path,
+        direction: winner.direction,
+        directionFrom: winner.directionFrom,
+        source: winner.source
+      },
       value: winner.best!.value,
       epoch: winner.best!.epoch
     }

@@ -43,7 +43,12 @@ beforeEach(() => {
     success: true,
     data: {
       trainings: [
-        { training_id: 't1', training_uuid: 'u1', training_name: 'Run 1', visualizations: [frame('v1', 'overlay'), frame('v2', 'mask', 4), frame('v3', 'overlay', 2, null)] }
+        {
+          training_id: 't1',
+          training_uuid: 'u1',
+          training_name: 'Run 1',
+          visualizations: [frame('v1', 'overlay'), frame('v2', 'mask', 4), frame('v3', 'overlay', 2, null)]
+        }
       ],
       total: 3
     }
@@ -54,7 +59,10 @@ describe('ProjectCoverPicker', () => {
   it('shows what the card has now, and offers to choose', () => {
     renderWithClient(<ProjectCoverPicker project={project({ coverUrl: 'https://f.test/dataset.jpg' })} />);
 
-    expect(screen.getByRole('img', { name: 'The dataset’s cover, used for now' })).toHaveAttribute('src', 'https://f.test/dataset.jpg');
+    expect(screen.getByRole('img', { name: 'The dataset’s cover, used for now' })).toHaveAttribute(
+      'src',
+      'https://f.test/dataset.jpg'
+    );
     expect(screen.getByRole('button', { name: 'Choose a picture' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Use the dataset’s cover' })).not.toBeInTheDocument();
   });
@@ -66,15 +74,27 @@ describe('ProjectCoverPicker', () => {
     expect(await screen.findByRole('button', { name: 'Use overlay · epoch 1' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Use mask · epoch 4' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Use overlay · epoch 2' })).not.toBeInTheDocument();
-    expect(services.getVisualizationsByTraining).toHaveBeenCalledWith('', { projectId: 'p1', includeUrls: true, perTraining: 6, limit: 10, page: 1 });
+    expect(services.getVisualizationsByTraining).toHaveBeenCalledWith('', {
+      projectId: 'p1',
+      includeUrls: true,
+      perTraining: 6,
+      limit: 10,
+      page: 1
+    });
 
     fireEvent.click(screen.getByRole('button', { name: 'Use overlay · epoch 1' }));
 
-    await waitFor(() => expect(services.updateProject).toHaveBeenCalledWith('p1', { cover: { visualizationUuid: 'v1' } }));
+    await waitFor(() =>
+      expect(services.updateProject).toHaveBeenCalledWith('p1', { cover: { visualizationUuid: 'v1' } })
+    );
   });
 
   it('marks the current choice, and can return to the dataset’s cover', async () => {
-    renderWithClient(<ProjectCoverPicker project={project({ cover: { visualizationUuid: 'v2' }, coverUrl: 'https://f.test/v2.png' })} />);
+    renderWithClient(
+      <ProjectCoverPicker
+        project={project({ cover: { visualizationUuid: 'v2' }, coverUrl: 'https://f.test/v2.png' })}
+      />
+    );
 
     expect(screen.getByRole('img', { name: 'The chosen cover' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Change picture' }));

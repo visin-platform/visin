@@ -1,5 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, Fade, Chip, Dialog, DialogContent, DialogTitle, IconButton, TextField, Tooltip } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Fade,
+  Chip,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  IconButton,
+  TextField,
+  Tooltip
+} from '@mui/material';
 import { Check, Share } from '@mui/icons-material';
 
 /** How long the "Link copied" tag stays, when focus has not already left. */
@@ -30,8 +41,24 @@ function ShareButtonForUrl({ url }: { url: string }) {
           </IconButton>
         </Tooltip>
         <Fade in={copied} unmountOnExit>
-          <Box sx={{ position: 'absolute', bottom: '100%', left: '50%', transform: 'translateX(-50%)', pb: 1, zIndex: 'tooltip', pointerEvents: 'none' }}>
-            <Chip role={copied ? 'status' : undefined} size="small" color="success" icon={<Check />} label="Link copied" />
+          <Box
+            sx={{
+              position: 'absolute',
+              bottom: '100%',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              pb: 1,
+              zIndex: 'tooltip',
+              pointerEvents: 'none'
+            }}
+          >
+            <Chip
+              role={copied ? 'status' : undefined}
+              size="small"
+              color="success"
+              icon={<Check />}
+              label="Link copied"
+            />
           </Box>
         </Fade>
       </Box>

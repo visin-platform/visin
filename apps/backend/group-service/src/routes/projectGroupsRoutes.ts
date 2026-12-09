@@ -1,9 +1,7 @@
 import { Router } from 'express';
-import { validateRequest } from '@visin/backend-core';
 import { getProjectGroups } from '../controllers/projectGroupsController';
-import { projectGroupsBodySchema } from '../validation/projectGroupsSchemas';
 
 const router = Router();
-router.post('/', validateRequest({ body: projectGroupsBodySchema }), getProjectGroups);
+router.post('/', getProjectGroups);
 
 export default router;

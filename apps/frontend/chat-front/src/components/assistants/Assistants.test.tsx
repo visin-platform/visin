@@ -13,7 +13,9 @@ vi.mock('../../services/apiClient', () => ({
 }));
 
 // What the assistants answer comes from the same stand-in as chat's: these suites do not tell the two services apart.
-vi.mock('../../services/assistantApiClient', async () => ({ assistantApi: (await import('../../services/apiClient')).api }));
+vi.mock('../../services/assistantApiClient', async () => ({
+  assistantApi: (await import('../../services/apiClient')).api
+}));
 
 import { Assistants } from './Assistants';
 beforeEach(() => {
@@ -22,7 +24,9 @@ beforeEach(() => {
 });
 it('creates a reusable assistant and opens it with the reviewed page context', async () => {
   const open = vi.fn();
-  render(<Assistants busy={false} onAnalysis={open} pageContext={{ projectId: 'p1', trainingIds: ['t1'] }} />, { wrapper: QueryWrapper });
+  render(<Assistants busy={false} onAnalysis={open} pageContext={{ projectId: 'p1', trainingIds: ['t1'] }} />, {
+    wrapper: QueryWrapper
+  });
   fireEvent.change(await screen.findByRole('textbox', { name: /Assistant name/ }), { target: { value: 'Reviewer' } });
   fireEvent.change(screen.getByLabelText('Communication instructions'), { target: { value: 'Explain assumptions' } });
   fireEvent.click(screen.getByRole('button', { name: 'Create assistant' }));

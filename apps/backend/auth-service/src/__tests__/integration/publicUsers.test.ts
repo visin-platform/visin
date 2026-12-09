@@ -1,4 +1,3 @@
-import type { Request, Response as ExpressResponse } from 'express';
 import { startSession } from '../../services/sessionService';
 import { needsSetup, recoverAdministrator } from '../../services/bootstrapService';
 import { vi } from 'vitest';
@@ -497,8 +496,8 @@ describe('handles and public users with in-memory MongoDB', () => {
       const at = new Date(Date.now() - 600_000);
       await Session.create(
         [visible, hidden, privateUser].map((user) => ({
-          userId: user._id,
-          method: 'password',
+          userId: user._id as mongoose.Types.ObjectId,
+          method: 'password' as const,
           lastSeenAt: at,
           expiresAt: new Date(Date.now() + 3600_000),
           absoluteExpiresAt: new Date(Date.now() + 3600_000)
@@ -639,7 +638,10 @@ describe('handles and public users with in-memory MongoDB', () => {
     const hidden = await account('hidden@example.test', { handle: 'hidden', profilePublic: false });
     const unlisted = await account('unlisted@example.test');
     await account('bot@example.test', {
-      kind: 'assistant', signupMethod: 'assistant', assistantId: 'assistant-test', handle: 'helper',
+      kind: 'assistant',
+      signupMethod: 'assistant',
+      assistantId: 'assistant-test',
+      handle: 'helper',
       managerIds: [named.id, plain.id, hidden.id, unlisted.id]
     });
 
@@ -648,7 +650,10 @@ describe('handles and public users with in-memory MongoDB', () => {
     expect(response.status).toBe(200);
     const { data } = (await response.json()) as { data: { managers: object[] } };
     expect(data.managers).toEqual(
-      expect.arrayContaining([{ handle: 'ann-lee', name: 'Ann Lee' }, { handle: 'ray', name: 'ray' }])
+      expect.arrayContaining([
+        { handle: 'ann-lee', name: 'Ann Lee' },
+        { handle: 'ray', name: 'ray' }
+      ])
     );
     expect(data.managers).toHaveLength(2);
   });
@@ -678,9 +683,7 @@ describe('handles and public users with in-memory MongoDB', () => {
     expect(((await directory.json()) as { data: { people: object[] } }).data.people).toContainEqual(
       expect.objectContaining({ handle: 'vivi', kind: 'assistant' })
     );
-    await expect(startSession({} as Request, {} as ExpressResponse, bot, 'password')).rejects.toThrow(
-      'Bots cannot sign in'
-    );
+    await expect(startSession(undefined, bot, 'password')).rejects.toThrow('Bots cannot sign in');
     await expect(recoverAdministrator(bot.id)).rejects.toThrow('User not found');
   });
 });

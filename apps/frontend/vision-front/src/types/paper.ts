@@ -104,7 +104,10 @@ export interface PaperInput {
   visibility?: PaperVisibility;
 }
 
-export interface CreatePaperInput extends Omit<PaperInput, 'abstract' | 'venue' | 'year' | 'arxivId' | 'doi' | 'url' | 'pdfUrl'> {
+export interface CreatePaperInput extends Omit<
+  PaperInput,
+  'abstract' | 'venue' | 'year' | 'arxivId' | 'doi' | 'url' | 'pdfUrl'
+> {
   abstract?: string;
   venue?: string;
   year?: number;

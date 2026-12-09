@@ -77,7 +77,8 @@ export async function updateGroup(groupId: string, actingId: string, updates: Gr
     if (updates.description !== undefined) group.description = updates.description || undefined;
     if (updates.links !== undefined) group.links = updates.links.length ? updates.links : undefined;
     if (updates.profilePublic !== undefined) group.profilePublic = updates.profilePublic;
-    if (group.profilePublic && !group.handle) throw new BadRequestError('Choose a handle before showing the public page');
+    if (group.profilePublic && !group.handle)
+      throw new BadRequestError('Choose a handle before showing the public page');
   }
 
   try {
@@ -168,7 +169,8 @@ export async function groupActivity(groupId: string, actingId: string) {
   const group = await Group.findOne({ _id: groupId, ...NOT_DELETED });
   if (!group) throw new NotFoundError();
   const role = memberRole(group, actingId);
-  if (role !== 'owner' && role !== 'admin') throw new ForbiddenError("Only the group's owners and admins can see its activity");
+  if (role !== 'owner' && role !== 'admin')
+    throw new ForbiddenError("Only the group's owners and admins can see its activity");
   const events = await listResourceEvents({ groupId: group._id.toString(), limit: 200 });
   return events.map((event) => ({
     ...event,

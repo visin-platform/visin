@@ -354,7 +354,9 @@ describe('cover pictures for another service', () => {
     expect((await covers([bare])).body.data).toEqual({});
 
     const unsigned = await withCover('unsigned', 'public');
-    const { getDownloadUrls } = (await import('../../clients/fileServiceClient')) as { getDownloadUrls: Mock };
+    const { getDownloadUrls } = (await import('../../clients/fileServiceClient')) as unknown as {
+      getDownloadUrls: Mock;
+    };
     getDownloadUrls.mockResolvedValueOnce({ urls: {}, expiresMs: Date.now() + 60_000 });
     expect((await covers([unsigned])).body.data).toEqual({});
   });

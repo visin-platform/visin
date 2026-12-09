@@ -2,8 +2,8 @@ openapi: 3.1.0
 info:
   title: Label Service API
   version: 1.0.0
-  description: "Image labeling jobs, their frames and the labels collected on them. A job follows its
-    dataset: who may read, label or manage it is decided by the caller’s access to that dataset."
+  description: 'Image labeling jobs, their frames and the labels collected on them. A job follows its
+    dataset: who may read, label or manage it is decided by the caller’s access to that dataset.'
   contact:
     name: Visin Team
   license:
@@ -35,7 +35,7 @@ paths:
             schema:
               $ref: ./generated/request-schemas.json#/CreateJobBody
       responses:
-        "201":
+        '201':
           description: Done
           content:
             application/json:
@@ -49,15 +49,15 @@ paths:
                     type: boolean
                     const: true
                   data:
-                    $ref: "#/components/schemas/Job"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
+                    $ref: '#/components/schemas/Job'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         default:
-          $ref: "#/components/responses/Unexpected"
+          $ref: '#/components/responses/Unexpected'
     get:
       tags:
         - Jobs
@@ -75,7 +75,7 @@ paths:
           schema:
             $ref: ./generated/request-schemas.json#/ListJobsQuery/properties/role
       responses:
-        "200":
+        '200':
           description: Done
           content:
             application/json:
@@ -91,11 +91,11 @@ paths:
                   data:
                     type: array
                     items:
-                      $ref: "#/components/schemas/JobWithProgress"
-        "400":
-          $ref: "#/components/responses/BadRequest"
+                      $ref: '#/components/schemas/JobWithProgress'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         default:
-          $ref: "#/components/responses/Unexpected"
+          $ref: '#/components/responses/Unexpected'
   /jobs/formats:
     get:
       tags:
@@ -107,7 +107,7 @@ paths:
         - BearerCredential: []
         - SessionCookie: []
       responses:
-        "200":
+        '200':
           description: Done
           content:
             application/json:
@@ -123,11 +123,11 @@ paths:
                   data:
                     type: array
                     items:
-                      $ref: "#/components/schemas/Format"
-        "429":
-          $ref: "#/components/responses/RateLimited"
+                      $ref: '#/components/schemas/Format'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         default:
-          $ref: "#/components/responses/Unexpected"
+          $ref: '#/components/responses/Unexpected'
   /jobs/{id}:
     get:
       tags:
@@ -145,7 +145,7 @@ paths:
           schema:
             type: string
       responses:
-        "200":
+        '200':
           description: Done
           content:
             application/json:
@@ -159,13 +159,13 @@ paths:
                     type: boolean
                     const: true
                   data:
-                    $ref: "#/components/schemas/JobDetail"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
+                    $ref: '#/components/schemas/JobDetail'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         default:
-          $ref: "#/components/responses/Unexpected"
+          $ref: '#/components/responses/Unexpected'
     delete:
       tags:
         - Jobs
@@ -178,7 +178,7 @@ paths:
           schema:
             type: string
       responses:
-        "200":
+        '200':
           description: Done
           content:
             application/json:
@@ -192,17 +192,17 @@ paths:
                     type: boolean
                     const: true
                   data:
-                    $ref: "#/components/schemas/RemovedJob"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
+                    $ref: '#/components/schemas/RemovedJob'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         default:
-          $ref: "#/components/responses/Unexpected"
+          $ref: '#/components/responses/Unexpected'
   /jobs/{id}/visibility:
     put:
       tags:
@@ -222,7 +222,7 @@ paths:
             schema:
               $ref: ./generated/request-schemas.json#/JobVisibilityBody
       responses:
-        "200":
+        '200':
           description: Done
           content:
             application/json:
@@ -236,17 +236,17 @@ paths:
                     type: boolean
                     const: true
                   data:
-                    $ref: "#/components/schemas/Job"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
+                    $ref: '#/components/schemas/Job'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         default:
-          $ref: "#/components/responses/Unexpected"
+          $ref: '#/components/responses/Unexpected'
   /jobs/{id}/model-mapping:
     put:
       tags:
@@ -266,7 +266,7 @@ paths:
             schema:
               $ref: ./generated/request-schemas.json#/ModelClassMappingBody
       responses:
-        "200":
+        '200':
           description: Done
           content:
             application/json:
@@ -280,19 +280,19 @@ paths:
                     type: boolean
                     const: true
                   data:
-                    $ref: "#/components/schemas/Job"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
+                    $ref: '#/components/schemas/Job'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         default:
-          $ref: "#/components/responses/Unexpected"
+          $ref: '#/components/responses/Unexpected'
   /jobs/{id}/materialize:
     post:
       tags:
@@ -312,7 +312,7 @@ paths:
             schema:
               $ref: ./generated/request-schemas.json#/MaterializeBody
       responses:
-        "200":
+        '200':
           description: Done
           content:
             application/json:
@@ -326,19 +326,19 @@ paths:
                     type: boolean
                     const: true
                   data:
-                    $ref: "#/components/schemas/MaterializeResult"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
+                    $ref: '#/components/schemas/MaterializeResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         default:
-          $ref: "#/components/responses/Unexpected"
+          $ref: '#/components/responses/Unexpected'
   /jobs/{id}/activate:
     post:
       tags:
@@ -352,7 +352,7 @@ paths:
           schema:
             type: string
       responses:
-        "200":
+        '200':
           description: Done
           content:
             application/json:
@@ -366,17 +366,17 @@ paths:
                     type: boolean
                     const: true
                   data:
-                    $ref: "#/components/schemas/Job"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
+                    $ref: '#/components/schemas/Job'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         default:
-          $ref: "#/components/responses/Unexpected"
+          $ref: '#/components/responses/Unexpected'
   /jobs/{id}/pause:
     post:
       tags:
@@ -390,7 +390,7 @@ paths:
           schema:
             type: string
       responses:
-        "200":
+        '200':
           description: Done
           content:
             application/json:
@@ -404,17 +404,17 @@ paths:
                     type: boolean
                     const: true
                   data:
-                    $ref: "#/components/schemas/Job"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
+                    $ref: '#/components/schemas/Job'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         default:
-          $ref: "#/components/responses/Unexpected"
+          $ref: '#/components/responses/Unexpected'
   /jobs/{id}/resume:
     post:
       tags:
@@ -428,7 +428,7 @@ paths:
           schema:
             type: string
       responses:
-        "200":
+        '200':
           description: Done
           content:
             application/json:
@@ -442,17 +442,17 @@ paths:
                     type: boolean
                     const: true
                   data:
-                    $ref: "#/components/schemas/Job"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
+                    $ref: '#/components/schemas/Job'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         default:
-          $ref: "#/components/responses/Unexpected"
+          $ref: '#/components/responses/Unexpected'
   /jobs/{id}/archive:
     post:
       tags:
@@ -466,7 +466,7 @@ paths:
           schema:
             type: string
       responses:
-        "200":
+        '200':
           description: Done
           content:
             application/json:
@@ -480,17 +480,17 @@ paths:
                     type: boolean
                     const: true
                   data:
-                    $ref: "#/components/schemas/Job"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
+                    $ref: '#/components/schemas/Job'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         default:
-          $ref: "#/components/responses/Unexpected"
+          $ref: '#/components/responses/Unexpected'
   /jobs/{id}/next:
     post:
       tags:
@@ -512,7 +512,7 @@ paths:
             schema:
               $ref: ./generated/request-schemas.json#/NextBody
       responses:
-        "200":
+        '200':
           description: Done
           content:
             application/json:
@@ -527,27 +527,27 @@ paths:
                     const: true
                   data:
                     oneOf:
-                      - $ref: "#/components/schemas/TaskItem"
-                      - type: "null"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
+                      - $ref: '#/components/schemas/TaskItem'
+                      - type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         default:
-          $ref: "#/components/responses/Unexpected"
+          $ref: '#/components/responses/Unexpected'
   /jobs/{id}/tasks/at/{index}:
     get:
       tags:
         - Jobs
       operationId: getTaskAtIndex
       summary: Read the frame at a position in the job
-      description: "`data` is null past the end."
+      description: '`data` is null past the end.'
       security:
         - {}
         - BearerCredential: []
@@ -564,7 +564,7 @@ paths:
           schema:
             $ref: ./generated/request-schemas.json#/TaskAtParams/properties/index
       responses:
-        "200":
+        '200':
           description: Done
           content:
             application/json:
@@ -579,16 +579,16 @@ paths:
                     const: true
                   data:
                     oneOf:
-                      - $ref: "#/components/schemas/TaskItem"
-                      - type: "null"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
+                      - $ref: '#/components/schemas/TaskItem'
+                      - type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         default:
-          $ref: "#/components/responses/Unexpected"
+          $ref: '#/components/responses/Unexpected'
   /jobs/{id}/export:
     get:
       tags:
@@ -612,7 +612,7 @@ paths:
           schema:
             $ref: ./generated/request-schemas.json#/ExportQuery/properties/include
       responses:
-        "200":
+        '200':
           description: Done
           content:
             application/zip:
@@ -622,17 +622,17 @@ paths:
             application/json:
               schema:
                 type: object
-                description: "With `format=manifest`: how the job was set up."
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
+                description: 'With `format=manifest`: how the job was set up.'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         default:
-          $ref: "#/components/responses/Unexpected"
+          $ref: '#/components/responses/Unexpected'
   /jobs/{id}/import:
     post:
       tags:
@@ -673,7 +673,7 @@ paths:
               type: string
               format: binary
       responses:
-        "200":
+        '200':
           description: Done
           content:
             application/json:
@@ -687,21 +687,21 @@ paths:
                     type: boolean
                     const: true
                   data:
-                    $ref: "#/components/schemas/ImportReport"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "413":
-          $ref: "#/components/responses/TooLarge"
+                    $ref: '#/components/schemas/ImportReport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
         default:
-          $ref: "#/components/responses/Unexpected"
+          $ref: '#/components/responses/Unexpected'
   /jobs/{id}/stats:
     get:
       tags:
@@ -719,7 +719,7 @@ paths:
           schema:
             type: string
       responses:
-        "200":
+        '200':
           description: Done
           content:
             application/json:
@@ -733,13 +733,13 @@ paths:
                     type: boolean
                     const: true
                   data:
-                    $ref: "#/components/schemas/JobStats"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
+                    $ref: '#/components/schemas/JobStats'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         default:
-          $ref: "#/components/responses/Unexpected"
+          $ref: '#/components/responses/Unexpected'
   /tasks/{id}:
     get:
       tags:
@@ -757,7 +757,7 @@ paths:
           schema:
             type: string
       responses:
-        "200":
+        '200':
           description: Done
           content:
             application/json:
@@ -771,13 +771,13 @@ paths:
                     type: boolean
                     const: true
                   data:
-                    $ref: "#/components/schemas/TaskItem"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
+                    $ref: '#/components/schemas/TaskItem'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         default:
-          $ref: "#/components/responses/Unexpected"
+          $ref: '#/components/responses/Unexpected'
   /tasks/{id}/annotation:
     put:
       tags:
@@ -797,7 +797,7 @@ paths:
             schema:
               $ref: ./generated/request-schemas.json#/SaveAnnotationBody
       responses:
-        "200":
+        '200':
           description: Done
           content:
             application/json:
@@ -811,19 +811,19 @@ paths:
                     type: boolean
                     const: true
                   data:
-                    $ref: "#/components/schemas/SavedAnnotation"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
+                    $ref: '#/components/schemas/SavedAnnotation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         default:
-          $ref: "#/components/responses/Unexpected"
+          $ref: '#/components/responses/Unexpected'
   /tasks/{id}/annotation/mask:
     put:
       tags:
@@ -845,7 +845,7 @@ paths:
               format: binary
               description: Run-length encoded class indices.
       responses:
-        "200":
+        '200':
           description: Done
           content:
             application/json:
@@ -859,19 +859,19 @@ paths:
                     type: boolean
                     const: true
                   data:
-                    $ref: "#/components/schemas/SavedAnnotation"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
+                    $ref: '#/components/schemas/SavedAnnotation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         default:
-          $ref: "#/components/responses/Unexpected"
+          $ref: '#/components/responses/Unexpected'
     delete:
       tags:
         - Tasks
@@ -884,7 +884,7 @@ paths:
           schema:
             type: string
       responses:
-        "200":
+        '200':
           description: Done
           content:
             application/json:
@@ -896,16 +896,16 @@ paths:
                   success:
                     type: boolean
                     const: true
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         default:
-          $ref: "#/components/responses/Unexpected"
+          $ref: '#/components/responses/Unexpected'
   /tasks/{id}/annotation/done:
     post:
       tags:
@@ -925,7 +925,7 @@ paths:
             schema:
               $ref: ./generated/request-schemas.json#/FinishBody
       responses:
-        "200":
+        '200':
           description: Done
           content:
             application/json:
@@ -939,19 +939,19 @@ paths:
                     type: boolean
                     const: true
                   data:
-                    $ref: "#/components/schemas/SavedAnnotation"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
+                    $ref: '#/components/schemas/SavedAnnotation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         default:
-          $ref: "#/components/responses/Unexpected"
+          $ref: '#/components/responses/Unexpected'
   /tasks/{id}/annotation/skip:
     post:
       tags:
@@ -971,7 +971,7 @@ paths:
             schema:
               $ref: ./generated/request-schemas.json#/FinishBody
       responses:
-        "200":
+        '200':
           description: Done
           content:
             application/json:
@@ -985,19 +985,19 @@ paths:
                     type: boolean
                     const: true
                   data:
-                    $ref: "#/components/schemas/SavedAnnotation"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
+                    $ref: '#/components/schemas/SavedAnnotation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         default:
-          $ref: "#/components/responses/Unexpected"
+          $ref: '#/components/responses/Unexpected'
   /me/groups:
     get:
       tags:
@@ -1005,7 +1005,7 @@ paths:
       operationId: myGroups
       summary: List the groups you belong to
       responses:
-        "200":
+        '200':
           description: Done
           content:
             application/json:
@@ -1021,11 +1021,11 @@ paths:
                   data:
                     type: array
                     items:
-                      $ref: "#/components/schemas/MyGroup"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
+                      $ref: '#/components/schemas/MyGroup'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         default:
-          $ref: "#/components/responses/Unexpected"
+          $ref: '#/components/responses/Unexpected'
   /me/datasets:
     get:
       tags:
@@ -1033,7 +1033,7 @@ paths:
       operationId: myDatasets
       summary: List the datasets you can build a job on
       responses:
-        "200":
+        '200':
           description: Done
           content:
             application/json:
@@ -1049,11 +1049,11 @@ paths:
                   data:
                     type: array
                     items:
-                      $ref: "#/components/schemas/Dataset"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
+                      $ref: '#/components/schemas/Dataset'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         default:
-          $ref: "#/components/responses/Unexpected"
+          $ref: '#/components/responses/Unexpected'
 components:
   securitySchemes:
     BearerCredential:
@@ -1170,11 +1170,11 @@ components:
         classes:
           type: array
           items:
-            $ref: "#/components/schemas/JobClass"
+            $ref: '#/components/schemas/JobClass'
         sensors:
           type: array
           items:
-            $ref: "#/components/schemas/JobSensor"
+            $ref: '#/components/schemas/JobSensor'
         redundancy:
           type: integer
           minimum: 1
@@ -1274,11 +1274,11 @@ components:
         classes:
           type: array
           items:
-            $ref: "#/components/schemas/JobClass"
+            $ref: '#/components/schemas/JobClass'
         sensors:
           type: array
           items:
-            $ref: "#/components/schemas/JobSensor"
+            $ref: '#/components/schemas/JobSensor'
         redundancy:
           type: integer
           minimum: 1
@@ -1315,7 +1315,7 @@ components:
           type: string
           format: date-time
         progress:
-          $ref: "#/components/schemas/JobProgress"
+          $ref: '#/components/schemas/JobProgress'
     JobDetail:
       type: object
       required:
@@ -1362,11 +1362,11 @@ components:
         classes:
           type: array
           items:
-            $ref: "#/components/schemas/JobClass"
+            $ref: '#/components/schemas/JobClass'
         sensors:
           type: array
           items:
-            $ref: "#/components/schemas/JobSensor"
+            $ref: '#/components/schemas/JobSensor'
         redundancy:
           type: integer
           minimum: 1
@@ -1403,7 +1403,7 @@ components:
           type: string
           format: date-time
         progress:
-          $ref: "#/components/schemas/JobProgress"
+          $ref: '#/components/schemas/JobProgress'
         dataset:
           type: object
           required:
@@ -1545,7 +1545,7 @@ components:
               target:
                 type:
                   - string
-                  - "null"
+                  - 'null'
               matched:
                 type: boolean
         boxes:
@@ -1650,7 +1650,7 @@ components:
             type: number
           minItems: 4
           maxItems: 4
-          description: "[x, y, width, height] in frame pixels."
+          description: '[x, y, width, height] in frame pixels.'
         source:
           type: string
           enum:
@@ -1688,9 +1688,9 @@ components:
         objects:
           type: array
           items:
-            $ref: "#/components/schemas/BoxObject"
+            $ref: '#/components/schemas/BoxObject'
         mask:
-          $ref: "#/components/schemas/MaskView"
+          $ref: '#/components/schemas/MaskView'
         updatedAt:
           type: string
           format: date-time
@@ -1710,7 +1710,7 @@ components:
         objects:
           type: array
           items:
-            $ref: "#/components/schemas/BoxObject"
+            $ref: '#/components/schemas/BoxObject'
         updatedAt:
           type: string
           format: date-time
@@ -1842,12 +1842,12 @@ components:
               type: integer
             mine:
               oneOf:
-                - $ref: "#/components/schemas/AnnotationView"
-                - type: "null"
+                - $ref: '#/components/schemas/AnnotationView'
+                - type: 'null'
             latest:
               oneOf:
-                - $ref: "#/components/schemas/AnnotationView"
-                - type: "null"
+                - $ref: '#/components/schemas/AnnotationView'
+                - type: 'null'
         suggestions:
           oneOf:
             - type: object
@@ -1857,10 +1857,10 @@ components:
                 objects:
                   type: array
                   items:
-                    $ref: "#/components/schemas/BoxObject"
+                    $ref: '#/components/schemas/BoxObject'
                 mask:
-                  $ref: "#/components/schemas/MaskView"
-            - type: "null"
+                  $ref: '#/components/schemas/MaskView'
+            - type: 'null'
     MyGroup:
       type: object
       required:
@@ -1933,46 +1933,46 @@ components:
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/Error"
+            $ref: '#/components/schemas/Error'
     Unauthorized:
       description: No credential, or one that is invalid or expired
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/Error"
+            $ref: '#/components/schemas/Error'
     Forbidden:
       description: The caller may not do this
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/Error"
+            $ref: '#/components/schemas/Error'
     NotFound:
       description: No such job or task
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/Error"
+            $ref: '#/components/schemas/Error'
     Conflict:
       description: The job’s state does not allow this
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/Error"
+            $ref: '#/components/schemas/Error'
     TooLarge:
       description: The upload is larger than allowed
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/Error"
+            $ref: '#/components/schemas/Error'
     RateLimited:
       description: Too many requests
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/Error"
+            $ref: '#/components/schemas/Error'
     Unexpected:
       description: Any other failure
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/Error"
+            $ref: '#/components/schemas/Error'

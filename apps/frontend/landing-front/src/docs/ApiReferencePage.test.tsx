@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import ApiReferencePage from './ApiReferencePage';
 import { API_SPECS } from './pages';
 
-const config: { VISION_API_URL?: string; AUTH_SERVICE_URL?: string; DATASET_API_URL?: string } = {};
+const config: { VISION_PUBLIC_URL?: string; AUTH_PUBLIC_URL?: string; DATASET_PUBLIC_URL?: string } = {};
 
 vi.mock('../config/ConfigProvider', () => ({ useConfig: () => config }));
 
@@ -18,9 +18,9 @@ type Configuration = { slug: string; url: string; servers?: { url: string }[]; [
 const configurations = (): Configuration[] => JSON.parse(screen.getByTestId('scalar-configuration').textContent!);
 
 beforeEach(() => {
-  config.VISION_API_URL = 'https://vision-api.example.test';
-  config.AUTH_SERVICE_URL = 'https://auth-api.example.test';
-  config.DATASET_API_URL = 'https://dataset-api.example.test';
+  config.VISION_PUBLIC_URL = 'https://vision-api.example.test';
+  config.AUTH_PUBLIC_URL = 'https://auth-api.example.test';
+  config.DATASET_PUBLIC_URL = 'https://dataset-api.example.test';
 });
 
 describe('ApiReferencePage', () => {
@@ -63,7 +63,7 @@ describe('ApiReferencePage', () => {
   });
 
   it("leaves a spec's own server for the reader to fill in when it is not", () => {
-    config.AUTH_SERVICE_URL = undefined;
+    config.AUTH_PUBLIC_URL = undefined;
     render(<ApiReferencePage />);
 
     const [vision, , auth] = configurations();

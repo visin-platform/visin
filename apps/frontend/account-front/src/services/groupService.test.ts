@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('../config/ConfigProvider', () => ({
-  getGlobalConfig: () => ({ GROUP_SERVICE_URL: 'http://group-api.test' })
+  getGlobalConfig: () => ({ GROUP_PUBLIC_URL: 'http://group-api.test' })
 }));
 
 import { groupService } from './groupService';
@@ -9,9 +9,11 @@ import { groupService } from './groupService';
 const group = { _id: 'g1', name: 'Team', members: [] };
 
 const stubFetch = (body: unknown = { success: true, data: group }, status = 200) => {
-  const fetchMock = vi.fn().mockResolvedValue(
-    status === 204 ? new Response(null, { status }) : new Response(JSON.stringify(body), { status })
-  );
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValue(
+      status === 204 ? new Response(null, { status }) : new Response(JSON.stringify(body), { status })
+    );
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
 };
@@ -134,14 +136,12 @@ describe('groupService member mutations', () => {
   it('surfaces the service message on rejection', async () => {
     stubFetch({ message: 'Group must have at least one owner' }, 409);
 
-    await expect(groupService.removeMember('g1', 'owner@x.com')).rejects.toThrow(
-      'Group must have at least one owner'
-    );
+    await expect(groupService.removeMember('g1', 'owner@x.com')).rejects.toThrow('Group must have at least one owner');
   });
 });
 
 describe('base URL', () => {
-  it('falls back to an empty base URL when GROUP_SERVICE_URL is unconfigured', async () => {
+  it('falls back to an empty base URL when GROUP_PUBLIC_URL is unconfigured', async () => {
     vi.doMock('../config/ConfigProvider', () => ({ getGlobalConfig: () => ({}) }));
     vi.resetModules();
     const { groupService: fresh } = await import('./groupService');
@@ -160,20 +160,25 @@ it('revokes pending invitations', async () => {
   expect(fetchMock.mock.calls[0][0]).toContain('/g1/invitations');
   expect(fetchMock.mock.calls[0][1].method).toBe('DELETE');
 });
-it.each(['previewInvitation', 'acceptInvitation'] as const)('%s sends the secret only in the request body', async action => {
-  const fetchMock = stubFetch();
-  await groupService[action]('secret-token');
-  const [url, init] = fetchMock.mock.calls[0];
-  expect(url).toContain(action === 'previewInvitation' ? '/invitations/preview' : '/invitations/accept');
-  expect(url).not.toContain('secret-token');
-  expect(init.body).toBe(JSON.stringify({ token: 'secret-token' }));
-  expect(init.method).toBe('POST');
-});
+it.each(['previewInvitation', 'acceptInvitation'] as const)(
+  '%s sends the secret only in the request body',
+  async (action) => {
+    const fetchMock = stubFetch();
+    await groupService[action]('secret-token');
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toContain(action === 'previewInvitation' ? '/invitations/preview' : '/invitations/accept');
+    expect(url).not.toContain('secret-token');
+    expect(init.body).toBe(JSON.stringify({ token: 'secret-token' }));
+    expect(init.method).toBe('POST');
+  }
+);
 
 describe('groupService: "Add member" and invitations to an account', () => {
   it('searches candidates with the query encoded', async () => {
     const fetchMock = stubFetch({ success: true, data: [{ id: 'u1', email: 'm••••@example.test' }] });
-    await expect(groupService.searchCandidates('g1', 'mari tamm')).resolves.toEqual([{ id: 'u1', email: 'm••••@example.test' }]);
+    await expect(groupService.searchCandidates('g1', 'mari tamm')).resolves.toEqual([
+      { id: 'u1', email: 'm••••@example.test' }
+    ]);
     expect(fetchMock.mock.calls[0][0]).toBe('http://group-api.test/api/groups/g1/candidates?q=mari%20tamm');
   });
 
@@ -206,9 +211,14 @@ describe('groupService pictures', () => {
   });
 
   it('PUTs the image itself to the group, as what it is, and returns the picture address', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ success: true, data: { picture: 'https://group.example.test/api/public/avatars/g1?v=1' } }), { status: 200 })
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        new Response(
+          JSON.stringify({ success: true, data: { picture: 'https://group.example.test/api/public/avatars/g1?v=1' } }),
+          { status: 200 }
+        )
+      );
     vi.stubGlobal('fetch', fetchMock);
     const image = new Blob(['pixels'], { type: 'image/webp' });
 
@@ -222,7 +232,7 @@ describe('groupService pictures', () => {
     expect(init.headers['Content-Type']).toBe('image/webp');
   });
 
-  it('DELETEs the group\'s picture', async () => {
+  it("DELETEs the group's picture", async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: true }), { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
 

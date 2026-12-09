@@ -8,7 +8,8 @@ import { reasonText, STATE_META } from './verdict';
 const ReasonList: React.FC<{ validation: ValidationReport }> = ({ validation }) => {
   const meta = STATE_META[validation.state];
   // Only a result that is not ranked has something to fix, and only a configured docs site can say how.
-  const guide = validation.state !== 'eligible' && validation.reasons.length > 0 ? docsUrl(ELIGIBILITY_GUIDE) : undefined;
+  const guide =
+    validation.state !== 'eligible' && validation.reasons.length > 0 ? docsUrl(ELIGIBILITY_GUIDE) : undefined;
   return (
     <>
       <Alert severity={meta.color === 'default' ? 'info' : meta.color}>

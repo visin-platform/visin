@@ -19,7 +19,9 @@ describe('AuditEvent model', () => {
   });
 
   it('indexes both questions these rows answer', () => {
-    const keys = AuditEvent.schema.indexes().map(([fields]: [Record<string, unknown>, unknown]) => Object.keys(fields).join(','));
+    const keys = AuditEvent.schema
+      .indexes()
+      .map(([fields]: [Record<string, unknown>, unknown]) => Object.keys(fields).join(','));
 
     // "what did this account's assistant do" and "which tool is expensive"
     expect(keys).toContain('userId,at');

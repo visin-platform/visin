@@ -1,0 +1,5 @@
+# What the browser is told: each of these is read from the environment into config.json when the container starts.
+FARO_COLLECTOR_URL
+GOOGLE_CLIENT_ID
+AUTH_PUBLIC_URL
+VISION_PUBLIC_URL

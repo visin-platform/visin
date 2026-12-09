@@ -33,10 +33,10 @@ import type { InternalServiceRequest } from '../../middleware/internalServiceAut
 
 const mockedSvc = svc as unknown as Record<string, Mock>;
 
-type MockRes = Response & { json: Mock; status: Mock; send: Mock };
+type MockRes = Response & { json: Mock; status: Mock; end: Mock; setHeader: Mock };
 
 const makeRes = (): MockRes => {
-  const res = { json: vi.fn(), status: vi.fn(), send: vi.fn() };
+  const res = { json: vi.fn(), status: vi.fn(), end: vi.fn(), setHeader: vi.fn() };
   res.status.mockReturnValue(res);
   return res as unknown as MockRes;
 };
@@ -187,7 +187,7 @@ describe('single-group handlers', () => {
     await ctrl.deleteGroup(userReq({ params: { id: 'g1' } }), res);
 
     expect(res.status).toHaveBeenCalledWith(204);
-    expect(res.send).toHaveBeenCalled();
+    expect(res.end).toHaveBeenCalled();
   });
 
   it('restoreGroup returns the restored group', async () => {

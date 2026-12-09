@@ -49,7 +49,10 @@ describe('output pixels', () => {
   });
 
   it('paints each class in its colour', () => {
-    const colours = [[10, 20, 30], [40, 50, 60]] as const;
+    const colours = [
+      [10, 20, 30],
+      [40, 50, 60]
+    ] as const;
     expect([...paintMask(new Uint8Array([1, 0]), (index) => colours[index] ?? [0, 0, 0])]).toEqual([
       40, 50, 60, 255, 10, 20, 30, 255
     ]);

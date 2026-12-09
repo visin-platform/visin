@@ -102,7 +102,10 @@ const LabelTaskSchema = new Schema<ILabelTask>(
 );
 
 LabelTaskSchema.index({ jobId: 1, order: 1 });
-LabelTaskSchema.index({ jobId: 1, generation: 1, order: 1 }, { unique: true, partialFilterExpression: { generation: { $type: 'string' } } });
+LabelTaskSchema.index(
+  { jobId: 1, generation: 1, order: 1 },
+  { unique: true, partialFilterExpression: { generation: { $type: 'string' } } }
+);
 // `next` picks among the frames of a job with answersCount < K.
 LabelTaskSchema.index({ jobId: 1, answersCount: 1 });
 

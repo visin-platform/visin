@@ -1,7 +1,7 @@
 import { Box, useMediaQuery } from '@mui/material';
 import { useChartColors } from '@visin/frontend-core';
 import { useEffect, useRef, useState } from 'react';
-import type { ActivityWeek } from './activity';
+import type { ActivityWeek } from './activityWeeks';
 import { formatCount } from './formatting';
 
 export function CountValue({ value, decimals = 0 }: { value: number; decimals?: number }) {

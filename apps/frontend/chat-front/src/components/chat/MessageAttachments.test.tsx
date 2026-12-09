@@ -89,7 +89,9 @@ it('signs a failing image again only once, then offers a retry instead of reload
     </QueryClientProvider>
   );
   fireEvent.error(await screen.findByAltText('a.png'));
-  await vi.waitFor(() => expect(screen.getByAltText('a.png')).toHaveAttribute('src', 'https://files.example.test/a?sig=2'));
+  await vi.waitFor(() =>
+    expect(screen.getByAltText('a.png')).toHaveAttribute('src', 'https://files.example.test/a?sig=2')
+  );
   // The fresh address fails too: no third signing, and the thread stops changing height.
   fireEvent.error(screen.getByAltText('a.png'));
   const status = await screen.findByRole('status');

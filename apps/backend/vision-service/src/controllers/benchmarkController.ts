@@ -1,83 +1,42 @@
-import { ok } from '@visin/backend-core';
-import { Request, Response } from 'express';
+import { created, handler, respond, routeParam } from '@visin/backend-core';
 import * as benchmarkService from '../services/benchmarkService';
-import type { GetBenchmarksQuery, GetBenchmarkStatsQuery, CreateBenchmarkBody, UpdateBenchmarkBody } from '../validation/benchmarkSchemas';
+import {
+  createBenchmarkBodySchema,
+  getBenchmarksQuerySchema,
+  getBenchmarkStatsQuerySchema,
+  updateBenchmarkBodySchema
+} from '../validation/benchmarkSchemas';
 
-// Get all benchmarks
-export const getBenchmarks = async (req: Request, res: Response): Promise<void> => {
-  const filters = req.query as unknown as GetBenchmarksQuery;
+export const getBenchmarks = handler({ query: getBenchmarksQuerySchema }, ({ query, req }) =>
+  benchmarkService.getBenchmarks(query, req.user?.id)
+);
 
-  const data = await benchmarkService.getBenchmarks(filters, req.user?.id);
-
-  ok(res, data);
-};
-
-// Get benchmark by ID
-export const getBenchmarkById = async (req: Request, res: Response): Promise<void> => {
-  const { id } = req.params as { id: string };
-
-  const benchmark = await benchmarkService.getBenchmarkById(id, req.user?.id);
-
-  ok(res, benchmark);
-};
+export const getBenchmarkById = handler({}, ({ req }) =>
+  benchmarkService.getBenchmarkById(routeParam(req), req.user?.id)
+);
 
 // Create benchmark from JSON data
-export const createBenchmark = async (req: Request, res: Response): Promise<void> => {
-  const benchmarkData = req.body as CreateBenchmarkBody;
-
-  const savedBenchmark = await benchmarkService.createBenchmark(benchmarkData, req.projectId, req.user?.id);
-
-  res.status(201).json({
-    success: true,
-    message: 'Benchmark created successfully',
-    data: savedBenchmark
-  });
-};
+export const createBenchmark = handler({ body: createBenchmarkBodySchema }, async ({ body, req }) =>
+  created(await benchmarkService.createBenchmark(body, req.projectId, req.user?.id), 'Benchmark created successfully')
+);
 
 // Upload benchmark from JSON file
-export const uploadBenchmark = async (req: Request, res: Response): Promise<void> => {
-  const benchmarkData = req.body as CreateBenchmarkBody;
+export const uploadBenchmark = handler({ body: createBenchmarkBodySchema }, async ({ body, req }) =>
+  created(await benchmarkService.uploadBenchmark(body, req.projectId, req.user?.id), 'Benchmark uploaded successfully')
+);
 
-  const savedBenchmark = await benchmarkService.uploadBenchmark(benchmarkData, req.projectId, req.user?.id);
+export const getBenchmarkStats = handler({ query: getBenchmarkStatsQuerySchema }, ({ query, req }) =>
+  benchmarkService.getBenchmarkStats(query.training_uuid, req.user?.id)
+);
 
-  res.status(201).json({
-    success: true,
-    message: 'Benchmark uploaded successfully',
-    data: savedBenchmark
-  });
-};
-
-// Get benchmark statistics
-export const getBenchmarkStats = async (req: Request, res: Response): Promise<void> => {
-  const { training_uuid } = req.query as unknown as GetBenchmarkStatsQuery;
-
-  const stats = await benchmarkService.getBenchmarkStats(training_uuid, req.user?.id);
-
-  ok(res, stats);
-};
-
-// Update benchmark
-export const updateBenchmark = async (req: Request, res: Response): Promise<void> => {
-  const { id } = req.params as { id: string };
-  const updateData = req.body as UpdateBenchmarkBody;
-
-  const updatedBenchmark = await benchmarkService.updateBenchmark(id, updateData, req.user?.id, req.projectId);
-
-  res.json({
-    success: true,
-    message: 'Benchmark updated successfully',
-    data: updatedBenchmark
-  });
-};
+export const updateBenchmark = handler({ body: updateBenchmarkBodySchema }, async ({ body, req }) =>
+  respond(await benchmarkService.updateBenchmark(routeParam(req), body, req.user?.id, req.projectId), {
+    message: 'Benchmark updated successfully'
+  })
+);
 
 // Delete benchmark (soft delete)
-export const deleteBenchmark = async (req: Request, res: Response): Promise<void> => {
-  const { id } = req.params as { id: string };
-
-  await benchmarkService.deleteBenchmark(id, req.user?.id, req.projectId);
-
-  res.json({
-    success: true,
-    message: 'Benchmark deleted successfully'
-  });
-};
+export const deleteBenchmark = handler({}, async ({ req }) => {
+  await benchmarkService.deleteBenchmark(routeParam(req), req.user?.id, req.projectId);
+  return respond(undefined, { message: 'Benchmark deleted successfully' });
+});

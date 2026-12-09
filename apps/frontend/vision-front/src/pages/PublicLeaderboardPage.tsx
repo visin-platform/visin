@@ -16,9 +16,15 @@ import {
   TableRow,
   Typography
 } from '@mui/material';
-import { PageHeader, ShareButton, useCompactLayout, VerificationMark, usePageTitle } from '@visin/frontend-core';
+import {
+  PageHeader,
+  ShareButton,
+  useCompactLayout,
+  VerificationMark,
+  usePageTitle,
+  errorMessage
+} from '@visin/frontend-core';
 import AskAboutThisPage from '../components/analysis/AskAboutThisPage';
-import { useQuery } from '@tanstack/react-query';
 import { Link as RouterLink, useParams } from 'react-router-dom';
 import { MobileListRow } from '../components/common/MobileList';
 import PageBreadcrumbs from '../components/common/PageBreadcrumbs';
@@ -29,9 +35,9 @@ import LeaderboardExport from '../components/evaluations/LeaderboardExport';
 import ObservedSwitch from '../components/evaluations/ObservedSwitch';
 import { tableFromPublic } from '../utils/leaderboardExport';
 import { useLeaderboardPagination } from '../hooks/useLeaderboardPagination';
-import { publicLeaderboardService } from '../services/evaluationService';
 import type { PublicSuite } from '../types/evaluation';
 import { formatDate, formatDateTime } from '../utils/dateUtils';
+import { usePublicLeaderboard } from '../queries/useLeaderboards';
 
 const AGGREGATION_TEXT: Record<PublicSuite['aggregation'], string> = {
   'equal-mean-of-conditions': 'the mean of the condition scores',
@@ -48,11 +54,7 @@ const PublicLeaderboardPage: React.FC = () => {
   const { slug = '', version = '' } = useParams<{ slug: string; version: string }>();
   usePageTitle(`${slug}@${version} leaderboard`);
   const { page, observed, setPage, setObserved } = useLeaderboardPagination();
-  const { data, isLoading, isError, error } = useQuery({
-    queryKey: ['public-leaderboard', slug, version, page, observed],
-    queryFn: () =>
-      publicLeaderboardService.get(slug, version, { page, ...(observed ? { evidence: 'observed' as const } : {}) })
-  });
+  const { data, isLoading, isError, error } = usePublicLeaderboard(slug, version, page, observed);
 
   if (isLoading)
     return (
@@ -63,7 +65,7 @@ const PublicLeaderboardPage: React.FC = () => {
   if (isError || !data) {
     return (
       <Container maxWidth="xl" sx={{ pb: 4 }}>
-        <Alert severity="error">{error instanceof Error ? error.message : 'Leaderboard not found'}</Alert>
+        <Alert severity="error">{errorMessage(error, 'Leaderboard not found')}</Alert>
       </Container>
     );
   }

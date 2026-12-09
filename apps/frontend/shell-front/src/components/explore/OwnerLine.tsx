@@ -30,7 +30,15 @@ export function OwnerLine({ owner }: { owner: ExploreOwner }) {
       </Typography>
     </>
   );
-  const sx = { position: 'relative', zIndex: 1, display: 'inline-flex', alignItems: 'center', gap: 0.75, minWidth: 0, maxWidth: '100%' } as const;
+  const sx = {
+    position: 'relative',
+    zIndex: 1,
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 0.75,
+    minWidth: 0,
+    maxWidth: '100%'
+  } as const;
 
   // A person's page is /u/…, a group's /g/…; either has one only if its owner turned it on.
   if (owner.handle) {
@@ -46,9 +54,5 @@ export function OwnerLine({ owner }: { owner: ExploreOwner }) {
       </Link>
     );
   }
-  return (
-    <Box sx={{ ...sx, color: 'text.secondary', alignSelf: 'flex-start' }}>
-      {body}
-    </Box>
-  );
+  return <Box sx={{ ...sx, color: 'text.secondary', alignSelf: 'flex-start' }}>{body}</Box>;
 }

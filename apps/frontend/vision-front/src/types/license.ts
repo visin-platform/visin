@@ -9,7 +9,8 @@ export interface DataLicense {
 }
 
 /** What a client declares: a listed id alone, or `other` with the name the publisher gives it. */
-export type DeclaredLicense = { id: string; name?: undefined; url?: undefined } | { id: 'other'; name: string; url?: string };
+export type DeclaredLicense =
+  { id: string; name?: undefined; url?: undefined } | { id: 'other'; name: string; url?: string };
 
 /** What a suite's publisher says about the data it scores. Absent on a suite means unstated. */
 export interface DataTerms {

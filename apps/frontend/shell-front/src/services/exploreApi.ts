@@ -203,16 +203,16 @@ export const ACTIVITY_LIMIT = 30;
 // Everything here is readable without an account. The profile lists ask the member-aware endpoints and keep
 // only what is public; Explore asks the public catalogue, which is the same for everyone.
 const visionApi = createApiClient({
-  baseUrl: () => `${stripTrailingSlash(getGlobalConfig().VISION_API_URL ?? '')}/api`
+  baseUrl: () => `${stripTrailingSlash(getGlobalConfig().VISION_PUBLIC_URL ?? '')}/api`
 });
 const datasetApi = createApiClient({
-  baseUrl: () => `${stripTrailingSlash(getGlobalConfig().DATASET_API_URL ?? '')}/api/datasets`
+  baseUrl: () => `${stripTrailingSlash(getGlobalConfig().DATASET_PUBLIC_URL ?? '')}/api/datasets`
 });
 const groupApi = createApiClient({
-  baseUrl: () => `${stripTrailingSlash(getGlobalConfig().GROUP_SERVICE_URL ?? '')}/api`
+  baseUrl: () => `${stripTrailingSlash(getGlobalConfig().GROUP_PUBLIC_URL ?? '')}/api`
 });
 const authApi = createApiClient({
-  baseUrl: () => `${stripTrailingSlash(getGlobalConfig().AUTH_SERVICE_URL ?? '')}/auth`
+  baseUrl: () => `${stripTrailingSlash(getGlobalConfig().AUTH_PUBLIC_URL ?? '')}/auth`
 });
 
 export const exploreApi = {
@@ -251,10 +251,10 @@ export const exploreApi = {
     if (filter.owner) query.set('owner', filter.owner);
     const config = getGlobalConfig();
     const asked = [
-      config.VISION_API_URL
+      config.VISION_PUBLIC_URL
         ? visionApi.get<Envelope<ActivityItem[]>>(`/public/activity?${query}`, { skipAuthRedirect: true })
         : undefined,
-      config.DATASET_API_URL
+      config.DATASET_PUBLIC_URL
         ? datasetApi.get<Envelope<ActivityItem[]>>(`/activity?${query}`, { skipAuthRedirect: true })
         : undefined
     ].filter((request): request is Promise<Envelope<ActivityItem[]>> => request !== undefined);

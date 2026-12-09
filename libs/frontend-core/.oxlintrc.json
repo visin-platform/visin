@@ -1,6 +1,6 @@
 {
   "$schema": "../../node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript"],
+  "plugins": ["typescript", "react", "react-hooks"],
   "categories": {
     "correctness": "error"
   },
@@ -59,6 +59,35 @@
     "typescript/triple-slash-reference": "error",
     "no-array-constructor": "error",
     "no-unused-expressions": "error",
-    "typescript/no-extra-non-null-assertion": "error"
-  }
+    "typescript/no-extra-non-null-assertion": "error",
+    "react-hooks/rules-of-hooks": "error",
+    "react-hooks/exhaustive-deps": "error",
+    "visin/no-color-literals": "error",
+    "visin/no-mui-alpha": "error",
+    "visin/no-theme-palette": "error",
+    "visin/no-hand-error-message": "error"
+  },
+  "overrides": [
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx", "src/test/**"],
+      "rules": {
+        "visin/no-color-literals": "off",
+        "visin/no-mui-alpha": "off",
+        "visin/no-theme-palette": "off",
+        "visin/no-hand-error-message": "off"
+      }
+    },
+    {
+      "files": ["src/theme/**"],
+      "rules": {
+        "visin/no-color-literals": "off"
+      }
+    }
+  ],
+  "jsPlugins": [
+    {
+      "name": "visin",
+      "specifier": "../../scripts/oxlint-visin.mjs"
+    }
+  ]
 }

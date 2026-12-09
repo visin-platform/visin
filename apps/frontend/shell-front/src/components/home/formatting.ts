@@ -35,7 +35,6 @@ export function formatRelative(iso: string, now: Date, locale?: string): string 
 
 /** 1,284 in full; 12.9K once the exact digits stop mattering at a glance. */
 export function formatCount(value: number, locale?: string): string {
-  const options: Intl.NumberFormatOptions =
-    value < 10_000 ? {} : { notation: 'compact', maximumFractionDigits: 1 };
+  const options: Intl.NumberFormatOptions = value < 10_000 ? {} : { notation: 'compact', maximumFractionDigits: 1 };
   return new Intl.NumberFormat(locale, options).format(value);
 }

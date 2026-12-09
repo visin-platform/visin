@@ -58,7 +58,7 @@ export class MaskPainter {
     const pixels = this.image.data;
     for (let y = y0; y < y1; y++) {
       for (let x = x0; x < x1; x++) {
-        const source = (y * this.width + x);
+        const source = y * this.width + x;
         pixels.set(this.palette.subarray(data[source] * 4, data[source] * 4 + 4), source * 4);
       }
     }

@@ -9,8 +9,12 @@ const auth = vi.hoisted(() => ({
   login: vi.fn()
 }));
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => auth }));
-const groups = vi.hoisted(() => ({ data: [] as { id: string; name: string; role: string }[], isLoading: false, isError: false }));
-vi.mock('../hooks/useProjectGroups', () => ({ useProjectGroups: () => groups }));
+const groups = vi.hoisted(() => ({
+  data: [] as { id: string; name: string; role: string }[],
+  isLoading: false,
+  isError: false
+}));
+vi.mock('../queries/useProjectGroups', () => ({ useProjectGroups: () => groups }));
 const service = vi.hoisted(() => ({
   get: vi.fn(),
   create: vi.fn(),
@@ -30,7 +34,10 @@ const saved = (overrides: Partial<Paper> = {}): Paper => ({
   id: 'pa1',
   title: 'Night segmentation',
   abstract: 'Abstract.',
-  authors: [{ name: 'Ann Lee', status: 'confirmed', user: { id: 'me1', handle: 'ann', name: 'Ann Lee' } }, { name: 'Bo Wu', status: 'pending', user: { id: 'u2', handle: 'bo', name: 'Bo Wu' } }],
+  authors: [
+    { name: 'Ann Lee', status: 'confirmed', user: { id: 'me1', handle: 'ann', name: 'Ann Lee' } },
+    { name: 'Bo Wu', status: 'pending', user: { id: 'u2', handle: 'bo', name: 'Bo Wu' } }
+  ],
   venue: 'CVPR',
   year: 2025,
   arxivId: '2401.01234',
@@ -43,7 +50,10 @@ const saved = (overrides: Partial<Paper> = {}): Paper => ({
   createdAt: '2026-09-01T10:00:00.000Z',
   updatedAt: '2026-09-02T10:00:00.000Z',
   permissions: { read: true, contribute: true, manage: true, own: true },
-  results: [{ kind: 'project', available: true, ref: 'p1', name: 'Night seg', note: 'Table 1' }, { kind: 'project', available: false, ref: 'p2' }],
+  results: [
+    { kind: 'project', available: true, ref: 'p1', name: 'Night seg', note: 'Table 1' },
+    { kind: 'project', available: false, ref: 'p2' }
+  ],
   ...overrides
 });
 
@@ -86,7 +96,10 @@ describe('PaperEditPage', () => {
     await userEvent.type(screen.getByLabelText('Venue'), 'CVPR');
     await userEvent.type(screen.getByLabelText('Year'), '2025');
     await userEvent.type(screen.getByLabelText('arXiv'), 'arXiv:2401.01234v2');
-    await userEvent.type(screen.getByLabelText('Address of a Visin page'), 'https://visin.example.test/projects/night-seg{enter}');
+    await userEvent.type(
+      screen.getByLabelText('Address of a Visin page'),
+      'https://visin.example.test/projects/night-seg{enter}'
+    );
     await userEvent.type(screen.getByLabelText('Where used'), 'Table 2');
     await userEvent.click(screen.getByRole('button', { name: 'Add paper' }));
 
@@ -165,7 +178,10 @@ describe('PaperEditPage', () => {
     expect(service.update).toHaveBeenCalledWith('pa1', {
       title: 'Night segmentation',
       abstract: 'Abstract.',
-      authors: [{ name: 'Ann Lee', userId: 'me1' }, { name: 'Bo Wu', userId: 'u2' }],
+      authors: [
+        { name: 'Ann Lee', userId: 'me1' },
+        { name: 'Bo Wu', userId: 'u2' }
+      ],
       venue: null,
       year: null,
       arxivId: '2401.01234',
@@ -295,7 +311,9 @@ describe('PaperEditPage', () => {
       expect(screen.queryByText(/will be uploaded when you save/)).not.toBeInTheDocument();
 
       await userEvent.click(screen.getByRole('button', { name: 'Add paper' }));
-      await waitFor(() => expect(service.update).toHaveBeenLastCalledWith('pa1', expect.objectContaining({ visibility: 'public' })));
+      await waitFor(() =>
+        expect(service.update).toHaveBeenLastCalledWith('pa1', expect.objectContaining({ visibility: 'public' }))
+      );
       expect(service.uploadPdf).toHaveBeenCalledTimes(1);
       expect(service.create).toHaveBeenCalledTimes(1);
     });

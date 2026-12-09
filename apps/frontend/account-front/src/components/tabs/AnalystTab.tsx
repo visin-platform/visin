@@ -2,9 +2,9 @@ import React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Alert, Box, CircularProgress, Tab, Tabs } from '@mui/material';
 import { PageHeader } from '@visin/frontend-core';
+import { AnalystSetup, AnalystUsagePanel } from '@visin/frontend-core/analyst';
 import { useAnalystCapabilities, useChatConfigured } from '../../hooks/useAnalyst';
-import AnalystSetup from './AnalystSetup';
-import AnalystUsage from './AnalystUsage';
+import { analystService } from '../../services/analystService';
 
 const SUBTITLE = 'The assistant that answers questions about training results in chat.';
 
@@ -62,7 +62,7 @@ const AnalystTab: React.FC = () => {
         <Tab value="setup" label="Setup" />
         <Tab value="usage" label="Usage and cost" />
       </Tabs>
-      {view === 'usage' ? <AnalystUsage /> : <AnalystSetup />}
+      {view === 'usage' ? <AnalystUsagePanel service={analystService} /> : <AnalystSetup service={analystService} />}
     </>
   );
 };

@@ -4,7 +4,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import GroupInvitations from './GroupInvitations';
 const service = vi.hoisted(() => ({ createInvitation: vi.fn(), revokeInvitations: vi.fn() }));
 vi.mock('../../services/groupService', () => ({ groupService: service }));
-const wrap = (canInviteOwner = true) => <QueryClientProvider client={new QueryClient()}><GroupInvitations groupId="g1" canInviteOwner={canInviteOwner} /></QueryClientProvider>;
+const wrap = (canInviteOwner = true) => (
+  <QueryClientProvider client={new QueryClient()}>
+    <GroupInvitations groupId="g1" canInviteOwner={canInviteOwner} />
+  </QueryClientProvider>
+);
 beforeEach(() => {
   vi.clearAllMocks();
   service.createInvitation.mockResolvedValue({ token: 'a'.repeat(64) });
@@ -29,7 +33,11 @@ it('reports revocation failure', async () => {
 });
 it('sends the selected owner role and prevents stale owner selection after demotion', async () => {
   const client = new QueryClient();
-  const ui = (canInviteOwner: boolean) => <QueryClientProvider client={client}><GroupInvitations groupId="g1" canInviteOwner={canInviteOwner} /></QueryClientProvider>;
+  const ui = (canInviteOwner: boolean) => (
+    <QueryClientProvider client={client}>
+      <GroupInvitations groupId="g1" canInviteOwner={canInviteOwner} />
+    </QueryClientProvider>
+  );
   const view = render(ui(true));
   fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Invitation role' }));
   fireEvent.click(screen.getByRole('option', { name: 'owner' }));

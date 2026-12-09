@@ -29,11 +29,11 @@ import { ChatContextChips } from './ChatContextChips';
 import { useConversationMenuItems } from './conversationMenuItems';
 import { MediaComposer } from './MediaComposer';
 import { analystSettingsHref } from '../../utils/analystSettingsLink';
-import { lastActiveLabel } from '../../utils/activity';
+import { lastActiveLabel } from '../../utils/lastActive';
 import { MessageList } from './MessageList';
 import { stoppable } from '../../utils/runs';
 import { chatService } from '../../services/chatService';
-import { useAllowance } from '../../hooks/useAllowance';
+import { useAllowance } from '../../queries/useAllowance';
 import { AllowanceNotice } from './AllowanceNotice';
 import { inAppPath, openBesideChat } from '../../utils/inAppLinks';
 

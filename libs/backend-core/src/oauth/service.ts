@@ -8,8 +8,7 @@ const CODE_TTL_MS = 60 * 1000;
 const sha256 = (value: string): string => createHash('sha256').update(value).digest('hex');
 
 /** base64url of the SHA-256 digest, which is what PKCE `S256` specifies. */
-const s256 = (verifier: string): string =>
-  createHash('sha256').update(verifier).digest('base64url');
+const s256 = (verifier: string): string => createHash('sha256').update(verifier).digest('base64url');
 
 const constantTimeEquals = (a: string, b: string): boolean => {
   const left = Buffer.from(a);
@@ -101,12 +100,7 @@ export const issueAuthorizationCode = async (input: IssueCodeInput): Promise<str
 };
 
 export type CodeRejection =
-  | 'unknown'
-  | 'expired'
-  | 'already-used'
-  | 'client-mismatch'
-  | 'redirect-mismatch'
-  | 'pkce-failed';
+  'unknown' | 'expired' | 'already-used' | 'client-mismatch' | 'redirect-mismatch' | 'pkce-failed';
 
 export interface CodeRedemption {
   ok: boolean;
@@ -212,14 +206,9 @@ export interface RefreshRedemption {
  * So the whole chain is revoked and the user reconnects — noisy, but the
  * alternative is leaving an attacker with working access.
  */
-export const redeemRefreshToken = async (
-  token: string,
-  clientId: string
-): Promise<RefreshRedemption> => {
+export const redeemRefreshToken = async (token: string, clientId: string): Promise<RefreshRedemption> => {
   const tokenHash = sha256(token);
-  const record = await RefreshToken.findOne(
-    { tokenHash, clientId }, undefined, { readPreference: 'primary' }
-  );
+  const record = await RefreshToken.findOne({ tokenHash, clientId }, undefined, { readPreference: 'primary' });
   // Legacy records without a grant generation must never gain authority.
   if (!record?.grantId || !record.generation) return { ok: false };
 
@@ -233,7 +222,10 @@ export const redeemRefreshToken = async (
   // Preparation failure leaves the old token usable. A prepared row is inert
   // unless the conditional grant update below commits.
   await RefreshToken.create({
-    tokenHash: rotatedHash, clientId, grantId: record.grantId, generation: record.generation
+    tokenHash: rotatedHash,
+    clientId,
+    grantId: record.grantId,
+    generation: record.generation
   });
   const claimed = await OAuthGrant.findOneAndUpdate(
     { ...identity, currentTokenHash: tokenHash, revokedAt: { $exists: false } },
@@ -253,18 +245,12 @@ export const redeemRefreshToken = async (
 
 /** Never let replay from an older generation revoke a newly approved connection. */
 const revokeReplayedGrant = async (identity: { _id: string; generation: string }): Promise<RefreshRedemption> => {
-  await OAuthGrant.updateOne(
-    { ...identity, revokedAt: { $exists: false } },
-    { $set: { revokedAt: new Date() } }
-  );
+  await OAuthGrant.updateOne({ ...identity, revokedAt: { $exists: false } }, { $set: { revokedAt: new Date() } });
   return { ok: false, reused: true };
 };
 
 /** Cut off an assistant: without a refresh token it can obtain nothing new. */
-export const revokeRefreshTokensForUser = async (
-  userId: string,
-  clientId?: string
-): Promise<number> => {
+export const revokeRefreshTokensForUser = async (userId: string, clientId?: string): Promise<number> => {
   const filter: Record<string, unknown> = { userId, revokedAt: { $exists: false } };
   if (clientId) filter.clientId = clientId;
 

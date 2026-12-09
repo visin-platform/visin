@@ -39,8 +39,8 @@ export const getProjectDashboardStats = async (
   // reading them here means the counts join against 118 ids rather than
   // re-deriving the set inside three separate pipelines.
   const trainings = await Training.find({ projectId, deletedAt: null }).select('_id');
-  const trainingObjectIds = trainings.map(t => t._id);
-  const trainingIds = trainingObjectIds.map(id => id.toString());
+  const trainingObjectIds = trainings.map((t) => t._id);
+  const trainingIds = trainingObjectIds.map((id) => id.toString());
 
   // Sum and count inside the join, so an epoch never leaves the database.
   // The previous form `$lookup`-ed every epoch document into an array and then
@@ -76,7 +76,9 @@ export const getProjectDashboardStats = async (
       // Costs are applied in JS below, at this project's own rates.
       $addFields: {
         totalHours: { $divide: ['$totalTime', 3600] },
-        avgEpochTime: { $cond: { if: { $gt: ['$totalEpochs', 0] }, then: { $divide: ['$totalTime', '$totalEpochs'] }, else: 0 } }
+        avgEpochTime: {
+          $cond: { if: { $gt: ['$totalEpochs', 0] }, then: { $divide: ['$totalTime', '$totalEpochs'] }, else: 0 }
+        }
       }
     }
   ];

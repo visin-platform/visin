@@ -64,14 +64,18 @@ export const toView = (evaluation: IEvaluation, full: boolean, reader: Reader = 
   status: evaluation.status,
   ...(evaluation.sampleCounts ? { sampleCounts: evaluation.sampleCounts } : {}),
   ...(evaluation.samplesDigest ? { samplesDigest: evaluation.samplesDigest } : {}),
-  ...(evaluation.evidence ? { evidence: reader === 'member' ? evaluation.evidence : publicEvidence(evaluation.evidence) } : {}),
+  ...(evaluation.evidence
+    ? { evidence: reader === 'member' ? evaluation.evidence : publicEvidence(evaluation.evidence) }
+    : {}),
   ...(evaluation.executedAt ? { executedAt: evaluation.executedAt } : {}),
   receivedAt: evaluation.receivedAt,
   validation: evaluation.validation,
   ...(evaluation.publishedAt ? { publishedAt: evaluation.publishedAt } : {}),
   ...(evaluation.verifiedAt ? { verifiedAt: evaluation.verifiedAt } : {}),
   ...(evaluation.verifiedBy && reader === 'member' ? { verifiedBy: evaluation.verifiedBy } : {}),
-  ...(evaluation.hiddenAt ? { hidden: { at: evaluation.hiddenAt, ...(evaluation.hiddenReason ? { reason: evaluation.hiddenReason } : {}) } } : {}),
+  ...(evaluation.hiddenAt
+    ? { hidden: { at: evaluation.hiddenAt, ...(evaluation.hiddenReason ? { reason: evaluation.hiddenReason } : {}) } }
+    : {}),
   ...(evaluation.supersedesId ? { supersedesId: evaluation.supersedesId } : {}),
   ...(evaluation.supersededById ? { supersededById: evaluation.supersededById } : {}),
   createdAt: evaluation.createdAt,
@@ -79,8 +83,12 @@ export const toView = (evaluation: IEvaluation, full: boolean, reader: Reader = 
     ? {
         results: evaluation.results,
         ...(reader === 'member'
-          ? evaluation.provenance ? { provenance: evaluation.provenance } : {}
-          : publicProvenance(evaluation.provenance) ? { provenance: publicProvenance(evaluation.provenance) } : {})
+          ? evaluation.provenance
+            ? { provenance: evaluation.provenance }
+            : {}
+          : publicProvenance(evaluation.provenance)
+            ? { provenance: publicProvenance(evaluation.provenance) }
+            : {})
       }
     : {})
 });

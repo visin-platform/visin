@@ -5,7 +5,7 @@ import type { HomeTraining } from '../../services/homeApi';
 import { formatRelative } from './formatting';
 import { HomeSection, SectionBody } from './HomeSection';
 import { LiveDot } from './LiveDot';
-import { statusLook } from './trainingStatus';
+import { statusLook } from './statusLook';
 
 interface TrainingsSectionProps {
   query: UseQueryResult<{ trainings: HomeTraining[]; total: number }>;
@@ -35,7 +35,11 @@ export function TrainingsSection({ query, projectNames, now }: TrainingsSectionP
               // The status is named in the text; the icon only repeats it.
               leading={
                 <RowIcon color={livePalette(theme)[tone].main}>
-                  {training.status === 'running' ? <LiveDot color={livePalette(theme)[tone].main} /> : <Icon fontSize="small" />}
+                  {training.status === 'running' ? (
+                    <LiveDot color={livePalette(theme)[tone].main} />
+                  ) : (
+                    <Icon fontSize="small" />
+                  )}
                 </RowIcon>
               }
               title={training.name}

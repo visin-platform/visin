@@ -16,7 +16,10 @@ export async function touchProjectActivity(projectId: string | undefined, now = 
     await Project.updateOne(
       {
         _id: projectId,
-        $or: [{ lastActivityAt: { $exists: false } }, { lastActivityAt: { $lt: new Date(now.getTime() - MIN_INTERVAL_MS) } }]
+        $or: [
+          { lastActivityAt: { $exists: false } },
+          { lastActivityAt: { $lt: new Date(now.getTime() - MIN_INTERVAL_MS) } }
+        ]
       },
       { $set: { lastActivityAt: now } },
       { timestamps: false }

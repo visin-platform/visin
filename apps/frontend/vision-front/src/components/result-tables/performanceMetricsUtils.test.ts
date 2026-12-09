@@ -38,13 +38,7 @@ describe('getBestValues', () => {
       testResultsCount: 1,
       aggregatedResults: { day_fair: { human: { loss: { mean: loss } } } }
     });
-    const best = getBestValues(
-      [lossOf('a', 0.9), lossOf('b', 0.2)],
-      'day_fair',
-      'human',
-      taxonomy,
-      ['loss']
-    );
+    const best = getBestValues([lossOf('a', 0.9), lossOf('b', 0.2)], 'day_fair', 'human', taxonomy, ['loss']);
     expect(best.loss).toBe(0.2);
   });
 
@@ -75,17 +69,17 @@ describe('sortComparisonData', () => {
 
   it('sorts by training name alphabetically, ascending', () => {
     const sorted = sortComparisonData(data, 'day_fair', 'training', 'asc');
-    expect(sorted.map(d => d.training.name)).toEqual(['Apple', 'Zebra']);
+    expect(sorted.map((d) => d.training.name)).toEqual(['Apple', 'Zebra']);
   });
 
   it('sorts by training name descending', () => {
     const sorted = sortComparisonData(data, 'day_fair', 'training', 'desc');
-    expect(sorted.map(d => d.training.name)).toEqual(['Zebra', 'Apple']);
+    expect(sorted.map((d) => d.training.name)).toEqual(['Zebra', 'Apple']);
   });
 
   it('sorts by a "<class>_<metric>" column numerically', () => {
     const sorted = sortComparisonData(data, 'day_fair', 'human_iou', 'asc');
-    expect(sorted.map(d => d.training.name)).toEqual(['Apple', 'Zebra']);
+    expect(sorted.map((d) => d.training.name)).toEqual(['Apple', 'Zebra']);
   });
 
   it('sorts by a class name containing an underscore', () => {
@@ -100,11 +94,15 @@ describe('sortComparisonData', () => {
 
   it('sorts by the overall_fw_iou column', () => {
     const sorted = sortComparisonData(data, 'day_fair', 'overall_fw_iou', 'desc');
-    expect(sorted.map(d => d.training.name)).toEqual(['Zebra', 'Apple']);
+    expect(sorted.map((d) => d.training.name)).toEqual(['Zebra', 'Apple']);
   });
 
   it('treats a missing metric value as -Infinity, sorting it last ascending', () => {
-    const missing: ComparisonData = { training: { _id: 'c', name: 'Missing' }, testResultsCount: 0, aggregatedResults: {} };
+    const missing: ComparisonData = {
+      training: { _id: 'c', name: 'Missing' },
+      testResultsCount: 0,
+      aggregatedResults: {}
+    };
     const sorted = sortComparisonData([...data, missing], 'day_fair', 'human_iou', 'asc');
     expect(sorted[0].training.name).toBe('Missing');
   });
@@ -149,11 +147,13 @@ describe('generateConditionLatex', () => {
       },
       {}
     );
-    const data: ComparisonData[] = [{
-      training: { _id: 'a', name: 'A' },
-      testResultsCount: 1,
-      aggregatedResults: { line_a: { scratch: { iou: { mean: 0.5 } } } }
-    }];
+    const data: ComparisonData[] = [
+      {
+        training: { _id: 'a', name: 'A' },
+        testResultsCount: 1,
+        aggregatedResults: { line_a: { scratch: { iou: { mean: 0.5 } } } }
+      }
+    ];
     const latex = generateConditionLatex(data, 'line_a', 2, 1, labelled, ['scratch'], ['iou']);
     expect(latex).toContain('Surface Scratch IoU');
     expect(latex).toContain('LINE A');

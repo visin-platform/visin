@@ -1,6 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { PageHeader, usePageTitle } from '@visin/frontend-core';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { PageHeader, usePageTitle, errorMessage } from '@visin/frontend-core';
 import {
   Box,
   Button,
@@ -28,15 +27,10 @@ import {
   Select,
   MenuItem
 } from '@mui/material';
-import {
-  Delete as DeleteIcon,
-  Info as InfoIcon
-} from '@mui/icons-material';
+import { Delete as DeleteIcon, Info as InfoIcon } from '@mui/icons-material';
 import { useLocation } from 'react-router-dom';
-import { epochService } from '../services/epochService';
-import { trainingService } from '../services/trainingService';
 import { Epoch, Training } from '../types';
-import type { UploadEpochData } from '../services/epochService';
+import { useDeleteEpoch, useEpochs, useRecentTrainings, useUploadEpoch } from '../queries/useTrainingRecords';
 
 const formatNumber = (value: number | undefined, decimals: number = 4): string => {
   if (typeof value === 'number' && !isNaN(value)) {
@@ -96,7 +90,6 @@ const EpochsPage: React.FC = () => {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Epoch | null>(null);
-  const queryClient = useQueryClient();
 
   useEffect(() => {
     // Check if navigation state contains a training ID
@@ -106,59 +99,44 @@ const EpochsPage: React.FC = () => {
     }
   }, [location.state]);
 
-  const { data: trainingsData, isLoading: loadingTrainings } = useQuery({
-    queryKey: ['trainings', { limit: 100 }],
-    queryFn: () => trainingService.getTrainings({ limit: 100 })
-  });
+  const { data: trainingsData, isLoading: loadingTrainings } = useRecentTrainings(100);
 
   const trainings: Training[] = trainingsData?.data.trainings || [];
 
-  const {
-    data: epochsData,
-    isLoading: loadingEpochs
-  } = useQuery({
-    queryKey: ['epochs', selectedTraining],
-    queryFn: () =>
-      epochService.getEpochsByTraining(selectedTraining, {
-        limit: 1000,
-        sortBy: 'epoch',
-        order: 'asc'
-      }),
-    enabled: !!selectedTraining
-  });
+  const { data: epochsData, isLoading: loadingEpochs } = useEpochs(selectedTraining);
 
   const epochs: Epoch[] = epochsData?.data.epochs || [];
   const loading = loadingTrainings || loadingEpochs;
 
-  const uploadMutation = useMutation({
-    mutationFn: (data: UploadEpochData) => epochService.uploadEpoch(data),
+  const uploadMutation = useUploadEpoch(selectedTraining, {
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['epochs', selectedTraining] });
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
     },
     onError: (err) => {
-      setError(err instanceof Error ? err.message : 'Failed to upload epoch');
+      setError(errorMessage(err, 'Failed to upload epoch'));
     }
   });
 
-  const deleteMutation = useMutation({
-    mutationFn: (id: string) => epochService.deleteEpoch(id),
+  const deleteMutation = useDeleteEpoch(selectedTraining, {
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['epochs', selectedTraining] });
       setDeleteOpen(false);
       setDeleteTarget(null);
     },
     onError: (err) => {
-      setError(err instanceof Error ? err.message : 'Failed to delete epoch');
+      setError(errorMessage(err, 'Failed to delete epoch'));
       setDeleteOpen(false);
       setDeleteTarget(null);
     }
   });
 
   const uploading = uploadMutation.isPending;
-  const success = uploadMutation.isSuccess ? 'Epoch uploaded successfully!' : deleteMutation.isSuccess ? 'Epoch deleted successfully' : null;
+  const success = uploadMutation.isSuccess
+    ? 'Epoch uploaded successfully!'
+    : deleteMutation.isSuccess
+      ? 'Epoch deleted successfully'
+      : null;
 
   const handleFileClick = () => {
     fileInputRef.current?.click();
@@ -251,11 +229,7 @@ const EpochsPage: React.FC = () => {
                 onChange={handleFileChange}
                 style={{ display: 'none' }}
               />
-              <Button
-                variant="contained"
-                onClick={handleFileClick}
-                disabled={uploading || !selectedTraining}
-              >
+              <Button variant="contained" onClick={handleFileClick} disabled={uploading || !selectedTraining}>
                 {uploading ? <CircularProgress size={24} /> : 'Select File'}
               </Button>
             </Box>
@@ -276,7 +250,9 @@ const EpochsPage: React.FC = () => {
                 <CircularProgress />
               </Box>
             ) : epochs.length === 0 ? (
-              <Typography color="textSecondary">No epochs reported yet. A run reports one after each epoch of training.</Typography>
+              <Typography color="textSecondary">
+                No epochs reported yet. A run reports one after each epoch of training.
+              </Typography>
             ) : (
               <TableContainer component={Paper}>
                 <Table>
@@ -376,9 +352,13 @@ const EpochsPage: React.FC = () => {
                 </Box>
               </Box>
 
-              {selectedEpoch.results?.train && <SplitResults title="Training Results" results={selectedEpoch.results.train} />}
+              {selectedEpoch.results?.train && (
+                <SplitResults title="Training Results" results={selectedEpoch.results.train} />
+              )}
 
-              {selectedEpoch.results?.val && <SplitResults title="Validation Results" results={selectedEpoch.results.val} />}
+              {selectedEpoch.results?.val && (
+                <SplitResults title="Validation Results" results={selectedEpoch.results.val} />
+              )}
             </Box>
           )}
         </DialogContent>

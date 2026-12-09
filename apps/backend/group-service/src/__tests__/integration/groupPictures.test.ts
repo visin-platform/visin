@@ -1,7 +1,11 @@
 import { vi } from 'vitest';
 vi.mock('../../clients/ownedResourcesClient', async () => {
   const module = await (() => ({
-    ownedByGroup: vi.fn().mockResolvedValue({ projects: { count: 0, names: [] }, papers: { count: 0, names: [] }, datasets: { count: 0, names: [] } })
+    ownedByGroup: vi.fn().mockResolvedValue({
+      projects: { count: 0, names: [] },
+      papers: { count: 0, names: [] },
+      datasets: { count: 0, names: [] }
+    })
   }))();
   return Object.assign({ default: module }, module);
 });
@@ -42,7 +46,7 @@ describe('group links and pictures against in-memory MongoDB', () => {
   let mongo: MongoMemoryServer | undefined;
   let server: Server;
   let base: string;
-  const saved = { token: process.env.INTERNAL_SERVICE_TOKEN, publicUrl: process.env.GROUP_SERVICE_URL };
+  const saved = { token: process.env.INTERNAL_SERVICE_TOKEN, publicUrl: process.env.GROUP_PUBLIC_URL };
 
   beforeAll(async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'internal-test-token';
@@ -62,7 +66,7 @@ describe('group links and pictures against in-memory MongoDB', () => {
   }, 120_000);
 
   beforeEach(() => {
-    process.env.GROUP_SERVICE_URL = 'https://group.example.test';
+    process.env.GROUP_PUBLIC_URL = 'https://group.example.test';
   });
   afterEach(async () => {
     if (mongoose.connection.readyState === 1) {
@@ -73,8 +77,8 @@ describe('group links and pictures against in-memory MongoDB', () => {
   afterAll(async () => {
     if (saved.token === undefined) delete process.env.INTERNAL_SERVICE_TOKEN;
     else process.env.INTERNAL_SERVICE_TOKEN = saved.token;
-    if (saved.publicUrl === undefined) delete process.env.GROUP_SERVICE_URL;
-    else process.env.GROUP_SERVICE_URL = saved.publicUrl;
+    if (saved.publicUrl === undefined) delete process.env.GROUP_PUBLIC_URL;
+    else process.env.GROUP_PUBLIC_URL = saved.publicUrl;
     try {
       await new Promise<void>((resolve) => (server ? server.close(() => resolve()) : resolve()));
       await mongoose.disconnect();
@@ -213,12 +217,12 @@ describe('group links and pictures against in-memory MongoDB', () => {
 
     it('says what to set where the deployment has no public address for this service, and stores nothing', async () => {
       const id = await team();
-      delete process.env.GROUP_SERVICE_URL;
+      delete process.env.GROUP_PUBLIC_URL;
 
       const response = await put(id, OWNER, PNG, 'image/png');
 
       expect(response.status).toBe(501);
-      expect(JSON.stringify(await response.json())).toContain('GROUP_SERVICE_URL');
+      expect(JSON.stringify(await response.json())).toContain('GROUP_PUBLIC_URL');
       expect(await GroupAvatar.countDocuments()).toBe(0);
     });
   });

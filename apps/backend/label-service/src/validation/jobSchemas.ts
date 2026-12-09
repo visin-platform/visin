@@ -58,8 +58,12 @@ export const jobVisibilityBodySchema = z.object({ isPublic: z.boolean() });
 
 /** Explicit detector names per job class; null restores matching by the class's own name. */
 export const modelClassMappingBodySchema = z.object({
-  mapping: z.record(z.string().min(1).max(40), z.string().trim().min(1).max(60).nullable())
-    .refine((mapping) => Object.keys(mapping).length > 0 && Object.keys(mapping).length <= MAX_CLASSES, 'send 1 to 100 class mappings')
+  mapping: z
+    .record(z.string().min(1).max(40), z.string().trim().min(1).max(60).nullable())
+    .refine(
+      (mapping) => Object.keys(mapping).length > 0 && Object.keys(mapping).length <= MAX_CLASSES,
+      'send 1 to 100 class mappings'
+    )
 });
 export type ModelClassMappingBody = z.infer<typeof modelClassMappingBodySchema>;
 
@@ -120,7 +124,10 @@ export const importQuerySchema = z.object({
       } catch {
         // fall through to the issue below
       }
-      ctx.addIssue({ code: 'custom', message: 'classMap must be a JSON object of class name → class key, "+" or null' });
+      ctx.addIssue({
+        code: 'custom',
+        message: 'classMap must be a JSON object of class name → class key, "+" or null'
+      });
       return z.NEVER;
     })
 });

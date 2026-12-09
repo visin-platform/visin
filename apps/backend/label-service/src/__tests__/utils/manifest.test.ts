@@ -23,12 +23,14 @@ describe('parseManifest csv', () => {
 
     expect(rows).toEqual([
       { stem: 'a', stratum: 'vehicle' },
-      { stem: 'b', stratum: 'sign' },
+      { stem: 'b', stratum: 'sign' }
     ]);
   });
 
   it('keeps a comma inside a quoted cell', () => {
-    expect(parseManifest('filename,stratum\n"frames/a, left.png","day, wet"', 'csv')).toEqual([{ stem: 'a, left', stratum: 'day, wet' }]);
+    expect(parseManifest('filename,stratum\n"frames/a, left.png","day, wet"', 'csv')).toEqual([
+      { stem: 'a, left', stratum: 'day, wet' }
+    ]);
   });
 
   it('works without a stratum column', () => {

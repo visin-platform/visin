@@ -9,7 +9,7 @@ interface APMetricsTableProps {
   classFilter?: string[];
 }
 
-const APMetricsTable: React.FC<APMetricsTableProps> = props => (
+const APMetricsTable: React.FC<APMetricsTableProps> = (props) => (
   <SingleMetricComparisonTable
     {...props}
     metric="ap"

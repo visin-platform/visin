@@ -12,7 +12,11 @@ const config = vi.hoisted(() => ({
 }));
 vi.mock('./config/ConfigProvider', () => ({ useConfig: () => config, getGlobalConfig: () => config }));
 const auth = vi.hoisted(() => ({
-  user: { id: 'a1', name: 'Ada Lovelace', email: 'ada@example.test' } as { id: string; name: string; email: string } | null,
+  user: { id: 'a1', name: 'Ada Lovelace', email: 'ada@example.test' } as {
+    id: string;
+    name: string;
+    email: string;
+  } | null,
   isAuthenticated: true,
   isLoading: false,
   login: vi.fn(),
@@ -20,12 +24,12 @@ const auth = vi.hoisted(() => ({
 }));
 vi.mock('./contexts/AuthContext', () => ({ useAuth: () => auth }));
 // The sections are tested on their own; here each only has to be the one routed to.
-vi.mock('./Users', () => ({ default: () => <p>Users section</p> }));
-vi.mock('./Runs', () => ({ default: () => <p>Runs section</p> }));
-vi.mock('./Policies', () => ({ default: () => <p>Policies section</p> }));
-vi.mock('./Audit', () => ({ default: () => <p>History section</p> }));
-vi.mock('./components/tabs/AnalystSetup', () => ({ default: () => <p>Setup section</p> }));
-vi.mock('./components/tabs/AnalystUsage', () => ({ default: () => <p>Usage section</p> }));
+vi.mock('./pages/UsersPage', () => ({ default: () => <p>Users section</p> }));
+vi.mock('./pages/RunsPage', () => ({ default: () => <p>Runs section</p> }));
+vi.mock('./pages/PoliciesPage', () => ({ default: () => <p>Policies section</p> }));
+vi.mock('./pages/AuditPage', () => ({ default: () => <p>History section</p> }));
+vi.mock('./pages/ViviPage', () => ({ default: () => <p>Setup section</p> }));
+vi.mock('./pages/UsagePage', () => ({ default: () => <p>Usage section</p> }));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -60,7 +64,9 @@ it('waits for the session check rather than flashing the sign-in page', () => {
 it('says plainly that the account is not an administrator, and lets them sign out', async () => {
   vi.mocked(admin).mockRejectedValue(new ApiError(403, 'Platform administrator access required'));
   renderPage(<App />);
-  expect(await screen.findByRole('heading', { name: 'This account is not a platform administrator' })).toBeInTheDocument();
+  expect(
+    await screen.findByRole('heading', { name: 'This account is not a platform administrator' })
+  ).toBeInTheDocument();
   expect(screen.getByText(/signed in as ada@example.test/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
   expect(auth.logout).toHaveBeenCalledTimes(1);
@@ -86,7 +92,7 @@ it('opens on Users for an administrator, with the Visin menu, Back to Visin and 
   expect(auth.logout).toHaveBeenCalledTimes(1);
 });
 
-it('lists Vivi\'s sections together and shows the one in the address', async () => {
+it("lists Vivi's sections together and shows the one in the address", async () => {
   renderPage(<App />, '/runs');
   expect(await screen.findByText('Runs section')).toBeInTheDocument();
   for (const name of ['Setup', 'Access and limits', 'Tokens and cost', 'Runs'])

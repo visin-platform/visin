@@ -18,7 +18,11 @@ export function LeaderboardPanel({ query }: { query: UseQueryResult<Leaderboard>
   const metric = query.data?.metric ?? 'score';
 
   return (
-    <HomeSection id="explore-leaderboard" title="Leaderboard" seeAll={{ to: '/leaderboards', label: 'See all leaderboards' }}>
+    <HomeSection
+      id="explore-leaderboard"
+      title="Leaderboard"
+      seeAll={{ to: '/leaderboards', label: 'See all leaderboards' }}
+    >
       <SectionBody
         query={query}
         items={query.data?.entries}
@@ -35,11 +39,7 @@ export function LeaderboardPanel({ query }: { query: UseQueryResult<Leaderboard>
               </RowIcon>
             }
             title={entryName(entry)}
-            secondary={[
-              `${metric} ${formatScore(entry.value)}`,
-              entry.verified ? 'verified' : null,
-              entry.project.name
-            ]
+            secondary={[`${metric} ${formatScore(entry.value)}`, entry.verified ? 'verified' : null, entry.project.name]
               .filter(Boolean)
               .join(' · ')}
           />

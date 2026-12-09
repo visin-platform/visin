@@ -14,7 +14,9 @@ import {
 
 const net = vi.hoisted(() => ({ api: vi.fn(), apiDelete: vi.fn() }));
 vi.mock('./apiClient', () => net);
-vi.mock('../config/ConfigProvider', () => ({ getGlobalConfig: () => ({ CHAT_SERVICE_URL: 'http://chat.example.test/' }) }));
+vi.mock('../config/ConfigProvider', () => ({
+  getGlobalConfig: () => ({ CHAT_PUBLIC_URL: 'http://chat.example.test/' })
+}));
 
 const KEY = 'AQID-_8'; // url-safe base64 of 01 02 03 fb ff
 const subscriptionJson = { endpoint: 'https://push.example.test/abc', keys: { p256dh: 'p', auth: 'a' } };
@@ -132,9 +134,15 @@ describe('enableNotifications', () => {
     const options = fakes.subscribe.mock.calls[0][0];
     expect(options.userVisibleOnly).toBe(true);
     expect([...new Uint8Array(options.applicationServerKey)]).toEqual([1, 2, 3, 251, 255]);
-    expect(net.api).toHaveBeenCalledWith('/push/subscriptions', expect.objectContaining({ endpoint: subscriptionJson.endpoint }));
+    expect(net.api).toHaveBeenCalledWith(
+      '/push/subscriptions',
+      expect.objectContaining({ endpoint: subscriptionJson.endpoint })
+    );
     // What the worker needs while no page is open.
-    expect(JSON.parse(fakes.cache.get('/__push-config')!)).toEqual({ publicKey: KEY, apiUrl: 'http://chat.example.test' });
+    expect(JSON.parse(fakes.cache.get('/__push-config')!)).toEqual({
+      publicKey: KEY,
+      apiUrl: 'http://chat.example.test'
+    });
     expect(PUSH_STATE_CACHE).toBe('visin-push-state');
   });
 
@@ -188,7 +196,11 @@ describe('disableNotifications', () => {
     await disableNotifications();
     expect(subscription.unsubscribe).toHaveBeenCalled();
     expect(fakes.cache.has('/__push-config')).toBe(false);
-    expect(net.apiDelete).toHaveBeenCalledWith('/push/subscriptions', { endpoint: subscriptionJson.endpoint }, expect.anything());
+    expect(net.apiDelete).toHaveBeenCalledWith(
+      '/push/subscriptions',
+      { endpoint: subscriptionJson.endpoint },
+      expect.anything()
+    );
   });
 
   it('still stops here when the server cannot be reached', async () => {
@@ -221,7 +233,10 @@ describe('isSubscribed, refreshSubscription, forgetDeviceOnServer, syncBadge', (
   it('re-registers an existing subscription on start, and never prompts', async () => {
     const fakes = browser({ permission: 'granted', subscribed: true });
     await refreshSubscription();
-    expect(net.api).toHaveBeenCalledWith('/push/subscriptions', expect.objectContaining({ endpoint: subscriptionJson.endpoint }));
+    expect(net.api).toHaveBeenCalledWith(
+      '/push/subscriptions',
+      expect.objectContaining({ endpoint: subscriptionJson.endpoint })
+    );
     expect(fakes.cache.has('/__push-config')).toBe(true);
     expect(Notification.requestPermission).not.toHaveBeenCalled();
   });
@@ -240,7 +255,11 @@ describe('isSubscribed, refreshSubscription, forgetDeviceOnServer, syncBadge', (
   it('lets go of the device on sign-out, quickly and without ever failing', async () => {
     browser({ permission: 'granted', subscribed: true });
     await forgetDeviceOnServer();
-    expect(net.apiDelete).toHaveBeenCalledWith('/push/subscriptions', { endpoint: subscriptionJson.endpoint }, expect.anything());
+    expect(net.apiDelete).toHaveBeenCalledWith(
+      '/push/subscriptions',
+      { endpoint: subscriptionJson.endpoint },
+      expect.anything()
+    );
     net.apiDelete.mockRejectedValue(new Error('offline'));
     await expect(forgetDeviceOnServer()).resolves.toBeUndefined();
     Reflect.deleteProperty(navigator, 'serviceWorker');

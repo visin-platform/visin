@@ -43,16 +43,17 @@ requests.post(
 
 List a run's results with `GET /api/evaluations?trainingUuid=<run uuid>&include=results`, or one epoch's with
 `epochUuids=<epoch uuid>`. In the app they are under the run's **Test results** tab.
+
 - **Classes** are the keys inside a condition whose values hold metrics: `car` and `pedestrian`.
 - **Metrics** are the numbers inside a class: any name, such as `iou`, `precision`, `recall`, `f1` or `ap`.
 
 Three keys are not conditions or classes:
 
-| Key              | Holds                                                                                                                                       |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Key              | Holds                                                                                                                                  |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `overall`        | Metrics for a whole condition, such as `pixel_accuracy` or `mean_accuracy`. At the top level of `results`, metrics for the whole test. |
-| `inference_time` | Timing of the test run: `total_seconds`, `samples`, `batches`, `avg_per_sample_ms`, `avg_per_batch_ms`, `throughput_fps`.                   |
-| `metadata`       | Anything else to keep with the result.                                                                                                      |
+| `inference_time` | Timing of the test run: `total_seconds`, `samples`, `batches`, `avg_per_sample_ms`, `avg_per_batch_ms`, `throughput_fps`.              |
+| `metadata`       | Anything else to keep with the result.                                                                                                 |
 
 To show conditions or classes under nicer names, in a set order or with fixed colours, open the project's
 **Settings**. The names you send stay the same.

@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-vi.mock('../config/ConfigProvider', () => ({ getGlobalConfig: () => ({ CHAT_SERVICE_URL: 'http://chat.test' }) }));
+vi.mock('../config/ConfigProvider', () => ({ getGlobalConfig: () => ({ CHAT_PUBLIC_URL: 'http://chat.test' }) }));
 vi.mock('../services/chatService', () => ({
   chatService: {
     messages: vi.fn(async () => []),

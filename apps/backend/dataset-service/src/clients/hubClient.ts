@@ -22,12 +22,17 @@ export interface HubDatasetInfo {
 /** The repo's files and card at one commit. 404 means missing or private: the Hub does not say which. */
 export async function fetchDatasetInfo(repo: string, revision: string): Promise<HubDatasetInfo> {
   const [org, name] = repo.split('/').map(encodeURIComponent);
-  const response = await fetchWithTimeout(`${hubEndpoint()}/api/datasets/${org}/${name}/revision/${revision}?blobs=true`, {
-    headers: { Accept: 'application/json' },
-    serviceName: 'huggingface'
-  });
+  const response = await fetchWithTimeout(
+    `${hubEndpoint()}/api/datasets/${org}/${name}/revision/${revision}?blobs=true`,
+    {
+      headers: { Accept: 'application/json' },
+      serviceName: 'huggingface'
+    }
+  );
   if (response.status === 404 || response.status === 401) {
-    throw new NotFoundError('This repo or commit is not on the Hub, or it is private. Only public repos can be shown here.');
+    throw new NotFoundError(
+      'This repo or commit is not on the Hub, or it is private. Only public repos can be shown here.'
+    );
   }
   if (!response.ok) throw new BadGatewayError(`The Hub answered ${response.status}`);
   return (await response.json()) as HubDatasetInfo;

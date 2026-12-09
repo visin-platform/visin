@@ -1,9 +1,9 @@
 import { Box, Container, Grid, Stack, Typography } from '@mui/material';
 import { CheckCircleOutlined, InfoOutlined } from '@mui/icons-material';
-import { ASK_CONVERSATION, ASSISTANT_LIMITS, CONNECT_STEPS } from '../content';
+import { ASK_CONVERSATION, ASSISTANT_LIMITS, CONNECT_STEPS } from '../config/content';
 import ChatPlayback from './ChatPlayback';
 import { useConfig } from '../config/ConfigProvider';
-import { INK } from '../theme';
+import { INK } from '../config/theme';
 
 /**
  * The MCP section.
@@ -40,8 +40,8 @@ export default function Assistant() {
             Ask questions about your runs
           </Typography>
           <Typography sx={{ color: 'rgba(255,255,255,0.75)', fontSize: '1.075rem' }}>
-            Connect an AI assistant to the results Visin has recorded. It can compare runs, explain metrics, and
-            write findings back to your project.
+            Connect an AI assistant to the results Visin has recorded. It can compare runs, explain metrics, and write
+            findings back to your project.
           </Typography>
         </Box>
 
@@ -83,10 +83,7 @@ export default function Assistant() {
           {/* Sticky beside the transcript: the conversation is much the taller of
               the two, and the endpoint someone has to copy should still be on
               screen when they reach the end of it. */}
-          <Grid
-            size={{ xs: 12, md: 5 }}
-            sx={{ position: { md: 'sticky' }, top: 96, alignSelf: 'flex-start' }}
-          >
+          <Grid size={{ xs: 12, md: 5 }} sx={{ position: { md: 'sticky' }, top: 96, alignSelf: 'flex-start' }}>
             <Typography variant="h6" sx={{ mb: 2.5 }}>
               Getting it connected
             </Typography>
@@ -156,7 +153,6 @@ export default function Assistant() {
                 ))}
               </Stack>
             </Box>
-
           </Grid>
         </Grid>
       </Container>

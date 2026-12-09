@@ -41,7 +41,7 @@ async function connect(serviceName: string): Promise<void> {
     'AUTH_SERVICE_URL',
     'VISION_SERVICE_URL',
     'FILE_SERVICE_API_KEY',
-    'CHAT_INTERNAL_URL'
+    'CHAT_SERVICE_URL'
   ]);
   // Pictures an assistant is shown are read from file-service: fail at startup if its address is missing.
   fileServiceUrl();

@@ -19,7 +19,13 @@ const makeEpoch = (epoch: number, mean_iou: number, humanIoU: number, vehicleIoU
 
 const makeTraining = (id: string, name: string, epochs: ComparisonEpoch[]): TrainingComparison => ({
   training: { _id: id, name, status: 'completed', createdAt: '', updatedAt: '' },
-  metrics: { totalEpochs: epochs.length, totalTime: 0, avgEpochTime: 0, maxEpochTime: 0, cost: { totalHours: 0, cpuCost: 0, gpuCost: 0, totalCost: 0 } },
+  metrics: {
+    totalEpochs: epochs.length,
+    totalTime: 0,
+    avgEpochTime: 0,
+    maxEpochTime: 0,
+    cost: { totalHours: 0, cpuCost: 0, gpuCost: 0, totalCost: 0 }
+  },
   lastEpoch: epochs[epochs.length - 1] ?? null,
   epochs,
   aggregatedEvaluations: null,

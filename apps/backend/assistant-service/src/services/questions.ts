@@ -56,7 +56,9 @@ export async function prepareQuestion(input: QuestionInput): Promise<PreparedQue
     const preferred = await defaultAssistantFor(input.person.id);
     if (preferred) assistantId = bindAssistantId = preferred.id;
   }
-  const selected = assistantId ? await Assistant.findOne({ _id: assistantId, ...usableAssistant(input.person.id) }) : null;
+  const selected = assistantId
+    ? await Assistant.findOne({ _id: assistantId, ...usableAssistant(input.person.id) })
+    : null;
   if (assistantId && !selected) throw new BadRequestError('This assistant is paused or removed');
   // Only a private thread has a page to move; a shared conversation never gets the screen tool.
   const screen = c.kind === 'assistant' && input.screen ? parsed(screenContextSchema, input.screen) : undefined;

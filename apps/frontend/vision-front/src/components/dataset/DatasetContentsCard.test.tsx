@@ -29,10 +29,23 @@ describe('DatasetContentsCard', () => {
   });
 
   it('says when the deepest folders are left out', () => {
-    const folders = Array.from({ length: 250 }, (_, i) => ({ path: `seq/${i}`, depth: 2, files: 1, images: 1, jsons: 0, bytes: 1 }));
+    const folders = Array.from({ length: 250 }, (_, i) => ({
+      path: `seq/${i}`,
+      depth: 2,
+      files: 1,
+      images: 1,
+      jsons: 0,
+      bytes: 1
+    }));
     render(
       <DatasetContentsCard
-        contents={{ entries: 250, totalBytes: 250, truncated: false, extensions: [], folders: [{ path: 'seq', depth: 1, files: 250, images: 250, jsons: 0, bytes: 250 }, ...folders] }}
+        contents={{
+          entries: 250,
+          totalBytes: 250,
+          truncated: false,
+          extensions: [],
+          folders: [{ path: 'seq', depth: 1, files: 250, images: 250, jsons: 0, bytes: 250 }, ...folders]
+        }}
       />
     );
     expect(screen.getByText('seq')).toBeInTheDocument();

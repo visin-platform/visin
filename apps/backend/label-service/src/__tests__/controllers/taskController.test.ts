@@ -20,14 +20,6 @@ vi.mock('../../services/taskService', async () => {
   }))();
   return Object.assign({ default: module }, module);
 });
-vi.mock('../../services/groupAccessService', async () => {
-  const module = await (() => ({
-    requireUser: vi.fn(function (req: Request) {
-      return req.user;
-    })
-  }))();
-  return Object.assign({ default: module }, module);
-});
 vi.mock('../../services/jobAccessService', async () => {
   const module = await (() => ({
     assertCanWork: vi.fn()
@@ -36,6 +28,7 @@ vi.mock('../../services/jobAccessService', async () => {
 });
 
 import * as ctrl from '../../controllers/taskController';
+
 import * as jobs from '../../services/jobService';
 import * as tasks from '../../services/taskService';
 import { assertCanWork } from '../../services/jobAccessService';
@@ -54,13 +47,22 @@ const makeRes = (): MockRes => {
 };
 
 const makeReq = (overrides: Record<string, unknown> = {}): Request =>
-  ({ body: {}, query: {}, params: {}, user: { id: 'u1', email: 'w@x.com' }, ...overrides }) as unknown as Request;
+  ({
+    body: {},
+    query: {},
+    params: {},
+    headers: {},
+    user: { id: 'u1', email: 'w@x.com' },
+    ...overrides
+  }) as unknown as Request;
 
 const activeJob = { _id: 'j1', datasetId: 'd1', status: 'active' };
 
 beforeEach(() => {
   vi.clearAllMocks();
 });
+
+const JOB_ID = 'a'.repeat(24);
 
 describe('getTask', () => {
   it('serves one task by id, scoped to the caller when there is one', async () => {
@@ -104,9 +106,9 @@ describe('getTaskAtIndex', () => {
     mockedTasks.getTaskItemAtIndex.mockResolvedValue({ task: { _id: 't7' }, images: {} });
     const res = makeRes();
 
-    await ctrl.getTaskAtIndex(makeReq({ params: { id: 'j1', index: '6' } }), res);
+    await ctrl.getTaskAtIndex(makeReq({ params: { id: JOB_ID, index: '6' } }), res);
 
-    expect(mockedTasks.getTaskItemAtIndex).toHaveBeenCalledWith('j1', 6, 'u1');
+    expect(mockedTasks.getTaskItemAtIndex).toHaveBeenCalledWith(JOB_ID, 6, 'u1');
     expect(res.json).toHaveBeenCalledWith({ success: true, data: { task: { _id: 't7' }, images: {} } });
   });
 
@@ -115,7 +117,7 @@ describe('getTaskAtIndex', () => {
     mockedTasks.getTaskItemAtIndex.mockResolvedValue(null);
     const res = makeRes();
 
-    await ctrl.getTaskAtIndex(makeReq({ params: { id: 'j1', index: '999' } }), res);
+    await ctrl.getTaskAtIndex(makeReq({ params: { id: JOB_ID, index: '999' } }), res);
 
     expect(res.json).toHaveBeenCalledWith({ success: true, data: null });
   });
@@ -152,11 +154,18 @@ describe('nextTask', () => {
   });
 });
 
+const box = {
+  id: 'o1',
+  classKey: 'car',
+  bbox: [0, 0, 10, 10] as [number, number, number, number],
+  source: 'human' as const
+};
+
 describe('writing labels', () => {
   const pair = { task: { _id: 't1' }, job: activeJob };
   const annotation = {
     status: 'draft',
-    objects: [{ id: 'o1' }],
+    objects: [box],
     updatedAt: new Date(0),
     userId: 'u1',
     userEmail: 'w@x.com'
@@ -187,15 +196,17 @@ describe('writing labels', () => {
 
   it('saves the boxes and answers with the labels, without who made them', async () => {
     mockedTasks.saveObjects.mockResolvedValue(annotation);
-    const req = makeReq({ params: { id: 't1' }, body: { objects: [{ id: 'o1' }] } });
+    const req = makeReq({ params: { id: 't1' }, body: { objects: [box] } });
     const res = makeRes();
 
     await ctrl.saveAnnotation(req, res);
 
-    expect(mockedTasks.saveObjects).toHaveBeenCalledWith(pair.task, pair.job, req.user, { objects: [{ id: 'o1' }] });
+    expect(mockedTasks.saveObjects).toHaveBeenCalledWith(pair.task, pair.job, expect.objectContaining(req.user!), {
+      objects: [box]
+    });
     expect(res.json).toHaveBeenCalledWith({
       success: true,
-      data: { status: 'draft', objects: [{ id: 'o1' }], updatedAt: new Date(0) }
+      data: { status: 'draft', objects: [box], updatedAt: new Date(0) }
     });
   });
 
@@ -244,7 +255,7 @@ describe('writing labels', () => {
   it('closes a frame with no timing sent', async () => {
     mockedTasks.finishTask.mockResolvedValue(annotation);
 
-    await ctrl.finishDone(makeReq({ params: { id: 't1' }, body: undefined }), makeRes());
+    await ctrl.finishDone(makeReq({ params: { id: 't1' }, body: {} }), makeRes());
 
     expect(mockedTasks.finishTask).toHaveBeenCalledWith(pair.task, pair.job, expect.anything(), 'done', undefined);
   });

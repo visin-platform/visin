@@ -1,3 +1,4 @@
+import { errorMessage } from '../errors/errorMessage';
 /**
  * Tells waiting loops that something they poll for has probably changed, so they look at once instead of at their next
  * poll. Purely an accelerator: every loop still polls the database, which is what keeps a lost signal, a restart or a
@@ -46,7 +47,7 @@ export function createWakeBus({ channel }: { channel: string }): WakeBus {
       try {
         listener();
       } catch (error) {
-        logger.warn('A wake listener failed', { error: error instanceof Error ? error.message : 'unknown' });
+        logger.warn('A wake listener failed', { error: errorMessage(error, 'unknown') });
       }
     }
   }

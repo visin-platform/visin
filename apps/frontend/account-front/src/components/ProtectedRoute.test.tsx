@@ -5,11 +5,11 @@ import { ProtectedRoute } from './ProtectedRoute';
 const mockLogin = vi.fn();
 let authState: { isAuthenticated: boolean; isLoading: boolean } = {
   isAuthenticated: false,
-  isLoading: true,
+  isLoading: true
 };
 
 vi.mock('../contexts/AuthContext', () => ({
-  useAuth: () => ({ ...authState, login: mockLogin }),
+  useAuth: () => ({ ...authState, login: mockLogin })
 }));
 
 beforeEach(() => {

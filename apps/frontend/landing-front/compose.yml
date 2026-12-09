@@ -10,10 +10,10 @@ services:
       SHELL_FRONT_URL: ${SHELL_FRONT_URL}
       MCP_PUBLIC_URL: ${MCP_PUBLIC_URL}
       # vision-service's public address: the API reference's "try it" server.
-      DATASET_API_URL: ${DATASET_API_URL}
-      VISION_API_URL: ${VISION_API_URL}
+      DATASET_PUBLIC_URL: ${DATASET_PUBLIC_URL}
+      VISION_PUBLIC_URL: ${VISION_PUBLIC_URL}
       # auth-service's public address: the API reference's "try it" server for API keys and OAuth.
-      AUTH_SERVICE_URL: ${AUTH_SERVICE_URL}
+      AUTH_PUBLIC_URL: ${AUTH_PUBLIC_URL}
       # The page's own address, for its canonical link, Open Graph tags and sitemap.
       LANDING_FRONT_URL: ${LANDING_FRONT_URL}
     ports:

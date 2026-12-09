@@ -1,7 +1,5 @@
-import { NotFoundError } from '@visin/backend-core';
-import { z } from 'zod';
+import { NotFoundError, z, type Caller } from '@visin/backend-core';
 import { ScreenCall } from '../models/ScreenCall';
-import type { Request } from 'express';
 import { authorize } from './access';
 
 /** How long the analyst waits for the page to answer before it carries on with words. */
@@ -257,8 +255,8 @@ export async function pendingScreenCalls(userId: string, tabId: string, conversa
 }
 
 /** HTTP fallback for tabs whose event stream is unavailable or buffered. Same audience filter as SSE. */
-export async function screenCallsFor(req: Request, conversationId: string, tabId: string) {
-  const conversation = await authorize(req, conversationId);
+export async function screenCallsFor(caller: Caller, conversationId: string, tabId: string) {
+  const conversation = await authorize(caller, conversationId);
   if (conversation.kind !== 'assistant') return [];
-  return pendingScreenCalls(req.user!.id, tabId, conversationId);
+  return pendingScreenCalls(caller.id, tabId, conversationId);
 }

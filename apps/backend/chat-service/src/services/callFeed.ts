@@ -70,13 +70,21 @@ export class CallFeed {
     // Signals are only ever sent to a device on a live call, which the query above has just found. With none, there
     // is nothing to collect, and an idle tab (most of them) costs one read a poll instead of a read and a write.
     for (let i = 0; i < MAX_SIGNALS && this.told.size > 0; i++) {
-      const signal = await CallSignal.findOneAndDelete({ toUserId: this.userId, toDeviceId: this.deviceId }, { sort: { seq: 1 } });
+      const signal = await CallSignal.findOneAndDelete(
+        { toUserId: this.userId, toDeviceId: this.deviceId },
+        { sort: { seq: 1 } }
+      );
       if (!signal) break;
       events.push({
         type: 'call.signal',
         conversationId: calls.find((c) => c.id === signal.callId)?.conversationId ?? '',
         at: now,
-        payload: { callId: signal.callId, fromDeviceId: signal.fromDeviceId, toDeviceId: signal.toDeviceId, data: signal.data }
+        payload: {
+          callId: signal.callId,
+          fromDeviceId: signal.fromDeviceId,
+          toDeviceId: signal.toDeviceId,
+          data: signal.data
+        }
       });
     }
     return { events, busy: this.told.size > 0 };

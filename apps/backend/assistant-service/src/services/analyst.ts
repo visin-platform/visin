@@ -328,12 +328,12 @@ export async function analyze(input: {
     };
     if (!input.shared) {
       await input.guard?.();
+      const mcpUrl = `${requireEnv('MCP_SERVICE_URL').replace(/\/$/, '')}/mcp`;
       await client.connect(
-        new StreamableHTTPClientTransport(new URL(requireEnv('MCP_INTERNAL_URL')), {
+        new StreamableHTTPClientTransport(new URL(mcpUrl), {
           requestInit: { headers: { Authorization: `Bearer ${input.token}` }, signal: input.signal }
         })
       );
-      const mcpUrl = requireEnv('MCP_INTERNAL_URL');
       // What this person may still read, and what the server offers, do not depend on each other: asked together.
       const [projectAccess, paperAccess, offered] = await Promise.all([
         input.projectId

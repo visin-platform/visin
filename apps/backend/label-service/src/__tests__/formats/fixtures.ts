@@ -11,8 +11,8 @@ export const job: ExportJob = {
   classes: [
     { key: 'car', name: 'Car', color: '#ff0000', tools: ['box', 'mask'], maskIndex: 1 },
     { key: 'road', name: 'Road', color: '#00ff00', tools: ['mask'], maskIndex: 2 },
-    { key: 'sign', name: 'Traffic sign', color: '#0000ff', tools: ['box'], maskIndex: 3 },
-  ],
+    { key: 'sign', name: 'Traffic sign', color: '#0000ff', tools: ['box'], maskIndex: 3 }
+  ]
 };
 
 /** Car in the top-left 3×2, road along the bottom two rows, everything else unlabeled. */
@@ -30,10 +30,10 @@ export const frame = (stem: string, overrides: Partial<FrameLabels> = {}): Frame
   height: HEIGHT,
   objects: [
     { id: 'o1', classKey: 'car', bbox: [0, 0, 4, 2], source: 'human' },
-    { id: 'o2', classKey: 'sign', bbox: [5, 1, 2, 2], source: 'model', score: 0.75 },
+    { id: 'o2', classKey: 'sign', bbox: [5, 1, 2, 2], source: 'model', score: 0.75 }
   ],
   mask: mask(),
-  ...overrides,
+  ...overrides
 });
 
 /** An archive as the import side sees it: names, and a way to read them. */
@@ -43,7 +43,7 @@ export const source = (files: Record<string, Buffer | string>): ImportSource => 
     const found = files[name];
     if (found === undefined) throw new Error(`no ${name}`);
     return Buffer.isBuffer(found) ? found : Buffer.from(found);
-  },
+  }
 });
 
 export const toFiles = (written: ExportFile[]): Record<string, Buffer | string> =>
@@ -75,6 +75,6 @@ export const flatPng = (width: number, height: number, colorType: 2 | 4 | 6, pix
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk('IHDR', header),
     chunk('IDAT', deflateSync(Buffer.concat(Array.from({ length: height }, () => row)))),
-    chunk('IEND', Buffer.alloc(0)),
+    chunk('IEND', Buffer.alloc(0))
   ]);
 };

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Box, Chip, CircularProgress, IconButton, Stack, TextField, Typography } from '@mui/material';
 import { Send } from '@mui/icons-material';
-import { ApiError, Markdown } from '@visin/frontend-core';
+import { ApiError, Markdown, errorMessage } from '@visin/frontend-core';
 import { assistantApi as api } from '../services/assistantApiClient';
 import { ViviBubble, VisitorBubble } from './guest/GuestBubble';
 import { useGuestHistory } from './guest/history';
@@ -12,7 +12,7 @@ import { useChatAppearance } from '../appearance/useChatAppearance';
 import { projectIdentifier } from './guest/projectIdentifier';
 import { refusalMessage, resetTime } from './guest/refusal';
 import { useRequestedProject } from './guest/requested';
-import { guestChatAvailable, useGuestCapabilities } from './guest/useGuestCapabilities';
+import { guestChatAvailable, useGuestCapabilities } from '../queries/useGuestCapabilities';
 import { useTurnstile } from './guest/useTurnstile';
 
 /** Used until the server says otherwise (an administrator sets them in the guest policy). */
@@ -88,7 +88,7 @@ export default function GuestVivi() {
         } else timer = setTimeout(() => void poll(), POLL_MS);
       } catch (err) {
         if (alive) {
-          setRefused(err instanceof Error ? err.message : 'Could not read the answer');
+          setRefused(errorMessage(err, 'Could not read the answer'));
           setQuestion(asked.current.question);
           setBusy(false);
           submitting.current = false;
@@ -188,9 +188,7 @@ export default function GuestVivi() {
             Hi, I&apos;m {name}! {capabilities.data?.greeting || GREETING}
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            {project
-              ? `Ready when you are: ${project.name}.`
-              : 'Ask about a topic, a dataset or a project by name.'}
+            {project ? `Ready when you are: ${project.name}.` : 'Ask about a topic, a dataset or a project by name.'}
           </Typography>
           {history.items.length === 0 && !busy && (
             <Stack

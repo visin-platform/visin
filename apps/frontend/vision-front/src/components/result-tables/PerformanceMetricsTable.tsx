@@ -72,8 +72,8 @@ const PerformanceMetricsTable: React.FC<PerformanceMetricsTableProps> = ({
         decimals,
         multiplier,
         taxonomy,
-        classes.map(c => c.key),
-        metrics.map(m => m.key)
+        classes.map((c) => c.key),
+        metrics.map((m) => m.key)
       )
     );
     setLatexTitle(`Performance Metrics LaTeX Code - ${conditionTitle}`);
@@ -85,7 +85,7 @@ const PerformanceMetricsTable: React.FC<PerformanceMetricsTableProps> = ({
   if (comparisonData.length === 0) return null;
 
   const summaryMetric = taxonomy.overallMetrics[0];
-  const metricLabels = metrics.map(m => m.label).join(', ');
+  const metricLabels = metrics.map((m) => m.label).join(', ');
 
   return (
     <Paper
@@ -105,11 +105,20 @@ const PerformanceMetricsTable: React.FC<PerformanceMetricsTableProps> = ({
           {taxonomy.conditionLabel.toLowerCase()} and class
         </Typography>
       </Box>
-      {conditions.map(condition => {
+      {conditions.map((condition) => {
         const conditionTitle = condition.label.toUpperCase();
         return (
           <Paper key={condition.key} sx={{ mb: 3 }}>
-            <Box sx={{ p: 2, pb: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', bgcolor: 'background.default' }}>
+            <Box
+              sx={{
+                p: 2,
+                pb: 1,
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                bgcolor: 'background.default'
+              }}
+            >
               <Typography variant="h6" sx={{ fontWeight: 600 }}>
                 {conditionTitle}
               </Typography>
@@ -130,7 +139,7 @@ const PerformanceMetricsTable: React.FC<PerformanceMetricsTableProps> = ({
                     <TableCell sx={{ fontWeight: 600, borderRight: `2px solid ${surface.divider}`, minWidth: 120 }}>
                       Evaluation
                     </TableCell>
-                    {classes.map(className => (
+                    {classes.map((className) => (
                       <TableCell
                         key={className.key}
                         colSpan={metrics.length}
@@ -150,9 +159,9 @@ const PerformanceMetricsTable: React.FC<PerformanceMetricsTableProps> = ({
                     <SortableTableCell {...sortProps(condition.key)} column="training" align="left">
                       {conditionTitle}
                     </SortableTableCell>
-                    {classes.map(className => (
+                    {classes.map((className) => (
                       <React.Fragment key={className.key}>
-                        {metrics.map(metric => (
+                        {metrics.map((metric) => (
                           <SortableTableCell
                             {...sortProps(condition.key)}
                             key={metric.key}
@@ -176,12 +185,15 @@ const PerformanceMetricsTable: React.FC<PerformanceMetricsTableProps> = ({
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {getSortedData(condition.key).map(comp => {
+                  {getSortedData(condition.key).map((comp) => {
                     const conditionData = comp.aggregatedResults?.[condition.key] as ConditionAggregates | undefined;
                     return (
                       <TableRow key={comp.training._id} sx={{ '&:nth-of-type(odd)': { bgcolor: 'action.hover' } }}>
                         <TableCell sx={{ fontWeight: 600, borderRight: `2px solid ${surface.divider}`, minWidth: 150 }}>
-                          <Link to={`/trainings/${comp.training._id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+                          <Link
+                            to={`/trainings/${comp.training._id}`}
+                            style={{ textDecoration: 'none', color: 'inherit' }}
+                          >
                             <Typography variant="body2" sx={{ fontWeight: 600, display: 'inline' }}>
                               {comp.training.name}
                             </Typography>
@@ -194,7 +206,7 @@ const PerformanceMetricsTable: React.FC<PerformanceMetricsTableProps> = ({
                             condition.key,
                             className.key,
                             taxonomy,
-                            metrics.map(m => m.key)
+                            metrics.map((m) => m.key)
                           );
                           const isLastClass = classIndex === classes.length - 1;
 
@@ -220,10 +232,7 @@ const PerformanceMetricsTable: React.FC<PerformanceMetricsTableProps> = ({
                           );
                         })}
                         {summaryMetric && (
-                          <MetricCell
-                            value={conditionData?.overall?.[summaryMetric.key]?.mean}
-                            format={formatNumber}
-                          />
+                          <MetricCell value={conditionData?.overall?.[summaryMetric.key]?.mean} format={formatNumber} />
                         )}
                       </TableRow>
                     );
@@ -234,12 +243,7 @@ const PerformanceMetricsTable: React.FC<PerformanceMetricsTableProps> = ({
           </Paper>
         );
       })}
-      <LatexModal
-        open={latexModalOpen}
-        onClose={() => setLatexModalOpen(false)}
-        title={latexTitle}
-        code={latexCode}
-      />
+      <LatexModal open={latexModalOpen} onClose={() => setLatexModalOpen(false)} title={latexTitle} code={latexCode} />
     </Paper>
   );
 };

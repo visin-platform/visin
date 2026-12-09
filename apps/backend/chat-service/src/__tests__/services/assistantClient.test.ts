@@ -11,13 +11,18 @@ beforeAll(async () => {
     let raw = '';
     req.on('data', (chunk) => (raw += chunk));
     req.on('end', () => {
-      seen.push({ method: req.method ?? '', path: req.url ?? '', token: req.headers['x-internal-token'] as string | undefined, body: raw ? JSON.parse(raw) : undefined });
+      seen.push({
+        method: req.method ?? '',
+        path: req.url ?? '',
+        token: req.headers['x-internal-token'] as string | undefined,
+        body: raw ? JSON.parse(raw) : undefined
+      });
       res.writeHead(answer.status, { 'content-type': 'application/json' });
       res.end(typeof answer.body === 'string' ? answer.body : JSON.stringify(answer.body));
     });
   });
   await new Promise<void>((resolveListen) => server.listen(0, '127.0.0.1', resolveListen));
-  process.env.ASSISTANT_INTERNAL_URL = `http://127.0.0.1:${(server.address() as { port: number }).port}/`;
+  process.env.ASSISTANT_SERVICE_URL = `http://127.0.0.1:${(server.address() as { port: number }).port}/`;
   process.env.INTERNAL_SERVICE_TOKEN = 'shared-token';
 });
 afterAll(async () => {
@@ -37,7 +42,12 @@ const question = {
 it('asks the assistant service whether a question may be put, with the shared token', async () => {
   answer.body = { success: true, data: { request: { userId: 'alice', assistantId: 'a1', membershipVersion: 2 } } };
   expect(await prepare(question)).toEqual({ request: { userId: 'alice', assistantId: 'a1', membershipVersion: 2 } });
-  expect(seen[0]).toMatchObject({ method: 'POST', path: '/api/assistant/internal/questions/prepare', token: 'shared-token', body: question });
+  expect(seen[0]).toMatchObject({
+    method: 'POST',
+    path: '/api/assistant/internal/questions/prepare',
+    token: 'shared-token',
+    body: question
+  });
 });
 
 it('resolves an assistant, and cancels runs, one conversation or one message at a time', async () => {
@@ -76,7 +86,10 @@ it('still refuses, plainly, when the assistant service answers with something th
 });
 
 it('adds what the assistant service says to the capabilities, and says Vivi is unavailable when it cannot', async () => {
-  answer.body = { success: true, data: { assistant: true, assistantModel: { provider: 'anthropic', model: 'm', ready: true }, canConfigure: true } };
+  answer.body = {
+    success: true,
+    data: { assistant: true, assistantModel: { provider: 'anthropic', model: 'm', ready: true }, canConfigure: true }
+  };
   expect(await capabilities('alice')).toMatchObject({ assistant: true, canConfigure: true });
   expect(seen[0]).toMatchObject({ method: 'GET', path: '/api/assistant/internal/capabilities?userId=alice' });
   answer = { status: 503, body: { success: false, message: 'down' } };

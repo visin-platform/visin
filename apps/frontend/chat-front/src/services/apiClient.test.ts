@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { api } from './apiClient';
-const config = vi.hoisted(() => ({ CHAT_SERVICE_URL: 'http://chat.test/' }));
+const config = vi.hoisted(() => ({ CHAT_PUBLIC_URL: 'http://chat.test/' }));
 vi.mock('../config/ConfigProvider', () => ({ getGlobalConfig: () => config }));
 
 beforeEach(() => {
-  config.CHAT_SERVICE_URL = 'http://chat.test/';
+  config.CHAT_PUBLIC_URL = 'http://chat.test/';
 });
 afterEach(() => vi.unstubAllGlobals());
 it('sends browser credentials and an idempotent message body to the configured service', async () => {
@@ -36,7 +36,7 @@ it('propagates cancellation and distinguishes sign-in from service errors', asyn
 it('does not send requests to an implicit origin when configuration is missing', async () => {
   const send = vi.fn();
   vi.stubGlobal('fetch', send);
-  config.CHAT_SERVICE_URL = '';
+  config.CHAT_PUBLIC_URL = '';
   await expect(api('/conversations')).rejects.toThrow('not configured');
   expect(send).not.toHaveBeenCalled();
 });

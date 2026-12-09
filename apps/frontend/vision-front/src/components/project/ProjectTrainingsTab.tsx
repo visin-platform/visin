@@ -1,22 +1,19 @@
-import { useWriteCapabilities } from '../../hooks/useWriteCapabilities';
+import { useWriteCapabilities } from '../../queries/useWriteCapabilities';
 import React, { useState } from 'react';
-import {
-  Box,
-  Button
-} from '@mui/material';
+import { Box, Button } from '@mui/material';
 import { Compare as CompareIcon } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import TrainingsTable from '../TrainingsTable';
 import TrainingFormDialog from '../TrainingFormDialog';
 import { trainingService } from '../../services/trainingService';
-import { projectService } from '../../services/projectService';
-import { useTrainingTags } from '../../hooks/useTrainingTags';
+import { useTrainingTags } from '../../queries/useTrainingTags';
 import { Training } from '../../types';
-import { ConfirmDialog, logError } from '@visin/frontend-core';
+import { ConfirmDialog, logError, errorMessage } from '@visin/frontend-core';
+import { useAllProjects, useRefreshProjectRuns } from '../../queries/useProjects';
 
-export type TrainingSortColumn = 'name' | 'createdAt' | 'updatedAt' | 'status' | 'totalTime' | 'cpuCost' | 'gpuCost' | 'totalCost' | 'epochCount';
+export type TrainingSortColumn =
+  'name' | 'createdAt' | 'updatedAt' | 'status' | 'totalTime' | 'cpuCost' | 'gpuCost' | 'totalCost' | 'epochCount';
 
 interface ProjectTrainingsTabProps {
   projectId: string;
@@ -47,12 +44,14 @@ const ProjectTrainingsTab: React.FC<ProjectTrainingsTabProps> = ({
   onSort,
   isAuthenticated
 }) => {
-  const canWrite = useWriteCapabilities('training', trainings.map(row => row._id));
+  const canWrite = useWriteCapabilities(
+    'training',
+    trainings.map((row) => row._id)
+  );
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  
+
   const [selectedTrainingIds, setSelectedTrainingIds] = useState<Set<string>>(new Set());
-  
+
   // Edit/Delete Dialog States
   const [trainingModalOpen, setTrainingModalOpen] = useState(false);
   const [editingTrainingId, setEditingTrainingId] = useState<string | null>(null);
@@ -60,25 +59,23 @@ const ProjectTrainingsTab: React.FC<ProjectTrainingsTabProps> = ({
   const [trainingName, setTrainingName] = useState('');
   const [trainingDescription, setTrainingDescription] = useState('');
   const [selectedProjectId, setSelectedProjectId] = useState('');
-  const [selectedStatus, setSelectedStatus] = useState<'pending' | 'running' | 'completed' | 'failed' | 'stalled'>('pending');
+  const [selectedStatus, setSelectedStatus] = useState<'pending' | 'running' | 'completed' | 'failed' | 'stalled'>(
+    'pending'
+  );
   const [trainingTags, setTrainingTags] = useState<string[]>([]);
-  
+
   // The dialog's project picker and tag suggestions, loaded once it is open:
   // opening used to await every dataset analysis and every project first, which
   // is what made the edit button feel unresponsive.
-  const { data: projectsData, isLoading: loadingProjects } = useQuery({
-    queryKey: ['projects', 'all'],
-    queryFn: () => projectService.getProjects(),
-    staleTime: 5 * 60 * 1000,
-    enabled: trainingModalOpen
-  });
+  const { data: projectsData, isLoading: loadingProjects } = useAllProjects(trainingModalOpen);
+  const refreshRuns = useRefreshProjectRuns(projectId);
   const projects = projectsData?.data || [];
   const { availableTags } = useTrainingTags(trainingModalOpen);
 
   const [savingTraining, setSavingTraining] = useState(false);
   const [trainingError, setTrainingError] = useState<string | null>(null);
   const [trainingSuccess, setTrainingSuccess] = useState<string | null>(null);
-  
+
   const [deleteTrainingDialogOpen, setDeleteTrainingDialogOpen] = useState(false);
   const [deleteTrainingId, setDeleteTrainingId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -135,12 +132,10 @@ const ProjectTrainingsTab: React.FC<ProjectTrainingsTabProps> = ({
       setTrainingModalOpen(false);
       setEditingTrainingId(null);
       // Refresh trainings list and related stats
-      queryClient.invalidateQueries({ queryKey: ['project-trainings-full', projectId] });
-      queryClient.invalidateQueries({ queryKey: ['project-stats', projectId] });
-      queryClient.invalidateQueries({ queryKey: ['project-dashboard-stats', projectId] });
+      refreshRuns();
     } catch (err) {
       logError('Failed to update training:', err);
-      setTrainingError(err instanceof Error ? err.message : 'Failed to update training');
+      setTrainingError(errorMessage(err, 'Failed to update training'));
     } finally {
       setSavingTraining(false);
     }
@@ -159,13 +154,11 @@ const ProjectTrainingsTab: React.FC<ProjectTrainingsTabProps> = ({
       await trainingService.deleteTraining(deleteTrainingId);
       setDeleteTrainingDialogOpen(false);
       setDeleteTrainingId(null);
-      queryClient.invalidateQueries({ queryKey: ['project-trainings-full', projectId] });
-      queryClient.invalidateQueries({ queryKey: ['project-stats', projectId] });
-      queryClient.invalidateQueries({ queryKey: ['project-dashboard-stats', projectId] });
+      refreshRuns();
     } catch (err) {
       logError('Failed to delete training:', err);
       // The dialog stays open with the reason, rather than a button that quietly did nothing.
-      setDeleteTrainingError(err instanceof Error ? err.message : 'Failed to delete the training');
+      setDeleteTrainingError(errorMessage(err, 'Failed to delete the training'));
     } finally {
       setIsDeleting(false);
     }
@@ -187,9 +180,9 @@ const ProjectTrainingsTab: React.FC<ProjectTrainingsTabProps> = ({
           </Button>
         )}
       </Box>
-      <TrainingsTable 
+      <TrainingsTable
         canWrite={canWrite}
-        trainings={trainings} 
+        trainings={trainings}
         isLoading={isLoading}
         page={page}
         rowsPerPage={rowsPerPage}

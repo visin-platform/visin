@@ -88,7 +88,7 @@ export const describeRanges = (epochs: Epoch[]): string[] =>
  * decides which epoch is called best.
  */
 export const describePeaks = (metrics: TrainingSummary['metrics']): string[] => [
-  'Best epoch per result, with the direction that makes it best (the project\'s setting, or assumed from the name where it has none):',
+  "Best epoch per result, with the direction that makes it best (the project's setting, or assumed from the name where it has none):",
   ...metrics.map(
     (entry) =>
       `- ${entry.path}: best ${metric(entry.best.value)} at epoch ${entry.best.epoch} ` +

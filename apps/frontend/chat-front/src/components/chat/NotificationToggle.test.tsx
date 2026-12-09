@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryWrapper } from '../../test/QueryWrapper';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ToastHost } from '@visin/frontend-core';
 import { NotificationToggle } from './NotificationToggle';
 
 const push = vi.hoisted(() => ({
@@ -50,7 +51,10 @@ describe('NotificationToggle', () => {
     const button = await screen.findByRole('button', { name: 'Turn on notifications' });
     expect(button).toHaveAttribute('aria-pressed', 'false');
     await userEvent.click(button);
-    expect(await screen.findByRole('button', { name: 'Turn off notifications' })).toHaveAttribute('aria-pressed', 'true');
+    expect(await screen.findByRole('button', { name: 'Turn off notifications' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
     expect(push.enableNotifications).toHaveBeenCalledTimes(1);
   });
 
@@ -68,12 +72,21 @@ describe('NotificationToggle', () => {
     render(<NotificationToggle />, { wrapper: QueryWrapper });
     await userEvent.click(await screen.findByRole('button', { name: 'Turn on notifications' }));
     await waitFor(() => expect(push.enableNotifications).toHaveBeenCalled());
-    expect(await screen.findByRole('button', { name: 'Turn on notifications' })).toHaveAttribute('aria-pressed', 'false');
+    expect(await screen.findByRole('button', { name: 'Turn on notifications' })).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    );
   });
 
   it('shows what went wrong instead of failing silently', async () => {
     push.enableNotifications.mockRejectedValue(new Error('This server is not set up to send notifications.'));
-    render(<NotificationToggle />, { wrapper: QueryWrapper });
+    render(
+      <>
+        <NotificationToggle />
+        <ToastHost />
+      </>,
+      { wrapper: QueryWrapper }
+    );
     await userEvent.click(await screen.findByRole('button', { name: 'Turn on notifications' }));
     expect(await screen.findByText('This server is not set up to send notifications.')).toBeInTheDocument();
   });

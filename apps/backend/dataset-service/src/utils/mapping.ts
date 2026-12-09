@@ -17,8 +17,7 @@ export type EntryClassification =
   | { type: 'skipped'; path: string }
   | { type: 'invalid'; path: string; reason: string };
 
-const contains = (folder: string, entryPath: string): boolean =>
-  folder === '' || entryPath.startsWith(`${folder}/`);
+const contains = (folder: string, entryPath: string): boolean => folder === '' || entryPath.startsWith(`${folder}/`);
 
 /**
  * What one zip entry becomes under a mapping.

@@ -5,7 +5,7 @@ const validJob = {
   createdBy: { userId: 'u1', email: 'Owner@X.com' },
   datasetId: 'd1',
   sensors: [{ key: 'camera', group: 'frames' }],
-  classes: [{ key: 'car', name: 'Car', color: '#ff0000', maskIndex: 1 }],
+  classes: [{ key: 'car', name: 'Car', color: '#ff0000', maskIndex: 1 }]
 };
 
 describe('LabelJob model', () => {
@@ -35,7 +35,7 @@ describe('LabelJob model', () => {
       taskType: 'single_choice',
       status: 'live',
       sensors: [{ key: 'sonar', group: 'g' }],
-      classes: [{ key: 'a', name: 'A', color: '#000000', maskIndex: 1, tools: ['polygon'] }],
+      classes: [{ key: 'a', name: 'A', color: '#000000', maskIndex: 1, tools: ['polygon'] }]
     }).validateSync();
 
     expect(error?.errors.taskType).toBeDefined();

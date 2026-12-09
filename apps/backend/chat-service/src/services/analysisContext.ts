@@ -1,5 +1,4 @@
-import { BadRequestError } from '@visin/backend-core';
-import type { Request } from 'express';
+import { BadRequestError, type Caller } from '@visin/backend-core';
 import { peer, type Project } from './access';
 
 /** What a question to the analyst is about, as the person sent it: ids only, never names. */
@@ -23,20 +22,20 @@ export interface VerifiedAbout {
  * Checks, as the asker, that what a question is about can be read: the project, each run in it, or the paper. One
  * the person may not read is refused, never dropped, so an answer is never given about something it was not asked on.
  */
-export async function verifyAbout(req: Request, asked: AskedAbout): Promise<VerifiedAbout> {
+export async function verifyAbout(caller: Caller, asked: AskedAbout): Promise<VerifiedAbout> {
   if (asked.paperId && (asked.projectId || asked.trainingIds.length))
     throw new BadRequestError('Ask about a paper on its own, not together with a project');
   if (asked.trainingIds.length && !asked.projectId) throw new BadRequestError('Select a project for these runs');
   const about: VerifiedAbout = { trainingIds: [], trainingLabels: [] };
   if (asked.projectId) {
-    const project = await peer<Project>('VISION', `/api/projects/${asked.projectId}`, req);
+    const project = await peer<Project>('VISION', `/api/projects/${asked.projectId}`, caller);
     about.projectId = project._id;
     about.projectName = project.name;
     // Looked up together: a comparison is up to twenty runs, and one at a time held the send for each.
     const runs = await Promise.all(
       [...new Set(asked.trainingIds)].map(async (training) => ({
         id: training,
-        run: await peer<{ projectId: string; name: string }>('VISION', `/api/trainings/${training}`, req)
+        run: await peer<{ projectId: string; name: string }>('VISION', `/api/trainings/${training}`, caller)
       }))
     );
     for (const { id, run } of runs) {
@@ -47,7 +46,7 @@ export async function verifyAbout(req: Request, asked: AskedAbout): Promise<Veri
     }
   }
   if (asked.paperId) {
-    const paper = await peer<{ id: string; title: string }>('VISION', `/api/papers/${asked.paperId}`, req);
+    const paper = await peer<{ id: string; title: string }>('VISION', `/api/papers/${asked.paperId}`, caller);
     about.paperId = paper.id;
     about.paperTitle = paper.title;
   }

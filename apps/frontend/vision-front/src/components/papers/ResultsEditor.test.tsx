@@ -6,7 +6,15 @@ import ResultsEditor, { type ResultDraft } from './ResultsEditor';
 
 const Harness = ({ initial = [], onChange }: { initial?: ResultDraft[]; onChange?: (next: ResultDraft[]) => void }) => {
   const [value, setValue] = useState(initial);
-  return <ResultsEditor value={value} onChange={(next) => { setValue(next); onChange?.(next); }} />;
+  return (
+    <ResultsEditor
+      value={value}
+      onChange={(next) => {
+        setValue(next);
+        onChange?.(next);
+      }}
+    />
+  );
 };
 
 describe('ResultsEditor', () => {
@@ -39,7 +47,12 @@ describe('ResultsEditor', () => {
 
   it('keeps where a result is used, and removes one', async () => {
     const onChange = vi.fn();
-    render(<Harness initial={[{ kind: 'training', ref: 't1', note: '', name: 'window16', available: false }]} onChange={onChange} />);
+    render(
+      <Harness
+        initial={[{ kind: 'training', ref: 't1', note: '', name: 'window16', available: false }]}
+        onChange={onChange}
+      />
+    );
 
     expect(screen.getByText('Not public')).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Where used'), 'T');

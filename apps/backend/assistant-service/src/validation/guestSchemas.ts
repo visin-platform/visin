@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@visin/backend-core';
 
 export const projectSearchQuerySchema = z.object({ q: z.string().trim().max(100).default('') });
 

@@ -24,8 +24,13 @@ export const folderName = (folderPath: string): string => basename(folderPath) |
  * in `maxRows`, otherwise the deepest levels are left out — a zip with a folder
  * per sequence would otherwise bury its top-level layout under thousands of rows.
  */
-export const visibleFolders = (folders: ContentsFolder[], maxRows: number): { rows: ContentsFolder[]; omittedDeeper: boolean } => {
-  const nested = folders.filter((folder) => folder.depth > 0).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+export const visibleFolders = (
+  folders: ContentsFolder[],
+  maxRows: number
+): { rows: ContentsFolder[]; omittedDeeper: boolean } => {
+  const nested = folders
+    .filter((folder) => folder.depth > 0)
+    .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   let depth = Math.max(0, ...nested.map((folder) => folder.depth));
   let rows = nested;
   while (rows.length > maxRows && depth > 1) {
@@ -70,7 +75,8 @@ const MAX_SUGGESTED_GROUPS = 30;
  * split by condition or sequence still browses as its few kinds of image, and
  * each image keeps its full path, so the split itself is not lost.
  */
-const namedGroups = (folders: string[]): FolderMapping[] => folders.map((folder) => ({ folder, group: basename(folder) || 'root' }));
+const namedGroups = (folders: string[]): FolderMapping[] =>
+  folders.map((folder) => ({ folder, group: basename(folder) || 'root' }));
 
 /**
  * A first guess at the mapping: every folder that holds images or JSON directly
@@ -89,8 +95,12 @@ export const suggestMapping = (contents?: DatasetContents): FolderMapping[] => {
   if (leaves.length === 0) return [];
   if (leaves.length <= MAX_SUGGESTED_GROUPS) return namedGroups(leaves);
 
-  const topLevel = contents.folders.filter((folder) => folder.depth === 1 && (folder.images > 0 || folder.jsons > 0)).map((folder) => folder.path);
+  const topLevel = contents.folders
+    .filter((folder) => folder.depth === 1 && (folder.images > 0 || folder.jsons > 0))
+    .map((folder) => folder.path);
   const rootCounts = direct.get('');
   const rows = namedGroups(topLevel);
-  return rootCounts && (rootCounts.images > 0 || rootCounts.jsons > 0) ? [{ folder: '', group: 'root' }, ...rows] : rows;
+  return rootCounts && (rootCounts.images > 0 || rootCounts.jsons > 0)
+    ? [{ folder: '', group: 'root' }, ...rows]
+    : rows;
 };

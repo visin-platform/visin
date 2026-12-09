@@ -1,5 +1,10 @@
-import { Request, Response } from 'express';
-import { logger, fetchWithTimeout, UnauthorizedError } from '@visin/backend-core';
+import {
+  logger,
+  fetchWithTimeout,
+  UnauthorizedError,
+  type UserPayload as SignedInUser,
+  errorMessage
+} from '@visin/backend-core';
 import { generateJWT, UserPayload } from './jwtService';
 import { IUser } from '../models/User';
 import { ISession, Session, SignInMethod } from '../models/Session';
@@ -23,24 +28,6 @@ export const SESSION_MAX_AGE_MS = 90 * DAY_MS;
  * several verifies at once, and "last active" needs no finer grain.
  */
 export const SESSION_TOUCH_INTERVAL_MS = 5 * 60 * 1000;
-
-const BASE_COOKIE_OPTIONS = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'lax' as const,
-  domain: process.env.COOKIE_DOMAIN || 'localhost',
-  path: '/'
-};
-
-/** The cookie lasts as long as the session's idle expiry; renewal re-sets it. */
-export const sessionCookieOptions = (session: Pick<ISession, 'expiresAt'>) => ({
-  ...BASE_COOKIE_OPTIONS,
-  maxAge: Math.max(0, session.expiresAt.getTime() - Date.now())
-});
-
-export const clearSessionCookie = (res: Response): void => {
-  res.clearCookie('access_token', { domain: BASE_COOKIE_OPTIONS.domain, path: BASE_COOKIE_OPTIONS.path });
-};
 
 export const displayName = (user: Pick<IUser, 'firstName' | 'lastName' | 'email'>): string =>
   [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email;
@@ -83,30 +70,31 @@ export const getUserGroupRoles = async (userId: string): Promise<string[]> => {
       }
     }
   } catch (error) {
-    logger.warn('Failed to fetch user groups for JWT', { userId, error: (error as Error).message });
+    logger.warn('Failed to fetch user groups for JWT', { userId, error: errorMessage(error) });
   }
 
   return groupRoles;
 };
 
-interface SessionIdentity {
+export interface SessionIdentity {
   /** The display name carried in the token. */
   name?: string;
   picture?: string;
 }
 
-const userAgentOf = (req: Request): string | undefined => {
-  const userAgent = req.headers?.['user-agent'];
-  return typeof userAgent === 'string' ? userAgent.slice(0, 512) : undefined;
-};
+/** A signed token, and when the session behind it goes idle, which is how long a cookie holding it should last. */
+export interface SignedSession {
+  payload: UserPayload;
+  token: string;
+  expiresAt: Date;
+}
 
-/** Signs the token for `session`, with fresh group roles, and sets the cookie. */
+/** Signs the token for `session`, with fresh group roles. */
 async function mintSessionToken(
-  res: Response,
   session: ISession,
   user: { id: string; email: string; tokenVersion?: number },
   identity: SessionIdentity
-): Promise<{ payload: UserPayload; token: string }> {
+): Promise<SignedSession> {
   const payload: UserPayload = {
     id: user.id,
     email: user.email,
@@ -117,16 +105,15 @@ async function mintSessionToken(
     sid: session._id.toString()
   };
   const token = generateJWT(payload, session.absoluteExpiresAt);
-  res.cookie('access_token', token, sessionCookieOptions(session));
-  return { payload, token };
+  return { payload, token, expiresAt: session.expiresAt };
 }
 
-async function createSession(req: Request, userId: string, method: SignInMethod): Promise<ISession> {
+async function createSession(userAgent: string | undefined, userId: string, method: SignInMethod): Promise<ISession> {
   const now = Date.now();
   return Session.create({
     userId,
     method,
-    userAgent: userAgentOf(req),
+    userAgent: userAgent?.slice(0, 512),
     lastSeenAt: new Date(now),
     expiresAt: new Date(now + SESSION_IDLE_TTL_MS),
     absoluteExpiresAt: new Date(now + SESSION_MAX_AGE_MS)
@@ -134,24 +121,22 @@ async function createSession(req: Request, userId: string, method: SignInMethod)
 }
 
 /**
- * Signs a user in: a new session for this browser, its token, and the SSO
- * cookie. Google sign-in, password sign-in, setup and registration all come
+ * Signs a user in: a new session for this browser and its token. Google sign-in, password sign-in, setup and registration all come
  * through here, so a session is identical however it was obtained. Always a
  * fresh session — never an id the browser already held — so a session fixed
  * on someone before they signed in is never the one they are given.
  */
 export const startSession = async (
-  req: Request,
-  res: Response,
+  userAgent: string | undefined,
   dbUser: IUser,
   method: SignInMethod,
   identity: SessionIdentity = {}
-): Promise<{ payload: UserPayload; token: string }> => {
+): Promise<SignedSession> => {
   if (dbUser.kind === 'assistant') throw new UnauthorizedError('Bots cannot sign in');
-  if (dbUser.status === 'suspended' || dbUser.status === 'deleted') throw new UnauthorizedError('Account is not active');
-  const session = await createSession(req, dbUser._id.toString(), method);
+  if (dbUser.status === 'suspended' || dbUser.status === 'deleted')
+    throw new UnauthorizedError('Account is not active');
+  const session = await createSession(userAgent, dbUser._id.toString(), method);
   return mintSessionToken(
-    res,
     session,
     { id: dbUser._id.toString(), email: dbUser.email, tokenVersion: dbUser.tokenVersion },
     // The picture the person uploaded is the one their token carries, whatever the sign-in method offered.
@@ -161,15 +146,11 @@ export const startSession = async (
 
 /**
  * Renews the caller's session (`/auth/verify`, `/auth/refresh`): slides its
- * idle expiry, re-signs the token with fresh group roles, re-sets the cookie.
+ * idle expiry and re-signs the token with fresh group roles.
  */
-export const renewSession = async (
-  req: Request,
-  res: Response
-): Promise<{ payload: UserPayload; token: string }> => {
-  const user = req.user!;
-  if (!req.authSession) throw new UnauthorizedError('Session has ended');
-  let session = req.authSession;
+export const renewSession = async (user: SignedInUser, current: ISession | undefined): Promise<SignedSession> => {
+  if (!current) throw new UnauthorizedError('Session has ended');
+  let session = current;
 
   const now = Date.now();
   if (session.lastSeenAt.getTime() <= now - SESSION_TOUCH_INTERVAL_MS) {
@@ -184,8 +165,11 @@ export const renewSession = async (
     session = touched;
   }
 
-  return mintSessionToken(res, session, { id: user.id, email: user.email!, tokenVersion: user.tokenVersion },
-    { name: user.name, picture: user.picture });
+  return mintSessionToken(
+    session,
+    { id: user.id, email: user.email!, tokenVersion: user.tokenVersion },
+    { name: user.name, picture: user.picture }
+  );
 };
 
 /**
@@ -195,17 +179,18 @@ export const renewSession = async (
  * *updated* user, or the new token is stale on arrival.
  */
 export const continueSessionAlone = async (
-  req: Request,
-  res: Response,
+  user: SignedInUser | undefined,
+  current: ISession | undefined,
   updatedUser: IUser,
   identity: SessionIdentity = {}
-): Promise<{ payload: UserPayload; token: string }> => {
-  const current = req.authSession;
+): Promise<SignedSession> => {
   if (!current) throw new UnauthorizedError('Session has ended');
   await revokeOtherSessions(updatedUser._id.toString(), current._id.toString());
-  const resolvedIdentity = { name: identity.name ?? req.user?.name ?? displayName(updatedUser), picture: identity.picture ?? req.user?.picture };
+  const resolvedIdentity = {
+    name: identity.name ?? user?.name ?? displayName(updatedUser),
+    picture: identity.picture ?? user?.picture
+  };
   return mintSessionToken(
-    res,
     current,
     { id: updatedUser._id.toString(), email: updatedUser.email, tokenVersion: updatedUser.tokenVersion },
     resolvedIdentity

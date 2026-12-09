@@ -1,4 +1,4 @@
-import { INK, MONO } from '../../theme';
+import { INK, MONO } from '../../config/theme';
 
 /** The ink panel a code block sits in, the same as the landing page's snippet. */
 export const codeFrameSx = {

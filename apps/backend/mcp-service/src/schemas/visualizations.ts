@@ -32,12 +32,24 @@ export const visualizationsResponseSchema = z
  * Only what get_model_outputs says is checked; the rest rides along loose.
  */
 const datasetRefSchema = z
-  .object({ id: z.string().optional(), name: z.string().optional(), revision: z.string().optional(), archiveRevision: z.string().optional() })
+  .object({
+    id: z.string().optional(),
+    name: z.string().optional(),
+    revision: z.string().optional(),
+    archiveRevision: z.string().optional()
+  })
   .loose();
 
 export const modelOutputsSchema = z
   .object({
-    run: z.object({ id: z.string(), name: z.string(), epoch: z.number(), project: z.object({ name: z.string() }).loose().optional() }).loose(),
+    run: z
+      .object({
+        id: z.string(),
+        name: z.string(),
+        epoch: z.number(),
+        project: z.object({ name: z.string() }).loose().optional()
+      })
+      .loose(),
     model: z
       .object({
         id: z.string(),
@@ -45,18 +57,28 @@ export const modelOutputsSchema = z
         filename: z.string().optional(),
         size: z.number().optional(),
         sha256: z.string().optional(),
-        license: z.object({ id: z.string(), name: z.string().optional(), url: z.string().optional() }).loose().optional(),
+        license: z
+          .object({ id: z.string(), name: z.string().optional(), url: z.string().optional() })
+          .loose()
+          .optional(),
         credit: z.string().optional(),
         modelInfo: z.record(z.string(), z.unknown()).optional(),
-        parity: z.object({ maxAbsDiff: z.number(), argmaxMismatchFraction: z.number(), frames: z.number() }).loose().optional(),
+        parity: z
+          .object({ maxAbsDiff: z.number(), argmaxMismatchFraction: z.number(), frames: z.number() })
+          .loose()
+          .optional(),
         sourceSha256: z.string().optional(),
         file: z.string()
       })
       .loose(),
-    sameCheckpoint: z.array(z.object({ format: z.string(), size: z.number().optional(), file: z.string() }).loose()).catch([]),
+    sameCheckpoint: z
+      .array(z.object({ format: z.string(), size: z.number().optional(), file: z.string() }).loose())
+      .catch([]),
     trainedOn: datasetRefSchema.optional(),
     checkpoint: z.object({ epoch: z.number(), sha256: z.string().optional() }).loose(),
-    predictedOn: z.array(z.object({ dataset: datasetRefSchema.nullable(), frames: z.array(z.string()) }).loose()).catch([]),
+    predictedOn: z
+      .array(z.object({ dataset: datasetRefSchema.nullable(), frames: z.array(z.string()) }).loose())
+      .catch([]),
     totals: z.record(z.string(), z.number()).catch({}),
     metrics: z
       .object({
@@ -80,8 +102,6 @@ export const modelOutputsSchema = z
   .loose();
 export type ModelOutputs = z.infer<typeof modelOutputsSchema>;
 
-export const visualizationTypesResponseSchema = z
-  .object({ types: z.array(z.string()).catch([]) })
-  .loose();
+export const visualizationTypesResponseSchema = z.object({ types: z.array(z.string()).catch([]) }).loose();
 
 export type Visualization = z.infer<typeof visualizationSchema>;

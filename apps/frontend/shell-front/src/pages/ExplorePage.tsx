@@ -2,10 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import { Box, Button, Chip, InputAdornment, Link, MenuItem, TextField, Typography } from '@mui/material';
 import { Search } from '@mui/icons-material';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useConfig } from '../config/ConfigProvider';
 import { useAuth } from '../contexts/AuthContext';
-import { exploreApi, type Pagination } from '../services/exploreApi';
+import type { Pagination, PublicFinding } from '../services/exploreApi';
 import type { HomeFinding } from '../services/homeApi';
 import { cardGridSx } from '../components/explore/cardGrid';
 import { CardSkeletons, DatasetCard, ProjectCard } from '../components/explore/cards';
@@ -15,6 +14,13 @@ import { LeaderboardPanel } from '../components/explore/LeaderboardPanel';
 import { catalogueFigures } from '../components/explore/catalogueFigures';
 import { VisitorBanner } from '../components/explore/VisitorBanner';
 import { FindingsSection } from '../components/home/FindingsSection';
+import {
+  useExploreDatasets,
+  useExploreLeaderboard,
+  useExploreModels,
+  useExploreProjects,
+  usePublicFindings
+} from '../queries/useExplore';
 
 /** Shown per kind in "All"; a single kind pages through everything, this many at a time. */
 const OVERVIEW_COUNT = 6;
@@ -122,11 +128,24 @@ const hasMore = (pages: { pagination: Pagination }[] | undefined): boolean => {
  * Each part is fed by one service and left out where that service's URL is not configured, rather than shown
  * failing. The state that makes a view shareable (kind, search, order) lives in the address.
  */
+// The findings panel is the home page's, which reads its own row shape. Kept out of the component, so the rows are
+// mapped once per fetch rather than on every render.
+const asHomeFindings = (rows: PublicFinding[]): HomeFinding[] =>
+  rows.map((row) => ({
+    _id: row.id,
+    projectId: row.project.id,
+    trainingId: row.trainingId,
+    title: row.title,
+    authorKind: row.authorKind,
+    authorLabel: row.authorLabel,
+    createdAt: row.createdAt
+  }));
+
 export function ExplorePage({ now }: ExplorePageProps) {
   const config = useConfig();
   const { isAuthenticated, isLoading, signup } = useAuth();
-  const vision = Boolean(config.VISION_API_URL);
-  const datasetsOn = Boolean(config.DATASET_API_URL);
+  const vision = Boolean(config.VISION_PUBLIC_URL);
+  const datasetsOn = Boolean(config.DATASET_PUBLIC_URL);
   const today = useMemo(() => now ?? new Date(), [now]);
   const [params, setParams] = useSearchParams();
   const requested = params.get('type');
@@ -159,53 +178,12 @@ export function ExplorePage({ now }: ExplorePageProps) {
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [typed, search]);
 
-  const projects = useInfiniteQuery({
-    queryKey: ['explore', 'projects', search, sort],
-    queryFn: ({ pageParam }) => exploreApi.publicProjects({ search, sort, page: pageParam, limit: PAGE_SIZE }),
-    initialPageParam: 1,
-    getNextPageParam: (last) => (last.pagination.page < last.pagination.pages ? last.pagination.page + 1 : undefined),
-    enabled: vision
-  });
-  const datasets = useInfiniteQuery({
-    queryKey: ['explore', 'datasets', search],
-    queryFn: ({ pageParam }) => exploreApi.publicDatasets({ search, page: pageParam, limit: PAGE_SIZE }),
-    initialPageParam: 1,
-    getNextPageParam: (last) => (last.pagination.page < last.pagination.pages ? last.pagination.page + 1 : undefined),
-    enabled: datasetsOn
-  });
-  const models = useInfiniteQuery({
-    queryKey: ['explore', 'models', search],
-    queryFn: ({ pageParam }) => exploreApi.publicModels({ search, page: pageParam, limit: PAGE_SIZE }),
-    initialPageParam: 1,
-    getNextPageParam: (last) => (last.pagination.page < last.pagination.pages ? last.pagination.page + 1 : undefined),
-    enabled: vision
-  });
-  const leaderboard = useQuery({
-    queryKey: ['explore', 'leaderboard'],
-    queryFn: () => exploreApi.leaderboard(LEADERBOARD_SHOWN),
-    enabled: vision
-  });
-  const latestFindings = useQuery({
-    queryKey: ['explore', 'findings'],
-    queryFn: () => exploreApi.publicFindings(FINDINGS_SHOWN),
-    enabled: vision
-  });
-  // The findings panel is the home page's, which reads its own row shape.
-  const findings = useQuery({
-    queryKey: ['explore', 'findings'],
-    queryFn: () => exploreApi.publicFindings(FINDINGS_SHOWN),
-    enabled: vision,
-    select: (rows): HomeFinding[] =>
-      rows.map((row) => ({
-        _id: row.id,
-        projectId: row.project.id,
-        trainingId: row.trainingId,
-        title: row.title,
-        authorKind: row.authorKind,
-        authorLabel: row.authorLabel,
-        createdAt: row.createdAt
-      }))
-  });
+  const projects = useExploreProjects(search, sort, PAGE_SIZE, vision);
+  const datasets = useExploreDatasets(search, PAGE_SIZE, datasetsOn);
+  const models = useExploreModels(search, PAGE_SIZE, vision);
+  const leaderboard = useExploreLeaderboard(LEADERBOARD_SHOWN, vision);
+  const latestFindings = usePublicFindings(FINDINGS_SHOWN, vision);
+  const findings = usePublicFindings(FINDINGS_SHOWN, vision, asHomeFindings);
   const projectNames = useMemo(
     () => new Map((latestFindings.data ?? []).map((row) => [row.project.id, row.project.name])),
     [latestFindings.data]
@@ -326,7 +304,7 @@ export function ExplorePage({ now }: ExplorePageProps) {
               }}
               sx={{ width: { xs: '100%', sm: 280 } }}
             />
-            {(config.AUTH_SERVICE_URL || config.GROUP_SERVICE_URL) && (
+            {(config.AUTH_PUBLIC_URL || config.GROUP_PUBLIC_URL) && (
               <Link component={RouterLink} to="/people" underline="none" sx={{ fontSize: 14, fontWeight: 600 }}>
                 Browse people
               </Link>

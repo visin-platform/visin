@@ -26,20 +26,36 @@ describe('checkpoint sources', () => {
 describe('describeData', () => {
   it('names each kind of data by what pins it, with a short commit unless the whole is asked for', () => {
     expect(describeData({ kind: 'hf', repo: 'acme/frames', commit: COMMIT })).toBe('Hub dataset acme/frames @ 3f2a1c9');
-    expect(describeData({ kind: 'hf', repo: 'acme/frames', commit: COMMIT }, { full: true })).toBe(`Hub dataset acme/frames @ ${COMMIT}`);
-    expect(describeData({ kind: 'external', label: 'Road frames', manifestSha256: 'b'.repeat(64) })).toBe('Road frames');
-    expect(describeData({ kind: 'external', manifestSha256: 'b'.repeat(64) })).toBe(`Sample manifest ${'b'.repeat(64)}`);
+    expect(describeData({ kind: 'hf', repo: 'acme/frames', commit: COMMIT }, { full: true })).toBe(
+      `Hub dataset acme/frames @ ${COMMIT}`
+    );
+    expect(describeData({ kind: 'external', label: 'Road frames', manifestSha256: 'b'.repeat(64) })).toBe(
+      'Road frames'
+    );
+    expect(describeData({ kind: 'external', manifestSha256: 'b'.repeat(64) })).toBe(
+      `Sample manifest ${'b'.repeat(64)}`
+    );
     expect(describeData({ kind: 'external' })).toBe('External data');
     expect(describeData({ kind: 'visin', datasetId: 'd1' })).toBe('Visin dataset d1');
-    expect(describeData({ kind: 'visin', archiveSha256: 'c'.repeat(64) })).toBe(`Visin dataset archive ${'c'.repeat(64)}`);
+    expect(describeData({ kind: 'visin', archiveSha256: 'c'.repeat(64) })).toBe(
+      `Visin dataset archive ${'c'.repeat(64)}`
+    );
     expect(describeData({ kind: 'visin' })).toBe('A Visin dataset');
   });
 });
 
 describe('checkpoint forms', () => {
   it('build the checkpoint each kind describes, leaving out an empty optional field', () => {
-    expect(checkpointForms.local.build({ sha256: ' abc ', label: ' x ' })).toEqual({ kind: 'local', sha256: 'abc', label: 'x' });
-    expect(checkpointForms.hf.build({ repo: 'a/b', commit: COMMIT, path: ' ' })).toEqual({ kind: 'hf', repo: 'a/b', commit: COMMIT });
+    expect(checkpointForms.local.build({ sha256: ' abc ', label: ' x ' })).toEqual({
+      kind: 'local',
+      sha256: 'abc',
+      label: 'x'
+    });
+    expect(checkpointForms.hf.build({ repo: 'a/b', commit: COMMIT, path: ' ' })).toEqual({
+      kind: 'hf',
+      repo: 'a/b',
+      commit: COMMIT
+    });
     expect(checkpointForms.hf.build({ repo: 'a/b', commit: COMMIT, path: 'w.pt' })).toMatchObject({ path: 'w.pt' });
   });
 

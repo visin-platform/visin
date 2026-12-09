@@ -14,7 +14,8 @@ const IGNORE_VALUE = 255;
 export const semanticPng: FormatModule = {
   id: 'semantic-png',
   name: 'Semantic PNG',
-  description: 'One class-index PNG per image plus classes.json, Cityscapes style. Segmentation training reads it as is. Masks only.',
+  description:
+    'One class-index PNG per image plus classes.json, Cityscapes style. Segmentation training reads it as is. Masks only.',
   boxes: false,
   masks: true,
 
@@ -50,7 +51,9 @@ export const semanticPng: FormatModule = {
   async parse({ names, read }, { sizeOf }): Promise<ImportedLabels> {
     const warnings: string[] = [];
     const classesName = names.find((name) => /(^|\/)classes\.json$/i.test(name));
-    const file = classesName ? parseJson<ClassesFile | NonNullable<ClassesFile['classes']>>(await read(classesName)) : undefined;
+    const file = classesName
+      ? parseJson<ClassesFile | NonNullable<ClassesFile['classes']>>(await read(classesName))
+      : undefined;
     const list = Array.isArray(file) ? file : file?.classes || [];
     const unlabeled = !Array.isArray(file) && typeof file?.unlabeled === 'number' ? file.unlabeled : undefined;
 
@@ -58,14 +61,20 @@ export const semanticPng: FormatModule = {
       .map((entry) => ({
         index: Number(entry.index ?? entry.id),
         name: String(entry.name ?? ''),
-        color: Array.isArray(entry.color) ? (entry.color as [number, number, number]) : typeof entry.color === 'string' ? rgbOf(entry.color) : undefined
+        color: Array.isArray(entry.color)
+          ? (entry.color as [number, number, number])
+          : typeof entry.color === 'string'
+            ? rgbOf(entry.color)
+            : undefined
       }))
       .filter((entry) => Number.isInteger(entry.index) && entry.name !== '' && entry.index !== unlabeled)
       .sort((a, b) => a.index - b.index);
     const classes = entries.map((entry) => entry.name);
     const positionOfValue = new Map(entries.map((entry, i) => [entry.index, i + 1]));
     const positionOfColor = new Map(
-      entries.filter((entry) => entry.color).map((entry, i) => [hexOf(entry.color as [number, number, number]), positionOfValue.get(entry.index) ?? i + 1])
+      entries
+        .filter((entry) => entry.color)
+        .map((entry, i) => [hexOf(entry.color as [number, number, number]), positionOfValue.get(entry.index) ?? i + 1])
     );
 
     const frames: ImportedFrame[] = [];
@@ -98,7 +107,10 @@ export const semanticPng: FormatModule = {
         continue;
       }
       const mask: RawMask = { width: png.width, height: png.height, data };
-      const negative = (png.colorType === 0 || png.colorType === 3) && !positionOfValue.has(unlabeled ?? 0) && png.data.every((value) => value === (unlabeled ?? 0));
+      const negative =
+        (png.colorType === 0 || png.colorType === 3) &&
+        !positionOfValue.has(unlabeled ?? 0) &&
+        png.data.every((value) => value === (unlabeled ?? 0));
       frames.push({ stem, boxes: [], mask, ...(negative ? { negative: true as const } : {}) });
     }
     if (!classesName) warnings.push('no classes.json found; mask values could not be named');

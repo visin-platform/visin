@@ -4,7 +4,16 @@ import OutputLegend from './OutputLegend';
 
 describe('OutputLegend', () => {
   it('names the classes a mask uses, and only those', () => {
-    render(<OutputLegend kind="mask" classes={[{ index: 0, name: 'road' }, { index: 1, name: 'car' }]} present={[1]} />);
+    render(
+      <OutputLegend
+        kind="mask"
+        classes={[
+          { index: 0, name: 'road' },
+          { index: 1, name: 'car' }
+        ]}
+        present={[1]}
+      />
+    );
     expect(screen.getByRole('list', { name: 'Classes' })).toHaveTextContent('car');
     expect(screen.queryByText('road')).not.toBeInTheDocument();
   });

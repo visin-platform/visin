@@ -6,15 +6,19 @@ import { discoverAggregateVocabulary } from '@/components/result-tables/aggregat
 import { resolveTaxonomy } from '@/taxonomy/resolveTaxonomy';
 import { DEFAULT_CLASS_METRICS } from '@/components/result-tables/performanceMetricsUtils';
 
-const epoch = (epochNum: number, valMeanIoU: number | undefined, valExtra: Record<string, unknown> = {}): ComparisonEpoch =>
+const epoch = (
+  epochNum: number,
+  valMeanIoU: number | undefined,
+  valExtra: Record<string, unknown> = {}
+): ComparisonEpoch =>
   ({
     epoch: epochNum,
     epoch_time: 60,
     timestamp: '2026-01-01T00:00:00Z',
     results: {
-      val: valMeanIoU === undefined ? undefined : { mean_iou: valMeanIoU, ...valExtra },
-    },
-  } as unknown as ComparisonEpoch);
+      val: valMeanIoU === undefined ? undefined : { mean_iou: valMeanIoU, ...valExtra }
+    }
+  }) as unknown as ComparisonEpoch;
 
 const makeComparison = (overrides: Partial<TrainingComparison> = {}): TrainingComparison =>
   ({
@@ -23,25 +27,25 @@ const makeComparison = (overrides: Partial<TrainingComparison> = {}): TrainingCo
       name: 'Run_1 & Test',
       status: 'completed',
       createdAt: '2026-01-01T00:00:00Z',
-      updatedAt: '2026-01-02T00:00:00Z',
+      updatedAt: '2026-01-02T00:00:00Z'
     },
     metrics: {
       totalEpochs: 2,
       totalTime: 3600,
       avgEpochTime: 60,
       maxEpochTime: 90,
-      cost: { totalHours: 1, cpuCost: 0.1, gpuCost: 0.2, totalCost: 0.3 },
+      cost: { totalHours: 1, cpuCost: 0.1, gpuCost: 0.2, totalCost: 0.3 }
     },
     lastEpoch: null,
     epochs: [
       epoch(1, 0.6, { car: { iou: 0.5, precision: 0.4, recall: 0.3, f1_score: 0.35 } }),
-      epoch(2, 0.8, { car: { iou: 0.7, precision: 0.6, recall: 0.5, f1: 0.55 } }),
+      epoch(2, 0.8, { car: { iou: 0.7, precision: 0.6, recall: 0.5, f1: 0.55 } })
     ],
     aggregatedEvaluations: null,
     testResultsCount: 0,
     benchmarks: [],
-    ...overrides,
-  } as unknown as TrainingComparison);
+    ...overrides
+  }) as unknown as TrainingComparison;
 
 describe('generateTrainingLatex', () => {
   it('returns an empty string for no comparison data', () => {
@@ -82,11 +86,11 @@ describe('generateTrainingLatex', () => {
   it('sorts multiple trainings by top-10 val mIoU and reports N/A per class for a training missing that class', () => {
     const strong = makeComparison({
       training: { _id: 't1', name: 'Strong', status: 'completed', createdAt: '', updatedAt: '' } as never,
-      epochs: [epoch(1, 0.9, { car: { iou: 0.9, precision: 0.9, recall: 0.9, f1: 0.9 } })],
+      epochs: [epoch(1, 0.9, { car: { iou: 0.9, precision: 0.9, recall: 0.9, f1: 0.9 } })]
     });
     const weakNoClassData = makeComparison({
       training: { _id: 't2', name: 'Weak', status: 'completed', createdAt: '', updatedAt: '' } as never,
-      epochs: [epoch(1, 0.2, {})],
+      epochs: [epoch(1, 0.2, {})]
     });
 
     const latex = generateTrainingLatex([weakNoClassData, strong], 2, 100);
@@ -104,13 +108,19 @@ describe('generateTestingLatex', () => {
     training: { _id: 't1', name: 'Run & 1', status: 'completed', createdAt: '', updatedAt: '' },
     aggregatedResults: {
       day_fair: {
-        human: { iou: { mean: 0.5 }, precision: { mean: 0.6 }, recall: { mean: 0.7 }, f1_score: { mean: 0.65 }, ap: { mean: 0.55 } },
+        human: {
+          iou: { mean: 0.5 },
+          precision: { mean: 0.6 },
+          recall: { mean: 0.7 },
+          f1_score: { mean: 0.65 },
+          ap: { mean: 0.55 }
+        },
         sign: { iou: { mean: 0.4 } },
         vehicle: { iou: { mean: 0.8 } },
-        overall: { fw_iou: { mean: 0.75 } },
-      },
+        overall: { fw_iou: { mean: 0.75 } }
+      }
     },
-    testResultsCount: 1,
+    testResultsCount: 1
   };
 
   /** Project config naming both conditions, so `snow` shows even with no data. */
@@ -180,10 +190,17 @@ describe('generateBenchmarkingLatex', () => {
       {
         training_name: 'Run_1',
         results: [
-          { device_type: 'gpu', mean_time_ms: 10, std_time_ms: 1, fps: 20, gpu_memory_mean_mb: 512, gpu_memory_std_mb: 10 },
-          { device: 'CPU-x86', mean_time_ms: 50, fps: 5, ram_memory_mean_mb: 256 },
-        ],
-      },
+          {
+            device_type: 'gpu',
+            mean_time_ms: 10,
+            std_time_ms: 1,
+            fps: 20,
+            gpu_memory_mean_mb: 512,
+            gpu_memory_std_mb: 10
+          },
+          { device: 'CPU-x86', mean_time_ms: 50, fps: 5, ram_memory_mean_mb: 256 }
+        ]
+      }
     ];
 
     const latex = generateBenchmarkingLatex(benchmarksData);

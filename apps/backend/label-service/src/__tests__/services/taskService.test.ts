@@ -114,7 +114,7 @@ const annotationsOnTask = (docs: Record<string, unknown>[] = []) => {
 
 const signAll = () =>
   mockedFiles.getDownloadUrls.mockImplementation(async function (fileIds: string[]) {
-    return Object.fromEntries(fileIds.map((fileId) => [fileId, `signed:${fileId}`]));
+    return { urls: Object.fromEntries(fileIds.map((fileId) => [fileId, `signed:${fileId}`])), expiresMs: 0 };
   });
 
 beforeEach(() => {
@@ -175,7 +175,9 @@ describe('nextTask', () => {
   });
 
   it('exposes only what the editor acts on, never storage ids or leases', async () => {
-    mockedTask.findOneAndUpdate.mockResolvedValue(frameTask({ leases: [{ userId: 'u1', expiresAt: new Date() }], answeredBy: ['x'] }));
+    mockedTask.findOneAndUpdate.mockResolvedValue(
+      frameTask({ leases: [{ userId: 'u1', expiresAt: new Date() }], answeredBy: ['x'] })
+    );
 
     const { task } = (await svc.nextTask(activeJob(), user))!;
 
@@ -203,7 +205,7 @@ describe('nextTask', () => {
 
   it('fails when a file cannot be signed', async () => {
     mockedTask.findOneAndUpdate.mockResolvedValue(frameTask());
-    mockedFiles.getDownloadUrls.mockResolvedValue({ 'f-frame': 'u' });
+    mockedFiles.getDownloadUrls.mockResolvedValue({ urls: { 'f-frame': 'u' }, expiresMs: 0 });
 
     await expect(svc.nextTask(activeJob(), user)).rejects.toThrow(NotFoundError);
   });

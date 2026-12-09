@@ -1,5 +1,5 @@
 import { ContentSkeleton } from '../common/ContentSkeleton';
-import { EmptyState } from '@visin/frontend-core';
+import { EmptyState, errorMessage } from '@visin/frontend-core';
 import { ImageOutlined } from '@mui/icons-material';
 import React, { useEffect, useState } from 'react';
 import {
@@ -15,8 +15,8 @@ import {
   TextField,
   Typography
 } from '@mui/material';
-import { useQuery, keepPreviousData } from '@tanstack/react-query';
-import { DatasetItem, listItems } from '../../services/datasetService';
+import { DatasetItem } from '../../services/datasetService';
+import { useDatasetImages } from '../../queries/useDatasets';
 
 const PAGE_SIZE = 60;
 
@@ -43,13 +43,7 @@ const DatasetImageGrid: React.FC<DatasetImageGridProps> = ({ datasetId, groups, 
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const { data, isLoading, isFetching, error } = useQuery({
-    queryKey: ['dataset-items', datasetId, group, search, page],
-    queryFn: () => listItems(datasetId, { kind: 'image', group, search: search || undefined, page, limit: PAGE_SIZE }),
-    placeholderData: keepPreviousData,
-    // Signed URLs last an hour; refetch well before a long-open page goes blank.
-    staleTime: 30 * 60 * 1000
-  });
+  const { data, isLoading, isFetching, error } = useDatasetImages(datasetId, group, search, page, PAGE_SIZE);
 
   const selectGroup = (name?: string) => {
     setGroup(name);
@@ -82,7 +76,7 @@ const DatasetImageGrid: React.FC<DatasetImageGridProps> = ({ datasetId, groups, 
         />
       </Stack>
 
-      {error && <Alert severity="error">{error instanceof Error ? error.message : 'Could not load images'}</Alert>}
+      {error && <Alert severity="error">{errorMessage(error, 'Could not load images')}</Alert>}
       {isLoading ? (
         <ContentSkeleton label="Loading dataset images" cards />
       ) : data && data.items.length === 0 ? (

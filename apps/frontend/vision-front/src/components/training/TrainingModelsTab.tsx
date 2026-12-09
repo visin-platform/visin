@@ -24,7 +24,13 @@ const checkpointLabel = (checkpoint: StoredModelReference[]) => {
  * The models this deployment keeps for a run, one checkpoint at a time: what it is, what it was trained and run on,
  * and what it produced. A `.pth` and the ONNX export made from it are one checkpoint.
  */
-const TrainingModelsTab: React.FC<TrainingModelsTabProps> = ({ trainingId, models, selectedModelId, onSelectModel, onShowTab }) => {
+const TrainingModelsTab: React.FC<TrainingModelsTabProps> = ({
+  trainingId,
+  models,
+  selectedModelId,
+  onSelectModel,
+  onShowTab
+}) => {
   const checkpoints = storedCheckpoints(models);
   const named = checkpoints.find((checkpoint) => checkpoint.some((model) => model._id === selectedModelId));
   const selected = named ?? checkpoints.find((checkpoint) => servableModel(checkpoint)) ?? checkpoints[0];

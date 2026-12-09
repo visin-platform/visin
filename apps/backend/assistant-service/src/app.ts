@@ -12,14 +12,21 @@ import { PROVIDER_REPLAY_VERSION } from './services/providers';
 export function createApp() {
   const app = createBaseApp({ corsAllowedHeaders: STANDARD_CORS_ALLOWED_HEADERS });
   if (process.env.GUEST_TRUSTED_PROXY)
-    app.set('trust proxy', process.env.GUEST_TRUSTED_PROXY.split(',').map((s) => s.trim()));
+    app.set(
+      'trust proxy',
+      process.env.GUEST_TRUSTED_PROXY.split(',').map((s) => s.trim())
+    );
   app.use((_req, res, next) => {
     res.setHeader('X-Visin-Assistant-Replay', PROVIDER_REPLAY_VERSION);
     next();
   });
   app.get(
     '/health',
-    createHealthCheckHandler({ serviceName: 'assistant-service', description: 'Vivi, the assistants', checkMongo: true })
+    createHealthCheckHandler({
+      serviceName: 'assistant-service',
+      description: 'Vivi, the assistants',
+      checkMongo: true
+    })
   );
   app.use('/api/assistant/guest', createGuestRoutes());
   app.use('/api/assistant', createServiceRoutes());

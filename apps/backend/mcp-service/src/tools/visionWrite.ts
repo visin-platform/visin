@@ -44,10 +44,7 @@ function registerWriteTools(server: McpServer, caller: Caller): void {
           ...(isPublic === undefined ? {} : { visibility: isPublic ? 'public' : 'private' }),
           ...(groupId ? { owner: { kind: 'group', id: groupId } } : {})
         });
-        return ok(
-          `Created "${project.name}" (${project.visibility}), ` +
-            `slug ${project.slug ?? project._id}.`
-        );
+        return ok(`Created "${project.name}" (${project.visibility}), ` + `slug ${project.slug ?? project._id}.`);
       } catch (error) {
         return explain(error);
       }
@@ -59,7 +56,7 @@ function registerWriteTools(server: McpServer, caller: Caller): void {
     {
       title: 'Rename or re-describe a project',
       description:
-        'Change a project\'s name, description or visibility. Making a project public exposes ' +
+        "Change a project's name, description or visibility. Making a project public exposes " +
         'every run in it to anyone — confirm with the user before doing that.',
       inputSchema: {
         project: z.string().describe('The project id, from list_projects'),
@@ -87,7 +84,7 @@ function registerWriteTools(server: McpServer, caller: Caller): void {
     {
       title: 'Rename or retag a run',
       description:
-        'Change a training run\'s name, description, status or tags. Note that nothing here can ' +
+        "Change a training run's name, description, status or tags. Note that nothing here can " +
         'add or change measurements: epochs, test results and benchmarks are written by the ' +
         'training pipeline itself.',
       inputSchema: {

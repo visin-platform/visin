@@ -67,7 +67,11 @@ export function PaperRow({ paper }: { paper: ExplorePaper }) {
         </RowIcon>
       }
       title={paper.title}
-      secondary={[by, [paper.venue, paper.year].filter(Boolean).join(' '), cited ? `${cited} Visin result${cited === 1 ? '' : 's'}` : '']
+      secondary={[
+        by,
+        [paper.venue, paper.year].filter(Boolean).join(' '),
+        cited ? `${cited} Visin result${cited === 1 ? '' : 's'}` : ''
+      ]
         .filter(Boolean)
         .join(' · ')}
     />

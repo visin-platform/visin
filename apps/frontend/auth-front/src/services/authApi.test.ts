@@ -1,15 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('../config/ConfigProvider', () => ({
-  getGlobalConfig: () => ({ AUTH_SERVICE_URL: 'http://auth-api.test' })
+  getGlobalConfig: () => ({ AUTH_PUBLIC_URL: 'http://auth-api.test' })
 }));
 
 import * as authApi from './authApi';
 
 const stubFetch = (body: unknown, status = 200) => {
-  const fetchMock = vi.fn().mockResolvedValue(
-    status === 204 ? new Response(null, { status }) : new Response(JSON.stringify(body), { status })
-  );
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValue(
+      status === 204 ? new Response(null, { status }) : new Response(JSON.stringify(body), { status })
+    );
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
 };
@@ -75,17 +77,17 @@ describe('setupFirstUser', () => {
   it('surfaces the server message', async () => {
     stubFetch({ message: 'Setup has already been completed' }, 409);
 
-    await expect(
-      authApi.setupFirstUser({ email: 'owner@example.com', password: 'a-strong-password' })
-    ).rejects.toThrow('Setup has already been completed');
+    await expect(authApi.setupFirstUser({ email: 'owner@example.com', password: 'a-strong-password' })).rejects.toThrow(
+      'Setup has already been completed'
+    );
   });
 
   it('falls back to a generic message for a non-API failure', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('network down')));
 
-    await expect(
-      authApi.setupFirstUser({ email: 'owner@example.com', password: 'a-strong-password' })
-    ).rejects.toThrow('Could not create the account');
+    await expect(authApi.setupFirstUser({ email: 'owner@example.com', password: 'a-strong-password' })).rejects.toThrow(
+      'Could not create the account'
+    );
   });
 });
 
@@ -106,9 +108,9 @@ describe('register', () => {
   it('surfaces a duplicate-email rejection', async () => {
     stubFetch({ message: 'An account with that email already exists' }, 409);
 
-    await expect(
-      authApi.register({ email: 'taken@example.com', password: 'a-strong-password' })
-    ).rejects.toThrow('An account with that email already exists');
+    await expect(authApi.register({ email: 'taken@example.com', password: 'a-strong-password' })).rejects.toThrow(
+      'An account with that email already exists'
+    );
   });
 
   it('falls back to a generic message for a non-API failure', async () => {

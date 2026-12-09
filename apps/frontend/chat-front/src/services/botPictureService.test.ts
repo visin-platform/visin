@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { botPictureService } from './botPictureService';
 
-const config = vi.hoisted(() => ({ AUTH_SERVICE_URL: 'http://auth.test/' as string | undefined }));
+const config = vi.hoisted(() => ({ AUTH_PUBLIC_URL: 'http://auth.test/' as string | undefined }));
 vi.mock('../config/ConfigProvider', () => ({ getGlobalConfig: () => config }));
 
 beforeEach(() => {
-  config.AUTH_SERVICE_URL = 'http://auth.test/';
+  config.AUTH_PUBLIC_URL = 'http://auth.test/';
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -14,7 +14,7 @@ it('builds a cache-busting picture URL with the id and version encoded', () => {
 });
 
 it('has no picture URL when the auth service is not configured', () => {
-  config.AUTH_SERVICE_URL = '';
+  config.AUTH_PUBLIC_URL = '';
   expect(botPictureService.previewUrl('bot1', '1')).toBeUndefined();
 });
 
@@ -44,7 +44,7 @@ it('deletes the picture', async () => {
 it('sends nothing to an implicit origin when the auth service is not configured', async () => {
   const send = vi.fn();
   vi.stubGlobal('fetch', send);
-  config.AUTH_SERVICE_URL = undefined;
+  config.AUTH_PUBLIC_URL = undefined;
 
   await expect(botPictureService.remove('bot1')).rejects.toThrow('not configured');
   expect(send).not.toHaveBeenCalled();

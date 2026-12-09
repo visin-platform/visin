@@ -1,10 +1,5 @@
 import { visionApi } from '../config/visionApi';
-import {
-  Benchmark,
-  CreateBenchmarkData,
-  ApiResponse,
-  BenchmarksPaginatedResponse
-} from '../types';
+import { Benchmark, CreateBenchmarkData, ApiResponse, BenchmarksPaginatedResponse } from '../types';
 
 // Benchmark statistics interface
 export interface BenchmarkStats {
@@ -35,9 +30,7 @@ export const benchmarkService = {
   },
 
   // Get benchmark statistics
-  async getBenchmarkStats(params?: {
-    training_uuid?: string;
-  }): Promise<ApiResponse<BenchmarkStats>> {
+  async getBenchmarkStats(params?: { training_uuid?: string }): Promise<ApiResponse<BenchmarkStats>> {
     return visionApi.get<ApiResponse<BenchmarkStats>>('/benchmarks/stats', { params });
   },
 

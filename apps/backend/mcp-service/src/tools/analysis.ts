@@ -61,12 +61,13 @@ function registerReadTools(server: McpServer, caller: Caller): void {
         'may already be recorded, and building on it beats deriving it again.',
       inputSchema: {
         project: z.string().optional().describe('Project slug or id, from list_projects'),
-        training: z
-          .string()
-          .optional()
-          .describe('Training id — matches findings about that run or citing it'),
+        training: z.string().optional().describe('Training id — matches findings about that run or citing it'),
         limit: z.number().int().min(1).max(50).optional().describe('How many (default 20)'),
-        before: z.string().length(49).optional().describe('Continuation cursor from the previous list_findings page; keep the same filters')
+        before: z
+          .string()
+          .length(49)
+          .optional()
+          .describe('Continuation cursor from the previous list_findings page; keep the same filters')
       }
     },
     async ({ project, training, limit, before }) => {
@@ -79,13 +80,19 @@ function registerReadTools(server: McpServer, caller: Caller): void {
 
         const { shown, note } = capped(findings, 50, 'findings');
         const last = shown[shown.length - 1];
-        const continuation = findings.length >= (limit ?? 20)
-          ? `\nFor older findings, call list_findings with the same filters and before="${last.createdAt}_${last._id}". An empty page means the end.`
-          : '';
+        const continuation =
+          findings.length >= (limit ?? 20)
+            ? `\nFor older findings, call list_findings with the same filters and before="${last.createdAt}_${last._id}". An empty page means the end.`
+            : '';
         return ok(
-          [`${count(findings.length)} recorded:`, ...shown.map(describe), '', 'Use get_finding to read one in full.'].join(
-            '\n'
-          ) + note + continuation
+          [
+            `${count(findings.length)} recorded:`,
+            ...shown.map(describe),
+            '',
+            'Use get_finding to read one in full.'
+          ].join('\n') +
+            note +
+            continuation
         );
       } catch (error) {
         return explain(error);
@@ -99,7 +106,7 @@ function registerReadTools(server: McpServer, caller: Caller): void {
       title: 'Read one analysis',
       description:
         'The full text of a recorded conclusion, with the runs it draws on. With format:"latex", ' +
-        'a paper section whose results table is generated from those runs\' recorded epochs — ' +
+        "a paper section whose results table is generated from those runs' recorded epochs — " +
         'hand it over as-is rather than retyping any of it.',
       inputSchema: {
         finding: z.string().describe('The finding id, from list_findings'),
@@ -131,12 +138,7 @@ function registerReadTools(server: McpServer, caller: Caller): void {
 
         const record = await vision.getFinding(key, finding);
 
-        const lines = [
-          record.title,
-          `${record.authorLabel} · ${day(record.createdAt)}`,
-          '',
-          record.body
-        ];
+        const lines = [record.title, `${record.authorLabel} · ${day(record.createdAt)}`, '', record.body];
         if (record.trainingIds.length > 0) {
           // Named with the id alongside, so the model can both read what the
           // conclusion rests on and pass those runs to another tool.

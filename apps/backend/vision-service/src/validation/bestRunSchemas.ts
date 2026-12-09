@@ -8,7 +8,7 @@ export const bestRunQuerySchema = z
     /** a Visin dataset id the runs were trained on */
     datasetId: z.string().min(1).optional()
   })
-  .refine(query => query.projectId !== undefined || query.datasetId !== undefined, {
+  .refine((query) => query.projectId !== undefined || query.datasetId !== undefined, {
     message: 'Name a project or a dataset',
     path: ['projectId']
   });

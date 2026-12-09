@@ -1,5 +1,4 @@
-import { z } from 'zod';
-import { objectIdSchema as id } from '@visin/backend-core';
+import { objectIdSchema as id, z } from '@visin/backend-core';
 
 export const createSchema = z
   .object({
@@ -18,7 +17,12 @@ export const createSchema = z
 
 /** `?hidden=1` lists the conversations this person has put away, and only those. */
 export const listQuerySchema = z
-  .object({ hidden: z.enum(['1', 'true']).optional().transform((value) => value !== undefined) })
+  .object({
+    hidden: z
+      .enum(['1', 'true'])
+      .optional()
+      .transform((value) => value !== undefined)
+  })
   .strict();
 
 export const membershipSchema = z.object({ action: z.enum(['accept', 'decline', 'leave', 'block']) });

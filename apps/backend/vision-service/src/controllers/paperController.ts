@@ -1,47 +1,45 @@
-import { ok, routeParam } from '@visin/backend-core';
-import type { Request, Response } from 'express';
+import { created, handler, respond, routeParam } from '@visin/backend-core';
 import * as paperService from '../services/paperService';
-import type { CreatePaperBody, MyPapersQuery, PublicPapersQuery, UpdatePaperBody } from '../validation/paperSchemas';
+import {
+  authorshipBodySchema,
+  createPaperBodySchema,
+  myPapersQuerySchema,
+  publicPapersQuerySchema,
+  updatePaperBodySchema
+} from '../validation/paperSchemas';
 
 /** The public paper catalogue, a page at a time; the same for everyone who asks. */
-export const getPublicPapers = async (req: Request, res: Response): Promise<void> => {
-  ok(res, await paperService.listPublicPapers(req.query as unknown as PublicPapersQuery));
-};
+export const getPublicPapers = handler({ query: publicPapersQuerySchema }, ({ query }) =>
+  paperService.listPublicPapers(query)
+);
 
 /** The caller's own papers, or their trash. */
-export const getMyPapers = async (req: Request, res: Response): Promise<void> => {
-  ok(res, await paperService.listMyPapers(req.user!.id, req.query as unknown as MyPapersQuery));
-};
+export const getMyPapers = handler({ query: myPapersQuerySchema }, ({ query, req }) =>
+  paperService.listMyPapers(req.user!.id, query)
+);
 
-export const getPaper = async (req: Request, res: Response): Promise<void> => {
-  ok(res, await paperService.getPaper(routeParam(req), req.user?.id));
-};
+export const getPaper = handler({}, ({ req }) => paperService.getPaper(routeParam(req), req.user?.id));
 
-export const createPaper = async (req: Request, res: Response): Promise<void> => {
-  const paper = await paperService.createPaper(req.user!.id, req.body as CreatePaperBody);
-  res.status(201).json({ success: true, message: 'Paper created successfully', data: paper });
-};
+export const createPaper = handler({ body: createPaperBodySchema }, async ({ body, req }) =>
+  created(await paperService.createPaper(req.user!.id, body), 'Paper created successfully')
+);
 
-export const updatePaper = async (req: Request, res: Response): Promise<void> => {
-  const paper = await paperService.updatePaper(routeParam(req), req.user!.id, req.body as UpdatePaperBody);
-  res.json({ success: true, message: 'Paper updated successfully', data: paper });
-};
+export const updatePaper = handler({ body: updatePaperBodySchema }, async ({ body, req }) =>
+  respond(await paperService.updatePaper(routeParam(req), req.user!.id, body), {
+    message: 'Paper updated successfully'
+  })
+);
 
-export const deletePaper = async (req: Request, res: Response): Promise<void> => {
+export const deletePaper = handler({}, async ({ req }) => {
   await paperService.trashPaper(routeParam(req), req.user!.id);
-  res.json({ success: true, message: 'Paper moved to the trash' });
-};
+  return respond(undefined, { message: 'Paper moved to the trash' });
+});
 
-export const restorePaper = async (req: Request, res: Response): Promise<void> => {
-  ok(res, await paperService.restorePaper(routeParam(req), req.user!.id));
-};
+export const restorePaper = handler({}, ({ req }) => paperService.restorePaper(routeParam(req), req.user!.id));
 
 /** What names the caller as an author and waits for their answer. */
-export const getAuthorshipRequests = async (req: Request, res: Response): Promise<void> => {
-  ok(res, await paperService.listAuthorshipRequests(req.user!.id));
-};
+export const getAuthorshipRequests = handler({}, ({ req }) => paperService.listAuthorshipRequests(req.user!.id));
 
-export const answerAuthorship = async (req: Request, res: Response): Promise<void> => {
-  const { linked } = req.body as { linked: boolean };
-  ok(res, await paperService.setAuthorship(routeParam(req), req.user!.id, linked));
-};
+export const answerAuthorship = handler({ body: authorshipBodySchema }, ({ body, req }) =>
+  paperService.setAuthorship(routeParam(req), req.user!.id, body.linked)
+);

@@ -94,7 +94,7 @@ describe('signing keys', () => {
     }
   });
 
-  it('signs as the deployment\'s https origin, not a local development one listed first', async () => {
+  it("signs as the deployment's https origin, not a local development one listed first", async () => {
     const setDetails = vi.spyOn(webpush, 'setVapidDetails');
     process.env.CORS_ORIGIN = 'http://localhost:3004, https://app.example.test';
     expect((await request<{ enabled: boolean }>('/push/config')).body.data.enabled).toBe(true);
@@ -363,7 +363,9 @@ describe('unread', () => {
 
   it('treats a conversation the person is not in as already read, and refuses a bad id', async () => {
     const id = await activeRoom();
-    expect((await request<{ fresh: boolean }>(`/push/unread?conversation=${id}`, 'mallory')).body.data.fresh).toBe(false);
+    expect((await request<{ fresh: boolean }>(`/push/unread?conversation=${id}`, 'mallory')).body.data.fresh).toBe(
+      false
+    );
     expect((await request('/push/unread?conversation=nope', 'bob')).status).toBe(400);
   });
 });

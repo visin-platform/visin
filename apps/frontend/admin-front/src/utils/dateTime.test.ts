@@ -18,7 +18,7 @@ it('has no midnight "24:00": a new day starts at 00:00', () => {
   expect(formatDateTime('2026-10-06T00:05:00')).toMatch(/6 Oct 2026, 00:05/);
 });
 
-it('is the viewer\'s own time zone, not UTC', () => {
+it("is the viewer's own time zone, not UTC", () => {
   const at = new Date('2026-10-05T12:00:00Z');
   const local = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
   expect(formatDateTime(at)).toContain(local);

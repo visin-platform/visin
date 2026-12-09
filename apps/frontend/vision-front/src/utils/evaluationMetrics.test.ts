@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { RunEvaluation } from '../types';
 import { AVERAGED_METRICS, averageAcrossConditions, bestPerRun, overallMean } from './evaluationMetrics';
 
-const result = (id: string, run: string | null, epoch: number, results: Record<string, unknown>, timestamp = '2026-01-01T00:00:00Z') =>
+const result = (
+  id: string,
+  run: string | null,
+  epoch: number,
+  results: Record<string, unknown>,
+  timestamp = '2026-01-01T00:00:00Z'
+) =>
   ({
     _id: id,
     test_uuid: id,
@@ -31,7 +37,9 @@ describe('testResultMetrics', () => {
   });
 
   it('reads a summary metric from the conditions that report an overall block', () => {
-    expect(overallMean({ day: { overall: { mean_iou: 0.5 } }, night: { overall: { mean_iou: 0.7 } } } as never, 'mean_iou')).toBeCloseTo(0.6);
+    expect(
+      overallMean({ day: { overall: { mean_iou: 0.5 } }, night: { overall: { mean_iou: 0.7 } } } as never, 'mean_iou')
+    ).toBeCloseTo(0.6);
     expect(overallMean({ overall: { mean_iou: 0.4 } } as never, 'mean_iou')).toBeCloseTo(0.4);
     expect(overallMean({ day: { car: { iou: 1 } } } as never, 'mean_iou')).toBeUndefined();
   });

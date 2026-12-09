@@ -14,7 +14,13 @@ import { dataMismatch } from './sourceRegistry';
  * - `exploratory`: no suite; stored and inspectable, never ranked.
  * - `legacy-unverified`: recorded before suites existed; set by migration, never computed.
  */
-export const VALIDATION_STATES = ['eligible', 'incomplete', 'incompatible', 'exploratory', 'legacy-unverified'] as const;
+export const VALIDATION_STATES = [
+  'eligible',
+  'incomplete',
+  'incompatible',
+  'exploratory',
+  'legacy-unverified'
+] as const;
 export type ValidationState = (typeof VALIDATION_STATES)[number];
 
 /** `code` is stable and listed in the docs; `detail` names what it is about (`night`, `night/mIoU`). */
@@ -88,11 +94,12 @@ export const exploratoryReport = (): ValidationReport => report('exploratory', '
 const sameSet = (a: string[], b: string[]): boolean => {
   const left = new Set(a);
   const right = new Set(b);
-  return left.size === right.size && [...left].every(id => right.has(id));
+  return left.size === right.size && [...left].every((id) => right.has(id));
 };
 
 /** Whether the evaluator sent everything that makes a result `observed` rather than `reported`. */
-const isObserved = (evidence: Evidence | undefined): boolean => Boolean(evidence?.data && evidence.protocolDigest && evidence.evaluator);
+const isObserved = (evidence: Evidence | undefined): boolean =>
+  Boolean(evidence?.data && evidence.protocolDigest && evidence.evaluator);
 
 /**
  * Compare what the evaluator says it observed with what the suite pins. Evidence is optional: a missing item is a
@@ -122,17 +129,28 @@ function judgeEvidence(
     if (name !== protocol.evaluator.package) incompatible.push({ code: 'evaluator-mismatch', detail: name });
     else if (protocol.evaluator.minVersion !== undefined) {
       const order = compareVersions(version, protocol.evaluator.minVersion);
-      if (order === undefined || order < 0) incompatible.push({ code: 'evaluator-unsupported', detail: `${name} ${version} < ${protocol.evaluator.minVersion}` });
+      if (order === undefined || order < 0)
+        incompatible.push({
+          code: 'evaluator-unsupported',
+          detail: `${name} ${version} < ${protocol.evaluator.minVersion}`
+        });
     }
   }
 
-  const declaredClasses = protocol.classes.map(item => item.id);
+  const declaredClasses = protocol.classes.map((item) => item.id);
   if (!evidence?.classes) return;
   const ignored = new Set(protocol.ignoredClasses);
-  if (declaredClasses.length > 0 && !sameSet(evidence.classes.scored, declaredClasses.filter(id => !ignored.has(id)))) {
+  if (
+    declaredClasses.length > 0 &&
+    !sameSet(
+      evidence.classes.scored,
+      declaredClasses.filter((id) => !ignored.has(id))
+    )
+  ) {
     incompatible.push({ code: 'class-mismatch', detail: 'scored' });
   }
-  if (!sameSet(evidence.classes.ignored, protocol.ignoredClasses)) incompatible.push({ code: 'class-mismatch', detail: 'ignored' });
+  if (!sameSet(evidence.classes.ignored, protocol.ignoredClasses))
+    incompatible.push({ code: 'class-mismatch', detail: 'ignored' });
 }
 
 /**
@@ -142,7 +160,11 @@ function judgeEvidence(
  * Anything else in the result is kept by the caller and ignored here. A missing slice is never a zero and
  * never averaged away: it makes the result incomplete.
  */
-export function validateEvaluation(protocol: SuiteProtocol, suiteDigest: string, input: EvaluationInput): ValidationReport {
+export function validateEvaluation(
+  protocol: SuiteProtocol,
+  suiteDigest: string,
+  input: EvaluationInput
+): ValidationReport {
   const incompatible: ValidationReason[] = [];
   const incomplete: ValidationReason[] = [];
   const warnings: ValidationReason[] = [];
@@ -180,24 +202,30 @@ export function validateEvaluation(protocol: SuiteProtocol, suiteDigest: string,
 
     const counted = input.sampleCounts?.[condition.name];
     if (counted === undefined) incomplete.push({ code: 'missing-sample-count', detail: condition.name });
-    else if (counted !== condition.sampleCount) incompatible.push({ code: 'sample-count-mismatch', detail: condition.name });
+    else if (counted !== condition.sampleCount)
+      incompatible.push({ code: 'sample-count-mismatch', detail: condition.name });
   }
 
   const submitted = isRecord(results.overall)
-    ? protocol.samples && isRecord(results.overall.overall) ? results.overall.overall : results.overall
+    ? protocol.samples && isRecord(results.overall.overall)
+      ? results.overall.overall
+      : results.overall
     : {};
   const overall: Scores['overall'] = {};
   for (const metric of protocol.metrics) {
-    const values = protocol.conditions.map(condition => conditions[condition.name]?.[metric.key]);
+    const values = protocol.conditions.map((condition) => conditions[condition.name]?.[metric.key]);
     if (protocol.aggregation === 'pooled') {
       const value = submitted[metric.key];
-      if (finite(value) && (!metric.range || (value >= metric.range.min && value <= metric.range.max))) overall[metric.key] = value;
+      if (finite(value) && (!metric.range || (value >= metric.range.min && value <= metric.range.max)))
+        overall[metric.key] = value;
       else if (!finite(value)) incomplete.push({ code: 'missing-overall', detail: metric.key });
       else incompatible.push({ code: 'metric-out-of-range', detail: `overall/${metric.key}` });
       continue;
     }
-    if (values.some(value => value === undefined)) continue; // already reported as a missing slice
-    const weights = protocol.conditions.map(condition => (protocol.aggregation === 'sample-weighted-mean' ? condition.sampleCount : 1));
+    if (values.some((value) => value === undefined)) continue; // already reported as a missing slice
+    const weights = protocol.conditions.map((condition) =>
+      protocol.aggregation === 'sample-weighted-mean' ? condition.sampleCount : 1
+    );
     const total = weights.reduce((sum, weight) => sum + weight, 0);
     const computed = values.reduce<number>((sum, value, index) => sum + (value as number) * weights[index], 0) / total;
     overall[metric.key] = computed;

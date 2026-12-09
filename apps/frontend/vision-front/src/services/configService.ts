@@ -1,10 +1,5 @@
 import { visionApi } from '../config/visionApi';
-import {
-  Config,
-  CreateConfigData,
-  ApiResponse,
-  ConfigsPaginatedResponse
-} from '../types';
+import { Config, CreateConfigData, ApiResponse, ConfigsPaginatedResponse } from '../types';
 
 export const configService = {
   // Get all configs
@@ -18,12 +13,15 @@ export const configService = {
   },
 
   // Get configs by training
-  async getConfigsByTraining(trainingId: string, params?: {
-    page?: number;
-    limit?: number;
-    sortBy?: string;
-    order?: 'asc' | 'desc';
-  }): Promise<ConfigsPaginatedResponse> {
+  async getConfigsByTraining(
+    trainingId: string,
+    params?: {
+      page?: number;
+      limit?: number;
+      sortBy?: string;
+      order?: 'asc' | 'desc';
+    }
+  ): Promise<ConfigsPaginatedResponse> {
     return visionApi.get<ConfigsPaginatedResponse>(`/trainings/${trainingId}/configs`, { params });
   },
 

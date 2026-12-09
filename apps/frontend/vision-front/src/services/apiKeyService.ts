@@ -6,7 +6,7 @@ import { getGlobalConfig } from '../config/ConfigProvider';
  * vision-front service that does not go through `visionApi`. Only the keys a
  * pipeline uses are handled here; Account → API keys manages all of them.
  */
-const keys = createApiKeyService(createApiClient({ baseUrl: () => getGlobalConfig().AUTH_SERVICE_URL || '' }));
+const keys = createApiKeyService(createApiClient({ baseUrl: () => getGlobalConfig().AUTH_PUBLIC_URL || '' }));
 
 export type { ApiKey };
 

@@ -3,10 +3,14 @@ import { zipBuffer } from '@visin/backend-core';
 import * as files from '../../clients/fileServiceClient';
 import { readZipIndex } from '../../utils/zipIndex';
 
-vi.mock('../../clients/fileServiceClient', () => ({ getFileRange: vi.fn() }));
+vi.mock('../../clients/fileServiceClient', () => ({ streamFile: vi.fn() }));
 
 const serve = (stored: Buffer): void => {
-  vi.mocked(files.getFileRange).mockReset().mockImplementation(async (_fileId, start, end) => Readable.from([stored.subarray(start, end + 1)]));
+  vi.mocked(files.streamFile)
+    .mockReset()
+    .mockImplementation(async (_fileId, options) =>
+      Readable.from([stored.subarray(options!.range!.start, options!.range!.end + 1)])
+    );
 };
 
 describe('readZipIndex', () => {
@@ -21,7 +25,7 @@ describe('readZipIndex', () => {
     expect(entries[0]).toEqual({ path: names[0], size: 2 });
     expect(entries.at(-1)).toEqual({ path: names.at(-1), size: 2 });
     // The tail, then the directory a block at a time: never a request per entry.
-    expect(vi.mocked(files.getFileRange).mock.calls.length).toBeLessThanOrEqual(4);
+    expect(vi.mocked(files.streamFile).mock.calls.length).toBeLessThanOrEqual(4);
   });
 
   it('refuses a range that came back short', async () => {

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Alert, Box, Button, FormControlLabel, Link, Switch, TextField, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import { ApiError } from '@visin/frontend-core';
-import { useRemoveGroupPicture, useUpdateGroupPage, useUploadGroupPicture } from '../../hooks/useGroups';
+import { useRemoveGroupPicture, useUpdateGroupPage, useUploadGroupPicture } from '../../queries/useGroups';
 import AvatarEditor from '../tabs/AvatarEditor';
 import LinksField from '../LinksField';
 import { cleanLinks } from '../tabs/publicProfile';
@@ -138,7 +138,12 @@ const GroupPublicPage: React.FC<{ group: Group }> = ({ group }) => {
           </Typography>
         )}
         <Box>
-          <Button variant="contained" size="small" disabled={!changed || missingHandle || update.isPending} onClick={save}>
+          <Button
+            variant="contained"
+            size="small"
+            disabled={!changed || missingHandle || update.isPending}
+            onClick={save}
+          >
             {update.isPending ? 'Saving…' : 'Save public page'}
           </Button>
         </Box>

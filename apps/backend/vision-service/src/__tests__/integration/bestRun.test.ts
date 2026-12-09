@@ -172,18 +172,27 @@ describe('best run with in-memory MongoDB', () => {
 
     expect(body.data.runs).toBe(3);
     expect(body.data.ranking.map((row: { training: { _id: string } }) => row.training._id)).toEqual([second, first]);
-    expect(body.data.ranking[0]).toMatchObject({ training: { name: 'clft', status: 'completed' }, value: 0.8, epoch: 2 });
+    expect(body.data.ranking[0]).toMatchObject({
+      training: { name: 'clft', status: 'completed' },
+      value: 0.8,
+      epoch: 2
+    });
     expect(body.data.ranking[0].training.createdAt).toEqual(expect.any(String));
   });
 
   it('ranks a lower-is-better result lowest first', async () => {
-    const projectId = await project({ taxonomy: { primaryMetric: 'val.error', metrics: [{ key: 'error', direction: 'lower' }] } });
+    const projectId = await project({
+      taxonomy: { primaryMetric: 'val.error', metrics: [{ key: 'error', direction: 'lower' }] }
+    });
     await run(projectId, 'worse', [{ val: { error: 0.4 } }]);
     await run(projectId, 'better', [{ val: { error: 0.1 } }]);
 
     const { body } = await get(`/trainings/best?projectId=${projectId}`);
 
-    expect(body.data.ranking.map((row: { training: { name: string } }) => row.training.name)).toEqual(['better', 'worse']);
+    expect(body.data.ranking.map((row: { training: { name: string } }) => row.training.name)).toEqual([
+      'better',
+      'worse'
+    ]);
   });
 
   it('judges by the project’s headline result and reads lower as better when the taxonomy says so', async () => {

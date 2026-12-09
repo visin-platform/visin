@@ -31,9 +31,9 @@ function meanAndStd(values: number[]): { mean: number; std: number } {
  * classes within an epoch, then across those top epochs).
  */
 export function computeTrainingMetrics(comparisonData: TrainingComparison[]): TrainingMetricsData[] {
-  return comparisonData.map(comp => {
+  return comparisonData.map((comp) => {
     const sortedEpochs = comp.epochs
-      .filter(epoch => epoch.results?.val?.mean_iou !== undefined)
+      .filter((epoch) => epoch.results?.val?.mean_iou !== undefined)
       .sort((a, b) => (b.results?.val?.mean_iou ?? 0) - (a.results?.val?.mean_iou ?? 0))
       .slice(0, 10);
 
@@ -43,14 +43,16 @@ export function computeTrainingMetrics(comparisonData: TrainingComparison[]): Tr
 
     const avgMetrics: ValidationMetrics = {};
 
-    const iouValues = sortedEpochs.map(epoch => epoch.results?.val?.mean_iou).filter(val => val !== undefined) as number[];
+    const iouValues = sortedEpochs
+      .map((epoch) => epoch.results?.val?.mean_iou)
+      .filter((val) => val !== undefined) as number[];
     if (iouValues.length > 0) {
       avgMetrics.meanIoU = meanAndStd(iouValues);
     }
 
     const epochMetrics: { precision: number[]; recall: number[]; f1: number[] } = { precision: [], recall: [], f1: [] };
 
-    sortedEpochs.forEach(epoch => {
+    sortedEpochs.forEach((epoch) => {
       const valResults = epoch.results?.val;
       if (!valResults) return;
 
@@ -58,7 +60,7 @@ export function computeTrainingMetrics(comparisonData: TrainingComparison[]): Tr
       const epochRecall: number[] = [];
       const epochF1: number[] = [];
 
-      Object.keys(valResults).forEach(key => {
+      Object.keys(valResults).forEach((key) => {
         if (key === 'loss' || key === 'mean_iou' || key === 'val_loss') return;
         const classData = valResults[key] as EpochMetrics | undefined;
         if (classData && typeof classData === 'object') {
@@ -70,7 +72,8 @@ export function computeTrainingMetrics(comparisonData: TrainingComparison[]): Tr
         }
       });
 
-      if (epochPrecision.length > 0) epochMetrics.precision.push(epochPrecision.reduce((s, v) => s + v, 0) / epochPrecision.length);
+      if (epochPrecision.length > 0)
+        epochMetrics.precision.push(epochPrecision.reduce((s, v) => s + v, 0) / epochPrecision.length);
       if (epochRecall.length > 0) epochMetrics.recall.push(epochRecall.reduce((s, v) => s + v, 0) / epochRecall.length);
       if (epochF1.length > 0) epochMetrics.f1.push(epochF1.reduce((s, v) => s + v, 0) / epochF1.length);
     });
@@ -94,7 +97,7 @@ export function sortTrainingsWithMetrics(
   sortDirection: 'asc' | 'desc'
 ): TrainingMetricsData[] {
   return trainingMetrics
-    .filter(t => t.metrics !== null)
+    .filter((t) => t.metrics !== null)
     .sort((a, b) => {
       if (sortColumn === 'training') {
         const comparison = a.training.name.toLowerCase().localeCompare(b.training.name.toLowerCase());
@@ -120,7 +123,7 @@ export function computeBestValues(trainingsWithMetrics: TrainingMetricsData[]): 
 
   trainingsWithMetrics.forEach(({ metrics }) => {
     if (!metrics) return;
-    (['meanIoU', 'meanPrecision', 'meanRecall', 'meanF1'] as const).forEach(key => {
+    (['meanIoU', 'meanPrecision', 'meanRecall', 'meanF1'] as const).forEach((key) => {
       const mean = metrics[key]?.mean;
       if (mean !== undefined && mean > best[key]) {
         best[key] = mean;
@@ -160,7 +163,7 @@ export function generateValidationMetricsLatex(
     { key: 'meanF1', best: bestValues.meanF1 }
   ];
 
-  trainingsWithMetrics.forEach(trainingData => {
+  trainingsWithMetrics.forEach((trainingData) => {
     const trainingName = trainingData.training.name.replace(/[&%$#_{}~^\\]/g, '\\$&');
     latex += `${trainingName} `;
 

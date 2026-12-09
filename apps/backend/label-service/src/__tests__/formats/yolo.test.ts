@@ -9,7 +9,7 @@ describe('YOLO export', () => {
 
     expect(files).toEqual([
       // car is class 0 (box [0,0,4,2] in 8×6), sign is class 2 (box [5,1,2,2]).
-      { name: 'labels/0001.txt', data: '0 0.25 0.166667 0.5 0.333333\n2 0.75 0.333333 0.25 0.333333\n' },
+      { name: 'labels/0001.txt', data: '0 0.25 0.166667 0.5 0.333333\n2 0.75 0.333333 0.25 0.333333\n' }
     ]);
   });
 
@@ -26,8 +26,8 @@ describe('YOLO export', () => {
       frame('0004', {
         objects: [
           { id: 'g', classKey: 'ghost', bbox: [0, 0, 2, 2], source: 'human' },
-          { id: 'z', classKey: 'car', bbox: [0, 0, 0, 2], source: 'human' },
-        ],
+          { id: 'z', classKey: 'car', bbox: [0, 0, 0, 2], source: 'human' }
+        ]
       })
     );
     expect(file.data).toBe('');
@@ -55,9 +55,9 @@ describe('YOLO import', () => {
         stem: '0001',
         boxes: [
           { className: 'Car', bbox: [0, 0, 4, 2] },
-          { className: 'Traffic sign', bbox: [5, 1, 2, 2] },
-        ],
-      },
+          { className: 'Traffic sign', bbox: [5, 1, 2, 2] }
+        ]
+      }
     ]);
     expect(labels.warnings).toEqual([]);
   });
@@ -66,7 +66,7 @@ describe('YOLO import', () => {
     const labels = await yolo.parse(
       source({
         'labels/a.txt': '0 0.5 0.5 0.25 0.5 0.9\n1 0.1 0.1 0.5 0.1 0.5 0.5 0.1 0.5\n',
-        'classes.txt': 'person\nbike\n',
+        'classes.txt': 'person\nbike\n'
       }),
       { sizeOf }
     );
@@ -74,7 +74,7 @@ describe('YOLO import', () => {
     expect(labels.classes).toEqual(['person', 'bike']);
     expect(labels.frames[0].boxes).toEqual([
       { className: 'person', bbox: [3, 1.5, 2, 3], score: 0.9 },
-      { className: 'bike', bbox: [0.8, 0.6, 3.2, 2.4] },
+      { className: 'bike', bbox: [0.8, 0.6, 3.2, 2.4] }
     ]);
   });
 
@@ -89,9 +89,10 @@ describe('YOLO import', () => {
   it('skips malformed lines and frames it cannot size', async () => {
     const labels = await yolo.parse(
       source({
-        'labels/a.txt': 'car 0.5 0.5 0.5 0.5\n0 0.5\n0 0.5 0.5 x 0.5\n1.5 0.5 0.5 0.5 0.5\n-1 0.5 0.5 0.5 0.5\n0 0.5 0.5 0.5 0.5 0.5 0.5 0.5\n\n',
+        'labels/a.txt':
+          'car 0.5 0.5 0.5 0.5\n0 0.5\n0 0.5 0.5 x 0.5\n1.5 0.5 0.5 0.5 0.5\n-1 0.5 0.5 0.5 0.5\n0 0.5 0.5 0.5 0.5 0.5 0.5 0.5\n\n',
         'labels/unknown.txt': '0 0.5 0.5 0.5 0.5\n',
-        'data.yaml': 'names: [thing]\n',
+        'data.yaml': 'names: [thing]\n'
       }),
       { sizeOf }
     );
@@ -101,7 +102,10 @@ describe('YOLO import', () => {
   });
 
   it('is not fooled by a polygon with no area', async () => {
-    const labels = await yolo.parse(source({ 'labels/a.txt': '0 0.1 0.1 0.1 0.1 0.1 0.1\n', 'data.yaml': 'names: [a]\n' }), { sizeOf });
+    const labels = await yolo.parse(
+      source({ 'labels/a.txt': '0 0.1 0.1 0.1 0.1 0.1 0.1\n', 'data.yaml': 'names: [a]\n' }),
+      { sizeOf }
+    );
     expect(labels.frames[0].boxes).toEqual([]);
   });
 });
@@ -123,8 +127,8 @@ describe('YOLO detection', () => {
 describe('parseYamlNames', () => {
   it('reads an indented map, a list, a flow list and a flow map', () => {
     expect(parseYamlNames('path: .\nnames:\n  0: car\n  2: "bus"\nnc: 3\n')).toEqual(['car', undefined, 'bus']);
-    expect(parseYamlNames('names:\n  - a\n  - \'b\'\n')).toEqual(['a', 'b']);
-    expect(parseYamlNames("names: ['a', \"b\"]\n")).toEqual(['a', 'b']);
+    expect(parseYamlNames("names:\n  - a\n  - 'b'\n")).toEqual(['a', 'b']);
+    expect(parseYamlNames('names: [\'a\', "b"]\n')).toEqual(['a', 'b']);
     expect(parseYamlNames('names: {0: a, 1: b}\n')).toEqual(['a', 'b']);
   });
 

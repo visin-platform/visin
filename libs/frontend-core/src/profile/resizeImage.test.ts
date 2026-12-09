@@ -12,12 +12,15 @@ beforeEach(() => {
   context = { drawImage: vi.fn(), fillRect: vi.fn(), fillStyle: '' };
   outputs = [new Blob(['webp'], { type: 'image/webp' })];
   canvases = [];
-  vi.stubGlobal('createImageBitmap', vi.fn(async () => bitmap));
+  vi.stubGlobal(
+    'createImageBitmap',
+    vi.fn(async () => bitmap)
+  );
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
     canvases.push(this);
     return context as unknown as CanvasRenderingContext2D;
   });
-  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(callback => callback(outputs.shift() ?? null));
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback) => callback(outputs.shift() ?? null));
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -25,25 +28,27 @@ afterEach(() => {
 });
 
 describe('resizeToAvatar', () => {
-  it.each([[800, 400, 200, 0], [400, 800, 0, 200]])(
-    'crops the centre of a %i by %i image into a 256-pixel square WebP',
-    async (width, height, x, y) => {
-      Object.assign(bitmap, { width, height });
-      const webp = outputs[0];
-      await expect(resizeToAvatar(file())).resolves.toBe(webp);
-      expect(context.drawImage).toHaveBeenCalledWith(bitmap, x, y, 400, 400, 0, 0, AVATAR_SIZE, AVATAR_SIZE);
-      expect(canvases[0].width).toBe(AVATAR_SIZE);
-      expect(canvases[0].height).toBe(AVATAR_SIZE);
-      expect(bitmap.close).toHaveBeenCalledOnce();
-      expect(canvases[0].toBlob).toHaveBeenCalledWith(expect.any(Function), 'image/webp', 0.9);
-    }
-  );
+  it.each([
+    [800, 400, 200, 0],
+    [400, 800, 0, 200]
+  ])('crops the centre of a %i by %i image into a 256-pixel square WebP', async (width, height, x, y) => {
+    Object.assign(bitmap, { width, height });
+    const webp = outputs[0];
+    await expect(resizeToAvatar(file())).resolves.toBe(webp);
+    expect(context.drawImage).toHaveBeenCalledWith(bitmap, x, y, 400, 400, 0, 0, AVATAR_SIZE, AVATAR_SIZE);
+    expect(canvases[0].width).toBe(AVATAR_SIZE);
+    expect(canvases[0].height).toBe(AVATAR_SIZE);
+    expect(bitmap.close).toHaveBeenCalledOnce();
+    expect(canvases[0].toBlob).toHaveBeenCalledWith(expect.any(Function), 'image/webp', 0.9);
+  });
   it('accepts a bitmap without a close method', async () => {
     delete bitmap.close;
     await expect(resizeToAvatar(file())).resolves.toBeInstanceOf(Blob);
   });
   it('refuses non-images and oversized sources before decoding', async () => {
-    await expect(resizeToAvatar(new File(['text'], 'note.txt', { type: 'text/plain' }))).rejects.toThrow('Choose an image file.');
+    await expect(resizeToAvatar(new File(['text'], 'note.txt', { type: 'text/plain' }))).rejects.toThrow(
+      'Choose an image file.'
+    );
     const large = file();
     Object.defineProperty(large, 'size', { value: MAX_SOURCE_BYTES + 1 });
     await expect(resizeToAvatar(large)).rejects.toThrow('Choose one under 15 MB');
@@ -73,7 +78,8 @@ describe('resizeToAvatar', () => {
     expect(canvases[1].toBlob).toHaveBeenLastCalledWith(expect.any(Function), 'image/jpeg', 0.88);
   });
   it.each([null, new Blob([new Uint8Array(200 * 1024 + 1)], { type: 'image/jpeg' })])(
-    'refuses an absent or oversized JPEG fallback', async jpeg => {
+    'refuses an absent or oversized JPEG fallback',
+    async (jpeg) => {
       outputs = [null, jpeg];
       await expect(resizeToAvatar(file())).rejects.toThrow(AvatarError);
       expect(context.fillRect).toHaveBeenCalled();

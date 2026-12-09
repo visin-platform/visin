@@ -132,13 +132,15 @@ export async function inviteAccount(groupId: string, actorId: string, userId: st
   const group = await Group.findOne({ _id: groupId, ...NOT_DELETED }).select('+invitations');
   if (!group) throw new NotFoundError();
   assertCanInvite(group, actorId, role);
-  if (group.members.some((member) => member.userId === userId)) throw new ConflictError('Already a member of this group');
+  if (group.members.some((member) => member.userId === userId))
+    throw new ConflictError('Already a member of this group');
   const now = new Date();
   group.invitations = pending(group, now);
   if (group.invitations.some((invitation) => invitation.userId === userId)) {
     throw new ConflictError('This person already has an invitation to this group');
   }
-  if (group.invitations.length >= MAX_PENDING) throw new ConflictError('Revoke pending invitations before creating more');
+  if (group.invitations.length >= MAX_PENDING)
+    throw new ConflictError('Revoke pending invitations before creating more');
   const expiresAt = new Date(now.getTime() + INVITATION_DAYS * 24 * 60 * 60 * 1000);
   group.invitations.push({ userId, role, createdBy: actorId, expiresAt });
   await saveGroup(group);
@@ -190,11 +192,15 @@ export async function acceptAccountInvitation(invitationId: string, userId: stri
   const invitation = group?.invitations?.find((item) => String(item._id) === invitationId && item.userId === userId);
   if (!group || !invitation) throw new NotFoundError(UNUSABLE);
   assertCanInvite(group, invitation.createdBy, invitation.role);
-  if (group.members.some((member) => member.userId === userId)) throw new ConflictError('Already a member of this group');
+  if (group.members.some((member) => member.userId === userId))
+    throw new ConflictError('Already a member of this group');
   group.members.push({ userId, ...(email ? { email } : {}), role: invitation.role, joinedAt: now });
   group.invitations = group.invitations!.filter((item) => String(item._id) !== invitationId);
   // Joining and using up the invitation are one versioned write, as for links.
-  group.$where = { deletedAt: null, invitations: { $elemMatch: { _id: invitation._id, userId, expiresAt: { $gt: now } } } };
+  group.$where = {
+    deletedAt: null,
+    invitations: { $elemMatch: { _id: invitation._id, userId, expiresAt: { $gt: now } } }
+  };
   await saveGroup(group);
   return group;
 }

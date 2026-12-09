@@ -1,7 +1,7 @@
 import { Button } from '@mui/material';
 import { AutoAwesome } from '@mui/icons-material';
 import { useAuth } from '../../contexts/AuthContext';
-import { useGuestVivi } from '../../hooks/useGuestVivi';
+import { useShellGuestVivi } from '../../hooks/useShellGuestVivi';
 
 /**
  * "Ask Vivi about this project", for someone who has not signed in: opens the shell's Vivi panel on this public
@@ -18,7 +18,7 @@ export default function AskViviButton({
   visibility?: string;
 }) {
   const { isAuthenticated, isLoading } = useAuth();
-  const guestVivi = useGuestVivi();
+  const guestVivi = useShellGuestVivi();
   if (isAuthenticated || isLoading || !guestVivi || visibility !== 'public') return null;
   return (
     <Button

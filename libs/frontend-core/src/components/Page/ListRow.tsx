@@ -36,7 +36,8 @@ export interface ListRowProps {
  */
 export function ListRow({ to, href, onClick, leading, title, secondary, trailing, children }: ListRowProps) {
   const navigable = to !== undefined || href !== undefined || onClick !== undefined;
-  const target = to !== undefined ? { component: RouterLink, to } : href !== undefined ? { component: 'a' as const, href } : {};
+  const target =
+    to !== undefined ? { component: RouterLink, to } : href !== undefined ? { component: 'a' as const, href } : {};
 
   const body = (
     <>

@@ -39,7 +39,8 @@ export function formatAgo(value: string | number | Date | undefined | null, now 
   if (seconds < 60) return 'just now';
   let amount = seconds / 60;
   for (const [unit, size] of STEPS) {
-    if (amount < size) return unit === 'week' && amount >= 5 ? formatDateTime(date) : RELATIVE.format(-Math.floor(amount), unit);
+    if (amount < size)
+      return unit === 'week' && amount >= 5 ? formatDateTime(date) : RELATIVE.format(-Math.floor(amount), unit);
     amount /= size;
   }
   return formatDateTime(date);

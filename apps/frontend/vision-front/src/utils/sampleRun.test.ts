@@ -33,11 +33,19 @@ describe('sendSampleRun', () => {
     const done = await sendSampleRun('p1', start, onProgress);
 
     expect(api.post).toHaveBeenNthCalledWith(1, '/trainings', {
-      uuid: start.runUuid, name: 'Sample run', status: 'running', tags: [SAMPLE_TAG], projectId: 'p1'
+      uuid: start.runUuid,
+      name: 'Sample run',
+      status: 'running',
+      tags: [SAMPLE_TAG],
+      projectId: 'p1'
     });
     const epochs = api.post.mock.calls.filter(([path]) => path === '/epochs/upload');
     expect(epochs).toHaveLength(SAMPLE_EPOCHS);
-    expect(epochs[0][1]).toMatchObject({ training_uuid: start.runUuid, epoch_uuid: `${start.runUuid}-epoch-1`, epoch: 1 });
+    expect(epochs[0][1]).toMatchObject({
+      training_uuid: start.runUuid,
+      epoch_uuid: `${start.runUuid}-epoch-1`,
+      epoch: 1
+    });
     expect(api.put).toHaveBeenCalledWith('/trainings/t1', { status: 'completed' });
     expect(done).toEqual({ runUuid: start.runUuid, trainingId: 't1', sent: SAMPLE_EPOCHS });
     expect(onProgress).toHaveBeenLastCalledWith(done);

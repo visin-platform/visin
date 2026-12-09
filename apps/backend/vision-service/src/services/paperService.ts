@@ -1,11 +1,27 @@
 import { isValidObjectId, type QueryFilter } from 'mongoose';
-import { atLeast, BadRequestError, createOwnershipAccess, ForbiddenError, NotFoundError, UnauthorizedError, type Permission, type ResourceOwner } from '@visin/backend-core';
+import {
+  atLeast,
+  BadRequestError,
+  createOwnershipAccess,
+  ForbiddenError,
+  NotFoundError,
+  UnauthorizedError,
+  type Permission,
+  type ResourceOwner,
+  paginationOf
+} from '@visin/backend-core';
 import Paper, { type IPaper, type IPaperAuthor, type IPaperResult } from '../models/Paper';
 import Suite from '../models/Suite';
 import Training from '../models/Training';
 import { lookupOwnerIdentities } from '../clients/ownerIdentityClient';
 import { requireUserCredential } from '../middleware/projectTokenContext';
-import type { CreatePaperBody, MyPapersQuery, PaperListQuery, PublicPapersQuery, UpdatePaperBody } from '../validation/paperSchemas';
+import type {
+  CreatePaperBody,
+  MyPapersQuery,
+  PaperListQuery,
+  PublicPapersQuery,
+  UpdatePaperBody
+} from '../validation/paperSchemas';
 import { callerGroups, checkProjectAccess, projectPermission, resolveProject } from './projectAccessService';
 import { parseArxivId, parseDoi } from './paperIdentifiers';
 import { PaperCard, PaperView, resolveCited, splitBoard, publicName, toCards, toView } from './paperView';
@@ -23,7 +39,7 @@ const OWN_LIST_LIMIT = 200;
 
 // ── reading ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-const pagination = (page: number, limit: number, total: number) => ({ page, limit, total, pages: Math.ceil(total / limit) });
+const pagination = (page: number, limit: number, total: number) => paginationOf({ page, limit, total });
 
 /** A search term that is an identifier finds that paper however it was written; any other is a text search. */
 const searchClause = (search: string): QueryFilter<IPaper> => {
@@ -59,7 +75,10 @@ export async function listPublicPapers({ search, user, project, sort, page, limi
  * The papers a person may read: public ones, their own and their groups', for an assistant acting for them. The same
  * ownership filter as everywhere else, so another person's draft is not in it. Not paged: the best few of a search.
  */
-export async function listReadablePapers(userId: string | undefined, { search, limit }: PaperListQuery): Promise<PaperCard[]> {
+export async function listReadablePapers(
+  userId: string | undefined,
+  { search, limit }: PaperListQuery
+): Promise<PaperCard[]> {
   const access = createOwnershipAccess(userId, callerGroups);
   const papers = await Paper.find({
     $and: [await access.filter('read'), { trashedAt: null }, search ? searchClause(search) : {}]
@@ -94,10 +113,12 @@ async function requirePaper(id: string, userId: string | undefined, min: Permiss
   return paper;
 }
 
-export const getPaper = async (id: string, userId: string | undefined): Promise<PaperView> => toView(await requirePaper(id, userId), userId);
+export const getPaper = async (id: string, userId: string | undefined): Promise<PaperView> =>
+  toView(await requirePaper(id, userId), userId);
 
 /** The paper itself, for what reads or reads into it (its PDF, its text): found only when the caller may read it. */
-export const readablePaper = (id: string, userId: string | undefined, min: Permission = 'read'): Promise<IPaper> => requirePaper(id, userId, min);
+export const readablePaper = (id: string, userId: string | undefined, min: Permission = 'read'): Promise<IPaper> =>
+  requirePaper(id, userId, min);
 
 /** The public papers that name this person and wait for them to say yes: what they are asked to confirm. */
 export async function listAuthorshipRequests(userId: string): Promise<PaperCard[]> {
@@ -122,10 +143,13 @@ type ResultInput = { kind: IPaperResult['kind']; ref: string; note?: string };
  * link down, and every linked account must exist.
  */
 async function buildAuthors(actorId: string, input: AuthorInput[], existing: IPaper | null): Promise<IPaperAuthor[]> {
-  const held = new Map((existing?.authors ?? []).flatMap((author) => (author.userId ? [[author.userId, author] as const] : [])));
+  const held = new Map(
+    (existing?.authors ?? []).flatMap((author) => (author.userId ? [[author.userId, author] as const] : []))
+  );
   const added = input.flatMap((author) => (author.userId && !held.has(author.userId) ? [author.userId] : []));
   const declined = new Set(existing?.declinedUserIds ?? []);
-  if (added.some((id) => declined.has(id))) throw new BadRequestError('That person declined to be linked to this paper');
+  if (added.some((id) => declined.has(id)))
+    throw new BadRequestError('That person declined to be linked to this paper');
   if (added.length > 0) {
     const known = await lookupOwnerIdentities(added.map((id) => ({ kind: 'user' as const, id })));
     if (added.some((id) => !known.has(id))) throw new BadRequestError('One of the linked accounts does not exist');
@@ -143,18 +167,23 @@ const cannotFind = (what: string) => new BadRequestError(`Could not find ${what}
 async function resolveResult(userId: string, input: ResultInput): Promise<Pick<IPaperResult, 'ref' | 'projectId'>> {
   if (input.kind === 'project') {
     const project = await resolveProject(input.ref);
-    if (!project || project.trashedAt || !atLeast(await projectPermission(project, userId), 'read')) throw cannotFind(`the project "${input.ref}"`);
+    if (!project || project.trashedAt || !atLeast(await projectPermission(project, userId), 'read'))
+      throw cannotFind(`the project "${input.ref}"`);
     const id = String(project._id);
     return { ref: id, projectId: id };
   }
   if (input.kind === 'training') {
-    const training = isValidObjectId(input.ref) ? await Training.findOne({ _id: input.ref, deletedAt: null }).select('projectId') : null;
-    if (!training?.projectId || !(await checkProjectAccess(userId, training.projectId))) throw cannotFind(`the run "${input.ref}"`);
+    const training = isValidObjectId(input.ref)
+      ? await Training.findOne({ _id: input.ref, deletedAt: null }).select('projectId')
+      : null;
+    if (!training?.projectId || !(await checkProjectAccess(userId, training.projectId)))
+      throw cannotFind(`the run "${input.ref}"`);
     return { ref: String(training._id), projectId: training.projectId };
   }
   const board = splitBoard(input.ref);
   const suite = board ? await Suite.findOne(board).select('projectId') : null;
-  if (!board || !suite || !(await checkProjectAccess(userId, suite.projectId))) throw cannotFind(`the leaderboard "${input.ref}"`);
+  if (!board || !suite || !(await checkProjectAccess(userId, suite.projectId)))
+    throw cannotFind(`the leaderboard "${input.ref}"`);
   return { ref: `${board.slug}@${board.version}`, projectId: suite.projectId };
 }
 
@@ -207,11 +236,13 @@ export async function papersOwnedByGroup(groupId: string): Promise<{ count: numb
 export async function createPaper(userId: string, body: CreatePaperBody): Promise<PaperView> {
   requireUserCredential();
   const owner: ResourceOwner = body.owner ?? { kind: 'user', id: userId };
-  if (owner.kind === 'user' && owner.id !== userId) throw new ForbiddenError('A paper can belong to you or to one of your groups');
+  if (owner.kind === 'user' && owner.id !== userId)
+    throw new ForbiddenError('A paper can belong to you or to one of your groups');
   if (owner.kind === 'group') {
     const { member, role } = await callerGroups.checkMembership(owner.id, userId);
     if (!member) throw new ForbiddenError('You can only add a paper to a group you belong to');
-    if (body.visibility === 'public' && role !== 'owner') throw new ForbiddenError("Only the group's owner can make its papers public");
+    if (body.visibility === 'public' && role !== 'owner')
+      throw new ForbiddenError("Only the group's owner can make its papers public");
   }
   const results = await buildResults(userId, body.results, []);
   const paper = new Paper({
@@ -294,9 +325,15 @@ export async function restorePaper(id: string, userId: string): Promise<PaperVie
  * their account (it then appears on their page), `false` removes it, now or later, and keeps the paper's owner from
  * linking them again.
  */
-export async function setAuthorship(id: string, userId: string, linked: boolean): Promise<{ id: string; linked: boolean }> {
+export async function setAuthorship(
+  id: string,
+  userId: string,
+  linked: boolean
+): Promise<{ id: string; linked: boolean }> {
   requireUserCredential();
-  const paper = isValidObjectId(id) ? await Paper.findOne({ _id: id, trashedAt: null, 'authors.userId': userId }) : null;
+  const paper = isValidObjectId(id)
+    ? await Paper.findOne({ _id: id, trashedAt: null, 'authors.userId': userId })
+    : null;
   if (!paper || (linked && paper.visibility !== 'public')) throw new NotFoundError('No paper names you as an author');
   const entry = paper.authors.find((author) => author.userId === userId)!;
   if (linked) {
@@ -310,4 +347,3 @@ export async function setAuthorship(id: string, userId: string, linked: boolean)
   await paper.save();
   return { id, linked };
 }
-

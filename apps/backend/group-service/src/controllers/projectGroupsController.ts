@@ -1,10 +1,9 @@
-import { ok } from '@visin/backend-core';
-import type { Request, Response } from 'express';
+import { handler } from '@visin/backend-core';
 import * as service from '../services/projectGroupsService';
-import type { ProjectGroupsAssertion } from '../validation/projectGroupsSchemas';
+import { projectGroupsBodySchema } from '../validation/projectGroupsSchemas';
 
-export async function getProjectGroups(req: Request, res: Response): Promise<void> {
-  const data = await service.getProjectGroups(req.body as ProjectGroupsAssertion);
+export const getProjectGroups = handler({ body: projectGroupsBodySchema }, async ({ body, res }) => {
+  const data = await service.getProjectGroups(body);
   res.setHeader('Cache-Control', 'no-store');
-  ok(res, data);
-}
+  return data;
+});

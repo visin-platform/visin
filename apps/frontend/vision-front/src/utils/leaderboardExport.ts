@@ -31,7 +31,9 @@ export interface ExportTable {
 }
 
 const pageOf = (pagination: { page: number; pages: number; total: number } | undefined) =>
-  pagination && pagination.pages > 1 ? { page: pagination.page, pages: pagination.pages, total: pagination.total } : undefined;
+  pagination && pagination.pages > 1
+    ? { page: pagination.page, pages: pagination.pages, total: pagination.total }
+    : undefined;
 
 /** The table of the ranking a signed-in reader sees. */
 export function tableFromBoard(board: Leaderboard): ExportTable {
@@ -40,7 +42,7 @@ export function tableFromBoard(board: Leaderboard): ExportTable {
     suite: { ...suite, headlineKey: headline.key, direction: headline.direction },
     scope: 'visible',
     page: pageOf(board.pagination),
-    rows: board.entries.map(entry => ({
+    rows: board.entries.map((entry) => ({
       rank: entry.rank,
       model: checkpointLabel(entry.checkpoint),
       evaluationId: entry.evaluationId,
@@ -57,10 +59,17 @@ export function tableFromBoard(board: Leaderboard): ExportTable {
 export function tableFromPublic(board: PublicLeaderboard): ExportTable {
   const { suite } = board;
   return {
-    suite: { slug: suite.slug, version: suite.version, name: suite.name, digest: suite.digest, headlineKey: suite.headline.key, direction: suite.headline.direction },
+    suite: {
+      slug: suite.slug,
+      version: suite.version,
+      name: suite.name,
+      digest: suite.digest,
+      headlineKey: suite.headline.key,
+      direction: suite.headline.direction
+    },
     scope: 'public',
     page: pageOf(board.pagination),
-    rows: board.entries.map(entry => ({
+    rows: board.entries.map((entry) => ({
       rank: entry.rank,
       model: checkpointLabel(entry.checkpoint),
       evaluationId: entry.evaluationId,
@@ -74,7 +83,9 @@ export function tableFromPublic(board: PublicLeaderboard): ExportTable {
   };
 }
 
-const conditionNames = (table: ExportTable): string[] => [...new Set(table.rows.flatMap(row => Object.keys(row.conditions ?? {})))];
+const conditionNames = (table: ExportTable): string[] => [
+  ...new Set(table.rows.flatMap((row) => Object.keys(row.conditions ?? {})))
+];
 
 const LATEX_ESCAPES: Record<string, string> = {
   '\\': '\\textbackslash{}',
@@ -90,27 +101,31 @@ const LATEX_ESCAPES: Record<string, string> = {
 };
 
 /** Text that is safe inside a LaTeX table cell or footnote. */
-export const latexText = (text: string): string => text.replace(/[\\&%$#_{}~^]/g, character => LATEX_ESCAPES[character]);
+export const latexText = (text: string): string =>
+  text.replace(/[\\&%$#_{}~^]/g, (character) => LATEX_ESCAPES[character]);
 
-const selectionRule = 'one row per checkpoint, from its latest eligible completed evaluation, never its best repeat; ties share a rank';
+const selectionRule =
+  'one row per checkpoint, from its latest eligible completed evaluation, never its best repeat; ties share a rank';
 const direction = (table: ExportTable) => (table.suite.direction === 'max' ? 'higher' : 'lower');
 
 const evidenceNote = (table: ExportTable): string | undefined => {
-  const levels = new Set(table.rows.map(row => row.evidence).filter((level): level is EvidenceLevel => Boolean(level)));
+  const levels = new Set(
+    table.rows.map((row) => row.evidence).filter((level): level is EvidenceLevel => Boolean(level))
+  );
   if (levels.size === 0) return undefined;
-  return `Evidence: ${[...levels].map(level => EVIDENCE_META[level].label.toLowerCase()).join(', ')}, as reported by the submitters and not verified by Visin.`;
+  return `Evidence: ${[...levels].map((level) => EVIDENCE_META[level].label.toLowerCase()).join(', ')}, as reported by the submitters and not verified by Visin.`;
 };
 
 /** A LaTeX `table` with the ranking and a footnote that traces it to its suite and evaluations. */
 export function leaderboardLatex(table: ExportTable): string {
   const conditions = conditionNames(table);
   const columns = ['Rank', 'Model', table.suite.headlineKey, ...conditions, 'Worst condition', 'Gap'];
-  const lines = table.rows.map(row => {
+  const lines = table.rows.map((row) => {
     const cells = [
       String(row.rank),
       latexText(row.model),
       formatFixed(row.headline),
-      ...conditions.map(name => (row.conditions?.[name] === undefined ? '--' : formatFixed(row.conditions[name]))),
+      ...conditions.map((name) => (row.conditions?.[name] === undefined ? '--' : formatFixed(row.conditions[name]))),
       `${latexText(row.worst.condition)}: ${formatFixed(row.worst.value)}`,
       formatFixed(row.gap)
     ];
@@ -120,9 +135,11 @@ export function leaderboardLatex(table: ExportTable): string {
   const notes = [
     `Suite ${slug}, protocol digest ${table.suite.digest}.`,
     `${direction(table)[0].toUpperCase()}${direction(table).slice(1)} ${table.suite.headlineKey} is better; ${selectionRule}.`,
-    table.page ? `Page ${table.page.page} of ${table.page.pages} (${table.page.total} checkpoints); ranks are over all pages.` : undefined,
+    table.page
+      ? `Page ${table.page.page} of ${table.page.pages} (${table.page.total} checkpoints); ranks are over all pages.`
+      : undefined,
     evidenceNote(table),
-    `Evaluations: ${table.rows.map(row => `${row.rank}:${row.evaluationId}`).join(', ')}.`
+    `Evaluations: ${table.rows.map((row) => `${row.rank}:${row.evaluationId}`).join(', ')}.`
   ].filter((note): note is string => Boolean(note));
   return [
     '\\begin{table}[t]',
@@ -152,14 +169,27 @@ const csvCell = (value: string | number): string => (typeof value === 'number' ?
 /** The same ranking as CSV, with the trace in columns so it survives being pasted without its footnote. */
 export function leaderboardCsv(table: ExportTable): string {
   const conditions = conditionNames(table);
-  const header = ['suite', 'digest', 'rank', 'model', table.suite.headlineKey, ...conditions, 'worst_condition', 'worst_value', 'gap', 'attempts', 'evidence', 'evaluation_id'];
-  const rows = table.rows.map(row => [
+  const header = [
+    'suite',
+    'digest',
+    'rank',
+    'model',
+    table.suite.headlineKey,
+    ...conditions,
+    'worst_condition',
+    'worst_value',
+    'gap',
+    'attempts',
+    'evidence',
+    'evaluation_id'
+  ];
+  const rows = table.rows.map((row) => [
     `${table.suite.slug}@${table.suite.version}`,
     table.suite.digest,
     row.rank,
     row.model,
     row.headline,
-    ...conditions.map(name => row.conditions?.[name] ?? ''),
+    ...conditions.map((name) => row.conditions?.[name] ?? ''),
     row.worst.condition,
     row.worst.value,
     row.gap,
@@ -167,5 +197,5 @@ export function leaderboardCsv(table: ExportTable): string {
     row.evidence ?? '',
     row.evaluationId
   ]);
-  return [header, ...rows].map(line => line.map(csvCell).join(',')).join('\n') + '\n';
+  return [header, ...rows].map((line) => line.map(csvCell).join(',')).join('\n') + '\n';
 }

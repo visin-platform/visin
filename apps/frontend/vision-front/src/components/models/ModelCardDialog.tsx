@@ -10,9 +10,9 @@ import {
   DialogTitle,
   Typography
 } from '@mui/material';
-import { useQuery } from '@tanstack/react-query';
-import { modelService } from '../../services/modelService';
 import type { HubModelReference } from '../../types/training';
+import { useModelCard } from '../../queries/useModels';
+import { errorMessage } from '@visin/frontend-core';
 
 interface ModelCardDialogProps {
   trainingId: string;
@@ -27,10 +27,7 @@ interface ModelCardDialogProps {
  */
 const ModelCardDialog: React.FC<ModelCardDialogProps> = ({ trainingId, model, onClose }) => {
   const [copied, setCopied] = useState(false);
-  const { data, isLoading, isError, error } = useQuery({
-    queryKey: ['model-card', trainingId, model.repo, model.epoch],
-    queryFn: () => modelService.card(trainingId, { repo: model.repo, epoch: model.epoch })
-  });
+  const { data, isLoading, isError, error } = useModelCard(trainingId, model.repo, model.epoch);
 
   const copy = async () => {
     await navigator.clipboard.writeText(data ?? '');
@@ -53,26 +50,43 @@ const ModelCardDialog: React.FC<ModelCardDialogProps> = ({ trainingId, model, on
       <DialogTitle id="model-card-title">Model card for {model.repo}</DialogTitle>
       <DialogContent>
         <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
-          Written from what this run recorded. Add it to the repo as README.md; Visin holds no Hugging Face token, so
-          it cannot do that for you. <code>run.log_model</code> adds it by itself when the repo has no README.
+          Written from what this run recorded. Add it to the repo as README.md; Visin holds no Hugging Face token, so it
+          cannot do that for you. <code>run.log_model</code> adds it by itself when the repo has no README.
         </Typography>
         {isLoading && <CircularProgress />}
-        {isError && <Alert severity="error">{error instanceof Error ? error.message : 'Failed to load the model card'}</Alert>}
+        {isError && <Alert severity="error">{errorMessage(error, 'Failed to load the model card')}</Alert>}
         {data && (
           <Box
             component="pre"
             tabIndex={0}
             aria-label="Model card"
-            sx={{ m: 0, p: 2, maxHeight: '50vh', overflow: 'auto', fontSize: '0.8rem', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', border: '1px solid', borderColor: 'divider', borderRadius: 1 }}
+            sx={{
+              m: 0,
+              p: 2,
+              maxHeight: '50vh',
+              overflow: 'auto',
+              fontSize: '0.8rem',
+              whiteSpace: 'pre-wrap',
+              overflowWrap: 'anywhere',
+              border: '1px solid',
+              borderColor: 'divider',
+              borderRadius: 1
+            }}
           >
             {data}
           </Box>
         )}
       </DialogContent>
       <DialogActions>
-        <Button onClick={copy} disabled={!data}>{copied ? 'Copied' : 'Copy'}</Button>
-        <Button onClick={download} disabled={!data}>Download README.md</Button>
-        <Button variant="contained" onClick={onClose}>Close</Button>
+        <Button onClick={copy} disabled={!data}>
+          {copied ? 'Copied' : 'Copy'}
+        </Button>
+        <Button onClick={download} disabled={!data}>
+          Download README.md
+        </Button>
+        <Button variant="contained" onClick={onClose}>
+          Close
+        </Button>
       </DialogActions>
     </Dialog>
   );

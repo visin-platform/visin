@@ -109,10 +109,10 @@ const fixture = async () => {
 
 it('publishes only jobs whose hold has been acknowledged', async () => {
   const job = await createJob(user, body);
-  expect(holds.has(job.id)).toBe(true);
+  expect(holds.has(String(job._id))).toBe(true);
   expect(job.lifecycle).toBeUndefined();
   expect(job.lifecycleToken).toBeUndefined();
-  expect(await getJob(job.id)).toBeTruthy();
+  expect(await getJob(String(job._id))).toBeTruthy();
 });
 
 it.each([false, true])('recovers uncertain hold delivery (remote write succeeded: %s)', async (written) => {
@@ -163,7 +163,7 @@ it('reclaims an expired creation lease after a crash, and skips live leases', as
   });
   expect(await recoverJobLifecycles()).toBe(0);
   expect(await recoverJobLifecycles(new Date(Date.now() + LIFECYCLE_LEASE_MS + 1))).toBe(1);
-  expect(holds.has(job.id)).toBe(true);
+  expect(holds.has(String(job._id))).toBe(true);
 });
 
 it.each(['files', 'annotations', 'suggestions', 'tasks', 'hold', 'job'])(
@@ -177,17 +177,17 @@ it.each(['files', 'annotations', 'suggestions', 'tasks', 'hold', 'job'])(
     if (stage === 'tasks') vi.spyOn(LabelTask, 'deleteMany').mockRejectedValueOnce(failure);
     if (stage === 'hold') vi.mocked(datasets.removeHold).mockRejectedValueOnce(failure);
     if (stage === 'job') vi.spyOn(LabelJob, 'deleteOne').mockRejectedValueOnce(failure);
-    await expect(deleteJob(job.id)).rejects.toThrow(failure);
-    expect((await LabelJob.findById(job.id))!.lifecycle).toBe('deleting');
-    await expect(getJob(job.id)).rejects.toThrow(NotFoundError);
-    if (await LabelTask.countDocuments({ jobId: job._id })) expect(holds.has(job.id)).toBe(true);
+    await expect(deleteJob(String(job._id))).rejects.toThrow(failure);
+    expect((await LabelJob.findById(String(job._id)))!.lifecycle).toBe('deleting');
+    await expect(getJob(String(job._id))).rejects.toThrow(NotFoundError);
+    if (await LabelTask.countDocuments({ jobId: job._id })) expect(holds.has(String(job._id))).toBe(true);
     expect(await recoverJobLifecycles()).toBe(1);
     expect(await LabelJob.countDocuments()).toBe(0);
     expect(await LabelTask.countDocuments()).toBe(0);
     expect(await LabelAnnotation.countDocuments()).toBe(0);
     expect(await LabelSuggestion.countDocuments()).toBe(0);
     expect(holds.size).toBe(0);
-    expect(await deleteJob(job.id)).toEqual({ tasks: 0, annotations: 0, suggestions: 0 });
+    expect(await deleteJob(String(job._id))).toEqual({ tasks: 0, annotations: 0, suggestions: 0 });
   }
 );
 
@@ -197,7 +197,7 @@ it('retries a lost release ACK without orphaning the deletion intent', async () 
     holds.delete(ref);
     throw new Error('ACK lost');
   });
-  await expect(deleteJob(job.id)).rejects.toThrow('ACK lost');
+  await expect(deleteJob(String(job._id))).rejects.toThrow('ACK lost');
   expect(await LabelTask.countDocuments()).toBe(0);
   expect(await recoverJobLifecycles()).toBe(1);
   expect(await LabelJob.countDocuments()).toBe(0);
@@ -207,20 +207,20 @@ it('accepts an already removed dataset and cleans up a legacy job without a data
   const job = await fixture();
   holds.clear();
   vi.mocked(datasets.removeHold).mockRejectedValueOnce(new NotFoundError('gone'));
-  expect(await deleteJob(job.id)).toEqual({ tasks: 1, annotations: 1, suggestions: 1 });
+  expect(await deleteJob(String(job._id))).toEqual({ tasks: 1, annotations: 1, suggestions: 1 });
   const legacy = await LabelJob.create({ name: 'Legacy', createdBy: { userId: user.id, email: user.email } });
   expect(await deleteJob(legacy.id)).toEqual({ tasks: 0, annotations: 0, suggestions: 0 });
 });
 
 it('rejects concurrent deletion and prevents stale lease holders from cleaning or publishing', async () => {
   const job = await fixture();
-  const deleting = (await beginJobDeletion(job.id))!;
-  await expect(beginJobDeletion(job.id)).rejects.toThrow(ConflictError);
+  const deleting = (await beginJobDeletion(String(job._id)))!;
+  await expect(beginJobDeletion(String(job._id))).rejects.toThrow(ConflictError);
   await LabelJob.updateOne({ _id: job._id }, { $set: newLifecycleLease() });
   await expect(finishJobDeletion(deleting)).rejects.toThrow(ConflictError);
   await releaseLifecycleLease(deleting);
   expect((await LabelJob.findById(job._id))!.lifecycleToken).not.toBe(deleting.lifecycleToken);
-  expect(holds.has(job.id)).toBe(true);
+  expect(holds.has(String(job._id))).toBe(true);
   job.lifecycle = 'creating';
   job.lifecycleToken = 'stale';
   await expect(finishJobCreation(job)).rejects.toThrow(ConflictError);
@@ -233,7 +233,7 @@ it('refuses deletion while creation is unfinished and recovers a legacy intent w
     lifecycle: 'creating',
     datasetId: 'dataset'
   });
-  await expect(beginJobDeletion(job.id)).rejects.toThrow(ConflictError);
+  await expect(beginJobDeletion(String(job._id))).rejects.toThrow(ConflictError);
   expect(await recoverJobLifecycles()).toBe(1);
 });
 
@@ -243,7 +243,7 @@ it('continues recovery after one remote failure', async () => {
       name: `Pending ${i}`,
       datasetId: 'dataset',
       createdBy: { userId: user.id, email: user.email },
-      lifecycle: 'creating'
+      lifecycle: 'creating' as const
     }))
   );
   vi.mocked(datasets.addHold).mockRejectedValueOnce(new Error('temporary outage'));
@@ -262,7 +262,7 @@ it('claims one pending job once across concurrent reconcilers', async () => {
   const recovered = await Promise.all([recoverJobLifecycles(), recoverJobLifecycles()]);
   expect(recovered.reduce((sum, count) => sum + count, 0)).toBe(1);
   expect(datasets.addHold).toHaveBeenCalledTimes(1);
-  expect(holds.has(job.id)).toBe(true);
+  expect(holds.has(String(job._id))).toBe(true);
 });
 
 it('does not publish after losing ownership during a hold request', async () => {
@@ -291,11 +291,11 @@ it('does not compensate another owner after a refused hold request', async () =>
 it('blocks task access, labeling and materialization while cleanup is pending', async () => {
   const job = await fixture();
   const task = (await LabelTask.findOne({ jobId: job._id }))!;
-  const deleting = (await beginJobDeletion(job.id))!;
+  const deleting = (await beginJobDeletion(String(job._id)))!;
   await expect(getTaskWithJob(task.id)).rejects.toThrow(NotFoundError);
   await expect(materializeTasks(deleting, { kind: 'filter' })).rejects.toThrow(ConflictError);
   await expect(saveObjects(task, deleting, user, { objects: [] })).rejects.toThrow(ConflictError);
-  expect(holds.has(job.id)).toBe(true);
+  expect(holds.has(String(job._id))).toBe(true);
 });
 
 describe('deleting every job of a deleted dataset', () => {
@@ -306,8 +306,8 @@ describe('deleting every job of a deleted dataset', () => {
 
     expect(await deleteJobsOfDataset('dataset')).toEqual({ deleted: 1 });
     expect(await LabelJob.exists({ _id: job._id })).toBeNull();
-    expect(await LabelTask.countDocuments({ jobId: job.id })).toBe(0);
-    expect(await LabelAnnotation.countDocuments({ jobId: job.id })).toBe(0);
+    expect(await LabelTask.countDocuments({ jobId: String(job._id) })).toBe(0);
+    expect(await LabelAnnotation.countDocuments({ jobId: String(job._id) })).toBe(0);
     expect(await LabelJob.exists({ _id: other._id })).toBeTruthy();
     expect(await deleteJobsOfDataset('dataset')).toEqual({ deleted: 0 });
   });

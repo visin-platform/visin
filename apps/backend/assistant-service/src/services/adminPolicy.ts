@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { BadRequestError, ConflictError, ForbiddenError } from '@visin/backend-core';
+import { BadRequestError, ConflictError, ForbiddenError, usersCollection } from '@visin/backend-core';
 import { AdminPolicy } from '../models/AdminPolicy';
 import {
   POLICY_DEFAULTS,
@@ -20,10 +20,9 @@ const STALE = 'Settings changed; reload before saving';
 
 const pick = (stored: unknown, keys: readonly string[]): Record<string, unknown> =>
   Object.fromEntries(
-    keys.filter((k) => (stored as Record<string, unknown> | undefined)?.[k] !== undefined).map((k) => [
-      k,
-      (stored as Record<string, unknown>)[k]
-    ])
+    keys
+      .filter((k) => (stored as Record<string, unknown> | undefined)?.[k] !== undefined)
+      .map((k) => [k, (stored as Record<string, unknown>)[k]])
   );
 
 /** Stored global settings over the defaults. Invalid stored values fail closed rather than fall back to defaults. */
@@ -54,11 +53,10 @@ export async function effectivePolicy(userId?: string): Promise<Policy> {
 /** Refuses paid work for an account that is suspended, deleted or has Vivi turned off. */
 export async function assertViviUser(userId: string): Promise<Policy> {
   const account = /^[a-f\d]{24}$/i.test(userId)
-    ? await mongoose.connection
-        .collection('users')
-        .findOne({ _id: new mongoose.Types.ObjectId(userId) }, { projection: { status: 1 } })
+    ? await usersCollection().findOne({ _id: new mongoose.Types.ObjectId(userId) }, { projection: { status: 1 } })
     : null;
-  if (!account || ['suspended', 'deleted'].includes(account.status)) throw new ForbiddenError('Account is not active');
+  if (!account || ['suspended', 'deleted'].includes(account.status ?? 'active'))
+    throw new ForbiddenError('Account is not active');
   const policy = await effectivePolicy(userId);
   if (!policy.enabled) throw new ForbiddenError('Vivi access is disabled for this account');
   return policy;
@@ -140,9 +138,12 @@ const SETUP_LABELS = {
 function assertGuestCanBeEnabled(settings: Policy): void {
   const setup = guestSetup();
   const missing: string[] = [
-    ...(Object.keys(SETUP_LABELS) as (keyof typeof SETUP_LABELS)[]).filter((key) => !setup[key]).map((key) => SETUP_LABELS[key]),
+    ...(Object.keys(SETUP_LABELS) as (keyof typeof SETUP_LABELS)[])
+      .filter((key) => !setup[key])
+      .map((key) => SETUP_LABELS[key]),
     ...(settings.guestDailyBudgetMicros > 0 ? [] : ['a daily spend ceiling above zero']),
     ...(settings.guestMonthlyBudgetMicros > 0 ? [] : ['a monthly spend ceiling above zero'])
   ];
-  if (missing.length) throw new BadRequestError(`Anonymous Vivi cannot be turned on yet. Missing: ${missing.join('; ')}.`);
+  if (missing.length)
+    throw new BadRequestError(`Anonymous Vivi cannot be turned on yet. Missing: ${missing.join('; ')}.`);
 }

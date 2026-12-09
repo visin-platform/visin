@@ -99,7 +99,9 @@ export function paintMask(grey: Grey, classes: OutputClass[] = []): { image: Buf
   const image = encode(grey.width, grey.height, (pixel) => colourOf(grey.values[pixel]).rgb);
 
   const total = grey.values.length || 1;
-  const used = counts.flatMap((pixels, index) => (pixels > 0 ? [{ index, pixels }] : [])).sort((a, b) => b.pixels - a.pixels);
+  const used = counts
+    .flatMap((pixels, index) => (pixels > 0 ? [{ index, pixels }] : []))
+    .sort((a, b) => b.pixels - a.pixels);
   const named = (index: number) => classes.find((entry) => entry.index === index)?.name;
   const parts = used.map(
     ({ index, pixels }) => `${colourOf(index).name} = ${named(index) ?? `class ${index}`} (${percent(pixels / total)})`

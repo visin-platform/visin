@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('../config/ConfigProvider', () => ({
-  getGlobalConfig: () => ({ AUTH_SERVICE_URL: 'http://auth-api.test' })
+  getGlobalConfig: () => ({ AUTH_PUBLIC_URL: 'http://auth-api.test' })
 }));
 
 import { connectionService } from './connectionService';
@@ -42,9 +42,7 @@ describe('connectionService', () => {
 
     await connectionService.revoke('vsn-client-abc');
 
-    expect(fetchMock.mock.calls[0][0]).toBe(
-      'http://auth-api.test/oauth/connections/vsn-client-abc'
-    );
+    expect(fetchMock.mock.calls[0][0]).toBe('http://auth-api.test/oauth/connections/vsn-client-abc');
     expect(fetchMock.mock.calls[0][1].method).toBe('DELETE');
   });
 

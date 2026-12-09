@@ -18,11 +18,24 @@ interface UseThisPanelProps {
 const UseThisPanel: React.FC<UseThisPanelProps> = ({ title, summary, snippets }) => {
   const [open, setOpen] = useState(false);
   return (
-    <Paper variant="outlined" component="section" aria-label={title} sx={{ mb: 3, borderRadius: 2, overflow: 'hidden' }}>
+    <Paper
+      variant="outlined"
+      component="section"
+      aria-label={title}
+      sx={{ mb: 3, borderRadius: 2, overflow: 'hidden' }}
+    >
       <ButtonBase
         onClick={() => setOpen((current) => !current)}
         aria-expanded={open}
-        sx={{ display: 'flex', width: '100%', justifyContent: 'flex-start', gap: 1.5, px: { xs: 1.5, sm: 2.5 }, py: 1.5, textAlign: 'left' }}
+        sx={{
+          display: 'flex',
+          width: '100%',
+          justifyContent: 'flex-start',
+          gap: 1.5,
+          px: { xs: 1.5, sm: 2.5 },
+          py: 1.5,
+          textAlign: 'left'
+        }}
       >
         <CodeIcon aria-hidden sx={{ color: 'primary.main' }} />
         <Box sx={{ flex: 1, minWidth: 0 }}>

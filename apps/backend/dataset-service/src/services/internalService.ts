@@ -28,7 +28,9 @@ const summary = (dataset: Awaited<ReturnType<typeof findDataset>>) => ({
 /** Live datasets an account may do at least `min` with: `manage` is what a label job wizard offers. */
 export const listFor = async (userId: string | undefined, min: Permission = 'read') => {
   const access = createDatasetAccess(userId);
-  const datasets = await Dataset.find(await access.filter(min)).sort({ name: 1 }).limit(500);
+  const datasets = await Dataset.find(await access.filter(min))
+    .sort({ name: 1 })
+    .limit(500);
   return datasets.map(summary);
 };
 
@@ -51,10 +53,16 @@ const COVER_URL_MINUTES = 60;
  */
 export const coversFor = async ({ ids, userId }: CoversBody): Promise<Record<string, string>> => {
   const access = createDatasetAccess(userId);
-  const datasets = await Dataset.find({ $and: [await access.filter('read'), { _id: { $in: ids } }] }, { coverFileId: 1 }).lean();
+  const datasets = await Dataset.find(
+    { $and: [await access.filter('read'), { _id: { $in: ids } }] },
+    { coverFileId: 1 }
+  ).lean();
   const withCover = datasets.filter((dataset) => dataset.coverFileId);
   if (withCover.length === 0) return {};
-  const { urls } = await files.getDownloadUrls(withCover.map((dataset) => dataset.coverFileId as string), COVER_URL_MINUTES);
+  const { urls } = await files.getDownloadUrls(
+    withCover.map((dataset) => dataset.coverFileId as string),
+    COVER_URL_MINUTES
+  );
   return Object.fromEntries(
     withCover.flatMap((dataset) => {
       const url = urls[dataset.coverFileId as string];
@@ -132,7 +140,8 @@ export const jsonFields = async (id: string, query: JsonFieldsQuery): Promise<Js
     for (const record of records) {
       if (!record || typeof record !== 'object') continue;
       for (const [field, raw] of Object.entries(record as Record<string, unknown>)) {
-        if (field === 'id' || raw === null || raw === undefined || typeof raw === 'object' || overflowed.has(field)) continue;
+        if (field === 'id' || raw === null || raw === undefined || typeof raw === 'object' || overflowed.has(field))
+          continue;
         const counts = tally.get(field) || new Map<string, number>();
         const value = String(raw);
         counts.set(value, (counts.get(value) || 0) + 1);
@@ -159,15 +168,20 @@ export const getManifest = async (id: string) => (await findDataset(id, true)).m
 export const addHold = async (id: string, service: string, ref: string) => {
   if (!/^[0-9a-fA-F]{24}$/.test(id)) throw new NotFoundError('Dataset not found');
   const acquired = await Dataset.updateOne(
-    { _id: id, ...LIVE, 'removingGroups.0': { $exists: false },
+    {
+      _id: id,
+      ...LIVE,
+      'removingGroups.0': { $exists: false },
       'import.status': { $nin: ['queued', 'running'] },
-      holds: { $not: { $elemMatch: { service, ref } } } },
+      holds: { $not: { $elemMatch: { service, ref } } }
+    },
     { $push: { holds: { service, ref, createdAt: new Date() } } }
   );
   if (acquired.matchedCount > 0) return;
   // An ACK can be lost, including just before the dataset goes in the trash.
   // Confirm the identical claim rather than treating every no-op as success.
-  if (await Dataset.exists({ _id: id, deletingAt: { $exists: false }, holds: { $elemMatch: { service, ref } } })) return;
+  if (await Dataset.exists({ _id: id, deletingAt: { $exists: false }, holds: { $elemMatch: { service, ref } } }))
+    return;
   await findDataset(id);
   throw new ConflictError('Dataset images are being imported or removed; try again once that work finishes');
 };
@@ -178,7 +192,10 @@ export const addHold = async (id: string, service: string, ref: string) => {
  */
 export const removeHold = async (id: string, service: string, ref: string) => {
   if (!/^[0-9a-fA-F]{24}$/.test(id)) throw new NotFoundError('Dataset not found');
-  const released = await Dataset.updateOne({ _id: id, deletingAt: { $exists: false } }, { $pull: { holds: { service, ref } } });
+  const released = await Dataset.updateOne(
+    { _id: id, deletingAt: { $exists: false } },
+    { $pull: { holds: { service, ref } } }
+  );
   if (released.matchedCount === 0) throw new NotFoundError('Dataset not found');
 };
 
@@ -195,16 +212,24 @@ export const ownedByGroup = async (groupId: string) => {
 export async function resolveDatasetReference({ reference, userId, projectOwner }: ResolveDatasetBody) {
   const access = createDatasetAccess(userId, projectOwner);
   const filter = await access.filter('read');
-  const candidates = await Dataset.find({ $and: [filter,
-    /^[0-9a-fA-F]{24}$/.test(reference) ? { _id: reference } :
-      { name: { $regex: `^${escapeRegex(reference)}$`, $options: 'i' } }
-  ] }).limit(2);
+  const candidates = await Dataset.find({
+    $and: [
+      filter,
+      /^[0-9a-fA-F]{24}$/.test(reference)
+        ? { _id: reference }
+        : { name: { $regex: `^${escapeRegex(reference)}$`, $options: 'i' } }
+    ]
+  }).limit(2);
   if (!candidates.length) throw new NotFoundError('Dataset not found or not readable');
   if (candidates.length > 1) throw new BadRequestError('Dataset name is ambiguous; use its id');
   const dataset = candidates[0];
   // On the Hub, `revision` is the commit; the zip kept here is a second version of the same dataset, so a run
   // that used it records that too and a replaced zip does not hide behind an unchanged commit.
-  return { source: 'visin', id: dataset._id.toString(), name: dataset.name,
+  return {
+    source: 'visin',
+    id: dataset._id.toString(),
+    name: dataset.name,
     revision: dataset.source?.revision ?? dataset.archive?.uploadedAt.toISOString(),
-    ...(dataset.source && dataset.archive ? { archiveRevision: dataset.archive.uploadedAt.toISOString() } : {}) };
+    ...(dataset.source && dataset.archive ? { archiveRevision: dataset.archive.uploadedAt.toISOString() } : {})
+  };
 }

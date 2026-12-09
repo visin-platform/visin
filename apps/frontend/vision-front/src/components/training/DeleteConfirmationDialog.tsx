@@ -1,12 +1,5 @@
 import React from 'react';
-import {
-  Button,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Typography
-} from '@mui/material';
+import { Button, Dialog, DialogTitle, DialogContent, DialogActions, Typography } from '@mui/material';
 
 interface DeleteConfirmationDialogProps {
   open: boolean;
@@ -33,12 +26,7 @@ const DeleteConfirmationDialog: React.FC<DeleteConfirmationDialogProps> = ({
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
-        <Button 
-          onClick={onConfirm} 
-          color="error" 
-          variant="contained" 
-          disabled={isDeleting}
-        >
+        <Button onClick={onConfirm} color="error" variant="contained" disabled={isDeleting}>
           {isDeleting ? 'Deleting...' : 'Delete'}
         </Button>
       </DialogActions>

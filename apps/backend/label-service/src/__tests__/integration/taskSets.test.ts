@@ -56,7 +56,7 @@ beforeEach(() => {
   vi.mocked(datasets.getPermission).mockResolvedValue('manage');
   vi.mocked(files.deleteFile).mockResolvedValue(undefined);
   vi.mocked(files.getDownloadUrls).mockImplementation(async function (ids) {
-    return Object.fromEntries(ids.map((id) => [id, `signed:${id}`]));
+    return { urls: Object.fromEntries(ids.map((id) => [id, `signed:${id}`])), expiresMs: 0 };
   });
   frames(2);
 });
@@ -122,14 +122,14 @@ it('publishes metadata and tasks together, excludes obsolete labels, and cleans 
   const { job, old } = await fixture();
   expect((await getJobProgress(job, user.id)).done).toBe(1);
   expect(await materializeTasks(job, { kind: 'filter' })).toMatchObject({ tasks: 2 });
-  const stored = (await LabelJob.findById(job.id))!;
+  const stored = (await LabelJob.findById(String(job._id)))!;
   expect(stored.tasksCount).toBe(2);
   expect(stored.selection!.spec).toMatchObject({ rows: 2 });
   expect(stored.materialization).toBeUndefined();
   expect(await LabelTask.countDocuments(taskSet(stored))).toBe(2);
   expect(await LabelTask.countDocuments({ jobId: job._id })).toBe(3);
-  await expect(getTaskWithJob(old.id)).rejects.toThrow(NotFoundError);
-  const item = (await getTaskItemAtIndex(job.id, 0, user.id))!;
+  await expect(getTaskWithJob(String(old._id))).rejects.toThrow(NotFoundError);
+  const item = (await getTaskItemAtIndex(String(job._id), 0, user.id))!;
   expect(item.images.frame.stem).toBe('f0');
   expect(item.position).toEqual({ index: 0, total: 2 });
   expect(await getJobProgress(stored, user.id)).toMatchObject({ tasks: 2, done: 0 });
@@ -146,11 +146,11 @@ it('publishes metadata and tasks together, excludes obsolete labels, and cleans 
 it.each(['insert', 'metadata'])('preserves the published task set after %s fails', async (stage) => {
   const { job, old } = await fixture();
   if (stage === 'insert') {
-    const insert = LabelTask.insertMany.bind(LabelTask);
+    const insert = LabelTask.insertMany.bind(LabelTask) as (rows: unknown[]) => Promise<unknown>;
     vi.spyOn(LabelTask, 'insertMany').mockImplementationOnce((async (rows: unknown[]) => {
       await insert(rows.slice(0, 1));
       throw new Error('partial insert');
-    }) as unknown as typeof LabelTask.insertMany);
+    }) as never);
   } else {
     const update = LabelJob.updateOne.bind(LabelJob);
     vi.spyOn(LabelJob, 'updateOne').mockImplementation(((...args: Parameters<typeof LabelJob.updateOne>) => {
@@ -160,11 +160,11 @@ it.each(['insert', 'metadata'])('preserves the published task set after %s fails
     }) as unknown as typeof LabelJob.updateOne);
   }
   await expect(materializeTasks(job, { kind: 'filter' })).rejects.toThrow();
-  const stored = (await LabelJob.findById(job.id))!;
+  const stored = (await LabelJob.findById(String(job._id)))!;
   expect(stored.taskGeneration).toBeUndefined();
   expect(stored.tasksCount).toBe(1);
   expect(await LabelTask.countDocuments(taskSet(stored))).toBe(1);
-  expect((await getTaskWithJob(old.id)).task.id).toBe(old.id);
+  expect(String((await getTaskWithJob(String(old._id))).task._id)).toBe(String(old._id));
   expect((await getJobProgress(stored, user.id)).done).toBe(1);
   await recoverTaskSets();
   expect(await LabelTask.countDocuments()).toBe(1);
@@ -183,7 +183,7 @@ it('retains a successfully published task set after its acknowledgement is lost'
     return write;
   }) as unknown as typeof LabelJob.updateOne);
   await expect(materializeTasks(job, { kind: 'filter' })).rejects.toThrow('ACK lost');
-  const stored = (await LabelJob.findById(job.id))!;
+  const stored = (await LabelJob.findById(String(job._id)))!;
   expect(stored.taskGeneration).toBeDefined();
   await recoverTaskSets();
   expect(await LabelTask.countDocuments(taskSet(stored))).toBe(2);
@@ -209,31 +209,31 @@ it('serializes materialization against another build, activation and deletion', 
   const { job } = await fixture();
   const generation = await beginTaskSet(job);
   await expect(beginTaskSet(job)).rejects.toThrow(ConflictError);
-  await expect(transitionJob(job.id, 'activate')).rejects.toThrow(ConflictError);
-  await expect(beginJobDeletion(job.id)).rejects.toThrow(ConflictError);
+  await expect(transitionJob(String(job._id), 'activate')).rejects.toThrow(ConflictError);
+  await expect(beginJobDeletion(String(job._id))).rejects.toThrow(ConflictError);
   await recoverTaskSets();
-  expect((await LabelJob.findById(job.id))!.materialization!.generation).toBe(generation);
+  expect((await LabelJob.findById(String(job._id)))!.materialization!.generation).toBe(generation);
   await abandonTaskSet(job, generation);
-  expect((await transitionJob(job.id, 'activate')).status).toBe('active');
+  expect((await transitionJob(String(job._id), 'activate')).status).toBe('active');
   await expect(beginTaskSet(job)).rejects.toThrow(ConflictError);
 });
 
 it('allows only one concurrently built generation to publish', async () => {
   const { job } = await fixture();
-  const other = (await LabelJob.findById(job.id))!;
+  const other = (await LabelJob.findById(String(job._id)))!;
   const attempts = await Promise.allSettled([
     materializeTasks(job, { kind: 'filter' }),
     materializeTasks(other, { kind: 'filter' })
   ]);
   expect(attempts.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
-  const stored = (await LabelJob.findById(job.id))!;
+  const stored = (await LabelJob.findById(String(job._id)))!;
   expect(await LabelTask.countDocuments(taskSet(stored))).toBe(stored.tasksCount);
 });
 
 it('rejects a stale draft after activation or deletion wins during dataset reads', async () => {
   const { job } = await fixture();
   vi.mocked(datasets.getDataset).mockImplementationOnce(async function () {
-    await transitionJob(job.id, 'activate');
+    await transitionJob(String(job._id), 'activate');
     return {
       _id: 'dataset',
       name: 'Drive',
@@ -246,7 +246,7 @@ it('rejects a stale draft after activation or deletion wins during dataset reads
   await expect(materializeTasks(job, { kind: 'filter' })).rejects.toThrow(ConflictError);
   expect(await LabelTask.countDocuments()).toBe(1);
   await LabelJob.updateOne({ _id: job._id }, { $unset: { lifecycle: '' }, $set: { status: 'draft' } });
-  await beginJobDeletion(job.id);
+  await beginJobDeletion(String(job._id));
   await expect(materializeTasks(job, { kind: 'filter' })).rejects.toThrow(ConflictError);
   expect(await LabelTask.countDocuments()).toBe(1);
 });
@@ -288,7 +288,7 @@ it('retries obsolete file cleanup and cleans sets whose job has disappeared', as
 it('records new annotations in the published generation', async () => {
   const { job } = await fixture();
   await materializeTasks(job, { kind: 'filter' });
-  const active = await transitionJob(job.id, 'activate');
+  const active = await transitionJob(String(job._id), 'activate');
   const task = (await LabelTask.findOne(taskSet(active)))!;
   const draft = await saveObjects(task, active, user, { objects: [] });
   expect(draft.generation).toBe(active.taskGeneration);
@@ -305,9 +305,9 @@ it('preserves the original build failure when releasing its lock also fails', as
     return update(...args);
   }) as unknown as typeof LabelJob.updateOne);
   await expect(materializeTasks(job, { kind: 'filter' })).rejects.toThrow('insert failed');
-  expect((await LabelJob.findById(job.id))!.materialization).toBeDefined();
+  expect((await LabelJob.findById(String(job._id)))!.materialization).toBeDefined();
   await recoverTaskSets(new Date(Date.now() + MATERIALIZATION_LEASE_MS + 1));
-  expect((await LabelJob.findById(job.id))!.materialization).toBeUndefined();
+  expect((await LabelJob.findById(String(job._id)))!.materialization).toBeUndefined();
   expect(await LabelTask.countDocuments(taskSet(job))).toBe(1);
 });
 

@@ -1,6 +1,16 @@
 import { fetchWithTimeout } from '@visin/backend-core';
 import { MAX_OUTPUT_TOKENS, type ProviderAdapter } from './types';
-import { eventData, FRAMES_NOTE, imageContent, logRefusal, parseArguments, serverEvents, tokenCount, unavailable, withinLimit } from './wire';
+import {
+  eventData,
+  FRAMES_NOTE,
+  imageContent,
+  logRefusal,
+  parseArguments,
+  serverEvents,
+  tokenCount,
+  unavailable,
+  withinLimit
+} from './wire';
 
 const OPENAI_URL = 'https://api.openai.com/v1';
 

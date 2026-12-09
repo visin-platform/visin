@@ -48,7 +48,12 @@ const parse = (raw: string): Visit[] => {
   if (!raw) return [];
   try {
     const value: unknown = JSON.parse(raw);
-    return Array.isArray(value) ? value.filter(isVisit).sort((a, b) => b.visitedAt - a.visitedAt).slice(0, MAX_VISITS) : [];
+    return Array.isArray(value)
+      ? value
+          .filter(isVisit)
+          .sort((a, b) => b.visitedAt - a.visitedAt)
+          .slice(0, MAX_VISITS)
+      : [];
   } catch {
     return [];
   }

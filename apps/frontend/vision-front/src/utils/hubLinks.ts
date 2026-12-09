@@ -41,6 +41,9 @@ export const hubSpaceUrl = (space: string): string => `${hubOrigin()}/spaces/${s
 
 /** `org/name` from what a person pastes: the id itself, or the Space's address. */
 export const parseSpace = (text: string): string | null => {
-  const id = text.trim().replace(/^https?:\/\/[^/]+\/spaces\//, '').replace(/\/+$/, '');
+  const id = text
+    .trim()
+    .replace(/^https?:\/\/[^/]+\/spaces\//, '')
+    .replace(/\/+$/, '');
   return /^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}\/[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$/.test(id) ? id : null;
 };

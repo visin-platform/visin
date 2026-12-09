@@ -21,12 +21,15 @@ export const redisUrl = (): string => {
   return url;
 };
 
-export const createRedisConnection = (role: 'worker' | 'producer' = 'worker'): Redis => new Redis(redisUrl(), {
-  ...OPTIONS,
-  ...(role === 'producer' ? {
-    maxRetriesPerRequest: 1,
-    enableOfflineQueue: false,
-    connectTimeout: QUEUE_TIMEOUT_MS,
-    commandTimeout: QUEUE_TIMEOUT_MS
-  } : {})
-});
+export const createRedisConnection = (role: 'worker' | 'producer' = 'worker'): Redis =>
+  new Redis(redisUrl(), {
+    ...OPTIONS,
+    ...(role === 'producer'
+      ? {
+          maxRetriesPerRequest: 1,
+          enableOfflineQueue: false,
+          connectTimeout: QUEUE_TIMEOUT_MS,
+          commandTimeout: QUEUE_TIMEOUT_MS
+        }
+      : {})
+  });

@@ -14,7 +14,9 @@ export function redactRequestDiagnostic(value: string | undefined, target: strin
   const query = queryStart < 0 ? '' : target.slice(queryStart + 1).split('#')[0];
   // Parse URLs before substitutions: a query value like "?" must not erase
   // the delimiter that separates a signed URL's path from its credentials.
-  let redacted = value.replace(/(?:https?:\/\/[^\s<>"']+|\/\/[^\s<>"']+|\/[^\s<>"']*\?[^\s<>"']*)/gi, (url) => safeRequestPath(url));
+  let redacted = value.replace(/(?:https?:\/\/[^\s<>"']+|\/\/[^\s<>"']+|\/[^\s<>"']*\?[^\s<>"']*)/gi, (url) =>
+    safeRequestPath(url)
+  );
   if (query) {
     const secrets = new Set<string>();
     for (const part of query.split('&')) {

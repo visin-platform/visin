@@ -8,15 +8,43 @@ import DatasetItemDialog from './DatasetItemDialog';
 import { renderWithClient } from '../../test/renderWithClient';
 import type { DatasetItem } from '../../services/datasetService';
 
-const frame: DatasetItem = { _id: 'f', group: 'frames', path: 'frames/0001.png', stem: '0001', kind: 'image', size: 1, url: 'u:f', width: 1363, height: 768 };
+const frame: DatasetItem = {
+  _id: 'f',
+  group: 'frames',
+  path: 'frames/0001.png',
+  stem: '0001',
+  kind: 'image',
+  size: 1,
+  url: 'u:f',
+  width: 1363,
+  height: 768
+};
 
 describe('DatasetItemDialog', () => {
   it('shows every image of a stem, switchable, with its JSON sidecars', async () => {
     listItems.mockResolvedValue({
       items: [
         frame,
-        { _id: 'i', group: 'verify', path: 'verify/0001.ids.png', stem: '0001', variant: 'ids', kind: 'image', size: 1, url: 'u:i' },
-        { _id: 'm', group: 'verify', path: 'verify/0001.masks.json', stem: '0001', variant: 'masks', kind: 'json', size: 1, data: [{ id: 1, class: 'car' }] }
+        {
+          _id: 'i',
+          group: 'verify',
+          path: 'verify/0001.ids.png',
+          stem: '0001',
+          variant: 'ids',
+          kind: 'image',
+          size: 1,
+          url: 'u:i'
+        },
+        {
+          _id: 'm',
+          group: 'verify',
+          path: 'verify/0001.masks.json',
+          stem: '0001',
+          variant: 'masks',
+          kind: 'json',
+          size: 1,
+          data: [{ id: 1, class: 'car' }]
+        }
       ],
       pagination: { page: 1, limit: 200, total: 3, pages: 1 }
     });
@@ -36,11 +64,20 @@ describe('DatasetItemDialog', () => {
   it('offers the open image as the cover, and the automatic choice once it is', async () => {
     listItems.mockResolvedValue({ items: [frame], pagination: { page: 1, limit: 200, total: 1, pages: 1 } });
     const onChange = vi.fn();
-    const { rerender } = renderWithClient(<DatasetItemDialog datasetId="d1" item={frame} onClose={vi.fn()} cover={{ busy: false, onChange }} />);
+    const { rerender } = renderWithClient(
+      <DatasetItemDialog datasetId="d1" item={frame} onClose={vi.fn()} cover={{ busy: false, onChange }} />
+    );
     fireEvent.click(await screen.findByRole('button', { name: 'Use as cover' }));
     expect(onChange).toHaveBeenCalledWith(frame);
 
-    rerender(<DatasetItemDialog datasetId="d1" item={frame} onClose={vi.fn()} cover={{ path: 'frames/0001.png', busy: false, onChange }} />);
+    rerender(
+      <DatasetItemDialog
+        datasetId="d1"
+        item={frame}
+        onClose={vi.fn()}
+        cover={{ path: 'frames/0001.png', busy: false, onChange }}
+      />
+    );
     expect(screen.getByText('Dataset cover')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Pick automatically' }));
     expect(onChange).toHaveBeenLastCalledWith(null);

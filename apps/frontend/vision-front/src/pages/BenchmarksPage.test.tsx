@@ -1,5 +1,5 @@
 const canWriteMock = vi.hoisted(() => vi.fn(() => true));
-vi.mock('../hooks/useWriteCapabilities', () => ({ useWriteCapabilities: () => canWriteMock }));
+vi.mock('../queries/useWriteCapabilities', () => ({ useWriteCapabilities: () => canWriteMock }));
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -119,9 +119,16 @@ describe('BenchmarksPage', () => {
   });
 
   it('discovers custom numeric columns and shows zero and missing values accurately', async () => {
-    benchmarkServiceMock.getBenchmarks.mockResolvedValue({ data: { benchmarks: [{ ...benchmark1,
-      results: [{ ...benchmark1.results[0], batch_size: 4, energy_j: 0, latency_p95_ms: 12.5 }, { fps: 10 }]
-    }] } });
+    benchmarkServiceMock.getBenchmarks.mockResolvedValue({
+      data: {
+        benchmarks: [
+          {
+            ...benchmark1,
+            results: [{ ...benchmark1.results[0], batch_size: 4, energy_j: 0, latency_p95_ms: 12.5 }, { fps: 10 }]
+          }
+        ]
+      }
+    });
     renderPage();
     await screen.findByText('Training One');
     fireEvent.click(screen.getByTestId('KeyboardArrowDownIcon').closest('button')!);

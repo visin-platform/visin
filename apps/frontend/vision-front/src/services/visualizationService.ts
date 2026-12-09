@@ -67,12 +67,20 @@ export const visualizationService = {
   },
 
   // Get visualizations by epoch UUID
-  async getVisualizationsByEpoch(epoch_uuid: string, type?: string): Promise<ApiResponse<{
-    visualizations: Visualization[];
-    total: number;
-  }>> {
+  async getVisualizationsByEpoch(
+    epoch_uuid: string,
+    type?: string
+  ): Promise<
+    ApiResponse<{
+      visualizations: Visualization[];
+      total: number;
+    }>
+  > {
     const params = type ? { type } : {};
-    return visionApi.get<ApiResponse<{ visualizations: Visualization[]; total: number; }>>(`/visualizations/epoch/${epoch_uuid}`, { params });
+    return visionApi.get<ApiResponse<{ visualizations: Visualization[]; total: number }>>(
+      `/visualizations/epoch/${epoch_uuid}`,
+      { params }
+    );
   },
 
   // Get visualizations by training UUID
@@ -92,9 +100,10 @@ export const visualizationService = {
       search?: string;
     }
   ): Promise<VisualizationsPaginatedResponse | ApiResponse<VisualizationsGroupedResponse>> {
-    const endpoint = training_uuid && training_uuid.trim() !== ''
-      ? `/visualizations/training/${training_uuid}`
-      : `/visualizations/training`;
+    const endpoint =
+      training_uuid && training_uuid.trim() !== ''
+        ? `/visualizations/training/${training_uuid}`
+        : `/visualizations/training`;
 
     // Convert includeUrls boolean to string for query parameter
     const queryParams: Record<string, unknown> = params ? { ...params } : {};
@@ -102,12 +111,15 @@ export const visualizationService = {
       queryParams.includeUrls = String(queryParams.includeUrls);
     }
 
-    return visionApi.get<VisualizationsPaginatedResponse | ApiResponse<VisualizationsGroupedResponse>>(endpoint, { params: queryParams });
+    return visionApi.get<VisualizationsPaginatedResponse | ApiResponse<VisualizationsGroupedResponse>>(endpoint, {
+      params: queryParams
+    });
   },
 
   /** Per visible training, visualization counts and epochs by type — no images. */
   async getVisualizationSummary(): Promise<VisualizationSummary[]> {
-    return unwrap(await visionApi.get<ApiResponse<{ trainings: VisualizationSummary[] }>>('/visualizations/summary')).trainings;
+    return unwrap(await visionApi.get<ApiResponse<{ trainings: VisualizationSummary[] }>>('/visualizations/summary'))
+      .trainings;
   },
 
   // Get visualization by UUID
@@ -125,6 +137,6 @@ export const visualizationService = {
     training_uuid?: string;
     epoch_uuid?: string;
   }): Promise<ApiResponse<{ types: string[] }>> {
-    return visionApi.get<ApiResponse<{ types: string[]; }>>('/visualizations/types', { params });
+    return visionApi.get<ApiResponse<{ types: string[] }>>('/visualizations/types', { params });
   }
 };

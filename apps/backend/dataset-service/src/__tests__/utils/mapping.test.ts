@@ -11,12 +11,25 @@ describe('createClassifier', () => {
   });
 
   it('sends each file to the deepest mapped folder', () => {
-    expect(classify('frames/0001.jpg')).toEqual({ type: 'image', path: 'frames/0001.jpg', group: 'frames', stem: '0001' });
+    expect(classify('frames/0001.jpg')).toEqual({
+      type: 'image',
+      path: 'frames/0001.jpg',
+      group: 'frames',
+      stem: '0001'
+    });
     expect(classify('annotations/verify/0001.ids.png')).toEqual({
-      type: 'image', path: 'annotations/verify/0001.ids.png', group: 'verify', stem: '0001', variant: 'ids'
+      type: 'image',
+      path: 'annotations/verify/0001.ids.png',
+      group: 'verify',
+      stem: '0001',
+      variant: 'ids'
     });
     expect(classify('annotations/other/deep/0001.png')).toMatchObject({ type: 'image', group: 'labels' });
-    expect(classify('annotations/verify/0001.masks.json')).toMatchObject({ type: 'json', group: 'verify', variant: 'masks' });
+    expect(classify('annotations/verify/0001.masks.json')).toMatchObject({
+      type: 'json',
+      group: 'verify',
+      variant: 'masks'
+    });
   });
 
   it('skips what is unmapped or not stored, and flags unsafe paths', () => {

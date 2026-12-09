@@ -8,6 +8,7 @@ import {
   pushSupport,
   type PushSupport
 } from '../services/pushNotifications';
+import { errorMessage } from '@visin/frontend-core';
 
 export interface PushNotifications {
   /** Whether to offer the switch at all: this device can receive, and the server can send. */
@@ -61,7 +62,7 @@ export function usePushNotifications(): PushNotifications {
       }
       setSupport(pushSupport());
     } catch (reason) {
-      setError((reason as Error).message);
+      setError(errorMessage(reason));
     } finally {
       setBusy(false);
     }

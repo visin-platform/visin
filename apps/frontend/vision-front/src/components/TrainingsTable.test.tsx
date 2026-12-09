@@ -79,7 +79,7 @@ const renderTable = (overrides: Partial<React.ComponentProps<typeof TrainingsTab
 
 describe('TrainingsTable', () => {
   it('shows mutation controls only for writable rows in a mixed public list', () => {
-    renderTable({ canWrite: id => id === 't1' });
+    renderTable({ canWrite: (id) => id === 't1' });
     expect(screen.getAllByTestId('EditIcon')).toHaveLength(1);
     expect(screen.getAllByTestId('DeleteIcon')).toHaveLength(1);
   });

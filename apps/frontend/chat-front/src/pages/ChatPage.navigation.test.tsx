@@ -15,7 +15,9 @@ it('opens a ready analysis of the run on a deliberate open, without creating any
   expect(await screen.findByText('The assistant sees: Analyze base model')).toBeInTheDocument();
   expect(screen.getByText('New chat · only you can read it')).toBeInTheDocument();
   // No ready-made questions: a line on what can be asked, and the asker writes the question.
-  expect(screen.getByText('Ask about results, projects, datasets, papers or your next experiment.')).toBeInTheDocument();
+  expect(
+    screen.getByText('Ask about results, projects, datasets, papers or your next experiment.')
+  ).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Summarize this run' })).toBeNull();
   expect(api).not.toHaveBeenCalledWith('/conversations', expect.objectContaining({ kind: 'assistant' }));
 });
@@ -89,9 +91,7 @@ describe('following the page', () => {
     showPage({ projectId: 'p1', trainingIds: ['t1'], title: 'Base model' });
     fireEvent.change(await screen.findByLabelText('Ask the analyst'), { target: { value: 'Summarize this run' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
-    await waitFor(() =>
-      expect(api).toHaveBeenCalledWith('/conversations', { kind: 'assistant', title: 'Assistant' })
-    );
+    await waitFor(() => expect(api).toHaveBeenCalledWith('/conversations', { kind: 'assistant', title: 'Assistant' }));
     await waitFor(() =>
       expect(api).toHaveBeenCalledWith(
         '/conversations/created/messages',

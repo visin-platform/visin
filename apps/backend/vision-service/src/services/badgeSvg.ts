@@ -7,7 +7,10 @@ const PADDING = 10;
 const HEIGHT = 20;
 
 const escapeXml = (text: string): string =>
-  text.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character] as string);
+  text.replace(
+    /[&<>"']/g,
+    (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character] as string
+  );
 
 const widthOf = (text: string): number => Math.round(text.length * CHARACTER_WIDTH) + PADDING;
 

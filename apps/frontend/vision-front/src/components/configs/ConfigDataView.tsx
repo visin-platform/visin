@@ -25,9 +25,11 @@ const ConfigDataView: React.FC<ConfigDataViewProps> = ({ data, depth = 0 }) => {
             {key}:
           </Typography>{' '}
           <Typography variant="body2" component="span">
-            {typeof value === 'object' && value !== null
-              ? <ConfigDataView data={value} depth={depth + 1} />
-              : String(value)}
+            {typeof value === 'object' && value !== null ? (
+              <ConfigDataView data={value} depth={depth + 1} />
+            ) : (
+              String(value)
+            )}
           </Typography>
         </Box>
       ))}

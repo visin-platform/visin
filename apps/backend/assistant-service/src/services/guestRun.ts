@@ -107,7 +107,10 @@ export async function publicRun(input: {
   /** False to leave the frames' bytes unfetched: for a caller that only needs to know the question can be answered. */
   images?: boolean;
 }): Promise<PublicRunContext> {
-  const summary = await visionJson(`/api/public/trainings/${encodeURIComponent(input.trainingId)}/summary`, input.signal);
+  const summary = await visionJson(
+    `/api/public/trainings/${encodeURIComponent(input.trainingId)}/summary`,
+    input.signal
+  );
   const training = (summary.training ?? {}) as Record<string, unknown>;
   if (String(training.projectId) !== input.projectId) throw new ForbiddenError('This run is not publicly available');
   const uuid = text(training.uuid, 64);

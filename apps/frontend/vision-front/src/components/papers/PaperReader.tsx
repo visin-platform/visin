@@ -1,9 +1,8 @@
 import React from 'react';
 import { Alert, Box, Button, Skeleton, Typography } from '@mui/material';
 import { Download, OpenInNew, Refresh } from '@mui/icons-material';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { usePaperDocument } from '../../hooks/usePaperDocument';
-import { paperService } from '../../services/paperService';
+import { usePaperDocument } from '../../queries/usePaperDocument';
+import { usePaperPdf, useRereadPaper } from '../../queries/usePapers';
 
 /** An address for a blob while it is shown, released when it is replaced or the page is left. */
 function useObjectUrl(blob: Blob | undefined): string | undefined {
@@ -35,25 +34,11 @@ interface PaperReaderProps {
  * and instant after. When it cannot be read the reader says why and still links to the source.
  */
 const PaperReader: React.FC<PaperReaderProps> = ({ paperId, title, canManage, sourceUrl }) => {
-  const queryClient = useQueryClient();
   const documentState = usePaperDocument(paperId);
   const state = documentState.data;
-  const pdf = useQuery({
-    queryKey: ['papers', 'pdf', paperId, state?.pageCount],
-    queryFn: () => paperService.pdf(paperId),
-    enabled: state?.viewable === true,
-    staleTime: Infinity,
-    gcTime: 5 * 60_000,
-    retry: 1
-  });
+  const pdf = usePaperPdf(paperId, state?.pageCount, state?.viewable === true);
   const url = useObjectUrl(pdf.data);
-  const again = useMutation({
-    mutationFn: () => paperService.refreshDocument(paperId),
-    onSuccess: async (next) => {
-      await queryClient.invalidateQueries({ queryKey: ['papers', 'pdf', paperId], refetchType: 'none' });
-      queryClient.setQueryData(['papers', 'document', paperId], next);
-    }
-  });
+  const again = useRereadPaper(paperId);
 
   if (documentState.isLoading || state?.status === 'pending') {
     return (
@@ -67,7 +52,14 @@ const PaperReader: React.FC<PaperReaderProps> = ({ paperId, title, canManage, so
   }
   if (documentState.isError) {
     return (
-      <Alert severity="warning" action={<Button size="small" onClick={() => documentState.refetch()}>Try again</Button>}>
+      <Alert
+        severity="warning"
+        action={
+          <Button size="small" onClick={() => documentState.refetch()}>
+            Try again
+          </Button>
+        }
+      >
         Could not load the PDF status.
       </Alert>
     );
@@ -155,7 +147,11 @@ const PaperReader: React.FC<PaperReaderProps> = ({ paperId, title, canManage, so
           </Button>
         )}
       </Box>
-      {again.isError && <Alert severity="warning" sx={{ mb: 1 }}>Could not read the PDF again. Please try again.</Alert>}
+      {again.isError && (
+        <Alert severity="warning" sx={{ mb: 1 }}>
+          Could not read the PDF again. Please try again.
+        </Alert>
+      )}
       {url ? (
         <Box
           component="iframe"

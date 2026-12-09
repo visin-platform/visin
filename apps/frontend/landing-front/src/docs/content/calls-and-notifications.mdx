@@ -4,12 +4,12 @@ analyst.
 
 ## What works with nothing set up
 
-| You have                                      | Notifications                                    | Calls                                                                           |
-| --------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------- |
-| A fresh `docker compose up -d`                | Yes, over HTTPS or on `localhost`                | Between two people on the same machine or network, and across most home networks |
-| Your own STUN server (`STUN_URLS`)            | Yes                                              | Most home and mobile networks                                                   |
-| A relay: your own coturn, or Cloudflare's     | Yes                                              | Everywhere, including offices and mobile carriers that block direct connections |
-| `CALLS_ENABLED=false`                         | Yes                                              | The call buttons are hidden                                                     |
+| You have                                  | Notifications                     | Calls                                                                            |
+| ----------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------- |
+| A fresh `docker compose up -d`            | Yes, over HTTPS or on `localhost` | Between two people on the same machine or network, and across most home networks |
+| Your own STUN server (`STUN_URLS`)        | Yes                               | Most home and mobile networks                                                    |
+| A relay: your own coturn, or Cloudflare's | Yes                               | Everywhere, including offices and mobile carriers that block direct connections  |
+| `CALLS_ENABLED=false`                     | Yes                               | The call buttons are hidden                                                      |
 
 A call is between two people, in a direct message they have both joined. Either can show their camera or their
 screen. The audio and video go straight between the two browsers; the server only rings the other person and passes
@@ -122,9 +122,9 @@ STUN_URLS=stun:stun.example.com:3478
 ```
 
 <Callout kind="note" title="The default STUN server">
-  The all-in-one `compose.yml` points `STUN_URLS` at Cloudflare's free public STUN server so that calls work across
-  home networks out of the box. A STUN server sees the addresses of the people calling, so set `STUN_URLS=` (empty, on
-  the line itself) to turn it off, or name your own. Visin has no built-in server: outside that compose file, with
+  The all-in-one `compose.yml` points `STUN_URLS` at Cloudflare's free public STUN server so that calls work across home
+  networks out of the box. A STUN server sees the addresses of the people calling, so set `STUN_URLS=` (empty, on the
+  line itself) to turn it off, or name your own. Visin has no built-in server: outside that compose file, with
   `STUN_URLS` unset, none is used.
 </Callout>
 
@@ -132,11 +132,11 @@ STUN_URLS=stun:stun.example.com:3478
 
 Signed in, open `/api/chat/calls/config` on the chat service. It answers with whether calls are on, and a `mode`:
 
-| `mode`       | Meaning                                                  |
-| ------------ | -------------------------------------------------------- |
-| `cloudflare` | Cloudflare's relay is configured                         |
-| `turn`       | Your own relay is configured                             |
-| `stun`       | STUN only: most networks connect, some will not          |
-| `local`      | Nothing configured: one machine or one local network     |
+| `mode`       | Meaning                                              |
+| ------------ | ---------------------------------------------------- |
+| `cloudflare` | Cloudflare's relay is configured                     |
+| `turn`       | Your own relay is configured                         |
+| `stun`       | STUN only: most networks connect, some will not      |
+| `local`      | Nothing configured: one machine or one local network |
 
 When a call cannot connect and there is no relay, the call screen says so, and why.

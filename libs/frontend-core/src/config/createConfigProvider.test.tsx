@@ -215,10 +215,7 @@ describe('createConfigProvider', () => {
       const { getGlobalConfig } = makeProvider({ isDev: true });
 
       expect(getGlobalConfig()).toEqual(devConfig);
-      expect(consoleWarn).toHaveBeenCalledWith(
-        'Using fallback configuration during HMR:',
-        devConfig
-      );
+      expect(consoleWarn).toHaveBeenCalledWith('Using fallback configuration during HMR:', devConfig);
     });
 
     it('returns the mounted config after the provider initializes', async () => {

@@ -4,7 +4,13 @@ import { screen, waitFor, within } from '@testing-library/react';
 
 const auth = vi.hoisted(() => ({ user: null as { id: string } | null, isAuthenticated: false }));
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => auth }));
-const service = vi.hoisted(() => ({ listPublic: vi.fn(), listMine: vi.fn(), authorshipRequests: vi.fn(), answerAuthorship: vi.fn(), restore: vi.fn() }));
+const service = vi.hoisted(() => ({
+  listPublic: vi.fn(),
+  listMine: vi.fn(),
+  authorshipRequests: vi.fn(),
+  answerAuthorship: vi.fn(),
+  restore: vi.fn()
+}));
 vi.mock('../services/paperService', () => ({ paperService: service }));
 
 import PapersPage from './PapersPage';
@@ -26,7 +32,10 @@ const card = (overrides: Partial<PaperCard> = {}): PaperCard => ({
   results: { cited: 2, available: 2 },
   ...overrides
 });
-const page = (papers: PaperCard[], pages = 1) => ({ papers, pagination: { page: 1, limit: 12, total: papers.length, pages } });
+const page = (papers: PaperCard[], pages = 1) => ({
+  papers,
+  pagination: { page: 1, limit: 12, total: papers.length, pages }
+});
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -56,7 +65,11 @@ describe('PapersPage', () => {
 
   it('says how much of a paper is still public, and what has none cited', async () => {
     service.listPublic.mockResolvedValue(
-      page([card({ results: { cited: 3, available: 1 } }), card({ id: 'pa2', title: 'Another', results: { cited: 1, available: 1 } }), card({ id: 'pa3', title: 'Bare', results: { cited: 0, available: 0 } })])
+      page([
+        card({ results: { cited: 3, available: 1 } }),
+        card({ id: 'pa2', title: 'Another', results: { cited: 1, available: 1 } }),
+        card({ id: 'pa3', title: 'Bare', results: { cited: 0, available: 0 } })
+      ])
     );
     renderWithClient(<PapersPage />, { path: '/papers', route: '/papers' });
 
@@ -71,7 +84,9 @@ describe('PapersPage', () => {
 
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search papers' }), '2401.01234{enter}');
 
-    await waitFor(() => expect(service.listPublic).toHaveBeenLastCalledWith({ search: '2401.01234', sort: 'created', page: 1, limit: 12 }));
+    await waitFor(() =>
+      expect(service.listPublic).toHaveBeenLastCalledWith({ search: '2401.01234', sort: 'created', page: 1, limit: 12 })
+    );
   });
 
   it('orders by publication year when asked', async () => {
@@ -89,7 +104,9 @@ describe('PapersPage', () => {
     renderWithClient(<PapersPage />, { path: '/papers', route: '/papers' });
     await screen.findByText('Night segmentation');
 
-    await userEvent.click(within(screen.getByRole('navigation', { name: 'Paper pages' })).getByRole('button', { name: 'Go to page 2' }));
+    await userEvent.click(
+      within(screen.getByRole('navigation', { name: 'Paper pages' })).getByRole('button', { name: 'Go to page 2' })
+    );
 
     await waitFor(() => expect(service.listPublic).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 })));
   });
@@ -124,7 +141,10 @@ describe('PapersPage', () => {
     });
 
     it('lists their own papers, drafts too, narrowed by what they type', async () => {
-      service.listMine.mockResolvedValue([card({ id: 'd1', title: 'My draft', visibility: 'private' }), card({ id: 'd2', title: 'Other work' })]);
+      service.listMine.mockResolvedValue([
+        card({ id: 'd1', title: 'My draft', visibility: 'private' }),
+        card({ id: 'd2', title: 'Other work' })
+      ]);
       renderWithClient(<PapersPage />, { path: '/papers?tab=yours', route: '/papers' });
 
       expect(await screen.findByText('My draft')).toBeInTheDocument();
@@ -183,7 +203,9 @@ describe('PapersPage', () => {
     });
 
     it('says when an answer could not be saved', async () => {
-      service.authorshipRequests.mockResolvedValue([card({ id: 'r1', authors: [{ name: 'M', status: 'pending', user: { id: 'me1' } }] })]);
+      service.authorshipRequests.mockResolvedValue([
+        card({ id: 'r1', authors: [{ name: 'M', status: 'pending', user: { id: 'me1' } }] })
+      ]);
       service.answerAuthorship.mockRejectedValue(new Error('not allowed'));
       renderWithClient(<PapersPage />, { path: '/papers', route: '/papers' });
 
