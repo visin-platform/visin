@@ -146,7 +146,8 @@ docker compose up -d mongodb redis   # data stores only; the apps run on the hos
 npm run dev
 ```
 
-Fill in the `<change-me>` values in the copied `.env` files. Mongo and Redis are published on `127.0.0.1` only.
+The copied `.env` files run as they are: every app shares the same `dev-only-…` secrets, which the services refuse
+under `NODE_ENV=production`. Mongo and Redis are published on `127.0.0.1` only.
 `npm run dev:back` and `npm run dev:front` start each half; `--profile tools` on the compose command adds
 mongo-express on <http://localhost:8081>.
 

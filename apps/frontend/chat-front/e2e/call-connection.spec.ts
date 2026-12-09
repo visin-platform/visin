@@ -47,7 +47,7 @@ test('two browsers connect, and a camera and a shared screen arrive as live vide
 
   const outcome = await page.evaluate(async () => {
     // Through a variable, so neither TypeScript nor the bundler tries to resolve a path only the dev server serves.
-    const module = '/src/services/callEngine.ts';
+    const module = '/src/calls/callEngine.ts';
     const { CallEngine } = (await import(/* @vite-ignore */ module)) as {
       CallEngine: new (options: unknown) => Engine;
     };
