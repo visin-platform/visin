@@ -1,5 +1,28 @@
 # Visin Changelog
 
+## [3.0.0](https://github.com/visin-platform/visin/compare/v2.23.2...v3.0.0) (2026-12-09)
+
+### ⚠ BREAKING CHANGES
+
+* make backend layers and front structure consistent, rename service URL env vars
+
+### refactor
+
+* make backend layers and front structure consistent, rename service URL env vars ([15060c4](https://github.com/visin-platform/visin/commit/15060c43b06cbae23c193cc4f5d99161a96bf0dc))
+
+### Bug Fixes
+
+* **ci:** keep waiting while npm processes a new library version ([b72a312](https://github.com/visin-platform/visin/commit/b72a312445d028db37f3dcf0a17156af2be6ea8e))
+* cover non-JSON admin writes in auth-service tests and wait for the lib tarball before building images ([3ce1d87](https://github.com/visin-platform/visin/commit/3ce1d870bdfe16d022ae5dc0e9925aa5c6820bae))
+* point the chat-front call e2e at calls/callEngine and give every .env.example the same dev-only secrets ([0fc8444](https://github.com/visin-platform/visin/commit/0fc8444dafd71579209142983c733d496b4531c6))
+
+### Chores
+
+* add AGENTS.md with area rules, agent hooks, check planner, dev seed and area dev scripts, and lint rules for project conventions ([a85bcc6](https://github.com/visin-platform/visin/commit/a85bcc67d770ca0c5c612bab40a98c8d43ad69fa))
+* **release:** @visin/backend-core 2.0.0 ([1016823](https://github.com/visin-platform/visin/commit/10168232c3adb494ed803bb35b82a1b92a677b2f))
+* **release:** @visin/frontend-core 2.0.0 ([f7a0798](https://github.com/visin-platform/visin/commit/f7a07981a24441dd58ffd9a89798f6e7d39937cf))
+* upgrade MongoDB to 9.0.8 in compose and tests ([f4a4516](https://github.com/visin-platform/visin/commit/f4a4516c9f271809d8dd94a71685e8644d9f0ffb))
+
 ## [2.23.2](https://github.com/visin-platform/visin/compare/v2.23.1...v2.23.2) (2026-12-06)
 
 ### Bug Fixes
