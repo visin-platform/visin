@@ -196,14 +196,17 @@ jobs:
       # publish. Resolving consumers any earlier fails with ETARGET — after the
       # version is already out, which a re-run cannot repeat. The tarball is
       # served separately and can lag the metadata by minutes: images built
-      # once only the metadata was visible failed `npm ci` with E404.
+      # once only the metadata was visible failed `npm ci` with E404. npm now also
+      # holds a new version back while it is "processed", answering E404 for a
+      # minute or two; `|| true` keeps that answer from ending the step under
+      # `bash -e` on the first try.
       - name: Wait for the registry to serve the new version
         env:
           NAME: ${{ steps.version.outputs.name }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           for attempt in $(seq 1 60); do
-            TARBALL=$(npm view "$NAME@$VERSION" dist.tarball --prefer-online 2>/dev/null)
+            TARBALL=$(npm view "$NAME@$VERSION" dist.tarball --prefer-online 2>/dev/null || true)
             if [ -n "$TARBALL" ] && curl -fsSL -o /dev/null "$TARBALL"; then
               echo "$NAME@$VERSION is resolvable and its tarball is served"
               exit 0
