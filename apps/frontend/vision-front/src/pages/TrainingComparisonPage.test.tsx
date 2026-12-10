@@ -70,13 +70,13 @@ describe('TrainingComparisonPage', () => {
   it('shows a loading spinner while fetching the comparison', () => {
     compareTrainingsMock.mockReturnValue(new Promise(() => {}));
     renderWithProviders('/trainings/compare?ids=t1,t2');
-    expect(screen.getByRole('progressbar', { name: 'Loading training comparison' })).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Loading run comparison' })).toBeInTheDocument();
   });
 
   it('shows an error message when the query fails', async () => {
     compareTrainingsMock.mockRejectedValue(new Error('server error'));
     renderWithProviders('/trainings/compare?ids=t1,t2');
-    expect(await screen.findByText(/Failed to load training comparison: server error/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Failed to load run comparison: server error/i)).toBeInTheDocument();
   });
 
   it('renders the training runs tab by default with the comparison table', async () => {
@@ -85,13 +85,13 @@ describe('TrainingComparisonPage', () => {
         comparison: [
           {
             training: { name: 'Run A' },
-            aggregatedEvaluations: null,
+            aggregatedTestResults: null,
             testResultsCount: 0,
             benchmarks: []
           },
           {
             training: { name: 'Run B' },
-            aggregatedEvaluations: { iou: 0.5 },
+            aggregatedTestResults: { iou: 0.5 },
             testResultsCount: 3,
             benchmarks: [{ name: 'bench1' }]
           }
@@ -101,9 +101,24 @@ describe('TrainingComparisonPage', () => {
     renderWithProviders('/trainings/compare?ids=t1,t2');
 
     expect(await screen.findByTestId('comparison-table')).toHaveTextContent('2');
-    expect(screen.getByText('Training Runs (2)')).toBeInTheDocument();
+    expect(screen.getByText('Runs (2)')).toBeInTheDocument();
     expect(screen.getByText('Evaluations (1)')).toBeInTheDocument();
     expect(screen.getByText('Benchmarks (1)')).toBeInTheDocument();
+  });
+
+  it('says which settings differed between the runs', async () => {
+    compareTrainingsMock.mockResolvedValue({
+      data: {
+        comparison: [
+          { training: { _id: 't1', name: 'Run A' }, benchmarks: [], config: { name: null, data: { lr: 0.01 } } },
+          { training: { _id: 't2', name: 'Run B' }, benchmarks: [], config: { name: null, data: { lr: 0.1 } } }
+        ]
+      }
+    });
+    renderWithProviders('/trainings/compare?ids=t1,t2');
+
+    expect(await screen.findByRole('heading', { name: 'What differed' })).toBeInTheDocument();
+    expect(screen.getByRole('rowheader', { name: 'lr' })).toBeInTheDocument();
   });
 
   it('opens directly on the evaluations tab via the ?tab=tests query param', async () => {
@@ -112,7 +127,7 @@ describe('TrainingComparisonPage', () => {
         comparison: [
           {
             training: { name: 'Run A' },
-            aggregatedEvaluations: { iou: 0.5 },
+            aggregatedTestResults: { iou: 0.5 },
             testResultsCount: 2,
             benchmarks: []
           }
@@ -129,7 +144,7 @@ describe('TrainingComparisonPage', () => {
   it('shows a message when there are no evaluations to compare on the tests tab', async () => {
     compareTrainingsMock.mockResolvedValue({
       data: {
-        comparison: [{ training: { name: 'Run A' }, aggregatedEvaluations: null, testResultsCount: 0, benchmarks: [] }]
+        comparison: [{ training: { name: 'Run A' }, aggregatedTestResults: null, testResultsCount: 0, benchmarks: [] }]
       }
     });
     renderWithProviders('/trainings/compare?ids=t1&tab=tests');
@@ -142,7 +157,7 @@ describe('TrainingComparisonPage', () => {
         comparison: [
           {
             training: { name: 'Run A' },
-            aggregatedEvaluations: null,
+            aggregatedTestResults: null,
             testResultsCount: 0,
             benchmarks: [{ name: 'bench1' }]
           }
@@ -158,7 +173,7 @@ describe('TrainingComparisonPage', () => {
     compareTrainingsMock.mockResolvedValue({
       data: {
         comparison: [
-          { training: { name: 'Run A' }, aggregatedEvaluations: { iou: 1 }, testResultsCount: 1, benchmarks: [] }
+          { training: { name: 'Run A' }, aggregatedTestResults: { iou: 1 }, testResultsCount: 1, benchmarks: [] }
         ]
       }
     });

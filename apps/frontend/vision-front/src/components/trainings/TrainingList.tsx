@@ -71,7 +71,7 @@ export const TrainingList: React.FC<
           checked: allSelected,
           indeterminate: selectedTrainingIds.size > 0 && !allSelected,
           onChange: onSelectAll,
-          label: 'Select all trainings'
+          label: 'Select all runs'
         }}
       >
         <TextField

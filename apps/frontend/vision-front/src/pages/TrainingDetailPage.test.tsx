@@ -119,6 +119,7 @@ vi.mock('../components/training/TrainingDetailTabs', () => ({
   default: (props: any) => (
     <div data-testid="training-tabs">
       <span data-testid="active-tab">{props.value}</span>
+      <span data-testid="omitted-tabs">{(props.omit ?? []).join(',')}</span>
       {props.showModels && <span>has-models-tab</span>}
       {['overview', 'epochs', 'evaluations', 'visualizations', 'models', 'system-info', 'config', 'benchmarks'].map(
         (name) => (
@@ -127,6 +128,17 @@ vi.mock('../components/training/TrainingDetailTabs', () => ({
       )}
     </div>
   )
+}));
+
+const benchmarkProbeMock = vi.fn();
+vi.mock('../queries/useBenchmarks', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../queries/useBenchmarks')>()),
+  useBenchmarkProbe: () => benchmarkProbeMock()
+}));
+const visualizationTypesProbeMock = vi.fn();
+vi.mock('../queries/useTrainingVisualizations', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../queries/useTrainingVisualizations')>()),
+  useVisualizationTypesProbe: () => visualizationTypesProbeMock()
 }));
 
 vi.mock('../components/guide/SampleTour', () => ({
@@ -227,6 +239,8 @@ describe('TrainingDetailPage', () => {
     vi.clearAllMocks();
     useAuthMock.mockReturnValue({ isAuthenticated: true });
     useTrainingDetailMock.mockReturnValue(baseTrainingDetail());
+    benchmarkProbeMock.mockReturnValue({ data: undefined });
+    visualizationTypesProbeMock.mockReturnValue({ data: undefined });
     useTrainingEditMock.mockReturnValue(baseTrainingEdit());
     useTrainingActionsMock.mockReturnValue(baseTrainingActions());
     getProjectByIdMock.mockResolvedValue({ data: null });
@@ -318,10 +332,10 @@ describe('TrainingDetailPage', () => {
     expect(screen.getByText('boom')).toBeInTheDocument();
   });
 
-  it('renders the overview tab by default with breadcrumbs falling back to Trainings', () => {
+  it('renders the overview tab by default with breadcrumbs falling back to Runs', () => {
     renderPage();
     expect(screen.getByTestId('overview-tab')).toBeInTheDocument();
-    expect(screen.getByTestId('breadcrumbs')).toHaveTextContent('Projects>Trainings>Training One');
+    expect(screen.getByTestId('breadcrumbs')).toHaveTextContent('Projects>Runs>Training One');
     expect(screen.getByTestId('training-header')).toHaveTextContent('Training One');
   });
 
@@ -341,6 +355,18 @@ describe('TrainingDetailPage', () => {
     cleanup();
     renderPage('/trainings/tr1?tab=nonsense');
     expect(screen.getByTestId('overview-tab')).toBeInTheDocument();
+  });
+
+  it('leaves out the tabs the run cannot fill, once their counts are known', () => {
+    benchmarkProbeMock.mockReturnValue({ data: { data: { pagination: { total: 0 } } } });
+    visualizationTypesProbeMock.mockReturnValue({ data: { data: { types: ['prediction'] } } });
+    useTrainingDetailMock.mockReturnValue(
+      baseTrainingDetail({ epochs: [{ epoch: 1, results: { system_info: { memory_used_gb: 2 } } }] })
+    );
+    renderPage();
+
+    // No config and no benchmarks; it has system info and frames. Evaluations stays for a writer, who uploads there.
+    expect(screen.getByTestId('omitted-tabs')).toHaveTextContent(/^config,benchmarks$/);
   });
 
   it('offers the Models tab only for a run that keeps a model, and keeps the chosen checkpoint in the URL', () => {
@@ -404,7 +430,7 @@ describe('TrainingDetailPage', () => {
     useTrainingActionsMock.mockReturnValue(actionsReturn);
     renderPage();
 
-    fireEvent.click(screen.getByText('confirm-Delete Training'));
+    fireEvent.click(screen.getByText('confirm-Delete Run'));
     expect(actionsReturn.handleConfirmDeleteTraining).toHaveBeenCalled();
   });
 
@@ -437,8 +463,6 @@ describe('TrainingDetailPage', () => {
     getProjectByIdMock.mockResolvedValue({ data: { _id: 'proj1', name: 'Project X', slug: 'project-x' } });
     renderPage();
 
-    await waitFor(() =>
-      expect(screen.getByTestId('breadcrumbs')).toHaveTextContent('Project X>Trainings>Training One')
-    );
+    await waitFor(() => expect(screen.getByTestId('breadcrumbs')).toHaveTextContent('Project X>Runs>Training One'));
   });
 });

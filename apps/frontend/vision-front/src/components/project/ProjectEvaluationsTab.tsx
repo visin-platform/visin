@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ListSkeleton, useCompactLayout } from '@visin/frontend-core';
+import { ListSkeleton, QueryState, useCompactLayout } from '@visin/frontend-core';
 import { MobileListHeader, MobileListRow } from '../common/MobileList';
 import {
   Box,
@@ -42,6 +42,8 @@ interface ProjectEvaluationsTabProps {
   /** Every evaluation of the project the page loaded, up to its cap. */
   evaluationsResponse: RunEvaluationsResponse | undefined;
   isLoading: boolean;
+  /** Why the evaluations could not be loaded; shown instead of an empty list. */
+  error?: unknown;
 }
 
 /**
@@ -96,7 +98,12 @@ const inScope = (result: RunEvaluation, scope: Scope): boolean => {
  * An evaluation is one record: a run's own test, or a checkpoint scored on a suite. Ranked-on-a-suite is a property of
  * it, shown as a column and a filter, not a second list somewhere else.
  */
-const ProjectEvaluationsTab: React.FC<ProjectEvaluationsTabProps> = ({ projectId, evaluationsResponse, isLoading }) => {
+const ProjectEvaluationsTab: React.FC<ProjectEvaluationsTabProps> = ({
+  projectId,
+  evaluationsResponse,
+  isLoading,
+  error
+}) => {
   const compact = useCompactLayout();
   const navigate = useNavigate();
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -204,7 +211,7 @@ const ProjectEvaluationsTab: React.FC<ProjectEvaluationsTabProps> = ({ projectId
     );
     if (selected.size > 1 && trainingIds.length > 0) {
       createComparisonMutation.mutate({
-        name: `Comparison of ${trainingIds.length} trainings (from evaluations)`,
+        name: `Comparison of ${trainingIds.length} runs (from evaluations)`,
         itemIds: trainingIds
       });
     }
@@ -333,7 +340,7 @@ const ProjectEvaluationsTab: React.FC<ProjectEvaluationsTabProps> = ({ projectId
                   />
                 </TableCell>
                 {ranked && <TableCell sx={{ width: 56 }}>Rank</TableCell>}
-                <TableCell>Training</TableCell>
+                <TableCell>Run</TableCell>
                 {hasEpochs && <TableCell>Epoch</TableCell>}
                 {metric && <TableCell align="right">{metric.label}</TableCell>}
                 {view === 'best' && <TableCell align="right">Evaluations</TableCell>}
@@ -435,25 +442,31 @@ const ProjectEvaluationsTab: React.FC<ProjectEvaluationsTabProps> = ({ projectId
       <Typography variant="h6" gutterBottom>
         Evaluations
       </Typography>
-      {isLoading ? (
-        <ListSkeleton rows={5} label="Loading evaluations" />
-      ) : everything.length > 0 ? (
-        <>
-          {controls}
-          {results.length > 0 ? (
-            list
+      <QueryState
+        query={{ data: isLoading || (error && !evaluationsResponse) ? undefined : everything, error }}
+        loading={<ListSkeleton rows={5} label="Loading evaluations" />}
+        errorText="Evaluations could not be loaded."
+      >
+        {(all) =>
+          all.length > 0 ? (
+            <>
+              {controls}
+              {results.length > 0 ? (
+                list
+              ) : (
+                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                  None of the evaluations fit that filter.
+                </Typography>
+              )}
+            </>
           ) : (
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              None of the evaluations fit that filter.
+              No evaluations yet. A run reports them from its test stage, after training, so runs that are still going
+              or skipped it have none. A checkpoint scored on a suite shows up here too.
             </Typography>
-          )}
-        </>
-      ) : (
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          No evaluations yet. A run reports them from its test stage, after training, so runs that are still going or
-          skipped it have none. A checkpoint scored on a suite shows up here too.
-        </Typography>
-      )}
+          )
+        }
+      </QueryState>
     </Box>
   );
 };

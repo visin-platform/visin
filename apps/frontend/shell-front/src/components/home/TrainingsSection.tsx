@@ -18,12 +18,12 @@ export function TrainingsSection({ query, projectNames, now }: TrainingsSectionP
   const theme = useTheme();
 
   return (
-    <HomeSection id="home-trainings" title="Recent trainings" seeAll={{ to: '/trainings', label: 'See all trainings' }}>
+    <HomeSection id="home-trainings" title="Recent runs" seeAll={{ to: '/trainings', label: 'See all runs' }}>
       <SectionBody
         query={query}
         items={query.data?.trainings}
-        empty="No trainings yet. A run shows up here once its pipeline reports it."
-        error="Could not load trainings."
+        empty="No runs yet. A run shows up here once its pipeline reports it."
+        error="Could not load runs."
       >
         {(training) => {
           const { label, Icon, tone } = statusLook(training.status);

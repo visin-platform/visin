@@ -20,7 +20,7 @@ const RunLine = (props: AnimatedLineProps) =>
  */
 const ORDER_AXIS_FROM = 12;
 
-/** Rows shown before "All trainings": enough to see the field, few enough to read at a glance. */
+/** Rows shown before "All runs": enough to see the field, few enough to read at a glance. */
 const TOP_RUNS = 8;
 
 interface RunsOverviewProps {
@@ -189,7 +189,7 @@ const RunsOverview: React.FC<RunsOverviewProps> = ({ projectId, onSeeAll }) => {
               : `${ranking.length} ${ranking.length === 1 ? 'run' : 'runs'}`}
           </Typography>
           <Button size="small" onClick={onSeeAll}>
-            {ranking.length > shown.length ? `All ${data!.runs} trainings` : 'Open trainings'}
+            {ranking.length > shown.length ? `All ${data!.runs} runs` : 'Open runs'}
           </Button>
         </Box>
       </Paper>

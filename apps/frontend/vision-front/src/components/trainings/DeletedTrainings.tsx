@@ -1,3 +1,4 @@
+import { QueryState } from '@visin/frontend-core';
 import React, { useState } from 'react';
 import {
   Accordion,
@@ -24,13 +25,14 @@ const DeletedTrainings: React.FC = () => {
   // recovery path, not something to load on every visit to the list.
   const [expanded, setExpanded] = useState(false);
 
-  const { data, isLoading, error } = useDeletedTrainings(DELETED_TRAININGS_LIMIT, expanded);
+  const { data, error } = useDeletedTrainings(DELETED_TRAININGS_LIMIT, expanded);
 
   const restore = useRestoreTraining();
 
   const trainings = data?.data.trainings ?? [];
   const total = data?.data.pagination.total ?? 0;
-  const failure = restore.error ?? error;
+  // A failed list with nothing on screen is reported by QueryState; this covers a restore, or a refresh that failed.
+  const failure = restore.error ?? (data ? error : null);
 
   return (
     <Accordion
@@ -42,7 +44,7 @@ const DeletedTrainings: React.FC = () => {
     >
       <AccordionSummary expandIcon={<ExpandMore />}>
         <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-          Deleted trainings
+          Deleted runs
         </Typography>
       </AccordionSummary>
       <AccordionDetails>
@@ -53,53 +55,59 @@ const DeletedTrainings: React.FC = () => {
                 {failure.message}
               </Alert>
             )}
-            {isLoading ? (
-              <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}>
-                <CircularProgress size={24} />
-              </Box>
-            ) : trainings.length === 0 ? (
-              !error && (
+            <QueryState
+              query={{ data, error }}
+              loading={
+                <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}>
+                  <CircularProgress size={24} />
+                </Box>
+              }
+              errorText="Deleted runs could not be loaded."
+              isEmpty={() => trainings.length === 0}
+              empty={
                 <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                  No deleted trainings.
+                  No deleted runs.
                 </Typography>
-              )
-            ) : (
-              <>
-                <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1 }}>
-                  Restoring brings a run back with the epochs and evaluations deleted along with it. Comparisons it was
-                  removed from are not updated.
-                </Typography>
-                <List disablePadding>
-                  {trainings.map((training) => (
-                    <ListItem
-                      key={training._id}
-                      disableGutters
-                      secondaryAction={
-                        <Button
-                          size="small"
-                          startIcon={<RestoreFromTrash />}
-                          disabled={restore.isPending}
-                          onClick={() => restore.mutate(training._id)}
-                          sx={{ borderRadius: 2 }}
-                        >
-                          Restore
-                        </Button>
-                      }
-                    >
-                      <ListItemText
-                        primary={training.name}
-                        secondary={training.deletedAt ? `Deleted ${formatDateTime(training.deletedAt)}` : undefined}
-                      />
-                    </ListItem>
-                  ))}
-                </List>
-                {total > trainings.length && (
-                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                    Showing the {trainings.length} most recently deleted of {total}.
+              }
+            >
+              {() => (
+                <>
+                  <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1 }}>
+                    Restoring brings a run back with the epochs and evaluations deleted along with it. Comparisons it
+                    was removed from are not updated.
                   </Typography>
-                )}
-              </>
-            )}
+                  <List disablePadding>
+                    {trainings.map((training) => (
+                      <ListItem
+                        key={training._id}
+                        disableGutters
+                        secondaryAction={
+                          <Button
+                            size="small"
+                            startIcon={<RestoreFromTrash />}
+                            disabled={restore.isPending}
+                            onClick={() => restore.mutate(training._id)}
+                            sx={{ borderRadius: 2 }}
+                          >
+                            Restore
+                          </Button>
+                        }
+                      >
+                        <ListItemText
+                          primary={training.name}
+                          secondary={training.deletedAt ? `Deleted ${formatDateTime(training.deletedAt)}` : undefined}
+                        />
+                      </ListItem>
+                    ))}
+                  </List>
+                  {total > trainings.length && (
+                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                      Showing the {trainings.length} most recently deleted of {total}.
+                    </Typography>
+                  )}
+                </>
+              )}
+            </QueryState>
           </>
         )}
       </AccordionDetails>

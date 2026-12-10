@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { PageHeader, ConfirmDialog } from '@visin/frontend-core';
+import { PageHeader, ConfirmDialog, QueryState } from '@visin/frontend-core';
 import { Alert, Box, Chip, CircularProgress, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material';
 import { Delete, Key, Visibility, Block } from '@mui/icons-material';
 import { CreateApiKeyDialog, ShowTokenDialog } from '../apiKeys/ApiKeyDialogs';
@@ -92,109 +92,112 @@ const ApiKeysTab: React.FC = () => {
           </Alert>
         )}
 
-        {keys.isLoading ? (
-          <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
-            <CircularProgress />
-          </Box>
-        ) : keys.error ? (
-          <Alert severity="error" sx={{ borderRadius: 2 }}>
-            {keys.error.message}
-          </Alert>
-        ) : keys.data && keys.data.length > 0 ? (
-          <Stack spacing={2}>
-            {keys.data.map((key) => {
-              const status = statusOf(key);
-              return (
-                <Paper
-                  key={key.id}
-                  variant="outlined"
-                  sx={{ p: 2.5, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}
-                >
-                  <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
-                    <Box sx={{ minWidth: 0 }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
-                        <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                          {key.name}
+        <QueryState
+          query={keys}
+          loading={
+            <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
+              <CircularProgress />
+            </Box>
+          }
+          errorText="Your API keys could not be loaded."
+          empty={
+            <Box sx={{ py: 6, textAlign: 'center' }}>
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                You have no API keys. Create one to connect an assistant to your training runs.
+              </Typography>
+            </Box>
+          }
+        >
+          {(list) => (
+            <Stack spacing={2}>
+              {list.map((key) => {
+                const status = statusOf(key);
+                return (
+                  <Paper
+                    key={key.id}
+                    variant="outlined"
+                    sx={{ p: 2.5, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}
+                  >
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
+                      <Box sx={{ minWidth: 0 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                          <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                            {key.name}
+                          </Typography>
+                          <Chip size="small" label={status} color={STATUS_COLOR[status]} />
+                          {key.project && (
+                            <Tooltip title="Limited to this project: it reaches nothing else">
+                              <Chip size="small" variant="outlined" label={`Project: ${key.project.name}`} />
+                            </Tooltip>
+                          )}
+                        </Box>
+                        <Typography variant="body2" sx={{ color: 'text.secondary', fontFamily: 'monospace', mb: 1 }}>
+                          {key.prefix}…
                         </Typography>
-                        <Chip size="small" label={status} color={STATUS_COLOR[status]} />
-                        {key.project && (
-                          <Tooltip title="Limited to this project: it reaches nothing else">
-                            <Chip size="small" variant="outlined" label={`Project: ${key.project.name}`} />
-                          </Tooltip>
-                        )}
-                      </Box>
-                      <Typography variant="body2" sx={{ color: 'text.secondary', fontFamily: 'monospace', mb: 1 }}>
-                        {key.prefix}…
-                      </Typography>
-                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mb: 1 }}>
-                        {key.scopes.map((scope) => (
-                          <Tooltip key={scope} title={SCOPE_DESCRIPTIONS[scope]?.detail ?? scope}>
-                            <Chip size="small" variant="outlined" label={scope} />
-                          </Tooltip>
-                        ))}
-                      </Box>
-                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                        Created {formatDate(key.createdAt)}
-                        {' · '}
-                        {/* The question people actually ask of this list is
+                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mb: 1 }}>
+                          {key.scopes.map((scope) => (
+                            <Tooltip key={scope} title={SCOPE_DESCRIPTIONS[scope]?.detail ?? scope}>
+                              <Chip size="small" variant="outlined" label={scope} />
+                            </Tooltip>
+                          ))}
+                        </Box>
+                        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                          Created {formatDate(key.createdAt)}
+                          {' · '}
+                          {/* The question people actually ask of this list is
                             "is anything still using this?" */}
-                        {key.lastUsedAt ? `last used ${formatDate(key.lastUsedAt)}` : 'never used'}
-                        {key.expiresAt ? ` · expires ${formatDate(key.expiresAt)}` : ''}
-                      </Typography>
-                    </Box>
+                          {key.lastUsedAt ? `last used ${formatDate(key.lastUsedAt)}` : 'never used'}
+                          {key.expiresAt ? ` · expires ${formatDate(key.expiresAt)}` : ''}
+                        </Typography>
+                      </Box>
 
-                    <Box sx={{ display: 'flex', flexShrink: 0 }}>
-                      <Tooltip title="Show key">
-                        <span>
-                          <IconButton
-                            size="small"
-                            disabled={busy}
-                            onClick={() => reveal(key)}
-                            aria-label={`Show ${key.name}`}
-                          >
-                            <Visibility fontSize="small" />
-                          </IconButton>
-                        </span>
-                      </Tooltip>
-                      {status !== 'revoked' && (
-                        <Tooltip title="Revoke key">
+                      <Box sx={{ display: 'flex', flexShrink: 0 }}>
+                        <Tooltip title="Show key">
                           <span>
                             <IconButton
                               size="small"
                               disabled={busy}
-                              onClick={() => setConfirm({ kind: 'revoke', key })}
-                              aria-label={`Revoke ${key.name}`}
+                              onClick={() => reveal(key)}
+                              aria-label={`Show ${key.name}`}
                             >
-                              <Block fontSize="small" />
+                              <Visibility fontSize="small" />
                             </IconButton>
                           </span>
                         </Tooltip>
-                      )}
-                      <Tooltip title="Delete key">
-                        <span>
-                          <IconButton
-                            size="small"
-                            disabled={busy}
-                            onClick={() => setConfirm({ kind: 'delete', key })}
-                            aria-label={`Delete ${key.name}`}
-                          >
-                            <Delete fontSize="small" />
-                          </IconButton>
-                        </span>
-                      </Tooltip>
+                        {status !== 'revoked' && (
+                          <Tooltip title="Revoke key">
+                            <span>
+                              <IconButton
+                                size="small"
+                                disabled={busy}
+                                onClick={() => setConfirm({ kind: 'revoke', key })}
+                                aria-label={`Revoke ${key.name}`}
+                              >
+                                <Block fontSize="small" />
+                              </IconButton>
+                            </span>
+                          </Tooltip>
+                        )}
+                        <Tooltip title="Delete key">
+                          <span>
+                            <IconButton
+                              size="small"
+                              disabled={busy}
+                              onClick={() => setConfirm({ kind: 'delete', key })}
+                              aria-label={`Delete ${key.name}`}
+                            >
+                              <Delete fontSize="small" />
+                            </IconButton>
+                          </span>
+                        </Tooltip>
+                      </Box>
                     </Box>
-                  </Box>
-                </Paper>
-              );
-            })}
-          </Stack>
-        ) : (
-          <Box sx={{ py: 6, textAlign: 'center' }}>
-            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              You have no API keys. Create one to connect an assistant to your training runs.
-            </Typography>
-          </Box>
-        )}
+                  </Paper>
+                );
+              })}
+            </Stack>
+          )}
+        </QueryState>
       </Paper>
 
       <CreateApiKeyDialog

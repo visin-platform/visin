@@ -68,7 +68,8 @@
     "typescript/no-extra-non-null-assertion": "error",
     "visin/no-mui-alpha": "error",
     "visin/no-theme-palette": "error",
-    "visin/no-hand-error-message": "error"
+    "visin/no-hand-error-message": "error",
+    "visin/no-hand-query-state": "error"
   },
   "overrides": [
     {
@@ -78,7 +79,8 @@
         "visin/no-inline-query-key": "off",
         "visin/no-mui-alpha": "off",
         "visin/no-theme-palette": "off",
-        "visin/no-hand-error-message": "off"
+        "visin/no-hand-error-message": "off",
+        "visin/no-hand-query-state": "off"
       }
     }
   ],

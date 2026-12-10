@@ -23,16 +23,23 @@ export const isInferenceProject = (
 ): boolean => Boolean(stats?.totalTrainings && stats.inferenceTrainings === stats.totalTrainings);
 
 /**
- * The tabs a project of inference runs only cannot fill: a model's pass over a frame set has no epochs to compare,
- * no stored models and, unless something was sent there, no visualizations or benchmarks. Decided by what the
- * project holds, never by its task type, which only seeds presets.
+ * The tabs a project cannot fill, left out rather than shown empty. Visualizations and Benchmarks go on a clear zero,
+ * in any project: neither takes anything by hand at the project level, so an empty one only says "nothing here".
+ *
+ * A project of inference runs only also loses what such runs never fill: a model's pass over a frame set has no epochs
+ * to compare and no stored models, and its visualizations and benchmarks go unless something was sent there. Decided
+ * by what the project holds, never by its task type, which only seeds presets.
  */
 export function hiddenProjectTabs(
   stats: { totalTrainings?: number; inferenceTrainings?: number } | undefined,
   counts: { visualizationsCount?: number; benchmarksCount?: number } | undefined
 ): Set<ProjectTabKey> {
-  if (!isInferenceProject(stats)) return new Set();
-  const hidden = new Set<ProjectTabKey>(['comparisons', 'models']);
+  const hidden = new Set<ProjectTabKey>();
+  if (counts?.visualizationsCount === 0) hidden.add('visualizations');
+  if (counts?.benchmarksCount === 0) hidden.add('benchmarks');
+  if (!isInferenceProject(stats)) return hidden;
+  hidden.add('comparisons');
+  hidden.add('models');
   if (!counts?.visualizationsCount) hidden.add('visualizations');
   if (!counts?.benchmarksCount) hidden.add('benchmarks');
   return hidden;

@@ -18,7 +18,7 @@ const DeleteMultipleTrainingsDialog: React.FC<DeleteMultipleTrainingsDialogProps
 }) => (
   <ConfirmDialog
     open={open}
-    title="Delete Selected Trainings"
+    title="Delete Selected Runs"
     confirmLabel="Delete"
     busyLabel="Deleting..."
     busy={isDeleting}

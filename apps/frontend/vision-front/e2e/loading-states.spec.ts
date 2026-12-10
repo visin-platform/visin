@@ -38,9 +38,9 @@ test('dataset loading preserves the card layout and empty lists offer a next ste
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(page.getByRole('textbox', { name: /Search/ })).toHaveValue('');
   await page.goto('/models');
-  await expect(page.getByRole('link', { name: 'View trainings' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'View runs' })).toBeVisible();
   await page.goto('/evaluations');
-  await expect(page.getByRole('link', { name: 'View trainings' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'View runs' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: `/tmp/visin-empty-evaluations-${test.info().project.name}.png` });
 });

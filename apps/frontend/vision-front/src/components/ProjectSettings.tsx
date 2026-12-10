@@ -315,7 +315,7 @@ const ProjectSettings: React.FC<ProjectSettingsProps> = ({ project, discovered, 
                   <TextField
                     {...params}
                     label="Editor groups"
-                    helperText="Members can read this project, add trainings and results, and edit or delete their own contributions."
+                    helperText="Members can read this project, add runs and results, and edit or delete their own contributions."
                   />
                 )}
               />

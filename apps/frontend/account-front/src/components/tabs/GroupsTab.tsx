@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, Box, CircularProgress } from '@mui/material';
 import { GroupAdd, Groups } from '@mui/icons-material';
-import { EmptyState, PageHeader, Panel, ConfirmDialog, errorMessage } from '@visin/frontend-core';
+import { EmptyState, PageHeader, Panel, ConfirmDialog, QueryState } from '@visin/frontend-core';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   useCreateGroup,
@@ -109,37 +109,40 @@ const GroupsTab: React.FC = () => {
       )}
 
       <Panel aria-label="Your groups">
-        {groups.isLoading ? (
-          <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
-            <CircularProgress size={28} />
-          </Box>
-        ) : groups.isError ? (
-          <Alert severity="error" sx={{ m: 2 }}>
-            Could not load your groups. {errorMessage(groups.error)}
-          </Alert>
-        ) : groups.data && groups.data.length > 0 ? (
-          groups.data.map((group) => (
-            <GroupCard
-              key={group._id}
-              group={group}
-              currentUserId={user?.id}
-              busy={busy}
-              onRename={(groupId, name) => renameGroup.mutate({ groupId, name })}
-              onDelete={(target) => setConfirm({ kind: 'deleteGroup', group: target })}
-              onChangeRole={(groupId, userId, role) => updateMemberRole.mutate({ groupId, userId, role })}
-              onRemoveMember={(groupId, userId) => {
-                const target = groups.data.find((candidate) => candidate._id === groupId);
-                if (target) setConfirm({ kind: 'removeMember', group: target, userId });
-              }}
+        <QueryState
+          query={groups}
+          loading={
+            <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
+              <CircularProgress size={28} />
+            </Box>
+          }
+          errorText="Could not load your groups."
+          empty={
+            <EmptyState
+              icon={<Groups />}
+              title="No groups yet"
+              description="You are not in any groups yet. Create one to start sharing work."
             />
-          ))
-        ) : (
-          <EmptyState
-            icon={<Groups />}
-            title="No groups yet"
-            description="You are not in any groups yet. Create one to start sharing work."
-          />
-        )}
+          }
+        >
+          {(list) =>
+            list.map((group) => (
+              <GroupCard
+                key={group._id}
+                group={group}
+                currentUserId={user?.id}
+                busy={busy}
+                onRename={(groupId, name) => renameGroup.mutate({ groupId, name })}
+                onDelete={(target) => setConfirm({ kind: 'deleteGroup', group: target })}
+                onChangeRole={(groupId, userId, role) => updateMemberRole.mutate({ groupId, userId, role })}
+                onRemoveMember={(groupId, userId) => {
+                  const target = list.find((candidate) => candidate._id === groupId);
+                  if (target) setConfirm({ kind: 'removeMember', group: target, userId });
+                }}
+              />
+            ))
+          }
+        </QueryState>
       </Panel>
 
       <Box sx={{ mt: 3 }}>

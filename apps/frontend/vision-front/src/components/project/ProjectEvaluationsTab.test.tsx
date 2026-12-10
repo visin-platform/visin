@@ -50,6 +50,11 @@ const renderTab = (props = {}) =>
   render(<ProjectEvaluationsTab {...baseProps} {...props} />, { wrapper: makeWrapper() });
 
 describe('ProjectEvaluationsTab', () => {
+  it('says the evaluations could not be loaded, rather than that there are none', () => {
+    renderTab({ evaluationsResponse: undefined, error: new Error('Service unavailable') });
+    expect(screen.getByRole('alert')).toHaveTextContent('Service unavailable');
+  });
+
   it('shows a spinner while loading', () => {
     renderTab({ isLoading: true });
 

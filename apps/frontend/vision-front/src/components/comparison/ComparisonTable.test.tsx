@@ -20,7 +20,7 @@ const makeComparison = (id: string, name: string, iouValues: number[]): Training
     timestamp: new Date().toISOString(),
     results: { val: { mean_iou: v } }
   })),
-  aggregatedEvaluations: null,
+  aggregatedTestResults: null,
   testResultsCount: 0,
   benchmarks: []
 });
@@ -49,12 +49,12 @@ describe('ComparisonTable', () => {
     expect(rows[0]).toHaveTextContent('Alpha');
 
     // first click on a new column defaults to desc: Beta before Alpha
-    fireEvent.click(screen.getByText('Training'));
+    fireEvent.click(screen.getByText('Run'));
     rows = screen.getAllByRole('row').slice(1);
     expect(rows[0]).toHaveTextContent('Beta');
 
     // second click toggles to asc: Alpha before Beta
-    fireEvent.click(screen.getByText('Training'));
+    fireEvent.click(screen.getByText('Run'));
     rows = screen.getAllByRole('row').slice(1);
     expect(rows[0]).toHaveTextContent('Alpha');
   });

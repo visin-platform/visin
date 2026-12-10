@@ -38,7 +38,7 @@ describe('TrainingOverviewCard', () => {
     render(<TrainingOverviewCard training={baseTraining} epochs={[]} />);
     expect(screen.queryByText('My Training')).not.toBeInTheDocument();
     expect(screen.queryByText('completed')).not.toBeInTheDocument();
-    expect(screen.getByText('Training UUID')).toBeInTheDocument();
+    expect(screen.getByText('Run UUID')).toBeInTheDocument();
   });
 
   it('renders "-" for metrics when there are no epochs', () => {
@@ -248,14 +248,14 @@ describe('TrainingOverviewCard on a phone', () => {
     render(<TrainingOverviewCard training={baseTraining} epochs={[makeEpoch(1)]} />);
 
     // (The numbers come first through CSS `order`, which a test has no layout to check.)
-    const uuid = screen.getByText('Training UUID');
+    const uuid = screen.getByText('Run UUID');
     expect(screen.getByRole('button', { name: 'Details' })).toHaveAttribute('aria-expanded', 'false');
     expect(uuid).not.toBeVisible();
 
     fireEvent.click(screen.getByRole('button', { name: 'Details' }));
 
     expect(screen.getByRole('button', { name: 'Details' })).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText('Training UUID')).toBeVisible();
+    expect(screen.getByText('Run UUID')).toBeVisible();
   });
 
   it('leaves out an estimated cost that has no price, which is a card of dashes', () => {
@@ -271,6 +271,6 @@ describe('TrainingOverviewCard on a phone', () => {
 
     expect(screen.queryByRole('button', { name: 'Details' })).not.toBeInTheDocument();
     expect(screen.getByText(/Est\. Cost/)).toBeInTheDocument();
-    expect(screen.getByText('Training UUID')).toBeVisible();
+    expect(screen.getByText('Run UUID')).toBeVisible();
   });
 });

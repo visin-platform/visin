@@ -159,7 +159,7 @@ const TrainingValidationMetricsTable: React.FC<TrainingValidationMetricsTablePro
           <TableHead>
             <TableRow sx={{ bgcolor: 'background.default' }}>
               <SortableTableCell {...sort} column="training" align="left">
-                Training
+                Run
               </SortableTableCell>
               <SortableTableCell {...sort} column="meanIoU" align="center">
                 Val mIoU

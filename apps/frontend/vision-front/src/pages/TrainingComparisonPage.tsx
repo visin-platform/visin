@@ -14,6 +14,7 @@ import APMetricsTable from '../components/result-tables/APMetricsTable';
 import BenchmarksComparisonTable from '../components/comparison/BenchmarksComparisonTable';
 import TrainingValidationMetricsTable from '../components/comparison/TrainingValidationMetricsTable';
 import TrainingClassIoUTable from '../components/comparison/TrainingClassIoUTable';
+import ConfigDifferences from '../components/comparison/ConfigDifferences';
 import PageBreadcrumbs from '../components/common/PageBreadcrumbs';
 import { PageSkeleton } from '../components/common/PageSkeleton';
 import NumberFormattingControls from '../components/common/NumberFormattingControls';
@@ -24,7 +25,7 @@ const TrainingComparisonPage: React.FC = () => {
   useAuth();
 
   // Set page title
-  usePageTitle('Training Comparison - Vision');
+  usePageTitle('Run Comparison - Vision');
 
   // State for active tab
   const [activeTab, setActiveTab] = useState(0);
@@ -57,9 +58,9 @@ const TrainingComparisonPage: React.FC = () => {
     if (!comparisonData.length) return [];
 
     return comparisonData
-      .filter((comp) => comp.aggregatedEvaluations !== null)
+      .filter((comp) => comp.aggregatedTestResults !== null)
       .map((comp) => ({
-        aggregatedResults: comp.aggregatedEvaluations,
+        aggregatedResults: comp.aggregatedTestResults,
         training: comp.training,
         testResultsCount: comp.testResultsCount || 0
       }));
@@ -92,13 +93,13 @@ const TrainingComparisonPage: React.FC = () => {
   );
 
   if (isLoading) {
-    return <PageSkeleton label="Loading training comparison" />;
+    return <PageSkeleton label="Loading run comparison" />;
   }
 
   if (error) {
     return (
       <Container maxWidth="lg" sx={{ pb: 4 }}>
-        <Alert severity="error">Failed to load training comparison: {errorMessage(error, 'Unknown error')}</Alert>
+        <Alert severity="error">Failed to load run comparison: {errorMessage(error, 'Unknown error')}</Alert>
       </Container>
     );
   }
@@ -107,14 +108,14 @@ const TrainingComparisonPage: React.FC = () => {
     <Container maxWidth="xl" sx={{ pb: 4 }}>
       <PageBreadcrumbs
         items={[
-          { label: 'Trainings', href: '/trainings' },
+          { label: 'Runs', href: '/trainings' },
           { label: 'Comparison', current: true }
         ]}
       />
       {/* Header */}
       <PageHeader
-        title="Training Comparison"
-        subtitle={`Comparing ${comparisonData.length} training run${comparisonData.length !== 1 ? 's' : ''}`}
+        title="Run Comparison"
+        subtitle={`Comparing ${comparisonData.length} run${comparisonData.length !== 1 ? 's' : ''}`}
       />
       {comparisonData.length > 1 &&
         comparisonData.every((item) => item.training.projectId === comparisonData[0].training.projectId) && (
@@ -127,7 +128,7 @@ const TrainingComparisonPage: React.FC = () => {
       {/* Tabs */}
       <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
         <ScrollableTabs value={activeTab} onChange={(_, newValue) => setActiveTab(newValue)}>
-          <Tab label={`Training Runs (${comparisonData.length})`} />
+          <Tab label={`Runs (${comparisonData.length})`} />
           <Tab label={`Evaluations (${evaluationsData.length})`} />
           <Tab label={`Benchmarks (${benchmarksData.length})`} />
         </ScrollableTabs>
@@ -135,6 +136,8 @@ const TrainingComparisonPage: React.FC = () => {
       {/* Tab Content */}
       {activeTab === 0 && (
         <>
+          {comparisonData.length > 1 && <ConfigDifferences comparisonData={comparisonData} />}
+
           {/* Number Formatting Controls */}
           <NumberFormattingControls
             decimals={decimals}

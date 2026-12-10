@@ -163,8 +163,7 @@ export const VisualizationsPage: React.FC = () => {
     document.getElementById(`training-${linkedTraining}`)?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
   }, [linkedTraining, trainings]);
 
-  const error =
-    actionError || (queryError ? errorMessage(queryError, 'Failed to load trainings and visualizations') : null);
+  const error = actionError || (queryError ? errorMessage(queryError, 'Failed to load runs and visualizations') : null);
 
   /** Expanded runs are kept by uuid, the name a link to this page carries. */
   const toggleTraining = (trainingId: string) => {
@@ -196,7 +195,7 @@ export const VisualizationsPage: React.FC = () => {
 
   const handleViewComparison = () => {
     if (selectedTrainings.size < 2) {
-      setError('Please select at least 2 trainings to compare');
+      setError('Please select at least 2 runs to compare');
       return;
     }
     const ids = Array.from(selectedTrainings);
@@ -216,7 +215,7 @@ export const VisualizationsPage: React.FC = () => {
 
   return (
     <Container maxWidth="xl" sx={{ pb: 4 }}>
-      <PageHeader title="Training Visualizations Comparison" />
+      <PageHeader title="Run Visualizations Comparison" />
       {error && (
         <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError(null)}>
           {error}
@@ -239,9 +238,7 @@ export const VisualizationsPage: React.FC = () => {
                 color: 'text.secondary'
               }}
             >
-              {compareMode
-                ? 'Select trainings to compare visualizations'
-                : 'Expand trainings to view and compare visualizations'}
+              {compareMode ? 'Select runs to compare visualizations' : 'Expand runs to view and compare visualizations'}
             </Typography>
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
               {compareMode && selectedTrainings.size > 0 && (
@@ -266,7 +263,7 @@ export const VisualizationsPage: React.FC = () => {
                 </>
               )}
               <Button variant={compareMode ? 'outlined' : 'outlined'} onClick={handleCompareToggle} size="small">
-                {compareMode ? 'Cancel' : 'Compare Trainings'}
+                {compareMode ? 'Cancel' : 'Compare Runs'}
               </Button>
             </Box>
           </Box>

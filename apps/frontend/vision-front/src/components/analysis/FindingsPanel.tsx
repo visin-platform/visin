@@ -18,9 +18,10 @@ import {
 } from '@mui/material';
 import { Article, AutoAwesome, Check, ContentCopy, Delete, Person, PostAdd, Science } from '@mui/icons-material';
 import { Link as RouterLink } from 'react-router-dom';
-import { Markdown, MAX_MARKDOWN_LENGTH } from '@visin/frontend-core';
+import { Markdown, MAX_MARKDOWN_LENGTH, QueryState } from '@visin/frontend-core';
 import { useCreateFinding, useDeleteFinding, useExportFinding, useFindings } from '../../queries/useFindings';
 import { Finding, FindingExport } from '../../types/finding';
+import ConceptLine from '../common/ConceptLine';
 
 interface FindingsPanelProps {
   /** Always required: findings hang off a project, and access follows it. */
@@ -290,44 +291,50 @@ const FindingsPanel: React.FC<FindingsPanelProps> = ({ projectId, trainingId, is
         </Alert>
       )}
 
-      {findings.isLoading ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
-          <CircularProgress />
-        </Box>
-      ) : findings.error && !findings.data?.length ? (
-        <Alert severity="error">{findings.error.message}</Alert>
-      ) : (findings.data?.length ?? 0) === 0 ? (
-        <Box sx={{ py: 6, textAlign: 'center' }}>
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            {trainingId
-              ? 'Nothing recorded about this run yet. Ask a connected assistant to analyse it, or write a note yourself.'
-              : 'Nothing recorded yet. Ask a connected assistant to analyse a run and record what it finds, or write a note yourself.'}
-          </Typography>
-        </Box>
-      ) : (
-        <Stack spacing={2}>
-          {findings.data?.map((finding) => (
-            <FindingCard
-              key={finding._id}
-              finding={finding}
-              canDelete={isOwner && !busy}
-              onDelete={() => deleteFinding.mutate(finding._id)}
-              onExport={() => exportFinding.mutate({ id: finding._id }, { onSuccess: setExported })}
-              exporting={exportFinding.isPending}
-            />
-          ))}
-          {findings.error && <Alert severity="error">{findings.error.message}</Alert>}
-          {findings.hasNextPage && (
-            <Button onClick={() => findings.fetchNextPage()} disabled={findings.isFetching}>
-              {findings.isFetchingNextPage
-                ? 'Loading more…'
-                : findings.isFetchNextPageError
-                  ? 'Retry loading more'
-                  : 'Load more'}
-            </Button>
-          )}
-        </Stack>
-      )}
+      <QueryState
+        query={findings}
+        loading={
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
+            <CircularProgress />
+          </Box>
+        }
+        errorText="Findings could not be loaded."
+        empty={
+          <Box sx={{ py: 6, textAlign: 'center' }}>
+            <ConceptLine concept="findings" />
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              {trainingId
+                ? 'Nothing recorded about this run yet. Ask a connected assistant to analyse it, or write a note yourself.'
+                : 'Nothing recorded yet. Ask a connected assistant to analyse a run and record what it finds, or write a note yourself.'}
+            </Typography>
+          </Box>
+        }
+      >
+        {() => (
+          <Stack spacing={2}>
+            {findings.data?.map((finding) => (
+              <FindingCard
+                key={finding._id}
+                finding={finding}
+                canDelete={isOwner && !busy}
+                onDelete={() => deleteFinding.mutate(finding._id)}
+                onExport={() => exportFinding.mutate({ id: finding._id }, { onSuccess: setExported })}
+                exporting={exportFinding.isPending}
+              />
+            ))}
+            {findings.error && <Alert severity="error">{findings.error.message}</Alert>}
+            {findings.hasNextPage && (
+              <Button onClick={() => findings.fetchNextPage()} disabled={findings.isFetching}>
+                {findings.isFetchingNextPage
+                  ? 'Loading more…'
+                  : findings.isFetchNextPageError
+                    ? 'Retry loading more'
+                    : 'Load more'}
+              </Button>
+            )}
+          </Stack>
+        )}
+      </QueryState>
 
       <LatexDialog exported={exported} onClose={() => setExported(null)} />
 

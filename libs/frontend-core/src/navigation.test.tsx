@@ -16,7 +16,7 @@ describe('createVisinNavigation', () => {
   it('gives every app the same groups, in the same order', () => {
     const expected = [
       ['For you', 'Explore', 'Leaderboards'],
-      ['All projects', 'Trainings'],
+      ['All projects', 'Runs'],
       ['Datasets'],
       ['Models'],
       ['Papers'],
@@ -73,7 +73,7 @@ describe('createVisinNavigation', () => {
     // Dead links into the current origin would 404; an absent entry is honest.
     expect(texts(createVisinNavigation('vision', {}))).toEqual([
       ['Leaderboards'],
-      ['All projects', 'Trainings'],
+      ['All projects', 'Runs'],
       ['Datasets'],
       ['Models'],
       ['Papers']

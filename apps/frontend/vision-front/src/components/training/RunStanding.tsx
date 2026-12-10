@@ -64,7 +64,7 @@ const RunStanding: React.FC<{ trainingId: string; projectId: string }> = ({ trai
           {index === 0 ? 'Compare with the next best' : 'Compare with the best'}
         </Button>
         <Button size="small" component={RouterLink} to={`/projects/${projectId}?tab=trainings`}>
-          All trainings
+          All runs
         </Button>
       </Box>
     </Paper>

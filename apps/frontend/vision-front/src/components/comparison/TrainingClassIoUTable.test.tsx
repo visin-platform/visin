@@ -28,7 +28,7 @@ const makeTraining = (id: string, name: string, epochs: ComparisonEpoch[]): Trai
   },
   lastEpoch: epochs[epochs.length - 1] ?? null,
   epochs,
-  aggregatedEvaluations: null,
+  aggregatedTestResults: null,
   testResultsCount: 0,
   benchmarks: []
 });
@@ -63,11 +63,11 @@ describe('TrainingClassIoUTable', () => {
     const trainingA = makeTraining('t1', 'Zeta', [makeEpoch(1, 0.9, 0.9, 0.5)]);
     const trainingB = makeTraining('t2', 'Alpha', [makeEpoch(1, 0.3, 0.2, 0.5)]);
     renderWithRouter(<TrainingClassIoUTable comparisonData={[trainingA, trainingB]} />);
-    fireEvent.click(screen.getByText('Training'));
+    fireEvent.click(screen.getByText('Run'));
     let rows = screen.getAllByRole('row').slice(1);
     expect(rows[0]).toHaveTextContent('Zeta'); // desc
 
-    fireEvent.click(screen.getByText('Training'));
+    fireEvent.click(screen.getByText('Run'));
     rows = screen.getAllByRole('row').slice(1);
     expect(rows[0]).toHaveTextContent('Alpha'); // asc
   });

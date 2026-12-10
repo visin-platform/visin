@@ -1,3 +1,4 @@
+import { QueryState } from '@visin/frontend-core';
 import React from 'react';
 import { Alert, Box, CircularProgress, MenuItem, Pagination, Paper, TextField, Typography } from '@mui/material';
 import type { JudgeDisagreementQuery, JudgePair, Suite } from '../../types/evaluation';
@@ -156,89 +157,89 @@ const JudgeDisagreements: React.FC<JudgeDisagreementsProps> = ({
           select('Annotator value', reference, fieldValues, setReference, !pair.referenceEvaluationId)}
       </Box>
       <CropSourcePicker value={source} onChange={setSource} />
-      {rows.isLoading ? (
-        <CircularProgress />
-      ) : rows.isError ? (
-        <Alert severity="error">
-          {rows.error instanceof Error ? rows.error.message : 'Could not load disagreements.'}
-        </Alert>
-      ) : !rows.data?.samples.length ? (
-        <Alert severity="info">No disagreements match these filters.</Alert>
-      ) : (
-        <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 1 }}>
-          <Typography variant="body2" color="text.secondary">
-            {rows.data.pagination.total.toLocaleString()} matching samples
-          </Typography>
-          {rows.data.samples.map((sample) => (
-            <Paper key={sample.id} variant="outlined" sx={{ p: 2 }}>
-              <Typography variant="subtitle2" sx={{ overflowWrap: 'anywhere' }}>
-                {sample.id}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                {Object.entries(sample.attrs)
-                  .filter(([key]) => key !== 'bbox')
-                  .map(([key, value]) => `${key}: ${String(value)}`)
-                  .join(' · ')}
-              </Typography>
-              <Box
-                sx={{
-                  display: 'grid',
-                  gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(180px, 1fr) 2fr' },
-                  gap: 2,
-                  mt: 1
-                }}
-              >
-                <JudgeCrop sample={sample} datasetId={source.datasetId} group={source.group} />
-                <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-                  <Typography variant="body2">
-                    <strong>{labels.first}:</strong> {sample.a.fields[field] ?? 'Not recorded'}
-                  </Typography>
-                  {otherFields(sample.a.fields, field) && (
-                    <Typography variant="body2" color="text.secondary">
-                      {otherFields(sample.a.fields, field)}
+      <QueryState
+        query={rows}
+        loading={<CircularProgress />}
+        errorText="Could not load disagreements."
+        isEmpty={(data) => !data.samples.length}
+        empty={<Alert severity="info">No disagreements match these filters.</Alert>}
+      >
+        {(data) => (
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 1 }}>
+            <Typography variant="body2" color="text.secondary">
+              {data.pagination.total.toLocaleString()} matching samples
+            </Typography>
+            {data.samples.map((sample) => (
+              <Paper key={sample.id} variant="outlined" sx={{ p: 2 }}>
+                <Typography variant="subtitle2" sx={{ overflowWrap: 'anywhere' }}>
+                  {sample.id}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {Object.entries(sample.attrs)
+                    .filter(([key]) => key !== 'bbox')
+                    .map(([key, value]) => `${key}: ${String(value)}`)
+                    .join(' · ')}
+                </Typography>
+                <Box
+                  sx={{
+                    display: 'grid',
+                    gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(180px, 1fr) 2fr' },
+                    gap: 2,
+                    mt: 1
+                  }}
+                >
+                  <JudgeCrop sample={sample} datasetId={source.datasetId} group={source.group} />
+                  <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                    <Typography variant="body2">
+                      <strong>{labels.first}:</strong> {sample.a.fields[field] ?? 'Not recorded'}
                     </Typography>
-                  )}
-                  <Typography variant="body2" color="text.secondary">
-                    {sample.a.raw ?? 'Raw reply not recorded'}
-                  </Typography>
-                  <Typography variant="body2" sx={{ mt: 1 }}>
-                    <strong>{labels.second}:</strong> {sample.b.fields[field] ?? 'Not recorded'}
-                  </Typography>
-                  {otherFields(sample.b.fields, field) && (
+                    {otherFields(sample.a.fields, field) && (
+                      <Typography variant="body2" color="text.secondary">
+                        {otherFields(sample.a.fields, field)}
+                      </Typography>
+                    )}
                     <Typography variant="body2" color="text.secondary">
-                      {otherFields(sample.b.fields, field)}
+                      {sample.a.raw ?? 'Raw reply not recorded'}
                     </Typography>
-                  )}
-                  {/* A person's decision has no raw reply, and when the second side is the reference it is not repeated. */}
-                  {!secondIsReference && (
-                    <Typography variant="body2" color="text.secondary">
-                      {sample.b.raw ?? 'Raw reply not recorded'}
-                    </Typography>
-                  )}
-                  {!secondIsReference && (
                     <Typography variant="body2" sx={{ mt: 1 }}>
-                      <strong>Annotator:</strong> {sample.reference?.fields?.[field] ?? 'Not recorded'}
+                      <strong>{labels.second}:</strong> {sample.b.fields[field] ?? 'Not recorded'}
                     </Typography>
-                  )}
-                  {!secondIsReference && otherFields(sample.reference?.fields, field) && (
-                    <Typography variant="body2" color="text.secondary">
-                      {otherFields(sample.reference?.fields, field)}
-                    </Typography>
-                  )}
+                    {otherFields(sample.b.fields, field) && (
+                      <Typography variant="body2" color="text.secondary">
+                        {otherFields(sample.b.fields, field)}
+                      </Typography>
+                    )}
+                    {/* A person's decision has no raw reply, and when the second side is the reference it is not repeated. */}
+                    {!secondIsReference && (
+                      <Typography variant="body2" color="text.secondary">
+                        {sample.b.raw ?? 'Raw reply not recorded'}
+                      </Typography>
+                    )}
+                    {!secondIsReference && (
+                      <Typography variant="body2" sx={{ mt: 1 }}>
+                        <strong>Annotator:</strong> {sample.reference?.fields?.[field] ?? 'Not recorded'}
+                      </Typography>
+                    )}
+                    {!secondIsReference && otherFields(sample.reference?.fields, field) && (
+                      <Typography variant="body2" color="text.secondary">
+                        {otherFields(sample.reference?.fields, field)}
+                      </Typography>
+                    )}
+                  </Box>
                 </Box>
-              </Box>
-            </Paper>
-          ))}
-          {rows.data.pagination.pages > 1 && (
-            <Pagination
-              count={rows.data.pagination.pages}
-              page={page}
-              onChange={(_event, value) => setPage(value)}
-              aria-label="Disagreement pages"
-            />
-          )}
-        </Box>
-      )}
+              </Paper>
+            ))}
+            {data.pagination.pages > 1 && (
+              <Pagination
+                count={data.pagination.pages}
+                page={page}
+                onChange={(_event, value) => setPage(value)}
+                aria-label="Disagreement pages"
+              />
+            )}
+          </Box>
+        )}
+      </QueryState>
     </section>
   );
 };

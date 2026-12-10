@@ -128,14 +128,14 @@ const ProjectTrainingsTab: React.FC<ProjectTrainingsTabProps> = ({
         status: selectedStatus,
         tags: trainingTags
       });
-      setTrainingSuccess('Training updated successfully');
+      setTrainingSuccess('Run updated successfully');
       setTrainingModalOpen(false);
       setEditingTrainingId(null);
       // Refresh trainings list and related stats
       refreshRuns();
     } catch (err) {
       logError('Failed to update training:', err);
-      setTrainingError(errorMessage(err, 'Failed to update training'));
+      setTrainingError(errorMessage(err, 'Failed to update the run'));
     } finally {
       setSavingTraining(false);
     }
@@ -158,7 +158,7 @@ const ProjectTrainingsTab: React.FC<ProjectTrainingsTabProps> = ({
     } catch (err) {
       logError('Failed to delete training:', err);
       // The dialog stays open with the reason, rather than a button that quietly did nothing.
-      setDeleteTrainingError(errorMessage(err, 'Failed to delete the training'));
+      setDeleteTrainingError(errorMessage(err, 'Failed to delete the run'));
     } finally {
       setIsDeleting(false);
     }
@@ -240,7 +240,7 @@ const ProjectTrainingsTab: React.FC<ProjectTrainingsTabProps> = ({
 
       <ConfirmDialog
         open={deleteTrainingDialogOpen}
-        title="Delete Training"
+        title="Delete Run"
         confirmLabel="Delete"
         busyLabel="Deleting..."
         busy={isDeleting}

@@ -1,3 +1,4 @@
+import { QueryState } from '@visin/frontend-core';
 import { useEffect, useMemo, useState } from 'react';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import { Box, Button, Chip, InputAdornment, Link, MenuItem, TextField, Typography } from '@mui/material';
@@ -54,7 +55,7 @@ interface ShelfProps {
   title: string;
   /** Where "See all" leads; left out where this already is everything. */
   seeAll?: string;
-  query: { isPending: boolean; isError: boolean };
+  query: { data: unknown; error: unknown };
   count: number;
   empty: string;
   error: string;
@@ -93,24 +94,35 @@ function Shelf({ id, title, seeAll, query, count, empty, error, more, children }
           </Link>
         )}
       </Box>
-      {query.isPending ? (
-        <CardSkeletons count={3} />
-      ) : query.isError || count === 0 ? (
-        <Typography variant="body2" sx={{ color: 'text.secondary', px: 0.5, py: 1 }}>
-          {query.isError ? error : empty}
-        </Typography>
-      ) : (
-        <>
-          <Box sx={cardGridSx}>{children}</Box>
-          {more?.available && (
-            <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2 }}>
-              <Button variant="outlined" disabled={more.loading} onClick={more.load}>
-                {more.loading ? 'Loading…' : 'Show more'}
-              </Button>
-            </Box>
-          )}
-        </>
-      )}
+      <QueryState
+        query={query}
+        loading={<CardSkeletons count={3} />}
+        errorText={error}
+        renderError={() => (
+          <Typography variant="body2" sx={{ color: 'text.secondary', px: 0.5, py: 1 }}>
+            {error}
+          </Typography>
+        )}
+        isEmpty={() => count === 0}
+        empty={
+          <Typography variant="body2" sx={{ color: 'text.secondary', px: 0.5, py: 1 }}>
+            {empty}
+          </Typography>
+        }
+      >
+        {() => (
+          <>
+            <Box sx={cardGridSx}>{children}</Box>
+            {more?.available && (
+              <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2 }}>
+                <Button variant="outlined" disabled={more.loading} onClick={more.load}>
+                  {more.loading ? 'Loading…' : 'Show more'}
+                </Button>
+              </Box>
+            )}
+          </>
+        )}
+      </QueryState>
     </Box>
   );
 }

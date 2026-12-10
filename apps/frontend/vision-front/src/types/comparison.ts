@@ -80,9 +80,12 @@ export interface TrainingComparison {
   };
   lastEpoch: ComparisonEpoch | null;
   epochs: ComparisonEpoch[];
-  aggregatedEvaluations: Record<string, Record<string, unknown>> | null;
+  /** The latest evaluation results; the API still names them test results. */
+  aggregatedTestResults: Record<string, Record<string, unknown>> | null;
   testResultsCount: number;
   benchmarks: Benchmark[];
+  /** The run's settings; null when it has none or the caller cannot read them. */
+  config?: { name: string | null; data: Record<string, unknown> } | null;
 }
 
 export interface TrainingComparisonResponse {

@@ -113,7 +113,7 @@ const NAV_GROUPS: NavGroup[] = [
       // Not "Projects": the group already says so, and the bar under it would
       // read Projects, Projects.
       { app: 'vision', text: 'All projects', icon: <FolderCopy />, path: '/projects' },
-      { app: 'vision', text: 'Trainings', icon: <ModelTraining />, path: '/trainings' }
+      { app: 'vision', text: 'Runs', icon: <ModelTraining />, path: '/trainings' }
     ],
     pages: {
       app: 'vision',

@@ -19,7 +19,7 @@ import LatexExportDialog from '../components/training/LatexExportDialog';
 import DeleteConfirmationDialog from '../components/training/DeleteConfirmationDialog';
 import TrainingDetailHeader from '../components/training/TrainingDetailHeader';
 import TrainingDetailTabs from '../components/training/TrainingDetailTabs';
-import { TRAINING_TABS, type TrainingTab } from '../components/training/trainingTabs';
+import { TRAINING_TABS, hiddenRunTabs, type TrainingTab } from '../components/training/trainingTabs';
 import RunSamplesTab from '../components/training/RunSamplesTab';
 import RunAuditTab from '../components/training/RunAuditTab';
 import TrainingModelsTab from '../components/training/TrainingModelsTab';
@@ -38,6 +38,7 @@ import { CostingProvider } from '../costing/CostingProvider';
 import { trainingService } from '../services/trainingService';
 import { isStoredModel } from '../utils/modelLinks';
 import { useBenchmarkProbe } from '../queries/useBenchmarks';
+import { useVisualizationTypesProbe } from '../queries/useTrainingVisualizations';
 import { useProject } from '../queries/useProjects';
 
 const TrainingDetailPage: React.FC = () => {
@@ -65,17 +66,17 @@ const TrainingDetailPage: React.FC = () => {
 
   const project = projectResponse?.data;
 
-  // An inference run fills System Info and Benchmarks only when its pipeline sends them; with nothing there the tabs
-  // are left out rather than shown empty with advice about training uploads. One benchmark is enough to know.
-  const inference = training?.kind === 'inference';
-  const { data: benchmarkProbe } = useBenchmarkProbe(training?.uuid, Boolean(inference && training?.uuid));
-  const hiddenTabs: TrainingTab[] = inference
-    ? [
-        ...(epochs.some((epoch) => epoch.results?.system_info) ? [] : (['system-info'] as const)),
-        // Hidden only on a clear zero: an unexpected or failed answer keeps the tab, which explains itself.
-        ...(benchmarkProbe?.data?.pagination?.total === 0 ? (['benchmarks'] as const) : [])
-      ]
-    : [];
+  // Tabs the run cannot fill are left out rather than shown empty; see hiddenRunTabs.
+  const { data: benchmarkProbe } = useBenchmarkProbe(training?.uuid, Boolean(training?.uuid));
+  const { data: visualizationTypes } = useVisualizationTypesProbe(training?.uuid);
+  const hiddenTabs = hiddenRunTabs({
+    canWrite: Boolean(id && canWrite(id)),
+    hasSystemInfo: epochs.some((epoch) => epoch.results?.system_info),
+    hasConfig: Boolean(training?.configId),
+    benchmarks: benchmarkProbe?.data?.pagination?.total,
+    visualizationTypes: visualizationTypes?.data?.types?.length,
+    evaluations: evaluationsLoading ? undefined : allEvaluations.length
+  });
   usePublishPageContext(
     training?.projectId
       ? { projectId: training.projectId, trainingIds: [training._id], title: training.name, projectName: project?.name }
@@ -138,7 +139,7 @@ const TrainingDetailPage: React.FC = () => {
   });
 
   // Set page title
-  usePageTitle(training ? `${training.name} - Vision` : 'Training Details - Vision');
+  usePageTitle(training ? `${training.name} - Vision` : 'Run - Vision');
   useTrackVisit(
     training ? { kind: 'training', id: training._id, name: training.name, path: `/trainings/${training._id}` } : null
   );
@@ -168,7 +169,7 @@ const TrainingDetailPage: React.FC = () => {
   if (error || !training) {
     return (
       <Container maxWidth="xl" sx={{ pb: 4 }}>
-        <Alert severity="error">{errorMessage(error, 'Failed to load training details')}</Alert>
+        <Alert severity="error">{errorMessage(error, 'Failed to load the run')}</Alert>
       </Container>
     );
   }
@@ -184,9 +185,9 @@ const TrainingDetailPage: React.FC = () => {
               ...(project
                 ? [
                     { label: project.name, href: `/projects/${project.slug || project._id}` },
-                    { label: 'Trainings', href: `/projects/${project.slug || project._id}?tab=trainings` }
+                    { label: 'Runs', href: `/projects/${project.slug || project._id}?tab=trainings` }
                   ]
-                : [{ label: 'Trainings', href: '/trainings' }]),
+                : [{ label: 'Runs', href: '/trainings' }]),
               { label: training.name, current: true }
             ]}
           />
@@ -326,8 +327,8 @@ const TrainingDetailPage: React.FC = () => {
             open={trainingDeleteOpen}
             onClose={() => setTrainingDeleteOpen(false)}
             onConfirm={handleConfirmDeleteTraining}
-            title="Delete Training"
-            message="Delete this training, with its epochs and test results? It moves to Deleted trainings on the Trainings page, where you can restore it."
+            title="Delete Run"
+            message="Delete this run, with its epochs and test results? It moves to Deleted runs on the Runs page, where you can restore it."
             isDeleting={uploading}
           />
           <UploadResultsDialog

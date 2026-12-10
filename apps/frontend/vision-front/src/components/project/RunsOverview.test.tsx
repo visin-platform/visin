@@ -76,7 +76,7 @@ describe('RunsOverview', () => {
     const onSeeAll = vi.fn();
     mount(onSeeAll);
     expect(await screen.findByText('2 of 5 runs reported this result')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Open trainings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open runs' }));
     expect(onSeeAll).toHaveBeenCalled();
   });
 
@@ -86,7 +86,7 @@ describe('RunsOverview', () => {
     mount();
     await screen.findByRole('table');
     expect(screen.getAllByRole('link')).toHaveLength(8);
-    expect(screen.getByRole('button', { name: 'All 12 trainings' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'All 12 runs' })).toBeInTheDocument();
   });
 
   it('shows a run that is still training with its state', async () => {

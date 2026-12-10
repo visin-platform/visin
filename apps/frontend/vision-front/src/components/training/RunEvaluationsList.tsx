@@ -5,6 +5,7 @@ import type { Training } from '../../types/training';
 import { describeEmpty } from '../../utils/trainingStatus';
 import RunEvaluationCard from './RunEvaluationCard';
 import DeleteConfirmationDialog from './DeleteConfirmationDialog';
+import ConceptLine from '../common/ConceptLine';
 
 interface RunEvaluationsListProps {
   allEvaluations: RunEvaluation[];
@@ -87,6 +88,7 @@ const RunEvaluationsList: React.FC<RunEvaluationsListProps> = ({
         >
           {empty.title}
         </Typography>
+        <ConceptLine concept="evaluations" />
         <Typography
           variant="body2"
           sx={{

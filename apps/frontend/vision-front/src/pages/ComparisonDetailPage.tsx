@@ -56,10 +56,11 @@ const ComparisonDetailPage: React.FC = () => {
   const del = useDeleteComparison(comparison, canEdit, project);
 
   // Fetch trainings for the edit modal
-  const { data: trainingsResponse, isLoading: isTrainingsLoading } = useTrainingsToPick(
-    comparison?.projectId,
-    !!comparison?.projectId && edit.open
-  );
+  const {
+    data: trainingsResponse,
+    isLoading: isTrainingsLoading,
+    error: trainingsError
+  } = useTrainingsToPick(comparison?.projectId, !!comparison?.projectId && edit.open);
 
   const trainings = trainingsResponse?.data?.trainings || [];
 
@@ -80,9 +81,9 @@ const ComparisonDetailPage: React.FC = () => {
     if (!comparisonData.length) return [];
 
     return comparisonData
-      .filter((comp) => comp.aggregatedEvaluations !== null)
+      .filter((comp) => comp.aggregatedTestResults !== null)
       .map((comp) => ({
-        aggregatedResults: comp.aggregatedEvaluations,
+        aggregatedResults: comp.aggregatedTestResults,
         training: comp.training,
         testResultsCount: comp.testResultsCount || 0
       }));
@@ -204,6 +205,7 @@ const ComparisonDetailPage: React.FC = () => {
           editSelectedIds={edit.selectedIds}
           onTrainingToggle={edit.toggleTraining}
           isTrainingsLoading={isTrainingsLoading}
+          trainingsError={trainingsError}
           updating={edit.updating}
           error={edit.error}
         />

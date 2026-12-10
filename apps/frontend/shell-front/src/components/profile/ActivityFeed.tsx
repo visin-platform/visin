@@ -50,8 +50,7 @@ function describe(item: ActivityItem): { icon: ReactNode; sentence: ReactNode } 
         icon: <ModelTraining fontSize="small" />,
         sentence: (
           <>
-            {item.count === 1 ? 'Ran a training' : `Ran ${item.count} trainings`} in{' '}
-            <ProjectLink project={item.project} />
+            {item.count === 1 ? 'Logged a run' : `Logged ${item.count} runs`} in <ProjectLink project={item.project} />
           </>
         )
       };

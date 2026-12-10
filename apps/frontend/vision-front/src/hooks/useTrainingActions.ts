@@ -91,10 +91,10 @@ export function useTrainingActions({ trainingId, refetch, onTrainingDeleted }: U
     try {
       setUploading(true);
       await trainingService.deleteTraining(trainingId);
-      setUploadSuccess('Training deleted successfully');
+      setUploadSuccess('Run deleted successfully');
       onTrainingDeleted();
     } catch (err) {
-      const message = errorMessage(err, 'Failed to delete training');
+      const message = errorMessage(err, 'Failed to delete the run');
       setUploadError(message);
     } finally {
       setUploading(false);

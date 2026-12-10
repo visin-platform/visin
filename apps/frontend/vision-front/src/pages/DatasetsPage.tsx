@@ -36,7 +36,8 @@ import {
   type OwnerGroup,
   type OwnerRole,
   usePageTitle,
-  errorMessage
+  errorMessage,
+  QueryState
 } from '@visin/frontend-core';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -181,7 +182,7 @@ export const DatasetsPage: React.FC = () => {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const { data, isLoading, error: loadError } = useDatasetList(search, owner, page, PAGE_SIZE, !inTrash);
+  const { data, error: loadError } = useDatasetList(search, owner, page, PAGE_SIZE, !inTrash);
   const groups = useDatasetGroups(isAuthenticated);
   const ownerGroups: OwnerGroup[] = (groups.data ?? []).map((group) => ({
     id: group.id,
@@ -290,64 +291,70 @@ export const DatasetsPage: React.FC = () => {
               </Button>
             )}
           </Stack>
-          {(error || loadError) && (
+          {(error || (data && loadError)) && (
             <Alert severity="error" sx={{ mb: 2 }}>
               {error || errorMessage(loadError, 'Failed to load datasets')}
             </Alert>
           )}
 
-          {isLoading ? (
-            <ContentSkeleton label="Loading datasets" cards />
-          ) : data && data.datasets.length === 0 ? (
-            <Panel>
-              <EmptyState
-                icon={<ZipIcon />}
-                title={search || owner ? 'No dataset matches that search.' : 'No datasets yet.'}
-                description={
-                  search || owner
-                    ? undefined
-                    : 'A dataset is a zip of images you can browse, share with a group and label.'
-                }
-                action={
-                  search || owner ? (
-                    <Button
-                      variant="contained"
-                      onClick={() => {
-                        setSearchInput('');
-                        setSearch('');
-                        setParam('owner', '');
-                      }}
-                    >
-                      Clear filters
-                    </Button>
-                  ) : isAuthenticated ? (
-                    <Button variant="contained" startIcon={<AddIcon />} onClick={() => setCreating(true)}>
-                      Upload dataset
-                    </Button>
-                  ) : undefined
-                }
-              />
-            </Panel>
-          ) : (
-            <Box
-              sx={{
-                display: 'grid',
-                gap: 2,
-                gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)', lg: 'repeat(4, 1fr)' }
-              }}
-            >
-              {data?.datasets.map((dataset) => (
-                <DatasetCard
-                  key={dataset._id}
-                  dataset={dataset}
-                  userId={user?.id}
-                  groups={ownerGroups}
-                  downloading={downloadingId === dataset._id}
-                  onDownload={() => download(dataset._id)}
+          <QueryState
+            query={{ data, error: loadError }}
+            loading={<ContentSkeleton label="Loading datasets" cards />}
+            errorText="Failed to load datasets"
+            isEmpty={(page) => page.datasets.length === 0}
+            empty={
+              <Panel>
+                <EmptyState
+                  icon={<ZipIcon />}
+                  title={search || owner ? 'No dataset matches that search.' : 'No datasets yet.'}
+                  description={
+                    search || owner
+                      ? undefined
+                      : 'A dataset is a zip of images you can browse, share with a group and label.'
+                  }
+                  action={
+                    search || owner ? (
+                      <Button
+                        variant="contained"
+                        onClick={() => {
+                          setSearchInput('');
+                          setSearch('');
+                          setParam('owner', '');
+                        }}
+                      >
+                        Clear filters
+                      </Button>
+                    ) : isAuthenticated ? (
+                      <Button variant="contained" startIcon={<AddIcon />} onClick={() => setCreating(true)}>
+                        Upload dataset
+                      </Button>
+                    ) : undefined
+                  }
                 />
-              ))}
-            </Box>
-          )}
+              </Panel>
+            }
+          >
+            {() => (
+              <Box
+                sx={{
+                  display: 'grid',
+                  gap: 2,
+                  gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)', lg: 'repeat(4, 1fr)' }
+                }}
+              >
+                {data?.datasets.map((dataset) => (
+                  <DatasetCard
+                    key={dataset._id}
+                    dataset={dataset}
+                    userId={user?.id}
+                    groups={ownerGroups}
+                    downloading={downloadingId === dataset._id}
+                    onDownload={() => download(dataset._id)}
+                  />
+                ))}
+              </Box>
+            )}
+          </QueryState>
           {data && data.pagination.pages > 1 && (
             <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
               <Pagination count={data.pagination.pages} page={page} onChange={(_event, value) => setPage(value)} />

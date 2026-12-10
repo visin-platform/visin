@@ -90,7 +90,7 @@ for (const scenario of SCENARIOS) {
     await page.getByRole('heading', { name: /Runs ranked by/ }).evaluate((el) => el.scrollIntoView({ block: 'start' }));
     await page.waitForTimeout(1500);
     await page.screenshot({ path: info.outputPath(`project-overview-${count}.png`) });
-    await page.getByRole('button', { name: count > 8 ? `All ${count} trainings` : 'Open trainings' }).click();
+    await page.getByRole('button', { name: count > 8 ? `All ${count} runs` : 'Open runs' }).click();
     await expect(page).toHaveURL(/tab=trainings/);
     expect(errors).toEqual([]);
   });

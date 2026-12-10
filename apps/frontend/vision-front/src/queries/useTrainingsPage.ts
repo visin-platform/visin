@@ -190,12 +190,12 @@ export const useTrainingsPage = () => {
 
   const handleCreateTraining = async () => {
     if (!trainingName.trim()) {
-      setCreateError('Training name is required');
+      setCreateError('Run name is required');
       return;
     }
 
     if (!editingTrainingId && !selectedProjectId) {
-      setCreateError('Choose a project for this training');
+      setCreateError('Choose a project for this run');
       return;
     }
 
@@ -212,7 +212,7 @@ export const useTrainingsPage = () => {
           status: selectedStatus,
           tags: trainingTags
         });
-        setCreateSuccess('Training updated successfully!');
+        setCreateSuccess('Run updated successfully!');
       } else {
         await trainingService.createTraining({
           name: trainingName.trim(),
@@ -221,7 +221,7 @@ export const useTrainingsPage = () => {
           status: selectedStatus,
           tags: trainingTags
         });
-        setCreateSuccess(`Training "${trainingName}" created successfully!`);
+        setCreateSuccess(`Run "${trainingName}" created successfully!`);
       }
 
       setCreateModalOpen(false);
@@ -232,7 +232,7 @@ export const useTrainingsPage = () => {
       refetch();
       refetchTags();
     } catch (err) {
-      setCreateError(errorMessage(err, 'Failed to save training'));
+      setCreateError(errorMessage(err, 'Failed to save the run'));
     } finally {
       setCreating(false);
     }
@@ -276,7 +276,7 @@ export const useTrainingsPage = () => {
     try {
       setCreating(true);
       await trainingService.deleteTraining(deleteTrainingId);
-      setCreateSuccess('Training deleted successfully!');
+      setCreateSuccess('Run deleted successfully!');
       queryClient.invalidateQueries({ queryKey: queryKeys.trainingsDeleted() });
       setDeleteDialogOpen(false);
       setDeleteTrainingId(null);
@@ -285,7 +285,7 @@ export const useTrainingsPage = () => {
         refetchTags();
       }, 500);
     } catch (err) {
-      setCreateError(errorMessage(err, 'Failed to delete training'));
+      setCreateError(errorMessage(err, 'Failed to delete the run'));
     } finally {
       setCreating(false);
     }
@@ -326,7 +326,7 @@ export const useTrainingsPage = () => {
         await trainingService.deleteTraining(trainingId);
       }
 
-      setCreateSuccess(`${trainingsToDelete.length} training(s) deleted successfully!`);
+      setCreateSuccess(`${trainingsToDelete.length} run(s) deleted successfully!`);
       queryClient.invalidateQueries({ queryKey: queryKeys.trainingsDeleted() });
       setDeleteMultipleDialogOpen(false);
       setSelectedTrainingIds(new Set());
@@ -335,7 +335,7 @@ export const useTrainingsPage = () => {
         refetchTags();
       }, 500);
     } catch (err) {
-      setCreateError(errorMessage(err, 'Failed to delete trainings'));
+      setCreateError(errorMessage(err, 'Failed to delete the runs'));
     } finally {
       setCreating(false);
     }

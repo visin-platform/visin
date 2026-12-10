@@ -183,7 +183,7 @@ describe('useTrainingsPage', () => {
       await result.current.handleCreateTraining();
     });
 
-    expect(result.current.createError).toBe('Training name is required');
+    expect(result.current.createError).toBe('Run name is required');
     expect(mockedTraining.createTraining).not.toHaveBeenCalled();
   });
 
@@ -219,7 +219,7 @@ describe('useTrainingsPage', () => {
     });
 
     expect(mockedTraining.updateTraining).toHaveBeenCalledWith('t1', expect.objectContaining({ name: 'Existing' }));
-    expect(result.current.createSuccess).toBe('Training updated successfully!');
+    expect(result.current.createSuccess).toBe('Run updated successfully!');
   });
 
   it('surfaces an error message when create/update fails', async () => {
@@ -267,7 +267,7 @@ describe('useTrainingsPage', () => {
     });
 
     expect(mockedTraining.deleteTraining).toHaveBeenCalledWith('t1');
-    expect(result.current.createSuccess).toBe('Training deleted successfully!');
+    expect(result.current.createSuccess).toBe('Run deleted successfully!');
     expect(result.current.deleteDialogOpen).toBe(false);
 
     vi.useRealTimers();
@@ -387,7 +387,7 @@ describe('useTrainingsPage', () => {
     await act(async () => {
       await result.current.handleCreateTraining();
     });
-    expect(result.current.createError).toBe('Choose a project for this training');
+    expect(result.current.createError).toBe('Choose a project for this run');
     expect(mockedTraining.createTraining).not.toHaveBeenCalled();
   });
 });

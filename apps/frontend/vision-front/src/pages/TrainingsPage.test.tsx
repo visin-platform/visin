@@ -168,9 +168,9 @@ describe('TrainingsPage', () => {
   });
 
   it('shows an error alert with the error message', () => {
-    useTrainingsPageMock.mockReturnValue({ ...baseHookReturn(), error: new Error('Failed to load training runs') });
+    useTrainingsPageMock.mockReturnValue({ ...baseHookReturn(), error: new Error('Failed to load runs') });
     render(<TrainingsPage />);
-    expect(screen.getByText('Failed to load training runs')).toBeInTheDocument();
+    expect(screen.getByText('Failed to load runs')).toBeInTheDocument();
   });
 
   it('renders populated trainings and reflects selection count', () => {

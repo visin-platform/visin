@@ -188,7 +188,7 @@ describe('ComparisonDetailPage', () => {
         comparison: [
           {
             training: { name: 'Training A' },
-            aggregatedEvaluations: { some: 'metric' },
+            aggregatedTestResults: { some: 'metric' },
             testResultsCount: 3,
             benchmarks: [{ id: 'b1' }]
           }
@@ -215,7 +215,7 @@ describe('ComparisonDetailPage', () => {
         comparison: [
           {
             training: { name: 'Training A' },
-            aggregatedEvaluations: { some: 'metric' },
+            aggregatedTestResults: { some: 'metric' },
             testResultsCount: 3,
             benchmarks: []
           }
@@ -239,7 +239,7 @@ describe('ComparisonDetailPage', () => {
         comparison: [
           {
             training: { name: 'Training A' },
-            aggregatedEvaluations: null,
+            aggregatedTestResults: null,
             testResultsCount: 0,
             benchmarks: []
           }
@@ -262,7 +262,7 @@ describe('ComparisonDetailPage', () => {
     renderPage();
 
     await waitFor(() => {
-      expect(screen.getByText('No training data available for comparison.')).toBeInTheDocument();
+      expect(screen.getByText('No run data to compare.')).toBeInTheDocument();
     });
   });
 

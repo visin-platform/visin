@@ -1,5 +1,5 @@
 import { ContentSkeleton } from '../common/ContentSkeleton';
-import { EmptyState, errorMessage } from '@visin/frontend-core';
+import { EmptyState, errorMessage, QueryState } from '@visin/frontend-core';
 import { ImageOutlined } from '@mui/icons-material';
 import React, { useEffect, useState } from 'react';
 import {
@@ -43,7 +43,7 @@ const DatasetImageGrid: React.FC<DatasetImageGridProps> = ({ datasetId, groups, 
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const { data, isLoading, isFetching, error } = useDatasetImages(datasetId, group, search, page, PAGE_SIZE);
+  const { data, isFetching, error } = useDatasetImages(datasetId, group, search, page, PAGE_SIZE);
 
   const selectGroup = (name?: string) => {
     setGroup(name);
@@ -76,65 +76,71 @@ const DatasetImageGrid: React.FC<DatasetImageGridProps> = ({ datasetId, groups, 
         />
       </Stack>
 
-      {error && <Alert severity="error">{errorMessage(error, 'Could not load images')}</Alert>}
-      {isLoading ? (
-        <ContentSkeleton label="Loading dataset images" cards />
-      ) : data && data.items.length === 0 ? (
-        <EmptyState
-          icon={<ImageOutlined />}
-          title="No images match."
-          description="Try a different file name or image group."
-          action={
-            <Button
-              variant="contained"
-              onClick={() => {
-                setSearchInput('');
-                setSearch('');
-                selectGroup(undefined);
-              }}
-            >
-              Clear filters
-            </Button>
-          }
-        />
-      ) : (
-        <Box
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: {
-              xs: 'repeat(2, 1fr)',
-              sm: 'repeat(3, 1fr)',
-              md: 'repeat(4, 1fr)',
-              lg: 'repeat(6, 1fr)'
-            },
-            gap: 1.5,
-            opacity: isFetching ? 0.6 : 1
-          }}
-        >
-          {data?.items.map((item) => (
-            <Card key={item._id} variant="outlined">
-              <CardActionArea onClick={() => onOpen(item)}>
-                <CardMedia
-                  component="img"
-                  image={item.thumbnailUrl}
-                  alt={item.path}
-                  loading="lazy"
-                  sx={{ height: 120, objectFit: 'cover', bgcolor: 'action.hover' }}
-                />
-                <Box sx={{ px: 1, py: 0.5 }}>
-                  <Typography variant="caption" noWrap title={item.path} sx={{ display: 'block' }}>
-                    {item.path.slice(item.path.lastIndexOf('/') + 1)}
-                  </Typography>
-                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                    {item.group}
-                    {item.variant ? ` · ${item.variant}` : ''}
-                  </Typography>
-                </Box>
-              </CardActionArea>
-            </Card>
-          ))}
-        </Box>
-      )}
+      {error && data && <Alert severity="error">{errorMessage(error, 'Could not load images')}</Alert>}
+      <QueryState
+        query={{ data, error }}
+        loading={<ContentSkeleton label="Loading dataset images" cards />}
+        errorText="Could not load images"
+        isEmpty={(page) => page.items.length === 0}
+        empty={
+          <EmptyState
+            icon={<ImageOutlined />}
+            title="No images match."
+            description="Try a different file name or image group."
+            action={
+              <Button
+                variant="contained"
+                onClick={() => {
+                  setSearchInput('');
+                  setSearch('');
+                  selectGroup(undefined);
+                }}
+              >
+                Clear filters
+              </Button>
+            }
+          />
+        }
+      >
+        {() => (
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: {
+                xs: 'repeat(2, 1fr)',
+                sm: 'repeat(3, 1fr)',
+                md: 'repeat(4, 1fr)',
+                lg: 'repeat(6, 1fr)'
+              },
+              gap: 1.5,
+              opacity: isFetching ? 0.6 : 1
+            }}
+          >
+            {data?.items.map((item) => (
+              <Card key={item._id} variant="outlined">
+                <CardActionArea onClick={() => onOpen(item)}>
+                  <CardMedia
+                    component="img"
+                    image={item.thumbnailUrl}
+                    alt={item.path}
+                    loading="lazy"
+                    sx={{ height: 120, objectFit: 'cover', bgcolor: 'action.hover' }}
+                  />
+                  <Box sx={{ px: 1, py: 0.5 }}>
+                    <Typography variant="caption" noWrap title={item.path} sx={{ display: 'block' }}>
+                      {item.path.slice(item.path.lastIndexOf('/') + 1)}
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                      {item.group}
+                      {item.variant ? ` · ${item.variant}` : ''}
+                    </Typography>
+                  </Box>
+                </CardActionArea>
+              </Card>
+            ))}
+          </Box>
+        )}
+      </QueryState>
       {data && data.pagination.pages > 1 && (
         <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2 }}>
           <Pagination

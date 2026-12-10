@@ -1,3 +1,4 @@
+import { QueryState } from '@visin/frontend-core';
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Box, Button, Chip, Typography } from '@mui/material';
@@ -102,41 +103,52 @@ export function ProfileLists({ owner, cacheKey, showActivity = true, now }: Prof
 
       {tab === 'activity' ? (
         <ActivityFeed owner={owner} cacheKey={cacheKey} now={today} />
-      ) : list.isPending ? (
-        <CardSkeletons count={3} />
-      ) : list.isError ? (
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          Could not load {tab}.
-        </Typography>
-      ) : listCount === 0 ? (
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          No public {tab} yet.
-        </Typography>
-      ) : tab === 'papers' ? (
-        <Box sx={panelSx}>
-          {papers.data!.papers.map((paper) => (
-            <PaperRow key={paper.id} paper={paper} />
-          ))}
-        </Box>
       ) : (
-        <>
-          <Box sx={cardGridSx}>
-            {tab === 'projects'
-              ? projects.data!.map((project) => <ProjectCard key={project._id} project={project} now={today} />)
-              : datasetRows.map((dataset) => <DatasetCard key={dataset._id} dataset={dataset} now={today} />)}
-          </Box>
-          {tab === 'datasets' && datasets.hasNextPage && (
-            <Box sx={{ display: 'flex', justifyContent: 'center' }}>
-              <Button
-                variant="outlined"
-                disabled={datasets.isFetchingNextPage}
-                onClick={() => void datasets.fetchNextPage()}
-              >
-                {datasets.isFetchingNextPage ? 'Loading…' : 'Show more'}
-              </Button>
-            </Box>
+        <QueryState
+          query={list as { data: unknown; error: unknown }}
+          loading={<CardSkeletons count={3} />}
+          errorText={`Could not load ${tab}.`}
+          renderError={() => (
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              Could not load {tab}.
+            </Typography>
           )}
-        </>
+          isEmpty={() => listCount === 0}
+          empty={
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              No public {tab} yet.
+            </Typography>
+          }
+        >
+          {() =>
+            tab === 'papers' ? (
+              <Box sx={panelSx}>
+                {papers.data!.papers.map((paper) => (
+                  <PaperRow key={paper.id} paper={paper} />
+                ))}
+              </Box>
+            ) : (
+              <>
+                <Box sx={cardGridSx}>
+                  {tab === 'projects'
+                    ? projects.data!.map((project) => <ProjectCard key={project._id} project={project} now={today} />)
+                    : datasetRows.map((dataset) => <DatasetCard key={dataset._id} dataset={dataset} now={today} />)}
+                </Box>
+                {tab === 'datasets' && datasets.hasNextPage && (
+                  <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+                    <Button
+                      variant="outlined"
+                      disabled={datasets.isFetchingNextPage}
+                      onClick={() => void datasets.fetchNextPage()}
+                    >
+                      {datasets.isFetchingNextPage ? 'Loading…' : 'Show more'}
+                    </Button>
+                  </Box>
+                )}
+              </>
+            )
+          }
+        </QueryState>
       )}
     </>
   );

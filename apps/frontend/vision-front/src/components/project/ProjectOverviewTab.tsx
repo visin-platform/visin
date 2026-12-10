@@ -47,8 +47,8 @@ const ProjectOverviewTab: React.FC<ProjectOverviewTabProps> = ({ stats, isLoadin
   };
 
   const figures: Figure[] = [
-    { label: inference ? 'Runs' : 'Trainings', value: stats?.totalTrainings || 0 },
-    { label: inference ? 'Run time' : 'Training time', value: formatTime(stats?.totalTime || 0) },
+    { label: 'Runs', value: stats?.totalTrainings || 0 },
+    { label: 'Run time', value: formatTime(stats?.totalTime || 0) },
     // An inference run's points are its frames, so the mean point is a frame.
     {
       label: inference ? 'Avg. frame time' : 'Avg. epoch time',

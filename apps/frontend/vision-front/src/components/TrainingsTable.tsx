@@ -132,7 +132,7 @@ export const TrainingsTable: React.FC<TrainingsTableProps> = ({
   );
 
   if (isLoading) {
-    return <ListSkeleton rows={6} label="Loading trainings" />;
+    return <ListSkeleton rows={6} label="Loading runs" />;
   }
 
   if (trainings.length === 0) {
@@ -154,7 +154,7 @@ export const TrainingsTable: React.FC<TrainingsTableProps> = ({
             color: 'text.secondary'
           }}
         >
-          {searchTerm ? 'No trainings found matching your search' : 'No training runs available'}
+          {searchTerm ? 'No runs match your search' : 'No runs yet'}
         </Typography>
         <Typography
           variant="body2"
@@ -162,7 +162,7 @@ export const TrainingsTable: React.FC<TrainingsTableProps> = ({
             color: 'text.secondary'
           }}
         >
-          {searchTerm ? 'Try adjusting your filters' : 'Create a new training to get started'}
+          {searchTerm ? 'Try adjusting your filters' : 'Create a run to get started'}
         </Typography>
       </Paper>
     );
@@ -425,7 +425,7 @@ export const TrainingsTable: React.FC<TrainingsTableProps> = ({
                           <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'center' }}>
                             {isAuthenticated && canWrite(training._id) && (
                               <>
-                                <Tooltip title="Edit training">
+                                <Tooltip title="Edit run">
                                   <IconButton
                                     size="small"
                                     onClick={(e) => {
@@ -441,7 +441,7 @@ export const TrainingsTable: React.FC<TrainingsTableProps> = ({
                                     <EditIcon fontSize="small" />
                                   </IconButton>
                                 </Tooltip>
-                                <Tooltip title="Delete training">
+                                <Tooltip title="Delete run">
                                   <IconButton
                                     size="small"
                                     onClick={(e) => {

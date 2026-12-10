@@ -31,7 +31,7 @@ const PageBreadcrumbs: React.FC<PageBreadcrumbsProps> = ({ items, sx }) => {
   // and not even that where the app bar already goes back to the same place.
   if (compact) {
     const parent = [...items].reverse().find((item) => item.href && !item.current);
-    // Same place, or the same name for another one (a project's "Trainings" tab, the bar's list of all of them): said once.
+    // Same place, or the same name for another one (a project's "Runs" tab, the bar's list of all of them): said once.
     if (!parent || parent.href === barBack?.path || parent.label === barBack?.label) return null;
     return (
       <Box sx={{ mb: 1.5, ...sx }}>

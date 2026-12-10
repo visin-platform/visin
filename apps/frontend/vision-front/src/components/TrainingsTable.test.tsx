@@ -120,18 +120,18 @@ describe('TrainingsTable', () => {
 
   it('shows the shape of the list while it loads, not an empty page', () => {
     renderTable({ isLoading: true });
-    expect(screen.getByRole('status', { name: 'Loading trainings' })).toBeInTheDocument();
-    expect(screen.queryByText('No training runs available')).not.toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Loading runs' })).toBeInTheDocument();
+    expect(screen.queryByText('No runs yet')).not.toBeInTheDocument();
   });
 
   it('renders empty state with search hint when no trainings and a search term is set', () => {
     renderTable({ trainings: [], searchTerm: 'foo' });
-    expect(screen.getByText('No trainings found matching your search')).toBeInTheDocument();
+    expect(screen.getByText('No runs match your search')).toBeInTheDocument();
   });
 
   it('renders empty state without search hint when there is no search term', () => {
     renderTable({ trainings: [] });
-    expect(screen.getByText('No training runs available')).toBeInTheDocument();
+    expect(screen.getByText('No runs yet')).toBeInTheDocument();
   });
 
   it('renders training rows with name, status, tags and formatted cost', () => {
@@ -161,11 +161,11 @@ describe('TrainingsTable', () => {
     const onDelete = vi.fn();
     renderTable({ onEdit, onDelete });
 
-    const editButtons = screen.getAllByRole('button', { name: /edit training/i });
+    const editButtons = screen.getAllByRole('button', { name: /edit run/i });
     fireEvent.click(editButtons[0]);
     expect(onEdit).toHaveBeenCalledWith(trainings[0]);
 
-    const deleteButtons = screen.getAllByRole('button', { name: /delete training/i });
+    const deleteButtons = screen.getAllByRole('button', { name: /delete run/i });
     fireEvent.click(deleteButtons[0]);
     expect(onDelete).toHaveBeenCalledWith('t1');
 
@@ -174,8 +174,8 @@ describe('TrainingsTable', () => {
 
   it('hides edit/delete actions when not authenticated', () => {
     renderTable({ isAuthenticated: false });
-    expect(screen.queryByRole('button', { name: /edit training/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /delete training/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /edit run/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /delete run/i })).not.toBeInTheDocument();
   });
 
   it('calls onSelectTraining and onSelectAll from checkboxes', () => {
@@ -253,7 +253,7 @@ describe('TrainingsTable on a phone', () => {
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select Training One' }));
     expect(baseProps.onSelectTraining).toHaveBeenCalledWith('t1');
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Select all trainings' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select all runs' }));
     expect(baseProps.onSelectAll).toHaveBeenCalled();
   });
 

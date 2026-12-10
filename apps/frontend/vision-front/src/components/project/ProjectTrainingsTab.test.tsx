@@ -161,7 +161,7 @@ describe('ProjectTrainingsTab', () => {
     renderTab({ trainings: [makeTraining('t1')] });
 
     fireEvent.click(screen.getByText('delete-t1'));
-    expect(screen.getByText('Delete Training')).toBeInTheDocument();
+    expect(screen.getByText('Delete Run')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
@@ -209,7 +209,7 @@ describe('ProjectTrainingsTab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
     expect(await screen.findByText('Training is running')).toBeInTheDocument();
-    expect(screen.getByText('Delete Training')).toBeInTheDocument();
+    expect(screen.getByText('Delete Run')).toBeInTheDocument();
     consoleError.mockRestore();
   });
 });

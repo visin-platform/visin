@@ -25,6 +25,7 @@ interface EditComparisonDialogProps {
   editSelectedIds: string[];
   onTrainingToggle: (trainingId: string) => void;
   isTrainingsLoading: boolean;
+  trainingsError?: unknown;
   updating: boolean;
   /** why the last save failed */
   error?: string | null;
@@ -42,6 +43,7 @@ const EditComparisonDialog: React.FC<EditComparisonDialogProps> = ({
   editSelectedIds,
   onTrainingToggle,
   isTrainingsLoading,
+  trainingsError,
   updating,
   error
 }) => (
@@ -76,6 +78,7 @@ const EditComparisonDialog: React.FC<EditComparisonDialogProps> = ({
           onTrainingToggle={onTrainingToggle}
           maxSelections={20}
           isLoading={isTrainingsLoading}
+          error={trainingsError}
         />
         {error && (
           <Alert severity="error" sx={{ mt: 2 }}>

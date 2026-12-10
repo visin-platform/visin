@@ -18,7 +18,7 @@ import {
   Typography
 } from '@mui/material';
 import { BarChart } from '@mui/x-charts';
-import { PageHeader, useChartColors, usePageTitle, errorMessage } from '@visin/frontend-core';
+import { PageHeader, useChartColors, usePageTitle, errorMessage, QueryState } from '@visin/frontend-core';
 import { useParams, useSearchParams } from 'react-router-dom';
 import PageBreadcrumbs from '../components/common/PageBreadcrumbs';
 import { checkpointLabel } from '../components/evaluations/sources';
@@ -308,7 +308,8 @@ const JudgeComparePage: React.FC = () => {
       else next.delete(key);
       return next;
     });
-  const failure = suite.error ?? list.error ?? a.error ?? b.error ?? pair.error;
+  // A suite that never loaded is reported where the comparison would be; the rest are failures beside it.
+  const failure = (suite.data ? suite.error : null) ?? list.error ?? a.error ?? b.error ?? pair.error;
 
   return (
     <Container maxWidth="lg" sx={{ pb: 4 }}>
@@ -325,115 +326,121 @@ const JudgeComparePage: React.FC = () => {
           {errorMessage(failure, 'Could not load comparison')}
         </Alert>
       )}
-      {suite.isLoading || list.isLoading ? (
-        <CircularProgress />
-      ) : !suite.data?.protocol.samples ? (
-        <Alert severity="info">This suite does not contain sample-scored evaluations.</Alert>
-      ) : (
-        <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 3 }}>
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
-            {(['a', 'b'] as const).map((key, index) => (
-              <TextField
-                key={key}
-                select
-                size="small"
-                label={index === 0 ? 'First evaluation' : 'Second evaluation'}
-                value={key === 'a' ? first : second}
-                onChange={(event) => choose(key, event.target.value)}
-                sx={{ minWidth: 260 }}
-              >
-                <MenuItem value="">
-                  <em>Choose an evaluation</em>
-                </MenuItem>
-                {options.map((item) => (
-                  <MenuItem key={item._id} value={item._id}>
-                    {checkpointLabel(item.checkpoint)} · {item.uuid}
-                  </MenuItem>
+      <QueryState
+        query={{ data: list.isLoading ? undefined : suite.data, error: suite.error }}
+        loading={<CircularProgress />}
+        errorText="Could not load the suite."
+      >
+        {(loaded) =>
+          !loaded.protocol.samples ? (
+            <Alert severity="info">This suite does not contain sample-scored evaluations.</Alert>
+          ) : (
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 3 }}>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
+                {(['a', 'b'] as const).map((key, index) => (
+                  <TextField
+                    key={key}
+                    select
+                    size="small"
+                    label={index === 0 ? 'First evaluation' : 'Second evaluation'}
+                    value={key === 'a' ? first : second}
+                    onChange={(event) => choose(key, event.target.value)}
+                    sx={{ minWidth: 260 }}
+                  >
+                    <MenuItem value="">
+                      <em>Choose an evaluation</em>
+                    </MenuItem>
+                    {options.map((item) => (
+                      <MenuItem key={item._id} value={item._id}>
+                        {checkpointLabel(item.checkpoint)} · {item.uuid}
+                      </MenuItem>
+                    ))}
+                  </TextField>
                 ))}
-              </TextField>
-            ))}
-            <Button
-              disabled={!first || !second}
-              onClick={() =>
-                setParams((previous) => {
-                  const next = new URLSearchParams(previous);
-                  next.set('a', second);
-                  next.set('b', first);
-                  return next;
-                })
-              }
-            >
-              Swap
-            </Button>
-          </Box>
-          {(list.data?.pagination.pages ?? 0) > 1 && (
-            <Pagination
-              count={list.data!.pagination.pages}
-              page={page}
-              onChange={(_event, value) => setPage(value)}
-              aria-label="Evaluation pages"
-            />
-          )}
-          {first && second && first === second && (
-            <Alert severity="info">
-              Choose two different evaluations. Repeated runs of the same checkpoint can measure the noise floor.
-            </Alert>
-          )}
-          {first && second && first !== second && a.data && b.data && !validPair && (
-            <Alert severity="error">Both evaluations must belong to this suite.</Alert>
-          )}
-          {!first || !second ? (
-            <Alert severity="info">
-              Choose two completed sample evaluations. Repeat runs of one checkpoint can be compared to measure the
-              noise floor.
-            </Alert>
-          ) : pair.isLoading && validPair ? (
-            <CircularProgress />
-          ) : pair.data && suite.data ? (
-            <>
-              {a.data?.checkpointKey && a.data.checkpointKey === b.data?.checkpointKey && (
+                <Button
+                  disabled={!first || !second}
+                  onClick={() =>
+                    setParams((previous) => {
+                      const next = new URLSearchParams(previous);
+                      next.set('a', second);
+                      next.set('b', first);
+                      return next;
+                    })
+                  }
+                >
+                  Swap
+                </Button>
+              </Box>
+              {(list.data?.pagination.pages ?? 0) > 1 && (
+                <Pagination
+                  count={list.data!.pagination.pages}
+                  page={page}
+                  onChange={(_event, value) => setPage(value)}
+                  aria-label="Evaluation pages"
+                />
+              )}
+              {first && second && first === second && (
                 <Alert severity="info">
-                  These evaluations use the same checkpoint; this comparison measures variation between runs.
+                  Choose two different evaluations. Repeated runs of the same checkpoint can measure the noise floor.
                 </Alert>
               )}
-              {(noise.isError || repeatsA.isError || repeatsB.isError) && (
-                <Alert severity="warning">Could not load the repeat comparison.</Alert>
+              {first && second && first !== second && a.data && b.data && !validPair && (
+                <Alert severity="error">Both evaluations must belong to this suite.</Alert>
               )}
-              {noise.data && (
-                <Paper variant="outlined" sx={{ p: 2 }}>
-                  <Typography variant="subtitle1">
-                    Available repeat of {checkpointLabel(repeatBase?.checkpoint)}
-                  </Typography>
-                  <Typography variant="body2">
-                    {noise.data.fields
-                      .map((field) => {
-                        const group = overall(field.groups);
-                        return `${field.field}: ${pct(group?.divergence)} (${group?.count.toLocaleString() ?? '0'} paired)`;
-                      })
-                      .join(' · ')}
-                  </Typography>
-                </Paper>
-              )}
-              <PairResults
-                pair={pair.data}
-                suite={suite.data}
-                onTransition={(value) => {
-                  setTransition(value);
-                  document.getElementById('disagreements-heading')?.scrollIntoView?.({ block: 'start' });
-                }}
-              />
-              <JudgeDisagreements
-                key={`${first}:${second}`}
-                first={first}
-                second={second}
-                suite={suite.data}
-                pair={pair.data}
-                transition={transition}
-              />
-            </>
-          ) : null}
-        </Box>
-      )}
+              {!first || !second ? (
+                <Alert severity="info">
+                  Choose two completed sample evaluations. Repeat runs of one checkpoint can be compared to measure the
+                  noise floor.
+                </Alert>
+              ) : pair.isLoading && validPair ? (
+                <CircularProgress />
+              ) : pair.data && suite.data ? (
+                <>
+                  {a.data?.checkpointKey && a.data.checkpointKey === b.data?.checkpointKey && (
+                    <Alert severity="info">
+                      These evaluations use the same checkpoint; this comparison measures variation between runs.
+                    </Alert>
+                  )}
+                  {(noise.isError || repeatsA.isError || repeatsB.isError) && (
+                    <Alert severity="warning">Could not load the repeat comparison.</Alert>
+                  )}
+                  {noise.data && (
+                    <Paper variant="outlined" sx={{ p: 2 }}>
+                      <Typography variant="subtitle1">
+                        Available repeat of {checkpointLabel(repeatBase?.checkpoint)}
+                      </Typography>
+                      <Typography variant="body2">
+                        {noise.data.fields
+                          .map((field) => {
+                            const group = overall(field.groups);
+                            return `${field.field}: ${pct(group?.divergence)} (${group?.count.toLocaleString() ?? '0'} paired)`;
+                          })
+                          .join(' · ')}
+                      </Typography>
+                    </Paper>
+                  )}
+                  <PairResults
+                    pair={pair.data}
+                    suite={suite.data}
+                    onTransition={(value) => {
+                      setTransition(value);
+                      document.getElementById('disagreements-heading')?.scrollIntoView?.({ block: 'start' });
+                    }}
+                  />
+                  <JudgeDisagreements
+                    key={`${first}:${second}`}
+                    first={first}
+                    second={second}
+                    suite={suite.data}
+                    pair={pair.data}
+                    transition={transition}
+                  />
+                </>
+              ) : null}
+            </Box>
+          )
+        }
+      </QueryState>
     </Container>
   );
 };

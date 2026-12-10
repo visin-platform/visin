@@ -14,6 +14,7 @@ import {
 } from '@mui/material';
 import { Search as SearchIcon } from '@mui/icons-material';
 import { Training } from '../../types';
+import { QueryState } from '@visin/frontend-core';
 
 interface TrainingSelectorProps {
   trainings: Training[];
@@ -21,6 +22,8 @@ interface TrainingSelectorProps {
   onTrainingToggle: (trainingId: string) => void;
   maxSelections?: number;
   isLoading?: boolean;
+  /** Why the runs could not be listed; shown instead of an empty list. */
+  error?: unknown;
 }
 
 const TrainingSelector: React.FC<TrainingSelectorProps> = ({
@@ -28,7 +31,8 @@ const TrainingSelector: React.FC<TrainingSelectorProps> = ({
   selectedTrainingIds,
   onTrainingToggle,
   maxSelections = 20,
-  isLoading = false
+  isLoading = false,
+  error
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -67,7 +71,7 @@ const TrainingSelector: React.FC<TrainingSelectorProps> = ({
       {/* Search Input */}
       <TextField
         fullWidth
-        placeholder="Search trainings by name or description..."
+        placeholder="Search runs by name or description..."
         value={searchQuery}
         onChange={(e) => setSearchQuery(e.target.value)}
         slotProps={{
@@ -134,92 +138,100 @@ const TrainingSelector: React.FC<TrainingSelectorProps> = ({
           mb: 1
         }}
       >
-        Showing {filteredTrainings.length} of {trainings.length} trainings
+        Showing {filteredTrainings.length} of {trainings.length} runs
         {selectedTags.length > 0 && ` (filtered by ${selectedTags.length} tag${selectedTags.length > 1 ? 's' : ''})`}
       </Typography>
       {/* Training List */}
-      {isLoading ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 2 }}>
-          <CircularProgress size={24} />
-        </Box>
-      ) : (
-        <List sx={{ maxHeight: 300, overflow: 'auto', border: '1px solid', borderColor: 'divider', borderRadius: 1 }}>
-          {filteredTrainings.length === 0 ? (
-            <ListItem>
-              <ListItemText
-                primary="No trainings found"
-                secondary={
-                  searchQuery || selectedTags.length > 0
-                    ? 'Try adjusting your search or filters'
-                    : 'No trainings available'
-                }
-              />
-            </ListItem>
-          ) : (
-            filteredTrainings.map((training) => (
-              <ListItem key={training._id} dense>
-                <Checkbox
-                  checked={selectedTrainingIds.includes(training._id)}
-                  onChange={() => onTrainingToggle(training._id)}
-                  disabled={!selectedTrainingIds.includes(training._id) && selectedTrainingIds.length >= maxSelections}
-                />
+      <QueryState
+        query={{ data: isLoading || error ? undefined : trainings, error }}
+        loading={
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 2 }}>
+            <CircularProgress size={24} />
+          </Box>
+        }
+        errorText="Runs could not be loaded."
+      >
+        {() => (
+          <List sx={{ maxHeight: 300, overflow: 'auto', border: '1px solid', borderColor: 'divider', borderRadius: 1 }}>
+            {filteredTrainings.length === 0 ? (
+              <ListItem>
                 <ListItemText
-                  primary={training.name}
-                  slotProps={{ secondary: { component: 'div' } }}
+                  primary="No runs found"
                   secondary={
-                    <Box>
-                      {training.description && (
-                        <Typography
-                          variant="caption"
-                          sx={{
-                            display: 'block',
-                            mb: 0.5
-                          }}
-                        >
-                          {training.description}
-                        </Typography>
-                      )}
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Typography
-                          variant="caption"
-                          sx={{
-                            color: 'text.secondary'
-                          }}
-                        >
-                          Status: {training.status}
-                        </Typography>
-                        {training.tags && training.tags.length > 0 && (
-                          <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
-                            {training.tags.slice(0, 3).map((tag) => (
-                              <Chip
-                                key={tag}
-                                label={tag}
-                                size="small"
-                                variant="outlined"
-                                sx={{ height: 16, fontSize: '0.7rem' }}
-                              />
-                            ))}
-                            {training.tags.length > 3 && (
-                              <Typography
-                                variant="caption"
-                                sx={{
-                                  color: 'text.secondary'
-                                }}
-                              >
-                                +{training.tags.length - 3} more
-                              </Typography>
-                            )}
-                          </Box>
-                        )}
-                      </Box>
-                    </Box>
+                    searchQuery || selectedTags.length > 0
+                      ? 'Try adjusting your search or filters'
+                      : 'No runs available'
                   }
                 />
               </ListItem>
-            ))
-          )}
-        </List>
-      )}
+            ) : (
+              filteredTrainings.map((training) => (
+                <ListItem key={training._id} dense>
+                  <Checkbox
+                    checked={selectedTrainingIds.includes(training._id)}
+                    onChange={() => onTrainingToggle(training._id)}
+                    disabled={
+                      !selectedTrainingIds.includes(training._id) && selectedTrainingIds.length >= maxSelections
+                    }
+                  />
+                  <ListItemText
+                    primary={training.name}
+                    slotProps={{ secondary: { component: 'div' } }}
+                    secondary={
+                      <Box>
+                        {training.description && (
+                          <Typography
+                            variant="caption"
+                            sx={{
+                              display: 'block',
+                              mb: 0.5
+                            }}
+                          >
+                            {training.description}
+                          </Typography>
+                        )}
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <Typography
+                            variant="caption"
+                            sx={{
+                              color: 'text.secondary'
+                            }}
+                          >
+                            Status: {training.status}
+                          </Typography>
+                          {training.tags && training.tags.length > 0 && (
+                            <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
+                              {training.tags.slice(0, 3).map((tag) => (
+                                <Chip
+                                  key={tag}
+                                  label={tag}
+                                  size="small"
+                                  variant="outlined"
+                                  sx={{ height: 16, fontSize: '0.7rem' }}
+                                />
+                              ))}
+                              {training.tags.length > 3 && (
+                                <Typography
+                                  variant="caption"
+                                  sx={{
+                                    color: 'text.secondary'
+                                  }}
+                                >
+                                  +{training.tags.length - 3} more
+                                </Typography>
+                              )}
+                            </Box>
+                          )}
+                        </Box>
+                      </Box>
+                    }
+                  />
+                </ListItem>
+              ))
+            )}
+          </List>
+        )}
+      </QueryState>
       {/* Selection Summary */}
       <Typography variant="body2" sx={{ mt: 1, fontWeight: 500 }}>
         Selected: {selectedTrainingIds.length}/{maxSelections} trainings

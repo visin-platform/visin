@@ -220,7 +220,7 @@ describe('useTrainingActions', () => {
       await result.current.handleConfirmDeleteTraining();
     });
 
-    expect(result.current.uploadError).toBe('Failed to delete training');
+    expect(result.current.uploadError).toBe('Failed to delete the run');
   });
 
   it('handleConfirmDeleteTraining deletes the training and calls onTrainingDeleted', async () => {

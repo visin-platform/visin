@@ -86,7 +86,7 @@ describe('AppLayout', () => {
     renderLayout('/trainings/t1');
 
     expect(sectionBar('Projects').getByRole('link', { name: 'All projects' })).toHaveAttribute('href', '/projects');
-    expect(sectionBar('Projects').getByRole('link', { name: 'Trainings' })).toHaveAttribute('aria-current', 'page');
+    expect(sectionBar('Projects').getByRole('link', { name: 'Runs' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('sends label-front sections straight to label-front', () => {

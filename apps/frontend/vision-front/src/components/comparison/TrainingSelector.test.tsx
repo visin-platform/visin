@@ -31,7 +31,7 @@ describe('TrainingSelector', () => {
     render(<TrainingSelector trainings={trainings} selectedTrainingIds={[]} onTrainingToggle={vi.fn()} />);
     expect(screen.getByText('Alpha Training')).toBeInTheDocument();
     expect(screen.getByText('Beta Training')).toBeInTheDocument();
-    expect(screen.getByText('Showing 2 of 2 trainings')).toBeInTheDocument();
+    expect(screen.getByText('Showing 2 of 2 runs')).toBeInTheDocument();
   });
 
   it('shows a loading spinner instead of the list when isLoading is true', () => {
@@ -42,20 +42,20 @@ describe('TrainingSelector', () => {
 
   it('filters trainings by search query matching name', () => {
     render(<TrainingSelector trainings={trainings} selectedTrainingIds={[]} onTrainingToggle={vi.fn()} />);
-    fireEvent.change(screen.getByPlaceholderText('Search trainings by name or description...'), {
+    fireEvent.change(screen.getByPlaceholderText('Search runs by name or description...'), {
       target: { value: 'Alpha' }
     });
     expect(screen.getByText('Alpha Training')).toBeInTheDocument();
     expect(screen.queryByText('Beta Training')).not.toBeInTheDocument();
-    expect(screen.getByText('Showing 1 of 2 trainings')).toBeInTheDocument();
+    expect(screen.getByText('Showing 1 of 2 runs')).toBeInTheDocument();
   });
 
-  it('shows "No trainings found" when search matches nothing', () => {
+  it('shows "No runs found" when search matches nothing', () => {
     render(<TrainingSelector trainings={trainings} selectedTrainingIds={[]} onTrainingToggle={vi.fn()} />);
-    fireEvent.change(screen.getByPlaceholderText('Search trainings by name or description...'), {
+    fireEvent.change(screen.getByPlaceholderText('Search runs by name or description...'), {
       target: { value: 'zzz-no-match' }
     });
-    expect(screen.getByText('No trainings found')).toBeInTheDocument();
+    expect(screen.getByText('No runs found')).toBeInTheDocument();
   });
 
   it('calls onTrainingToggle when a training checkbox is clicked', () => {
@@ -89,5 +89,21 @@ describe('TrainingSelector', () => {
       />
     );
     expect(screen.getByText('Selected: 1/5 trainings')).toBeInTheDocument();
+  });
+});
+
+describe('TrainingSelector when the runs cannot be listed', () => {
+  it('says so instead of showing an empty list', () => {
+    render(
+      <TrainingSelector
+        trainings={[]}
+        selectedTrainingIds={[]}
+        onTrainingToggle={() => {}}
+        error={new Error('Service unavailable')}
+      />
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Service unavailable');
+    expect(screen.queryByText('No runs found')).not.toBeInTheDocument();
   });
 });

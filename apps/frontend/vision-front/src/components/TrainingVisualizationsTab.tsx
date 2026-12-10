@@ -13,6 +13,7 @@ import type { ModelReference, Training } from '../types/training';
 import { outputClassesOf } from '../providers/visin';
 import { describeEmpty } from '../utils/trainingStatus';
 import { useScreenAction } from '../hooks/useScreenAction';
+import ConceptLine from './common/ConceptLine';
 
 interface TrainingVisualizationsTabProps {
   training_uuid: string;
@@ -221,6 +222,7 @@ const TrainingVisualizationsTab: React.FC<TrainingVisualizationsTabProps> = ({
           >
             {filtered ? 'No visualizations match these filters' : empty.title}
           </Typography>
+          {!filtered && <ConceptLine concept="visualizations" />}
           <Typography
             variant="body2"
             sx={{

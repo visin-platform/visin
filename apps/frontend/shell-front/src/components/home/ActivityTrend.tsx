@@ -44,7 +44,7 @@ export function ActivityTrend({ weeks, metric }: { weeks: ActivityWeek[]; metric
   const points = weeks
     .map((week, i) => `${2 + (i * 96) / Math.max(1, weeks.length - 1)},${30 - (week[metric] / max) * 26}`)
     .join(' ');
-  const label = metric === 'trainings' ? 'Trainings per week' : 'Training hours by run start week';
+  const label = metric === 'trainings' ? 'Runs per week' : 'Training hours by run start week';
   return (
     <Box
       component="svg"

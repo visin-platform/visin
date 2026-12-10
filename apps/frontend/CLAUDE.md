@@ -32,12 +32,13 @@ else.
 ### Page states and notices
 
 - **A query's loading, failed and empty states:** `<QueryState query={…} empty={<EmptyState … />}>` from
-  `@visin/frontend-core`, not another `isPending ? … : isError ? …` chain.
+  `@visin/frontend-core`, not another `isPending ? … : isError ? …` chain (lint: `visin/no-hand-query-state`).
+  `onRetry` adds a Retry button; `renderError` draws the failure in a quiet place, such as a feed section.
 - **An error's words:** `errorMessage(err, fallback)`, never `err instanceof Error ? err.message : …`.
 - **A short notice** ("Saved", "Copied"): `useToast()`. The page's root mounts one `<ToastHost />` (shell-front's
   `App`, or a front's own `main.tsx`), never a `RemoteApp`.
 
-Older pages still write these by hand; move them over when you touch them.
+Older pages may still write the error and notice states by hand; move them over when you touch them.
 
 ### Runtime files
 

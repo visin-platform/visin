@@ -87,7 +87,7 @@ export const TrainingFormDialog: React.FC<TrainingFormDialogProps> = ({
 }) => {
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>{isEditing ? 'Edit Training' : 'Create New Training'}</DialogTitle>
+      <DialogTitle>{isEditing ? 'Edit Run' : 'Create New Run'}</DialogTitle>
       <DialogContent sx={{ pt: 2 }}>
         {error && (
           <Alert severity="error" sx={{ mb: 2 }}>
@@ -102,12 +102,12 @@ export const TrainingFormDialog: React.FC<TrainingFormDialogProps> = ({
         <TextField
           autoFocus
           margin="dense"
-          label="Training Name"
+          label="Run Name"
           fullWidth
           variant="outlined"
           value={trainingName}
           onChange={(e) => onNameChange(e.target.value)}
-          placeholder="e.g., Waymo Dataset Training"
+          placeholder="e.g., Waymo baseline"
           disabled={isCreating || isLoadingData}
           onKeyPress={(e) => {
             if (e.key === 'Enter' && !isCreating && !isLoadingData && selectedProjectId && trainingName.trim()) {
@@ -125,7 +125,7 @@ export const TrainingFormDialog: React.FC<TrainingFormDialogProps> = ({
           variant="outlined"
           value={trainingDescription}
           onChange={(e) => onDescriptionChange(e.target.value)}
-          placeholder="Add a description for this training..."
+          placeholder="Add a description for this run..."
           disabled={isCreating || isLoadingData}
           sx={{ mb: 2 }}
         />
@@ -201,7 +201,7 @@ export const TrainingFormDialog: React.FC<TrainingFormDialogProps> = ({
             onTagsChange={onTagsChange}
             availableTags={availableTags}
             label="Tags (Optional)"
-            placeholder="Add tags to categorize this training..."
+            placeholder="Add tags to categorize this run..."
             maxTags={5}
           />
         </Box>

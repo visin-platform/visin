@@ -92,6 +92,6 @@ it('reports a missing platform profile and can retry loading it', async () => {
   vi.mocked(admin).mockRejectedValueOnce(new Error('No platform assistant is set up yet')).mockResolvedValue(profile);
   renderPage(<ViviPublicPage />);
   expect(await screen.findByText('No platform assistant is set up yet')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Retry public page' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
   expect(await screen.findByDisplayValue('vivi')).toBeInTheDocument();
 });

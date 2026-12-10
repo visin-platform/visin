@@ -17,7 +17,7 @@ describe('TrainingFilters', () => {
     const onSearchChange = vi.fn();
     render(<TrainingFilters {...baseProps} onSearchChange={onSearchChange} />);
 
-    fireEvent.change(screen.getByPlaceholderText('Search trainings...'), { target: { value: 'resnet' } });
+    fireEvent.change(screen.getByPlaceholderText('Search runs...'), { target: { value: 'resnet' } });
 
     expect(onSearchChange).toHaveBeenCalledWith('resnet');
   });
@@ -82,7 +82,7 @@ describe('TrainingFilters on a phone', () => {
     asPhone();
     render(<TrainingFilters {...props} />);
 
-    expect(screen.getByPlaceholderText('Search trainings...')).toBeVisible();
+    expect(screen.getByPlaceholderText('Search runs...')).toBeVisible();
     const button = screen.getByRole('button', { name: /Filters/ });
     expect(button).toHaveAttribute('aria-expanded', 'false');
     expect(button).toHaveTextContent('2');

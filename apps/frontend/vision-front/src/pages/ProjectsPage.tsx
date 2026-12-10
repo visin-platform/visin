@@ -178,7 +178,7 @@ const ProjectsPage: React.FC = () => {
     <EmptyState
       icon={<FolderIcon />}
       title="No projects yet"
-      description="A project holds the training runs of one line of work. Create one, then send it your first run."
+      description="A project holds the runs of one line of work. Create one, then send it your first run."
       action={
         <Button variant="contained" startIcon={<AddIcon />} onClick={openCreate}>
           New project
@@ -189,7 +189,7 @@ const ProjectsPage: React.FC = () => {
     <EmptyState
       icon={<FolderIcon />}
       title="No projects found"
-      description="A project holds the training runs of one line of work."
+      description="A project holds the runs of one line of work."
     />
   );
 
@@ -245,7 +245,7 @@ const ProjectsPage: React.FC = () => {
     <Box>
       <PageHeader
         title="Projects"
-        subtitle="Research projects and the training runs inside them."
+        subtitle="Research projects and the runs inside them."
         hideTitleOnPhone
         actions={
           <Tooltip title="Refresh">

@@ -180,7 +180,7 @@ const EpochsPage: React.FC = () => {
 
   return (
     <Container maxWidth="lg" sx={{ pb: 4 }}>
-      <PageHeader title="Training Epochs" subtitle="Upload a training's per-epoch results from a JSON file." />
+      <PageHeader title="Training Epochs" subtitle="Upload a run's per-epoch results from a JSON file." />
 
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
@@ -203,15 +203,15 @@ const EpochsPage: React.FC = () => {
 
           <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: 2, alignItems: 'flex-end' }}>
             <FormControl fullWidth>
-              <InputLabel>Select Training</InputLabel>
+              <InputLabel>Select Run</InputLabel>
               <Select
                 value={selectedTraining}
                 onChange={(e) => setSelectedTraining(e.target.value)}
-                label="Select Training"
+                label="Select Run"
                 disabled={loading}
               >
                 <MenuItem value="">
-                  <em>Choose a training</em>
+                  <em>Choose a run</em>
                 </MenuItem>
                 {trainings.map((training) => (
                   <MenuItem key={training._id} value={training._id}>

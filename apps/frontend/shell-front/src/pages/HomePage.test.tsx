@@ -148,7 +148,7 @@ describe('Invitations', () => {
   it('is left out without group-service, or with nothing waiting', async () => {
     delete config.GROUP_PUBLIC_URL;
     renderHome();
-    await screen.findByRole('region', { name: 'Recent trainings' });
+    await screen.findByRole('region', { name: 'Recent runs' });
     expect(api.invitations).not.toHaveBeenCalled();
     expect(screen.queryByRole('region', { name: /You are invited/ })).not.toBeInTheDocument();
   });
@@ -213,7 +213,7 @@ describe('HomePage', () => {
 
     const shortcuts = within(screen.getByRole('navigation', { name: 'Shortcuts' }));
     expect(shortcuts.getByRole('link', { name: 'Leaderboards' })).toHaveAttribute('href', '/leaderboards');
-    expect(shortcuts.getByRole('link', { name: 'Trainings' })).toHaveAttribute('href', '/trainings');
+    expect(shortcuts.getByRole('link', { name: 'Runs' })).toHaveAttribute('href', '/trainings');
     expect(shortcuts.queryByRole('link', { name: 'New job' })).not.toBeInTheDocument();
   });
 
@@ -224,7 +224,7 @@ describe('HomePage', () => {
     const tile = (label: string) => summary.getByText(label).closest('a')!;
     await waitFor(() => {
       expect(within(tile('Projects')).getByLabelText('2')).toBeInTheDocument();
-      expect(within(tile('Trainings')).getByLabelText('12')).toBeInTheDocument();
+      expect(within(tile('Runs')).getByLabelText('12')).toBeInTheDocument();
       expect(within(tile('Running now')).getByLabelText('1')).toBeInTheDocument();
       expect(within(tile('Training hours')).getByLabelText('8.5')).toBeInTheDocument();
       // 60 left of the first job, all 20 of the second.
@@ -236,16 +236,11 @@ describe('HomePage', () => {
   it('lists recent trainings with their status, project and age', async () => {
     renderHome();
 
-    const detector = await section('Recent trainings').findByRole('link', { name: /Detector v2/ });
+    const detector = await section('Recent runs').findByRole('link', { name: /Detector v2/ });
     expect(detector).toHaveAttribute('href', '/trainings/t1');
     await waitFor(() => expect(detector).toHaveTextContent('Running · Harbour cameras · 3 hours ago'));
-    expect(section('Recent trainings').getByRole('link', { name: /Segmenter/ })).toHaveTextContent(
-      'Failed · yesterday'
-    );
-    expect(section('Recent trainings').getByRole('link', { name: 'See all trainings' })).toHaveAttribute(
-      'href',
-      '/trainings'
-    );
+    expect(section('Recent runs').getByRole('link', { name: /Segmenter/ })).toHaveTextContent('Failed · yesterday');
+    expect(section('Recent runs').getByRole('link', { name: 'See all runs' })).toHaveAttribute('href', '/trainings');
   });
 
   it('lists projects, opened by slug where they have one', async () => {
@@ -283,7 +278,7 @@ describe('HomePage', () => {
     api.trainings.mockResolvedValue({ trainings: [], total: 0 });
     renderHome();
 
-    expect(await section('Recent trainings').findByText(/No trainings yet/)).toBeInTheDocument();
+    expect(await section('Recent runs').findByText(/No runs yet/)).toBeInTheDocument();
   });
 
   it('offers a retry where a section failed to load', async () => {
@@ -302,7 +297,7 @@ describe('HomePage', () => {
     config.LABEL_FRONT_URL = undefined;
     renderHome();
 
-    await section('Recent trainings').findByRole('link', { name: /Detector v2/ });
+    await section('Recent runs').findByRole('link', { name: /Detector v2/ });
     expect(screen.queryByRole('region', { name: 'Labeling' })).not.toBeInTheDocument();
     expect(screen.queryByText('Tasks to label')).not.toBeInTheDocument();
     expect(api.jobs).not.toHaveBeenCalled();
@@ -313,7 +308,7 @@ describe('HomePage', () => {
     renderHome();
 
     await section('Labeling').findByRole('link', { name: /Crate outlines/ });
-    expect(screen.queryByRole('region', { name: 'Recent trainings' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Recent runs' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Projects' })).not.toBeInTheDocument();
     expect(api.trainings).not.toHaveBeenCalled();
   });
@@ -325,7 +320,7 @@ describe('a run that is training', () => {
 
   it('shows a pulsing dot on that run only', async () => {
     renderHome();
-    const trainingsSection = section('Recent trainings');
+    const trainingsSection = section('Recent runs');
     const detector = (await trainingsSection.findByText('Detector v2')).closest('a')!;
     expect(within(detector).getByTestId('live-dot')).toBeInTheDocument();
     const segmenter = trainingsSection.getByText('Segmenter').closest('a')!;
@@ -406,6 +401,6 @@ it('does not suggest an analyst context before any run is available', async () =
   dock.available = true;
   api.trainings.mockResolvedValue({ trainings: [], total: 0 });
   renderHome();
-  await screen.findByText('No trainings yet. A run shows up here once its pipeline reports it.');
+  await screen.findByText('No runs yet. A run shows up here once its pipeline reports it.');
   expect(screen.queryByRole('button', { name: 'Ask the analyst' })).not.toBeInTheDocument();
 });

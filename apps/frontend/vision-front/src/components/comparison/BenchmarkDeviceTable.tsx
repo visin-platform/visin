@@ -114,7 +114,7 @@ const BenchmarkDeviceTable: React.FC<BenchmarkDeviceTableProps> = ({
                 sortDirection={sortDirection}
                 onSort={onSort}
               >
-                Training
+                Run
               </SortableTableCell>
               <SortableTableCell
                 column="time"

@@ -15,7 +15,7 @@ interface Shortcut {
 
 const SHORTCUTS: Shortcut[] = [
   { label: 'Leaderboards', to: '/leaderboards', Icon: Scoreboard, slot: 1, app: 'vision' },
-  { label: 'Trainings', to: '/trainings', Icon: ModelTraining, slot: 0, app: 'vision' },
+  { label: 'Runs', to: '/trainings', Icon: ModelTraining, slot: 0, app: 'vision' },
   { label: 'Models', to: '/models', Icon: Memory, slot: 2, app: 'vision' },
   { label: 'Datasets', to: '/datasets', Icon: PhotoLibrary, slot: 5, app: 'vision' }
 ];

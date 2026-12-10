@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { useCompactLayout, ConfirmDialog, ListSkeleton, logError } from '@visin/frontend-core';
+import { useCompactLayout, ConfirmDialog, ListSkeleton, logError, QueryState } from '@visin/frontend-core';
 import { MobileListRow } from '../common/MobileList';
 import {
   Box,
@@ -20,6 +20,7 @@ import { formatDateTime } from '../../utils';
 import { benchmarkService } from '../../services/benchmarkService';
 import { Benchmark, BenchmarksPaginatedResponse, BenchmarkResult } from '../../types';
 import { useRefreshProjectBenchmarks } from '../../queries/useProjects';
+import { CONCEPTS } from '../../utils/concepts';
 
 const formatParameters = (res: BenchmarkResult | null) => {
   if (!res) return '-';
@@ -42,6 +43,8 @@ interface ProjectBenchmarksTabProps {
   /** Every benchmark of the project the page loaded, up to its cap. */
   benchmarksResponse: BenchmarksPaginatedResponse | undefined;
   isLoading: boolean;
+  /** Why the benchmarks could not be loaded; shown instead of an empty list. */
+  error?: unknown;
   isOwner: boolean;
 }
 
@@ -84,7 +87,12 @@ const groupByDevice = (benchmarks: Benchmark[]): DeviceGroup[] => {
     .sort((a, b) => speed(b.benchmarks[0]) - speed(a.benchmarks[0]) || a.device.localeCompare(b.device));
 };
 
-const ProjectBenchmarksTab: React.FC<ProjectBenchmarksTabProps> = ({ benchmarksResponse, isLoading, isOwner }) => {
+const ProjectBenchmarksTab: React.FC<ProjectBenchmarksTabProps> = ({
+  benchmarksResponse,
+  isLoading,
+  error,
+  isOwner
+}) => {
   const compact = useCompactLayout();
   const refreshBenchmarks = useRefreshProjectBenchmarks();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -133,133 +141,144 @@ const ProjectBenchmarksTab: React.FC<ProjectBenchmarksTabProps> = ({ benchmarksR
       <Typography variant="h6" gutterBottom>
         Benchmarks
       </Typography>
-      {isLoading ? (
-        <ListSkeleton rows={5} label="Loading benchmarks" />
-      ) : benchmarks.length > 0 ? (
-        <>
-          {groups.map((group) => (
-            <Box key={group.device} component="section" aria-label={group.device} sx={{ mb: 3 }}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
-                {group.device}
-                <Typography component="span" variant="body2" sx={{ color: 'text.secondary', ml: 1 }}>
-                  {group.benchmarks.length} benchmark{group.benchmarks.length === 1 ? '' : 's'}
-                </Typography>
-              </Typography>
-              {compact ? (
-                <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider', overflow: 'hidden' }}>
-                  {group.benchmarks.map((benchmark) => {
-                    const firstResult = benchmark.results && benchmark.results.length > 0 ? benchmark.results[0] : null;
-                    const trainingObj = trainingOf(benchmark);
-                    const trainingName = trainingObj?.name || 'Unknown';
-                    return (
-                      <MobileListRow
-                        key={benchmark._id}
-                        to={trainingObj?._id ? `/trainings/${trainingObj._id}?tab=benchmarks` : undefined}
-                        title={trainingName}
-                        figures={[
-                          { label: 'FPS', value: formatFps(firstResult) },
-                          { label: 'Parameters', value: formatParameters(firstResult) }
-                        ]}
-                        footer={formatDateTime(benchmark.timestamp)}
-                        actionsLabel={`Actions for ${trainingName} benchmark`}
-                        actions={
-                          isOwner
-                            ? [
-                                {
-                                  label: 'Delete',
-                                  icon: <DeleteIcon fontSize="small" />,
-                                  onClick: () => handleDeleteBenchmark(benchmark._id),
-                                  danger: true
-                                }
-                              ]
-                            : []
-                        }
-                      />
-                    );
-                  })}
-                </Paper>
-              ) : (
-                <TableContainer component={Paper} elevation={0} sx={{ border: '1px solid', borderColor: 'divider' }}>
-                  <Table size="small">
-                    <TableHead>
-                      <TableRow>
-                        <TableCell>Training</TableCell>
-                        <TableCell align="right">FPS</TableCell>
-                        <TableCell align="right">Parameters</TableCell>
-                        <TableCell>Timestamp</TableCell>
-                        {isOwner && <TableCell>Actions</TableCell>}
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
+      <QueryState
+        query={{ data: isLoading || (error && !benchmarksResponse) ? undefined : benchmarks, error }}
+        loading={<ListSkeleton rows={5} label="Loading benchmarks" />}
+        errorText="Benchmarks could not be loaded."
+      >
+        {(all) =>
+          all.length > 0 ? (
+            <>
+              {groups.map((group) => (
+                <Box key={group.device} component="section" aria-label={group.device} sx={{ mb: 3 }}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+                    {group.device}
+                    <Typography component="span" variant="body2" sx={{ color: 'text.secondary', ml: 1 }}>
+                      {group.benchmarks.length} benchmark{group.benchmarks.length === 1 ? '' : 's'}
+                    </Typography>
+                  </Typography>
+                  {compact ? (
+                    <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider', overflow: 'hidden' }}>
                       {group.benchmarks.map((benchmark) => {
                         const firstResult =
                           benchmark.results && benchmark.results.length > 0 ? benchmark.results[0] : null;
                         const trainingObj = trainingOf(benchmark);
-                        const trainingId = trainingObj?._id || null;
                         const trainingName = trainingObj?.name || 'Unknown';
-
                         return (
-                          <TableRow key={benchmark._id}>
-                            <TableCell>
-                              {trainingId ? (
-                                <Link
-                                  to={`/trainings/${trainingId}?tab=benchmarks`}
-                                  style={{ textDecoration: 'none', color: 'inherit' }}
-                                >
-                                  <Typography variant="body2" color="primary" sx={{ fontWeight: 500 }}>
-                                    {trainingName}
-                                  </Typography>
-                                </Link>
-                              ) : (
-                                <Typography variant="body2">{trainingName}</Typography>
-                              )}
-                            </TableCell>
-                            <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                              {formatFps(firstResult)}
-                            </TableCell>
-                            <TableCell align="right">{formatParameters(firstResult)}</TableCell>
-                            <TableCell>{formatDateTime(benchmark.timestamp)}</TableCell>
-                            {isOwner && (
-                              <TableCell>
-                                <Tooltip title="Delete">
-                                  <IconButton
-                                    size="small"
-                                    color="error"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleDeleteBenchmark(benchmark._id);
-                                    }}
-                                  >
-                                    <DeleteIcon />
-                                  </IconButton>
-                                </Tooltip>
-                              </TableCell>
-                            )}
-                          </TableRow>
+                          <MobileListRow
+                            key={benchmark._id}
+                            to={trainingObj?._id ? `/trainings/${trainingObj._id}?tab=benchmarks` : undefined}
+                            title={trainingName}
+                            figures={[
+                              { label: 'FPS', value: formatFps(firstResult) },
+                              { label: 'Parameters', value: formatParameters(firstResult) }
+                            ]}
+                            footer={formatDateTime(benchmark.timestamp)}
+                            actionsLabel={`Actions for ${trainingName} benchmark`}
+                            actions={
+                              isOwner
+                                ? [
+                                    {
+                                      label: 'Delete',
+                                      icon: <DeleteIcon fontSize="small" />,
+                                      onClick: () => handleDeleteBenchmark(benchmark._id),
+                                      danger: true
+                                    }
+                                  ]
+                                : []
+                            }
+                          />
                         );
                       })}
-                    </TableBody>
-                  </Table>
-                </TableContainer>
+                    </Paper>
+                  ) : (
+                    <TableContainer
+                      component={Paper}
+                      elevation={0}
+                      sx={{ border: '1px solid', borderColor: 'divider' }}
+                    >
+                      <Table size="small">
+                        <TableHead>
+                          <TableRow>
+                            <TableCell>Run</TableCell>
+                            <TableCell align="right">FPS</TableCell>
+                            <TableCell align="right">Parameters</TableCell>
+                            <TableCell>Timestamp</TableCell>
+                            {isOwner && <TableCell>Actions</TableCell>}
+                          </TableRow>
+                        </TableHead>
+                        <TableBody>
+                          {group.benchmarks.map((benchmark) => {
+                            const firstResult =
+                              benchmark.results && benchmark.results.length > 0 ? benchmark.results[0] : null;
+                            const trainingObj = trainingOf(benchmark);
+                            const trainingId = trainingObj?._id || null;
+                            const trainingName = trainingObj?.name || 'Unknown';
+
+                            return (
+                              <TableRow key={benchmark._id}>
+                                <TableCell>
+                                  {trainingId ? (
+                                    <Link
+                                      to={`/trainings/${trainingId}?tab=benchmarks`}
+                                      style={{ textDecoration: 'none', color: 'inherit' }}
+                                    >
+                                      <Typography variant="body2" color="primary" sx={{ fontWeight: 500 }}>
+                                        {trainingName}
+                                      </Typography>
+                                    </Link>
+                                  ) : (
+                                    <Typography variant="body2">{trainingName}</Typography>
+                                  )}
+                                </TableCell>
+                                <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                                  {formatFps(firstResult)}
+                                </TableCell>
+                                <TableCell align="right">{formatParameters(firstResult)}</TableCell>
+                                <TableCell>{formatDateTime(benchmark.timestamp)}</TableCell>
+                                {isOwner && (
+                                  <TableCell>
+                                    <Tooltip title="Delete">
+                                      <IconButton
+                                        size="small"
+                                        color="error"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleDeleteBenchmark(benchmark._id);
+                                        }}
+                                      >
+                                        <DeleteIcon />
+                                      </IconButton>
+                                    </Tooltip>
+                                  </TableCell>
+                                )}
+                              </TableRow>
+                            );
+                          })}
+                        </TableBody>
+                      </Table>
+                    </TableContainer>
+                  )}
+                </Box>
+              ))}
+              {total > benchmarks.length && (
+                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                  Showing the newest {benchmarks.length.toLocaleString()} of {total.toLocaleString()} benchmarks.
+                </Typography>
               )}
-            </Box>
-          ))}
-          {total > benchmarks.length && (
-            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              Showing the newest {benchmarks.length.toLocaleString()} of {total.toLocaleString()} benchmarks.
+            </>
+          ) : (
+            <Typography
+              variant="body2"
+              sx={{
+                color: 'text.secondary'
+              }}
+            >
+              No benchmarks yet. {CONCEPTS.benchmarks}
             </Typography>
-          )}
-        </>
-      ) : (
-        <Typography
-          variant="body2"
-          sx={{
-            color: 'text.secondary'
-          }}
-        >
-          No benchmarks yet. They are speed and memory measurements that a run reports from its benchmark stage.
-        </Typography>
-      )}
+          )
+        }
+      </QueryState>
       {/* Delete Confirmation Dialog */}
       <ConfirmDialog
         open={deleteDialogOpen}

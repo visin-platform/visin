@@ -27,7 +27,7 @@ const makeTraining = (id: string, name: string, epochs: ComparisonEpoch[]): Trai
   },
   lastEpoch: epochs[epochs.length - 1] ?? null,
   epochs,
-  aggregatedEvaluations: null,
+  aggregatedTestResults: null,
   testResultsCount: 0,
   benchmarks: []
 });

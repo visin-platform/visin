@@ -52,6 +52,11 @@ beforeEach(() => {
 });
 
 describe('ProjectBenchmarksTab', () => {
+  it('says the benchmarks could not be loaded, rather than that there are none', () => {
+    renderTab({ benchmarksResponse: undefined, error: new Error('Service unavailable') });
+    expect(screen.getByRole('alert')).toHaveTextContent('Service unavailable');
+  });
+
   it('shows a spinner while loading', () => {
     renderTab({ isLoading: true });
     expect(screen.getByRole('status', { name: 'Loading benchmarks' })).toBeInTheDocument();

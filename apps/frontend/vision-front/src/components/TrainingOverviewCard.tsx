@@ -243,7 +243,7 @@ const TrainingOverviewCard: React.FC<TrainingOverviewCardProps> = ({ training, e
                 <Stack spacing={2}>
                   <InfoItem
                     icon={<FingerprintIcon fontSize="small" />}
-                    label="Training UUID"
+                    label="Run UUID"
                     value={training.uuid || 'Not available'}
                     copyable
                   />

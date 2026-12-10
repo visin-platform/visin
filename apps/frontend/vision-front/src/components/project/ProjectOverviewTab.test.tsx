@@ -40,7 +40,7 @@ describe('ProjectOverviewTab', () => {
         <ProjectOverviewTab stats={{ ...stats, currency: undefined }} />
       </MemoryRouter>
     );
-    expect(screen.getByText('Training time')).toBeInTheDocument();
+    expect(screen.getByText('Run time')).toBeInTheDocument();
     expect(screen.queryByText('Cost')).not.toBeInTheDocument();
   });
 

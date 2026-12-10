@@ -41,7 +41,7 @@ const makeComparison = (overrides: Partial<TrainingComparison> = {}): TrainingCo
       epoch(1, 0.6, { car: { iou: 0.5, precision: 0.4, recall: 0.3, f1_score: 0.35 } }),
       epoch(2, 0.8, { car: { iou: 0.7, precision: 0.6, recall: 0.5, f1: 0.55 } })
     ],
-    aggregatedEvaluations: null,
+    aggregatedTestResults: null,
     testResultsCount: 0,
     benchmarks: [],
     ...overrides

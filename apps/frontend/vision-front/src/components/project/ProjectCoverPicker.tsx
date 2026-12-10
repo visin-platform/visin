@@ -1,3 +1,4 @@
+import { QueryState } from '@visin/frontend-core';
 import React, { useMemo, useState } from 'react';
 import {
   Alert,
@@ -114,70 +115,82 @@ const ProjectCoverPicker: React.FC<ProjectCoverPickerProps> = ({ project }) => {
               {error}
             </Alert>
           )}
-          {frames.isLoading ? (
-            <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-              <CircularProgress />
-            </Box>
-          ) : frames.isError ? (
-            <Alert severity="error">Could not load the project’s frames.</Alert>
-          ) : all.length === 0 ? (
-            <Typography sx={{ color: 'text.secondary' }}>
-              No frames yet. They are the images a run renders, such as predictions, in its visualize stage.
-            </Typography>
-          ) : (
-            <>
-              {types.length > 1 && (
-                <Box role="group" aria-label="Frame type" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 2 }}>
-                  {['', ...types].map((name) => (
-                    <Chip
-                      key={name || 'all'}
-                      label={name || 'All'}
-                      onClick={() => setType(name)}
-                      color={type === name ? 'primary' : 'default'}
-                      variant={type === name ? 'filled' : 'outlined'}
-                      aria-pressed={type === name}
-                    />
-                  ))}
-                </Box>
-              )}
-              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 1.5 }}>
-                {options.map((frame) => {
-                  const caption = [frame.type, frame.epoch !== undefined ? `epoch ${frame.epoch}` : undefined]
-                    .filter(Boolean)
-                    .join(' · ');
-                  return (
-                    <ButtonBase
-                      key={frame.visualization_uuid}
-                      disabled={save.isPending}
-                      onClick={() => save.mutate({ cover: { visualizationUuid: frame.visualization_uuid } })}
-                      aria-label={`Use ${caption || frame.filename}`}
-                      aria-pressed={frame.visualization_uuid === chosen}
-                      sx={{
-                        display: 'block',
-                        textAlign: 'left',
-                        borderRadius: 1,
-                        outline: frame.visualization_uuid === chosen ? '2px solid' : 'none',
-                        outlineColor: 'primary.main'
-                      }}
-                    >
-                      <Box sx={{ aspectRatio: '16 / 7', borderRadius: 1, overflow: 'hidden', bgcolor: 'action.hover' }}>
-                        <Box
-                          component="img"
-                          src={frame.signedUrl}
-                          alt=""
-                          loading="lazy"
-                          sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                        />
-                      </Box>
-                      <Typography variant="caption" noWrap sx={{ display: 'block', color: 'text.secondary', mt: 0.5 }}>
-                        {caption}
-                      </Typography>
-                    </ButtonBase>
-                  );
-                })}
+          <QueryState
+            query={frames}
+            loading={
+              <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+                <CircularProgress />
               </Box>
-            </>
-          )}
+            }
+            errorText="Could not load the project’s frames."
+            isEmpty={() => all.length === 0}
+            empty={
+              <Typography sx={{ color: 'text.secondary' }}>
+                No frames yet. They are the images a run renders, such as predictions, in its visualize stage.
+              </Typography>
+            }
+          >
+            {() => (
+              <>
+                {types.length > 1 && (
+                  <Box role="group" aria-label="Frame type" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 2 }}>
+                    {['', ...types].map((name) => (
+                      <Chip
+                        key={name || 'all'}
+                        label={name || 'All'}
+                        onClick={() => setType(name)}
+                        color={type === name ? 'primary' : 'default'}
+                        variant={type === name ? 'filled' : 'outlined'}
+                        aria-pressed={type === name}
+                      />
+                    ))}
+                  </Box>
+                )}
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 1.5 }}>
+                  {options.map((frame) => {
+                    const caption = [frame.type, frame.epoch !== undefined ? `epoch ${frame.epoch}` : undefined]
+                      .filter(Boolean)
+                      .join(' · ');
+                    return (
+                      <ButtonBase
+                        key={frame.visualization_uuid}
+                        disabled={save.isPending}
+                        onClick={() => save.mutate({ cover: { visualizationUuid: frame.visualization_uuid } })}
+                        aria-label={`Use ${caption || frame.filename}`}
+                        aria-pressed={frame.visualization_uuid === chosen}
+                        sx={{
+                          display: 'block',
+                          textAlign: 'left',
+                          borderRadius: 1,
+                          outline: frame.visualization_uuid === chosen ? '2px solid' : 'none',
+                          outlineColor: 'primary.main'
+                        }}
+                      >
+                        <Box
+                          sx={{ aspectRatio: '16 / 7', borderRadius: 1, overflow: 'hidden', bgcolor: 'action.hover' }}
+                        >
+                          <Box
+                            component="img"
+                            src={frame.signedUrl}
+                            alt=""
+                            loading="lazy"
+                            sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                          />
+                        </Box>
+                        <Typography
+                          variant="caption"
+                          noWrap
+                          sx={{ display: 'block', color: 'text.secondary', mt: 0.5 }}
+                        >
+                          {caption}
+                        </Typography>
+                      </ButtonBase>
+                    );
+                  })}
+                </Box>
+              </>
+            )}
+          </QueryState>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setOpen(false)} disabled={save.isPending}>

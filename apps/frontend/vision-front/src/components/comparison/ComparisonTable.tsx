@@ -162,7 +162,7 @@ const ComparisonTable: React.FC<ComparisonTableProps> = ({ comparisonData, decim
           <TableHead>
             <TableRow>
               <SortableTableCell {...sort} column="training" align="left">
-                Training
+                Run
               </SortableTableCell>
               <SortableTableCell {...sort} column="totalTime" align="center">
                 Total Time

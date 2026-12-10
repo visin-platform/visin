@@ -1,11 +1,12 @@
 import { assertResourceWrite, requireActor } from './writeAccessService';
 import { randomUUID as uuidv4 } from 'crypto';
-import { type QueryFilter, isValidObjectId } from 'mongoose';
+import { isValidObjectId } from 'mongoose';
 import { BadRequestError, NotFoundError, paginationOf } from '@visin/backend-core';
 import { trainingService } from './trainingService';
-import { checkProjectAccess, getVisibleProjectIds, resolveProject } from './projectAccessService';
+import { checkProjectAccess, resolveProject } from './projectAccessService';
+import { visibleConfigFilter } from './configAccess';
 import { tokenProjectId } from '../middleware/projectTokenContext';
-import Config, { type IConfig } from '../models/Config';
+import Config from '../models/Config';
 import type { GetAllConfigsQuery } from '../validation/configSchemas';
 import { MAX_PAGE_SIZE } from '../validation/common';
 
@@ -16,21 +17,6 @@ interface ConfigData {
   config_name?: string;
   metadata?: unknown;
   projectId?: string;
-}
-
-/**
- * A config belongs to a project and is seen by whoever can read that project.
- * One from before configs had a project, which no migration could place, is
- * seen by its creator alone.
- */
-async function visibleConfigFilter(userId: string | undefined): Promise<QueryFilter<IConfig>> {
-  const projectIds = await getVisibleProjectIds(userId);
-  return {
-    $or: [
-      { projectId: { $in: projectIds } },
-      ...(userId && !tokenProjectId() ? [{ projectId: null, ownerId: userId }] : [])
-    ]
-  };
 }
 
 export const getAllConfigs = async ({ page, limit, sortBy, order }: GetAllConfigsQuery, userId?: string) => {

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Alert } from '@mui/material';
+import { Alert, Button } from '@mui/material';
 import { errorMessage } from '../../errorMessage';
 import { Loader } from '../Loader';
 
@@ -14,6 +14,13 @@ export interface QueryStateProps<T> {
   isEmpty?: (data: T) => boolean;
   /** What to say when the failure has no words of its own. */
   errorText?: string;
+  /** Offers a Retry button beside the error. */
+  onRetry?: () => void;
+  /**
+   * Draws the failure itself, for a place where an alert would shout: a quiet section of a feed. Gets the words
+   * `errorText` would otherwise show.
+   */
+  renderError?: (message: string) => ReactNode;
   children: (data: T) => ReactNode;
 }
 
@@ -30,10 +37,29 @@ export function QueryState<T>({
   empty,
   isEmpty = emptyList,
   errorText = 'This could not be loaded.',
+  onRetry,
+  renderError,
   children
 }: QueryStateProps<T>) {
   if (query.data === undefined) {
-    if (query.error) return <Alert severity="error">{errorMessage(query.error, errorText)}</Alert>;
+    if (query.error) {
+      const message = errorMessage(query.error, errorText);
+      if (renderError) return <>{renderError(message)}</>;
+      return (
+        <Alert
+          severity="error"
+          action={
+            onRetry && (
+              <Button color="inherit" size="small" onClick={onRetry}>
+                Retry
+              </Button>
+            )
+          }
+        >
+          {message}
+        </Alert>
+      );
+    }
     return <>{loading ?? <Loader fullHeight={false} />}</>;
   }
   if (empty !== undefined && isEmpty(query.data)) return <>{empty}</>;

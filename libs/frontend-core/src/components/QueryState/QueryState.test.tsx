@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { vi } from 'vitest';
 import { QueryState } from './QueryState';
 
 const list = (data: string[] | undefined, error: unknown = null) => (
@@ -56,5 +57,30 @@ describe('QueryState', () => {
       </QueryState>
     );
     expect(screen.getByText('Nothing')).toBeInTheDocument();
+  });
+
+  it('offers to try again', () => {
+    const onRetry = vi.fn();
+    render(
+      <QueryState query={{ data: undefined, error: new Error('Timed out') }} onRetry={onRetry}>
+        {() => null}
+      </QueryState>
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(onRetry).toHaveBeenCalledOnce();
+  });
+
+  it('lets a quiet place draw the failure itself', () => {
+    render(
+      <QueryState
+        query={{ data: undefined, error: 'boom' }}
+        errorText="Could not load runs."
+        renderError={(message) => <p>{message}</p>}
+      >
+        {() => null}
+      </QueryState>
+    );
+    expect(screen.getByText('Could not load runs.')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

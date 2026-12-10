@@ -1,3 +1,4 @@
+import { QueryState } from '@visin/frontend-core';
 import { ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { Box, Button, Link, Skeleton, Typography } from '@mui/material';
@@ -53,7 +54,7 @@ export function HomeSection({ id, title, seeAll, action, children }: HomeSection
 }
 
 interface SectionBodyProps<T> {
-  query: { isPending: boolean; isError: boolean; refetch: () => unknown };
+  query: { data: unknown; error: unknown; refetch: () => unknown };
   items: T[] | undefined;
   empty: string;
   error: string;
@@ -65,36 +66,40 @@ interface SectionBodyProps<T> {
  * refetch keeps the rows already on screen rather than flashing placeholders.
  */
 export function SectionBody<T>({ query, items, empty, error, children }: SectionBodyProps<T>) {
-  if (query.isPending) {
-    return (
-      <Box role="status" aria-label="Loading">
-        {[0, 1, 2].map((row) => (
-          <Box key={row} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 1.5, minHeight: 64 }}>
-            <Skeleton variant="rounded" width={40} height={40} sx={{ borderRadius: '12px' }} />
-            <Box sx={{ flex: 1 }}>
-              <Skeleton width="60%" />
-              <Skeleton width="35%" />
+  const quiet = (text: string, retry?: boolean) => (
+    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, px: 2, py: 2.25 }}>
+      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+        {text}
+      </Typography>
+      {retry && (
+        <Button size="small" onClick={() => void query.refetch()}>
+          Retry
+        </Button>
+      )}
+    </Box>
+  );
+  return (
+    <QueryState
+      // The rows stand for the query: none yet is still loading, unless the query failed.
+      query={{ data: query.data === undefined ? undefined : (items ?? []), error: query.error }}
+      loading={
+        <Box role="status" aria-label="Loading">
+          {[0, 1, 2].map((row) => (
+            <Box key={row} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 1.5, minHeight: 64 }}>
+              <Skeleton variant="rounded" width={40} height={40} sx={{ borderRadius: '12px' }} />
+              <Box sx={{ flex: 1 }}>
+                <Skeleton width="60%" />
+                <Skeleton width="35%" />
+              </Box>
             </Box>
-          </Box>
-        ))}
-      </Box>
-    );
-  }
-
-  if (query.isError || !items || items.length === 0) {
-    return (
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, px: 2, py: 2.25 }}>
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          {query.isError ? error : empty}
-        </Typography>
-        {query.isError && (
-          <Button size="small" onClick={() => void query.refetch()}>
-            Retry
-          </Button>
-        )}
-      </Box>
-    );
-  }
-
-  return <>{items.map(children)}</>;
+          ))}
+        </Box>
+      }
+      errorText={error}
+      renderError={() => quiet(error, true)}
+      empty={quiet(empty)}
+    >
+      {(rows) => <>{rows.map(children)}</>}
+    </QueryState>
+  );
 }

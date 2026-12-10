@@ -196,6 +196,40 @@ export default {
         };
       }
     },
+    'no-hand-query-state': {
+      meta: {
+        type: 'suggestion',
+        schema: [],
+        messages: {
+          chain:
+            "A query's loading and error states by hand: use <QueryState query={…}> from @visin/frontend-core, which also keeps data on screen when a refetch fails."
+        }
+      },
+      create(context) {
+        // `projects` or `query.list`: the dotted name of a plain member chain, so two mentions of one query compare equal.
+        const nameOf = (node) =>
+          node?.type === 'Identifier'
+            ? node.name
+            : node?.type === 'MemberExpression' && !node.computed && node.property?.type === 'Identifier'
+              ? (nameOf(node.object) ?? undefined) && `${nameOf(node.object)}.${node.property.name}`
+              : undefined;
+        const stateOf = (node, states) =>
+          node?.type === 'MemberExpression' && !node.computed && states.includes(node.property?.name)
+            ? nameOf(node.object)
+            : undefined;
+        // The left of `a.isLoading || b.isLoading`, or the test itself.
+        const first = (node) => (node?.type === 'LogicalExpression' ? first(node.left) : node);
+        return {
+          // query.isLoading ? <Spinner /> : query.isError ? <Alert /> : …
+          ConditionalExpression(node) {
+            const query = stateOf(first(node.test), ['isLoading', 'isPending']);
+            if (!query || node.alternate?.type !== 'ConditionalExpression') return;
+            if (stateOf(first(node.alternate.test), ['isError', 'error']) === query)
+              context.report({ node, messageId: 'chain' });
+          }
+        };
+      }
+    },
     'no-hand-error-message': {
       meta: {
         type: 'suggestion',

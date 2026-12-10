@@ -69,7 +69,11 @@ export const useProjectDashboard = (projectId: string | undefined, tab: ProjectT
 
   // Evaluations query: every evaluation of the project, up to a cap, because the tab ranks runs by their
   // best test and a page of them cannot say which run that is.
-  const { data: evaluationsResponse, isLoading: isEvaluationsLoading } = useQuery({
+  const {
+    data: evaluationsResponse,
+    isLoading: isEvaluationsLoading,
+    error: evaluationsError
+  } = useQuery({
     queryKey: queryKeys.projectEvaluations(projectId),
     queryFn: () =>
       runEvaluationService.list({
@@ -81,7 +85,11 @@ export const useProjectDashboard = (projectId: string | undefined, tab: ProjectT
   });
 
   // Benchmarks query
-  const { data: benchmarksResponse, isLoading: isBenchmarksLoading } = useQuery({
+  const {
+    data: benchmarksResponse,
+    isLoading: isBenchmarksLoading,
+    error: benchmarksError
+  } = useQuery({
     queryKey: queryKeys.projectBenchmarks(projectId),
     queryFn: () =>
       benchmarkService.getBenchmarks({
@@ -132,6 +140,8 @@ export const useProjectDashboard = (projectId: string | undefined, tab: ProjectT
 
     // Errors
     projectError,
+    evaluationsError,
+    benchmarksError,
 
     // Pagination state
     page,

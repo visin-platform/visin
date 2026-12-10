@@ -9,6 +9,7 @@ import {
   DeviceThermostat as ThermostatIcon
 } from '@mui/icons-material';
 import { Epoch } from '../types';
+import ConceptLine from './common/ConceptLine';
 
 interface TrainingSystemInfoTabProps {
   epochs: Epoch[];
@@ -43,6 +44,7 @@ const TrainingSystemInfoTab: React.FC<TrainingSystemInfoTabProps> = ({ epochs })
         >
           No system information available
         </Typography>
+        <ConceptLine concept="systemInfo" />
         <Typography
           variant="body2"
           sx={{

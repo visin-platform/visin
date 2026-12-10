@@ -7,7 +7,7 @@ describe('DeleteMultipleTrainingsDialog', () => {
     render(
       <DeleteMultipleTrainingsDialog open={false} onClose={vi.fn()} onConfirm={vi.fn()} count={3} isDeleting={false} />
     );
-    expect(screen.queryByText('Delete Selected Trainings')).not.toBeInTheDocument();
+    expect(screen.queryByText('Delete Selected Runs')).not.toBeInTheDocument();
   });
 
   it('shows the count of trainings to delete', () => {

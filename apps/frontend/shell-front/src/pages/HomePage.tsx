@@ -97,7 +97,7 @@ export function HomePage({ userName, now }: HomePageProps) {
             failed: projects.isError
           },
           {
-            label: 'Trainings',
+            label: 'Runs',
             to: '/trainings',
             icon: <ModelTraining />,
             value: recent.data?.total,

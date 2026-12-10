@@ -20,7 +20,7 @@ const ProjectTrash: React.FC<ProjectTrashProps> = ({ userId, groups }) => (
     invalidateKey={['projects']}
     restore={(project) => projectService.restoreProject(project._id)}
     deleteForever={(project) => projectService.deleteProjectForever(project._id)}
-    deleteConsequence="all its trainings, results, configs and visualization files"
+    deleteConsequence="all its runs, results, configs and visualization files"
   />
 );
 

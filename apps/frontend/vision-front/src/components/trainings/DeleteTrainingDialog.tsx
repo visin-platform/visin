@@ -11,7 +11,7 @@ interface DeleteTrainingDialogProps {
 const DeleteTrainingDialog: React.FC<DeleteTrainingDialogProps> = ({ open, onClose, onConfirm, isDeleting }) => (
   <ConfirmDialog
     open={open}
-    title="Delete Training"
+    title="Delete Run"
     confirmLabel="Delete"
     busyLabel="Deleting..."
     busy={isDeleting}

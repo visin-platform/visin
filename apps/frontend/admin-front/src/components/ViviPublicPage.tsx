@@ -11,7 +11,7 @@ import {
   TextField,
   Typography
 } from '@mui/material';
-import { Panel } from '@visin/frontend-core';
+import { Panel, QueryState } from '@visin/frontend-core';
 import { useConfig } from '../config/ConfigProvider';
 import { useSaveViviProfile, useViviProfile, type PublicProfile } from '../queries/useViviProfile';
 
@@ -27,16 +27,14 @@ export default function ViviPublicPage() {
           Public page
         </Typography>
         <Typography>Choose Vivi’s public address and whether visitors can open the page.</Typography>
-        {profile.isPending ? (
-          <CircularProgress aria-label="Loading Vivi public page" />
-        ) : profile.isError ? (
-          <>
-            <Alert severity="warning">{profile.error.message}</Alert>
-            <Button onClick={() => void profile.refetch()}>Retry public page</Button>
-          </>
-        ) : (
-          <Editor key={profile.data.assistantId} profile={profile.data} />
-        )}
+        <QueryState
+          query={profile}
+          loading={<CircularProgress aria-label="Loading Vivi public page" />}
+          errorText="Vivi’s public page could not be loaded."
+          onRetry={() => void profile.refetch()}
+        >
+          {(data) => <Editor key={data.assistantId} profile={data} />}
+        </QueryState>
       </Stack>
     </Panel>
   );

@@ -58,8 +58,8 @@ describe('ActivityFeed', () => {
     const lines = (await screen.findAllByRole('listitem')).map((line) => line.textContent);
     expect(lines).toEqual([
       expect.stringMatching(/^Created the project Window ablations/),
-      expect.stringMatching(/^Ran 9 trainings in Window ablations/),
-      expect.stringMatching(/^Ran a training in Night driving/),
+      expect.stringMatching(/^Logged 9 runs in Window ablations/),
+      expect.stringMatching(/^Logged a run in Night driving/),
       expect.stringMatching(/^Recorded an evaluation on cityscapes@2 in Window ablations/),
       expect.stringMatching(/^Recorded a failed evaluation in Window ablations/),
       expect.stringMatching(/^Created the dataset Harbour frames/)

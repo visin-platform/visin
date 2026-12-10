@@ -59,24 +59,24 @@ const baseProps = {
 describe('TrainingFormDialog', () => {
   it('does not render dialog content when closed', () => {
     render(<TrainingFormDialog {...baseProps} open={false} />);
-    expect(screen.queryByText('Create New Training')).not.toBeInTheDocument();
+    expect(screen.queryByText('Create New Run')).not.toBeInTheDocument();
   });
 
-  it('shows "Create New Training" title when not editing', () => {
+  it('shows "Create New Run" title when not editing', () => {
     render(<TrainingFormDialog {...baseProps} />);
-    expect(screen.getByText('Create New Training')).toBeInTheDocument();
+    expect(screen.getByText('Create New Run')).toBeInTheDocument();
   });
 
-  it('shows "Edit Training" title and a helper note when editing', () => {
+  it('shows "Edit Run" title and a helper note when editing', () => {
     render(<TrainingFormDialog {...baseProps} isEditing />);
-    expect(screen.getByText('Edit Training')).toBeInTheDocument();
+    expect(screen.getByText('Edit Run')).toBeInTheDocument();
     expect(screen.getByText('Project cannot be changed after creation.')).toBeInTheDocument();
   });
 
   it('calls onNameChange as the training name field is typed', async () => {
     const onNameChange = vi.fn();
     render(<TrainingFormDialog {...baseProps} onNameChange={onNameChange} />);
-    await userEvent.type(screen.getByLabelText('Training Name'), 'x');
+    await userEvent.type(screen.getByLabelText('Run Name'), 'x');
     expect(onNameChange).toHaveBeenCalled();
   });
 

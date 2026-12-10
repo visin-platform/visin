@@ -82,10 +82,12 @@ interface ProjectTabsProps {
   // Evaluations tab props
   evaluationsResponse: RunEvaluationsResponse | undefined;
   isEvaluationsLoading: boolean;
+  evaluationsError?: unknown;
   // Visualizations tab props
   // Benchmarks tab props
   benchmarksResponse: BenchmarksPaginatedResponse | undefined;
   isBenchmarksLoading: boolean;
+  benchmarksError?: unknown;
   // Project for settings
   project: Project;
 }
@@ -112,8 +114,10 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({
   onSort,
   evaluationsResponse,
   isEvaluationsLoading,
+  evaluationsError,
   benchmarksResponse,
   isBenchmarksLoading,
+  benchmarksError,
   project
 }) => {
   // Conditions and classes this project's results already use, so the settings
@@ -138,7 +142,7 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({
           aria-label="project tabs"
         >
           <Tab value="overview" id="project-tab-overview" label="Overview" />
-          <Tab value="trainings" id="project-tab-trainings" label={inference ? 'Runs' : 'Trainings'} />
+          <Tab value="trainings" id="project-tab-trainings" label="Runs" />
           <Tab
             value="evaluations"
             id="project-tab-evaluations"
@@ -201,6 +205,7 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({
           projectId={projectId}
           evaluationsResponse={evaluationsResponse}
           isLoading={isEvaluationsLoading}
+          error={evaluationsError}
         />
       </TabPanel>
 
@@ -214,6 +219,7 @@ const ProjectTabs: React.FC<ProjectTabsProps> = ({
         <ProjectBenchmarksTab
           benchmarksResponse={benchmarksResponse}
           isLoading={isBenchmarksLoading}
+          error={benchmarksError}
           isOwner={canWrite(project._id)}
         />
       </TabPanel>

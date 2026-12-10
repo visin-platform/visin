@@ -228,6 +228,13 @@ describe('JudgeComparePage', () => {
     expect(services.evaluation.list).not.toHaveBeenCalled();
   });
 
+  it('says only that a suite failed to load, not that it has no sample-scored evaluations', async () => {
+    services.suite.get.mockRejectedValue(new Error('Suite is unavailable'));
+    renderPage('');
+    expect(await screen.findByText('Suite is unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('This suite does not contain sample-scored evaluations.')).not.toBeInTheDocument();
+  });
+
   it('pages evaluation choices and preserves a selected item across pages', async () => {
     services.evaluation.list.mockImplementation(async (params: { page?: number; checkpointKey?: string }) => ({
       evaluations: params.checkpointKey ? evaluations : params.page === 2 ? [evaluations[2]] : evaluations.slice(0, 2),

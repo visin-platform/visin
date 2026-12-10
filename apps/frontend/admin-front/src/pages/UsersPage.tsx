@@ -27,7 +27,7 @@ import {
 } from '@mui/material';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import { PersonAdd, People, Search } from '@mui/icons-material';
-import { ConfirmDialog, EmptyState, Panel } from '@visin/frontend-core';
+import { ConfirmDialog, EmptyState, Panel, QueryState } from '@visin/frontend-core';
 import StatusChip from '../components/StatusChip';
 import { useUserNames } from '../queries/useUserNames';
 import { formatAgo, formatDateTime } from '../utils/dateTime';
@@ -108,126 +108,130 @@ export default function Users() {
         </Button>
       </Stack>
       {linked.isError && <Alert severity="warning">That account could not be opened: {linked.error.message}</Alert>}
-      {query.isPending ? (
-        <Box sx={{ display: 'grid', placeItems: 'center', py: 6 }}>
-          <CircularProgress aria-label="Loading users" />
-        </Box>
-      ) : query.isError ? (
-        <Alert severity="error">{query.error.message}</Alert>
-      ) : (
-        <Panel>
-          {query.data.users.length === 0 ? (
-            <EmptyState
-              icon={<People />}
-              title={q ? 'No one matches that search' : 'No users yet'}
-              description={q ? 'Try part of a name or email address.' : 'Create the first account with Create user.'}
-              action={
-                q ? (
-                  <Button
-                    onClick={() => {
-                      setSearch('');
-                      setQ('');
-                    }}
-                  >
-                    Show everyone
-                  </Button>
-                ) : undefined
-              }
-            />
-          ) : (
-            <TableContainer>
-              <Table size="medium">
-                <TableHead>
-                  <TableRow>
-                    {/* "Account" is the account's state (active, suspended); "Last active" is when it was used. */}
-                    {['User', 'Roles', 'Account', 'Last active', ''].map((label) => (
-                      <TableCell key={label} sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
-                        {label}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {query.data.users.map((user) => (
-                    <TableRow key={user._id} hover>
-                      <TableCell>
-                        <Typography sx={{ fontWeight: 600 }}>
-                          {[user.firstName, user.lastName].filter(Boolean).join(' ') || user.email}
-                        </Typography>
-                        {(user.firstName || user.lastName) && (
-                          <Typography variant="body2" color="text.secondary">
-                            {user.email}
-                          </Typography>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {user.roles.length ? (
-                          user.roles.map((role) => (
-                            <Chip key={role} size="small" color="primary" label={role} sx={{ mr: 0.5 }} />
-                          ))
-                        ) : (
-                          <Typography variant="body2" color="text.secondary">
-                            User
-                          </Typography>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <StatusChip state={user.status || 'active'} />
-                      </TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                        {user.lastActiveAt ? (
-                          <Tooltip title={formatDateTime(user.lastActiveAt)}>
-                            <Typography component="span">{formatAgo(user.lastActiveAt)}</Typography>
-                          </Tooltip>
-                        ) : (
-                          <Typography component="span" color="text.secondary">
-                            Not yet
-                          </Typography>
-                        )}
-                        {(user.lastSignInAt ?? user.lastLoginAt) && (
-                          <Typography variant="body2" color="text.secondary">
-                            Signed in {formatDateTime(user.lastSignInAt ?? user.lastLoginAt)}
-                          </Typography>
-                        )}
-                      </TableCell>
-                      <TableCell align="right">
-                        <Button size="small" variant="outlined" onClick={() => setSelected(user)}>
-                          Manage
-                        </Button>
-                      </TableCell>
+      <QueryState
+        query={query}
+        loading={
+          <Box sx={{ display: 'grid', placeItems: 'center', py: 6 }}>
+            <CircularProgress aria-label="Loading users" />
+          </Box>
+        }
+        errorText="Users could not be loaded."
+      >
+        {(data) => (
+          <Panel>
+            {data.users.length === 0 ? (
+              <EmptyState
+                icon={<People />}
+                title={q ? 'No one matches that search' : 'No users yet'}
+                description={q ? 'Try part of a name or email address.' : 'Create the first account with Create user.'}
+                action={
+                  q ? (
+                    <Button
+                      onClick={() => {
+                        setSearch('');
+                        setQ('');
+                      }}
+                    >
+                      Show everyone
+                    </Button>
+                  ) : undefined
+                }
+              />
+            ) : (
+              <TableContainer>
+                <Table size="medium">
+                  <TableHead>
+                    <TableRow>
+                      {/* "Account" is the account's state (active, suspended); "Last active" is when it was used. */}
+                      {['User', 'Roles', 'Account', 'Last active', ''].map((label) => (
+                        <TableCell key={label} sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                          {label}
+                        </TableCell>
+                      ))}
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          )}
-          <Stack
-            direction="row"
-            sx={{
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              px: 2,
-              py: 1,
-              borderTop: 1,
-              borderColor: 'divider'
-            }}
-          >
-            <Typography variant="body2" color="text.secondary">
-              {query.data.total} {query.data.total === 1 ? 'user' : 'users'}
-              {query.data.total > query.data.pageSize &&
-                ` · showing ${(page - 1) * query.data.pageSize + 1}–${Math.min(page * query.data.pageSize, query.data.total)}`}
-            </Typography>
-            <Box>
-              <Button disabled={page === 1} onClick={() => setPage(page - 1)}>
-                Previous
-              </Button>
-              <Button disabled={page * query.data.pageSize >= query.data.total} onClick={() => setPage(page + 1)}>
-                Next
-              </Button>
-            </Box>
-          </Stack>
-        </Panel>
-      )}
+                  </TableHead>
+                  <TableBody>
+                    {data.users.map((user) => (
+                      <TableRow key={user._id} hover>
+                        <TableCell>
+                          <Typography sx={{ fontWeight: 600 }}>
+                            {[user.firstName, user.lastName].filter(Boolean).join(' ') || user.email}
+                          </Typography>
+                          {(user.firstName || user.lastName) && (
+                            <Typography variant="body2" color="text.secondary">
+                              {user.email}
+                            </Typography>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {user.roles.length ? (
+                            user.roles.map((role) => (
+                              <Chip key={role} size="small" color="primary" label={role} sx={{ mr: 0.5 }} />
+                            ))
+                          ) : (
+                            <Typography variant="body2" color="text.secondary">
+                              User
+                            </Typography>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <StatusChip state={user.status || 'active'} />
+                        </TableCell>
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                          {user.lastActiveAt ? (
+                            <Tooltip title={formatDateTime(user.lastActiveAt)}>
+                              <Typography component="span">{formatAgo(user.lastActiveAt)}</Typography>
+                            </Tooltip>
+                          ) : (
+                            <Typography component="span" color="text.secondary">
+                              Not yet
+                            </Typography>
+                          )}
+                          {(user.lastSignInAt ?? user.lastLoginAt) && (
+                            <Typography variant="body2" color="text.secondary">
+                              Signed in {formatDateTime(user.lastSignInAt ?? user.lastLoginAt)}
+                            </Typography>
+                          )}
+                        </TableCell>
+                        <TableCell align="right">
+                          <Button size="small" variant="outlined" onClick={() => setSelected(user)}>
+                            Manage
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            )}
+            <Stack
+              direction="row"
+              sx={{
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                px: 2,
+                py: 1,
+                borderTop: 1,
+                borderColor: 'divider'
+              }}
+            >
+              <Typography variant="body2" color="text.secondary">
+                {data.total} {data.total === 1 ? 'user' : 'users'}
+                {data.total > data.pageSize &&
+                  ` · showing ${(page - 1) * data.pageSize + 1}–${Math.min(page * data.pageSize, data.total)}`}
+              </Typography>
+              <Box>
+                <Button disabled={page === 1} onClick={() => setPage(page - 1)}>
+                  Previous
+                </Button>
+                <Button disabled={page * data.pageSize >= data.total} onClick={() => setPage(page + 1)}>
+                  Next
+                </Button>
+              </Box>
+            </Stack>
+          </Panel>
+        )}
+      </QueryState>
       {selected && (
         <UserDialog
           key={selected._id}

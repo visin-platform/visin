@@ -138,3 +138,14 @@ export const useTrainingVisualizations = ({ training_uuid }: UseTrainingVisualiz
     refresh: loadVisualizations
   };
 };
+
+/**
+ * Whether a run rendered anything: the kinds of frame it has, which is the same request the Visualizations tab makes,
+ * so the tab opens from the cache.
+ */
+export const useVisualizationTypesProbe = (training_uuid: string | undefined) =>
+  useQuery({
+    queryKey: queryKeys.visualizationTypes(training_uuid!),
+    queryFn: () => visualizationService.getVisualizationTypes({ training_uuid }),
+    enabled: Boolean(training_uuid)
+  });

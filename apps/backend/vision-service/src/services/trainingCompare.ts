@@ -3,6 +3,8 @@ import { BadRequestError } from '@visin/backend-core';
 import Training, { ITraining } from '../models/Training';
 import Epoch, { IEpoch } from '../models/Epoch';
 import Benchmark, { IBenchmark } from '../models/Benchmark';
+import Config from '../models/Config';
+import { visibleConfigFilter } from './configAccess';
 import { latestResultsByRun, type RunResultSummary } from './resultAggregation';
 import { createProjectAccessChecker } from './projectAccessService';
 import { costOf, costingByProject, costingFor } from './costingService';
@@ -90,6 +92,11 @@ export async function compareTrainings(userId: string | undefined, trainingIds: 
     {} as Record<string, IBenchmark[]>
   );
 
+  const configsById = await readableConfigs(
+    userId,
+    trainings.map((t) => t.configId)
+  );
+
   // Compared trainings often come from different projects, so each one's costs
   // use its own project's rates.
   const byProject = await costingByProject(trainings.map((t) => t.projectId));
@@ -129,6 +136,8 @@ export async function compareTrainings(userId: string | undefined, trainingIds: 
         createdAt: training.createdAt,
         updatedAt: training.updatedAt
       },
+      // The run's settings, so a comparison can show what differed; null when it has none or the caller cannot read it.
+      config: (training.configId && configsById.get(String(training.configId))) || null,
       metrics: {
         totalEpochs: trainingEpochs.length,
         totalTime,
@@ -170,4 +179,19 @@ export async function compareTrainings(userId: string | undefined, trainingIds: 
       trainingsWithBenchmarks: comparisonData.filter((c) => c.benchmarks.length > 0).length
     }
   };
+}
+
+/** The configs the caller may read among `ids`, by id: `{ name, data }`. No query when no run has one. */
+async function readableConfigs(
+  userId: string | undefined,
+  ids: (string | undefined)[]
+): Promise<Map<string, { name: string | null; data: Record<string, unknown> }>> {
+  const wanted = [...new Set(ids.filter((id): id is string => Boolean(id) && Types.ObjectId.isValid(String(id))))];
+  if (wanted.length === 0) return new Map();
+  const configs = await Config.find({ $and: [{ _id: { $in: wanted } }, await visibleConfigFilter(userId)] })
+    .select('config_name config_data')
+    .lean<{ _id: Types.ObjectId; config_name?: string; config_data: Record<string, unknown> }[]>();
+  return new Map(
+    configs.map((config) => [String(config._id), { name: config.config_name ?? null, data: config.config_data }])
+  );
 }

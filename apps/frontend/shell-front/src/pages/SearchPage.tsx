@@ -1,3 +1,4 @@
+import { QueryState } from '@visin/frontend-core';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import { Box, Button, InputAdornment, Link, TextField, Typography } from '@mui/material';
@@ -34,7 +35,7 @@ function Shelf({
   id: string;
   title: string;
   seeAll?: string;
-  query: { isPending: boolean; isError: boolean };
+  query: { data: unknown; error: unknown };
   count: number;
   empty: string;
   error: string;
@@ -68,15 +69,24 @@ function Shelf({
           </Link>
         )}
       </Box>
-      {query.isPending ? (
-        <CardSkeletons count={3} />
-      ) : query.isError || count === 0 ? (
-        <Typography variant="body2" sx={{ color: 'text.secondary', px: 0.5, py: 1 }}>
-          {query.isError ? error : empty}
-        </Typography>
-      ) : (
-        <Box sx={cardGridSx}>{children}</Box>
-      )}
+      <QueryState
+        query={query}
+        loading={<CardSkeletons count={3} />}
+        errorText={error}
+        renderError={() => (
+          <Typography variant="body2" sx={{ color: 'text.secondary', px: 0.5, py: 1 }}>
+            {error}
+          </Typography>
+        )}
+        isEmpty={() => count === 0}
+        empty={
+          <Typography variant="body2" sx={{ color: 'text.secondary', px: 0.5, py: 1 }}>
+            {empty}
+          </Typography>
+        }
+      >
+        {() => <Box sx={cardGridSx}>{children}</Box>}
+      </QueryState>
     </Box>
   );
 }

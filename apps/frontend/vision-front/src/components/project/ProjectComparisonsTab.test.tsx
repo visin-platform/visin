@@ -90,7 +90,7 @@ describe('ProjectComparisonsTab', () => {
   it('shows an empty state', async () => {
     renderTab();
     await waitFor(() =>
-      expect(screen.getByText('No comparisons found. Create your first comparison to get started.')).toBeInTheDocument()
+      expect(screen.getByText(/^No comparisons yet\. A comparison is a saved set of runs/)).toBeInTheDocument()
     );
   });
 

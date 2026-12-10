@@ -20,6 +20,16 @@ describe('resolveProjectTab', () => {
 });
 
 describe('hiddenProjectTabs', () => {
+  it('hides Visualizations and Benchmarks in any project once each is known to be empty', () => {
+    const training = { totalTrainings: 3, inferenceTrainings: 0 };
+    expect(hiddenProjectTabs(training, { visualizationsCount: 0, benchmarksCount: 2 })).toEqual(
+      new Set(['visualizations'])
+    );
+    expect(hiddenProjectTabs(training, { visualizationsCount: 5, benchmarksCount: 0 })).toEqual(
+      new Set(['benchmarks'])
+    );
+  });
+
   it('hides nothing for a project with any training run, or before its totals arrive', () => {
     expect(hiddenProjectTabs({ totalTrainings: 3, inferenceTrainings: 2 }, {})).toEqual(new Set());
     expect(hiddenProjectTabs(undefined, undefined)).toEqual(new Set());

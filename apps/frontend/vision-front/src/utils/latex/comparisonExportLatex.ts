@@ -10,7 +10,7 @@ type ClassAggregates = Record<string, MetricStat>;
 type ConditionAggregates = Record<string, ClassAggregates>;
 
 export interface EvaluationsDatum {
-  // Matches TrainingComparison['aggregatedEvaluations']'s loose shape; the
+  // Matches TrainingComparison['aggregatedTestResults']'s loose shape; the
   // more precise ConditionAggregates/ClassAggregates nesting is applied via
   // a cast at the point of use below, once per condition being read.
   aggregatedResults: Record<string, Record<string, unknown>> | null;

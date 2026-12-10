@@ -33,6 +33,7 @@ import {
 } from './hooks';
 import type { AnalystService } from './service';
 import type { AnalystModelTier, AnalystProviderId } from './types';
+import { QueryState } from '../components/QueryState';
 
 /** What each server setting is for, so an administrator knows what to ask whoever runs the server. */
 const SERVER_SETTING: Record<string, string> = {
@@ -161,13 +162,19 @@ export function AnalystSetup({ service, audienceModels = false, publicPage }: An
   // Only a provider with a key can list its models: asking for the others would only come back empty.
   const models = useAnalystModels(service, provider, Boolean(info?.keyConfigured));
 
-  if (settings.isPending || !current) {
-    return settings.isError ? (
-      <Alert severity="error">{errorMessage(settings.error)}</Alert>
-    ) : (
-      <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
-        <CircularProgress aria-label="Loading settings" />
-      </Box>
+  if (!current) {
+    return (
+      <QueryState
+        query={settings}
+        loading={
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
+            <CircularProgress aria-label="Loading settings" />
+          </Box>
+        }
+        errorText="The analyst settings could not be loaded."
+      >
+        {() => null}
+      </QueryState>
     );
   }
 

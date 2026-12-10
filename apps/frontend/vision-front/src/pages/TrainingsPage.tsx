@@ -13,7 +13,7 @@ import PageBreadcrumbs from '../components/common/PageBreadcrumbs';
 
 const TrainingsPage: React.FC = () => {
   // Set page title
-  usePageTitle('Trainings - Vision');
+  usePageTitle('Runs - Vision');
 
   const {
     isAuthenticated,
@@ -76,8 +76,8 @@ const TrainingsPage: React.FC = () => {
 
   return (
     <Container maxWidth="xl" sx={{ pb: 4 }}>
-      <PageBreadcrumbs items={[{ label: 'Trainings', current: true }]} />
-      <PageHeader title="Trainings" subtitle="Your latest runs, grouped by project." hideTitleOnPhone />
+      <PageBreadcrumbs items={[{ label: 'Runs', current: true }]} />
+      <PageHeader title="Runs" subtitle="Your latest runs, grouped by project." hideTitleOnPhone />
       <TrainingFilters
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}
@@ -90,7 +90,7 @@ const TrainingsPage: React.FC = () => {
 
       {error && (
         <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }}>
-          {errorMessage(error, 'Failed to load training runs')}
+          {errorMessage(error, 'Failed to load runs')}
         </Alert>
       )}
 

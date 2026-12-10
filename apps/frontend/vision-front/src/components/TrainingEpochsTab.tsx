@@ -26,6 +26,7 @@ import type { Training } from '../types/training';
 import { describeEmpty } from '../utils/trainingStatus';
 import { isInferenceRun } from '../utils/inferenceRun';
 import InferenceProgressTable from './training/InferenceProgressTable';
+import ConceptLine from './common/ConceptLine';
 
 interface TrainingEpochsTabProps {
   epochs: Epoch[];
@@ -189,6 +190,7 @@ const TrainingEpochsTab: React.FC<TrainingEpochsTabProps> = ({
             >
               {empty.title}
             </Typography>
+            <ConceptLine concept="epochs" />
             <Typography
               variant="body2"
               sx={{

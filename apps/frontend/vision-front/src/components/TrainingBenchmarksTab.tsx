@@ -29,6 +29,7 @@ import type { Training } from '../types/training';
 import { describeEmpty } from '../utils/trainingStatus';
 import { logError } from '@visin/frontend-core';
 import { useDeleteBenchmark, useRunBenchmarks } from '../queries/useBenchmarks';
+import ConceptLine from './common/ConceptLine';
 
 interface TrainingBenchmarksTabProps {
   training_uuid: string;
@@ -123,8 +124,9 @@ const TrainingBenchmarksTab: React.FC<TrainingBenchmarksTabProps> = ({ training_
           <Typography variant="h6" color="textSecondary" gutterBottom>
             {empty.title}
           </Typography>
+          <ConceptLine concept="benchmarks" />
           <Typography variant="body2" color="textSecondary">
-            {empty.body} Benchmarks are speed and memory measurements of the model.
+            {empty.body}
           </Typography>
         </Paper>
       ) : (

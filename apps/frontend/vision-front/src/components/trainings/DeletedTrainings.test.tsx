@@ -38,7 +38,7 @@ const renderPanel = () => {
   return { invalidate };
 };
 
-const open = () => fireEvent.click(screen.getByText('Deleted trainings'));
+const open = () => fireEvent.click(screen.getByText('Deleted runs'));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -62,7 +62,7 @@ describe('DeletedTrainings', () => {
     renderPanel();
     open();
 
-    expect(await screen.findByText('No deleted trainings.')).toBeInTheDocument();
+    expect(await screen.findByText('No deleted runs.')).toBeInTheDocument();
   });
 
   it('restores a run and refreshes the training lists', async () => {
@@ -74,7 +74,7 @@ describe('DeletedTrainings', () => {
     fireEvent.click(await screen.findByRole('button', { name: /restore/i }));
 
     await waitFor(() => expect(mocked.restoreTraining).toHaveBeenCalledWith('t1'));
-    expect(await screen.findByText('No deleted trainings.')).toBeInTheDocument();
+    expect(await screen.findByText('No deleted runs.')).toBeInTheDocument();
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['trainings'] });
   });
 

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { PageHeader, ConfirmDialog } from '@visin/frontend-core';
+import { PageHeader, ConfirmDialog, QueryState } from '@visin/frontend-core';
 import { Alert, Box, Chip, CircularProgress, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material';
 import { LinkOff } from '@mui/icons-material';
 import { useConnections, useRevokeConnection } from '../../queries/useConnections';
@@ -31,64 +31,68 @@ const ConnectionsTab: React.FC = () => {
           </Alert>
         )}
 
-        {connections.isLoading ? (
-          <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
-            <CircularProgress />
-          </Box>
-        ) : connections.error ? (
-          <Alert severity="error" sx={{ borderRadius: 2 }}>
-            {connections.error.message}
-          </Alert>
-        ) : active.length > 0 ? (
-          <Stack spacing={2}>
-            {active.map((connection) => (
-              <Paper
-                key={connection.id}
-                variant="outlined"
-                sx={{ p: 2.5, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}
-              >
-                <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
-                  <Box sx={{ minWidth: 0 }}>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
-                      {connection.clientName}
-                    </Typography>
-                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mb: 1 }}>
-                      {connection.scopes.map((scope) => (
-                        <Tooltip key={scope} title={SCOPE_DESCRIPTIONS[scope]?.detail ?? scope}>
-                          <Chip size="small" variant="outlined" label={scope} />
-                        </Tooltip>
-                      ))}
+        <QueryState
+          query={connections}
+          loading={
+            <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
+              <CircularProgress />
+            </Box>
+          }
+          errorText="Your connected apps could not be loaded."
+          isEmpty={() => active.length === 0}
+          empty={
+            <Box sx={{ py: 6, textAlign: 'center' }}>
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                No apps are connected. An assistant that supports MCP can connect at{' '}
+                {mcpEndpoint ? <code>{mcpEndpoint}</code> : "this deployment's MCP endpoint"}.
+              </Typography>
+            </Box>
+          }
+        >
+          {() => (
+            <Stack spacing={2}>
+              {active.map((connection) => (
+                <Paper
+                  key={connection.id}
+                  variant="outlined"
+                  sx={{ p: 2.5, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}
+                >
+                  <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+                        {connection.clientName}
+                      </Typography>
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mb: 1 }}>
+                        {connection.scopes.map((scope) => (
+                          <Tooltip key={scope} title={SCOPE_DESCRIPTIONS[scope]?.detail ?? scope}>
+                            <Chip size="small" variant="outlined" label={scope} />
+                          </Tooltip>
+                        ))}
+                      </Box>
+                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                        Connected {formatDate(connection.createdAt)}
+                        {connection.lastRenewedAt ? ` · last active ${formatDate(connection.lastRenewedAt)}` : ''}
+                      </Typography>
                     </Box>
-                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                      Connected {formatDate(connection.createdAt)}
-                      {connection.lastRenewedAt ? ` · last active ${formatDate(connection.lastRenewedAt)}` : ''}
-                    </Typography>
-                  </Box>
 
-                  <Tooltip title="Disconnect">
-                    <span>
-                      <IconButton
-                        size="small"
-                        disabled={revoke.isPending}
-                        onClick={() => setConfirm(connection)}
-                        aria-label={`Disconnect ${connection.clientName}`}
-                      >
-                        <LinkOff fontSize="small" />
-                      </IconButton>
-                    </span>
-                  </Tooltip>
-                </Box>
-              </Paper>
-            ))}
-          </Stack>
-        ) : (
-          <Box sx={{ py: 6, textAlign: 'center' }}>
-            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              No apps are connected. An assistant that supports MCP can connect at{' '}
-              {mcpEndpoint ? <code>{mcpEndpoint}</code> : "this deployment's MCP endpoint"}.
-            </Typography>
-          </Box>
-        )}
+                    <Tooltip title="Disconnect">
+                      <span>
+                        <IconButton
+                          size="small"
+                          disabled={revoke.isPending}
+                          onClick={() => setConfirm(connection)}
+                          aria-label={`Disconnect ${connection.clientName}`}
+                        >
+                          <LinkOff fontSize="small" />
+                        </IconButton>
+                      </span>
+                    </Tooltip>
+                  </Box>
+                </Paper>
+              ))}
+            </Stack>
+          )}
+        </QueryState>
       </Paper>
 
       {confirm && (

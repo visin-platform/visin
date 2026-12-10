@@ -57,7 +57,7 @@ export function GetStarted({ hasAccountApp, onClose }: GetStartedProps) {
         )}
       </Box>
       <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
-        Three steps to your first training run in Visin.
+        Three steps to your first run in Visin.
       </Typography>
 
       <Stack component="ol" spacing={2} sx={{ m: 0, p: 0 }}>

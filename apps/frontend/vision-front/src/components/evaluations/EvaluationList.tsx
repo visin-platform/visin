@@ -26,6 +26,7 @@ import { formatDate } from '../../utils';
 import VerdictChip from './VerdictChip';
 import { checkpointLabel, STATE_META } from './verdict';
 import { useEvaluationList } from '../../queries/useEvaluations';
+import { CONCEPTS } from '../../utils/concepts';
 
 interface EvaluationListProps {
   /** Only this project's evaluations; without it, every project the caller can read. */
@@ -88,17 +89,13 @@ const EvaluationList: React.FC<EvaluationListProps> = ({ projectId, suite, title
             </Button>
           ) : (
             <Button variant="contained" component={RouterLink} to="/trainings">
-              View trainings
+              View runs
             </Button>
           )
         }
         icon={<EvaluationIcon />}
         title={state ? 'No evaluations in this state' : 'No evaluations yet'}
-        description={
-          state
-            ? 'Try another state.'
-            : 'An evaluation is one checkpoint measured on test data. A run reports them from its test stage; scored on a suite, one can be ranked and put on a leaderboard.'
-        }
+        description={state ? 'Try another state.' : CONCEPTS.evaluations}
       />
     );
   } else if (compact) {

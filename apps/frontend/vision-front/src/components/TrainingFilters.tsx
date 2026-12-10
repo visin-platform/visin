@@ -59,7 +59,7 @@ export const TrainingFilters: React.FC<TrainingFiltersProps> = ({
         }}
       >
         <TextField
-          placeholder="Search trainings..."
+          placeholder="Search runs..."
           value={searchTerm}
           onChange={(e) => onSearchChange(e.target.value)}
           variant="outlined"

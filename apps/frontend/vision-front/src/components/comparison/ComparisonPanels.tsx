@@ -1,5 +1,6 @@
 import React from 'react';
 import { Alert, Box, Typography } from '@mui/material';
+import ConfigDifferences from './ConfigDifferences';
 import ComparisonTable from './ComparisonTable';
 import TrainingClassIoUTable from './TrainingClassIoUTable';
 import TrainingValidationMetricsTable from './TrainingValidationMetricsTable';
@@ -25,6 +26,8 @@ export const TrainingMetricsPanel: React.FC<
       Training Metrics Comparison
     </Typography>
 
+    {comparisonData.length > 1 && <ConfigDifferences comparisonData={comparisonData} />}
+
     {/* Number Formatting Controls */}
     <NumberFormattingControls
       decimals={decimals}
@@ -46,7 +49,7 @@ export const TrainingMetricsPanel: React.FC<
         </Box>
       </>
     ) : (
-      <Alert severity="info">No training data available for comparison.</Alert>
+      <Alert severity="info">No run data to compare.</Alert>
     )}
   </Box>
 );

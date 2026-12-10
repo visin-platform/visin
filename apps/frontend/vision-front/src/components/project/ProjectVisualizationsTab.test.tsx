@@ -188,7 +188,7 @@ describe('ProjectVisualizationsTab', () => {
     mockedViz.getVisualizationsByTraining.mockRejectedValue(new Error('down'));
     renderTab();
 
-    expect(await screen.findByText('Could not load the visualizations.')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('down');
   });
 
   it('takes the runs a page at a time, and shows older ones on request', async () => {

@@ -89,7 +89,7 @@ describe('ProjectTabs', () => {
     expect(screen.queryByText(/^readme:/)).not.toBeInTheDocument();
   });
 
-  it('counts what is behind the Evaluations, Visualizations and Benchmarks tabs, once there is any', () => {
+  it('counts what is behind the Evaluations and Benchmarks tabs, and leaves out an empty Visualizations', () => {
     render(
       <ProjectTabs
         {...baseProps}
@@ -98,24 +98,28 @@ describe('ProjectTabs', () => {
     );
 
     expect(screen.getByRole('tab', { name: 'Evaluations 3' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Visualizations' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: /^Visualizations/ })).not.toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Benchmarks 12' })).toBeInTheDocument();
   });
 
   it('renders the tab content matching each name', () => {
-    const { rerender } = render(<ProjectTabs {...baseProps} tab="trainings" />);
+    const filled = {
+      ...baseProps,
+      dashboardStats: { testResultsCount: 1, visualizationsCount: 2, benchmarksCount: 3 }
+    };
+    const { rerender } = render(<ProjectTabs {...filled} tab="trainings" />);
     expect(screen.getByText('trainings-tab')).toBeInTheDocument();
 
-    rerender(<ProjectTabs {...baseProps} tab="evaluations" />);
+    rerender(<ProjectTabs {...filled} tab="evaluations" />);
     expect(screen.getByText('evaluations-tab')).toBeInTheDocument();
 
-    rerender(<ProjectTabs {...baseProps} tab="visualizations" />);
+    rerender(<ProjectTabs {...filled} tab="visualizations" />);
     expect(screen.getByText('visualizations-tab')).toBeInTheDocument();
 
-    rerender(<ProjectTabs {...baseProps} tab="benchmarks" />);
+    rerender(<ProjectTabs {...filled} tab="benchmarks" />);
     expect(screen.getByText('benchmarks-tab')).toBeInTheDocument();
 
-    rerender(<ProjectTabs {...baseProps} tab="comparisons" />);
+    rerender(<ProjectTabs {...filled} tab="comparisons" />);
     expect(screen.getByText('comparisons-tab')).toBeInTheDocument();
   });
 
@@ -171,7 +175,7 @@ describe('ProjectTabs', () => {
     const onTabChange = vi.fn();
     render(<ProjectTabs {...baseProps} onTabChange={onTabChange} />);
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Trainings' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Runs' }));
 
     expect(onTabChange).toHaveBeenCalledWith('trainings');
   });

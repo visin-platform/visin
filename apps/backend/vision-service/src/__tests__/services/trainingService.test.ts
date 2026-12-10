@@ -58,6 +58,13 @@ vi.mock('../../models/Benchmark', async () => {
   }))();
   return Object.assign({ default: module }, module);
 });
+vi.mock('../../models/Config', async () => {
+  const module = await (() => ({
+    __esModule: true,
+    default: { find: vi.fn() }
+  }))();
+  return Object.assign({ default: module }, module);
+});
 vi.mock('../../models/Project', async () => {
   const module = await (() => ({
     __esModule: true,
@@ -107,6 +114,7 @@ import Evaluation from '../../models/Evaluation';
 import Benchmark from '../../models/Benchmark';
 import Project from '../../models/Project';
 import Comparison from '../../models/Comparison';
+import Config from '../../models/Config';
 import { Types } from 'mongoose';
 import { latestResultsByRun } from '../../services/resultAggregation';
 import { checkProjectAccess, getVisibleProjectIds } from '../../services/projectAccessService';
@@ -117,6 +125,7 @@ const mockedEvaluation = Evaluation as unknown as Record<string, Mock>;
 const mockedBenchmark = Benchmark as unknown as Record<string, Mock>;
 const mockedProject = Project as unknown as Record<string, Mock>;
 const mockedComparison = Comparison as unknown as Record<string, Mock>;
+const mockedConfig = Config as unknown as Record<string, Mock>;
 const mockedCheckAccess = checkProjectAccess as Mock;
 const mockedVisibleProjects = getVisibleProjectIds as Mock;
 const mockedAggregated = latestResultsByRun as Mock;
@@ -1000,6 +1009,48 @@ describe('compareTrainings', () => {
       trainingsWithTestResults: 1,
       trainingsWithBenchmarks: 1
     });
+  });
+
+  it("gives each run the config the caller can read, scoped to the caller's projects", async () => {
+    const readableId = 'b'.repeat(24);
+    const hiddenId = 'c'.repeat(24);
+    mockedTraining.find.mockResolvedValue([
+      trainingDoc('t1', { configId: readableId }),
+      trainingDoc('t2', { configId: hiddenId }),
+      trainingDoc('t3')
+    ]);
+    mockedCheckAccess.mockResolvedValue(true);
+    const sort = vi.fn().mockReturnValue(lean([]));
+    mockedEpoch.find.mockReturnValue({ select: vi.fn().mockReturnValue({ sort }) });
+    mockedAggregated.mockResolvedValue({ comparison: [] });
+    mockedBenchmark.find.mockReturnValue({ populate: vi.fn().mockResolvedValue([]) });
+    mockedVisibleProjects.mockResolvedValue(['p1']);
+    const select = vi
+      .fn()
+      .mockReturnValue(lean([{ _id: { toString: () => readableId }, config_name: 'base', config_data: { lr: 0.01 } }]));
+    mockedConfig.find.mockReturnValue({ select });
+
+    const result = await trainingService.compareTrainings('u1', ['t1', 't2', 't3']);
+
+    const filter = mockedConfig.find.mock.calls[0][0];
+    expect(filter.$and[0]).toEqual({ _id: { $in: [readableId, hiddenId] } });
+    expect(filter.$and[1].$or[0]).toEqual({ projectId: { $in: ['p1'] } });
+    expect(result.comparison.map((entry) => entry.config)).toEqual([{ name: 'base', data: { lr: 0.01 } }, null, null]);
+  });
+
+  it('does not look configs up when no compared run has one', async () => {
+    mockedConfig.find.mockClear();
+    mockedTraining.find.mockResolvedValue([trainingDoc('t1')]);
+    mockedCheckAccess.mockResolvedValue(true);
+    const sort = vi.fn().mockReturnValue(lean([]));
+    mockedEpoch.find.mockReturnValue({ select: vi.fn().mockReturnValue({ sort }) });
+    mockedAggregated.mockResolvedValue({ comparison: [] });
+    mockedBenchmark.find.mockReturnValue({ populate: vi.fn().mockResolvedValue([]) });
+
+    const result = await trainingService.compareTrainings('u1', ['t1']);
+
+    expect(mockedConfig.find).not.toHaveBeenCalled();
+    expect(result.comparison[0].config).toBeNull();
   });
 
   it('handles trainings with no epochs, results, or benchmarks', async () => {

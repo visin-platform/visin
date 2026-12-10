@@ -50,7 +50,7 @@ test('home shows real activity trends and opens the analyst on the latest run on
   await page.goto('/');
   await expect(page.getByRole('heading', { name: /Alice/ })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Summary' }).getByText('8.5')).toBeVisible();
-  await expect(page.getByRole('img', { name: 'Trainings per week, last eight weeks (UTC)' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Runs per week, last eight weeks (UTC)' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Ask the analyst' })).toBeVisible();
   await page.screenshot({ path: `/tmp/visin-home-${test.info().project.name}.png`, fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });

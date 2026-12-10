@@ -186,7 +186,7 @@ describe('VisualizationsPage', () => {
     renderPage();
     await waitFor(() => expect(screen.getByText('Training One')).toBeInTheDocument());
 
-    fireEvent.click(screen.getByText('Compare Trainings'));
+    fireEvent.click(screen.getByText('Compare Runs'));
 
     const chips = screen.getAllByText('○');
     fireEvent.click(chips[0]);
@@ -203,7 +203,7 @@ describe('VisualizationsPage', () => {
     renderPage();
     await waitFor(() => expect(screen.getByText('Training One')).toBeInTheDocument());
 
-    fireEvent.click(screen.getByText('Compare Trainings'));
+    fireEvent.click(screen.getByText('Compare Runs'));
     fireEvent.click(screen.getByText('○'));
 
     // Only 1 selected - "View Comparison" button doesn't render until > 0 selected,

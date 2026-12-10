@@ -1,6 +1,6 @@
 import { useWriteCapabilities } from '../../queries/useWriteCapabilities';
 import React, { useState } from 'react';
-import { useCompactLayout, livePalette } from '@visin/frontend-core';
+import { useCompactLayout, livePalette, QueryState } from '@visin/frontend-core';
 import { MobileListRow } from '../common/MobileList';
 import {
   Box,
@@ -35,6 +35,7 @@ import {
   useProjectComparisons,
   useSaveComparison
 } from '../../queries/useComparisons';
+import { CONCEPTS } from '../../utils/concepts';
 
 interface ProjectComparisonsTabProps {
   projectId: string;
@@ -63,10 +64,15 @@ const ProjectComparisonsTab: React.FC<ProjectComparisonsTabProps> = ({ projectId
   const [isDeleting, setIsDeleting] = useState(false);
 
   // Fetch comparisons for this project
-  const { data: comparisonsResponse, isLoading: isComparisonsLoading } = useProjectComparisons(projectId);
+  const comparisonsQuery = useProjectComparisons(projectId);
+  const comparisonsResponse = comparisonsQuery.data;
 
   // Fetch trainings for the project
-  const { data: trainingsResponse, isLoading: isTrainingsLoading } = useComparableTrainings(projectId, modalOpen);
+  const {
+    data: trainingsResponse,
+    isLoading: isTrainingsLoading,
+    error: trainingsError
+  } = useComparableTrainings(projectId, modalOpen);
 
   // Create/update comparison mutation
   const saveComparisonMutation = useSaveComparison(projectId, () => handleCloseModal());
@@ -176,112 +182,120 @@ const ProjectComparisonsTab: React.FC<ProjectComparisonsTabProps> = ({ projectId
         )}
       </Box>
 
-      {isComparisonsLoading ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-          <CircularProgress />
-        </Box>
-      ) : comparisons.length === 0 ? (
-        <Alert severity="info">No comparisons found. Create your first comparison to get started.</Alert>
-      ) : compact ? (
-        <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider', overflow: 'hidden' }}>
-          {comparisons.map((comparison) => (
-            <MobileListRow
-              key={comparison._id}
-              onClick={() => handleComparisonClick(comparison)}
-              title={comparison.name}
-              meta={`${comparison.itemIds.length} items`}
-              footer={formatDateTime(comparison.createdAt)}
-              actionsLabel={`Actions for ${comparison.name}`}
-              actions={
-                isAuthenticated
-                  ? [
-                      {
-                        label: 'Edit',
-                        icon: <EditIcon fontSize="small" />,
-                        onClick: () => handleEditComparison(comparison)
-                      },
-                      {
-                        label: 'Delete',
-                        icon: <DeleteIcon fontSize="small" />,
-                        onClick: () => handleDeleteComparison(comparison),
-                        danger: true
-                      }
-                    ]
-                  : []
-              }
-            />
-          ))}
-        </Paper>
-      ) : (
-        <TableContainer component={Paper} elevation={0} sx={{ border: '1px solid', borderColor: 'divider' }}>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableCell>Name</TableCell>
-                <TableCell>Items</TableCell>
-                <TableCell>Created</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 600 }}>
-                  Actions
-                </TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
+      <QueryState
+        query={comparisonsQuery}
+        loading={
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+            <CircularProgress />
+          </Box>
+        }
+        errorText="Comparisons could not be loaded."
+        isEmpty={(response) => (response.data?.comparisons ?? []).length === 0}
+        empty={<Alert severity="info">No comparisons yet. {CONCEPTS.comparisons}</Alert>}
+      >
+        {() =>
+          compact ? (
+            <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider', overflow: 'hidden' }}>
               {comparisons.map((comparison) => (
-                <TableRow
+                <MobileListRow
                   key={comparison._id}
-                  hover
-                  sx={{ cursor: 'pointer' }}
                   onClick={() => handleComparisonClick(comparison)}
-                >
-                  <TableCell>{comparison.name}</TableCell>
-                  <TableCell>{comparison.itemIds.length} items</TableCell>
-                  <TableCell>{formatDateTime(comparison.createdAt)}</TableCell>
-                  <TableCell align="center">
-                    <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'center' }}>
-                      {isAuthenticated && (
-                        <>
-                          <Tooltip title="Edit comparison">
-                            <IconButton
-                              size="small"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                handleEditComparison(comparison);
-                              }}
-                              sx={{
-                                color: livePalette(theme).text.secondary,
-                                '&:hover': { color: livePalette(theme).primary.main }
-                              }}
-                            >
-                              <EditIcon fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
-                          <Tooltip title="Delete comparison">
-                            <IconButton
-                              size="small"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                handleDeleteComparison(comparison);
-                              }}
-                              sx={{
-                                color: livePalette(theme).text.secondary,
-                                '&:hover': { color: livePalette(theme).error.main }
-                              }}
-                            >
-                              <DeleteIcon fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
-                        </>
-                      )}
-                    </Box>
-                  </TableCell>
-                </TableRow>
+                  title={comparison.name}
+                  meta={`${comparison.itemIds.length} items`}
+                  footer={formatDateTime(comparison.createdAt)}
+                  actionsLabel={`Actions for ${comparison.name}`}
+                  actions={
+                    isAuthenticated
+                      ? [
+                          {
+                            label: 'Edit',
+                            icon: <EditIcon fontSize="small" />,
+                            onClick: () => handleEditComparison(comparison)
+                          },
+                          {
+                            label: 'Delete',
+                            icon: <DeleteIcon fontSize="small" />,
+                            onClick: () => handleDeleteComparison(comparison),
+                            danger: true
+                          }
+                        ]
+                      : []
+                  }
+                />
               ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      )}
+            </Paper>
+          ) : (
+            <TableContainer component={Paper} elevation={0} sx={{ border: '1px solid', borderColor: 'divider' }}>
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableCell>Name</TableCell>
+                    <TableCell>Items</TableCell>
+                    <TableCell>Created</TableCell>
+                    <TableCell align="center" sx={{ fontWeight: 600 }}>
+                      Actions
+                    </TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {comparisons.map((comparison) => (
+                    <TableRow
+                      key={comparison._id}
+                      hover
+                      sx={{ cursor: 'pointer' }}
+                      onClick={() => handleComparisonClick(comparison)}
+                    >
+                      <TableCell>{comparison.name}</TableCell>
+                      <TableCell>{comparison.itemIds.length} items</TableCell>
+                      <TableCell>{formatDateTime(comparison.createdAt)}</TableCell>
+                      <TableCell align="center">
+                        <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'center' }}>
+                          {isAuthenticated && (
+                            <>
+                              <Tooltip title="Edit comparison">
+                                <IconButton
+                                  size="small"
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    handleEditComparison(comparison);
+                                  }}
+                                  sx={{
+                                    color: livePalette(theme).text.secondary,
+                                    '&:hover': { color: livePalette(theme).primary.main }
+                                  }}
+                                >
+                                  <EditIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                              <Tooltip title="Delete comparison">
+                                <IconButton
+                                  size="small"
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    handleDeleteComparison(comparison);
+                                  }}
+                                  sx={{
+                                    color: livePalette(theme).text.secondary,
+                                    '&:hover': { color: livePalette(theme).error.main }
+                                  }}
+                                >
+                                  <DeleteIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                            </>
+                          )}
+                        </Box>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )
+        }
+      </QueryState>
 
       {/* Create/Edit Comparison Modal */}
       <Dialog open={modalOpen} onClose={handleCloseModal} maxWidth="md" fullWidth>
@@ -315,6 +329,7 @@ const ProjectComparisonsTab: React.FC<ProjectComparisonsTabProps> = ({ projectId
               onTrainingToggle={handleItemToggle}
               maxSelections={20}
               isLoading={isLoadingItems}
+              error={trainingsError}
             />
           </Box>
         </DialogContent>

@@ -259,7 +259,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Compare trainings */
+        /**
+         * Compare trainings
+         * @description Each entry carries the run's metrics, epochs, latest evaluation results (`aggregatedTestResults`), latest benchmark and its config (`config`, `{ name, data }`), which is null when the run has none or the caller cannot read it. Runs the caller cannot read are left out.
+         */
         post: operations["compareTrainings"];
         delete?: never;
         options?: never;

@@ -6,7 +6,7 @@ import type { VisitKind } from '@visin/frontend-core';
 const KINDS: Record<VisitKind, { label: string; icon: ReactNode }> = {
   project: { label: 'Project', icon: <Folder fontSize="small" /> },
   dataset: { label: 'Dataset', icon: <PhotoLibrary fontSize="small" /> },
-  training: { label: 'Training', icon: <ModelTraining fontSize="small" /> },
+  training: { label: 'Run', icon: <ModelTraining fontSize="small" /> },
   person: { label: 'Person', icon: <Person fontSize="small" /> },
   group: { label: 'Group', icon: <Groups fontSize="small" /> }
 };

@@ -314,7 +314,7 @@ const TrainingClassIoUTable: React.FC<TrainingClassIoUTableProps> = ({
           <TableHead>
             <TableRow sx={{ bgcolor: 'background.default' }}>
               <SortableTableCell {...sort} column="training" align="left">
-                Training
+                Run
               </SortableTableCell>
               {classIoUData.map((classData) => (
                 <SortableTableCell {...sort} key={classData.className} column={classData.className} align="center">

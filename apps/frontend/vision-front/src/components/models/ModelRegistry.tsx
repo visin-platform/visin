@@ -256,7 +256,7 @@ const ModelRegistry: React.FC<ModelRegistryProps> = ({ projectId, datasetId, tit
             </Button>
           ) : (
             <Button variant="contained" component={RouterLink} to="/trainings">
-              View trainings
+              View runs
             </Button>
           )
         }

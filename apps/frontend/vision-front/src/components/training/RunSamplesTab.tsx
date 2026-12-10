@@ -18,7 +18,7 @@ import {
   Typography
 } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
-import { useCompactLayout } from '@visin/frontend-core';
+import { useCompactLayout, QueryState } from '@visin/frontend-core';
 import { MobileListRow } from '../common/MobileList';
 import { type RunSample } from '../../services/runSampleService';
 import type { Training } from '../../types/training';
@@ -125,113 +125,118 @@ const RunSamplesTab: React.FC<{ training: Pick<Training, '_id' | 'suite'> }> = (
       <Box>
         <CropSourcePicker value={source} onChange={setSource} />
       </Box>
-      {rows.isLoading ? (
-        <CircularProgress aria-label="Loading samples" />
-      ) : rows.isError ? (
-        <Alert severity="error">
-          {rows.error instanceof Error ? rows.error.message : 'Could not load the samples.'}
-        </Alert>
-      ) : !rows.data?.samples.length ? (
-        <Alert severity="info">No samples match these filters.</Alert>
-      ) : (
-        <Paper variant="outlined">
-          <Typography variant="body2" color="text.secondary" sx={{ px: 2, pt: 1.5 }}>
-            {total.toLocaleString()} {total === 1 ? 'sample matches' : 'samples match'}
-          </Typography>
-          {compact ? (
-            // On a phone, one sample per row: what was judged on a line, the decisions side by side, the reply below.
-            <Box role="list" aria-label="Samples">
-              {rows.data.samples.map((sample) => (
-                <Box role="listitem" key={sample.id}>
-                  <MobileListRow
-                    title={sample.id}
-                    meta={filterAttrs
-                      .map(
-                        (attr) =>
-                          `${attr.key} ${sample.attrs[attr.key] === undefined ? '-' : String(sample.attrs[attr.key])}`
-                      )
-                      .join(' · ')}
-                    figures={[
-                      ...fieldKeys.map((key) => ({ label: key, value: sample.fields[key] ?? '-' })),
-                      { label: 'latency', value: latency(sample.latencyMs) }
-                    ]}
-                    footer={
-                      <>
-                        <Box sx={{ overflowWrap: 'anywhere' }}>{reply(sample)}</Box>
+      <QueryState
+        query={rows}
+        loading={<CircularProgress aria-label="Loading samples" />}
+        errorText="Could not load the samples."
+        isEmpty={(data) => !data.samples.length}
+        empty={<Alert severity="info">No samples match these filters.</Alert>}
+      >
+        {(data) => (
+          <Paper variant="outlined">
+            <Typography variant="body2" color="text.secondary" sx={{ px: 2, pt: 1.5 }}>
+              {total.toLocaleString()} {total === 1 ? 'sample matches' : 'samples match'}
+            </Typography>
+            {compact ? (
+              // On a phone, one sample per row: what was judged on a line, the decisions side by side, the reply below.
+              <Box role="list" aria-label="Samples">
+                {data.samples.map((sample) => (
+                  <Box role="listitem" key={sample.id}>
+                    <MobileListRow
+                      title={sample.id}
+                      meta={filterAttrs
+                        .map(
+                          (attr) =>
+                            `${attr.key} ${sample.attrs[attr.key] === undefined ? '-' : String(sample.attrs[attr.key])}`
+                        )
+                        .join(' · ')}
+                      figures={[
+                        ...fieldKeys.map((key) => ({ label: key, value: sample.fields[key] ?? '-' })),
+                        { label: 'latency', value: latency(sample.latencyMs) }
+                      ]}
+                      footer={
+                        <>
+                          <Box sx={{ overflowWrap: 'anywhere' }}>{reply(sample)}</Box>
+                          {crops && (
+                            <Box sx={{ mt: 1 }}>
+                              <JudgeCrop
+                                sample={sample}
+                                datasetId={source.datasetId}
+                                group={source.group}
+                                maxHeight={160}
+                              />
+                            </Box>
+                          )}
+                        </>
+                      }
+                    />
+                  </Box>
+                ))}
+              </Box>
+            ) : (
+              <TableContainer tabIndex={0} role="region" aria-label="Samples table">
+                <Table size="small" aria-label="Samples">
+                  <TableHead>
+                    <TableRow>
+                      {crops && <TableCell>Crop</TableCell>}
+                      <TableCell>Sample</TableCell>
+                      {filterAttrs.map((attr) => (
+                        <TableCell key={attr.key}>{attr.key}</TableCell>
+                      ))}
+                      {fieldKeys.map((key) => (
+                        <TableCell key={key}>{key}</TableCell>
+                      ))}
+                      <TableCell>Reply</TableCell>
+                      <TableCell align="right">Latency</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {data.samples.map((sample) => (
+                      <TableRow key={sample.id}>
                         {crops && (
-                          <Box sx={{ mt: 1 }}>
+                          <TableCell sx={{ width: 120 }}>
                             <JudgeCrop
                               sample={sample}
                               datasetId={source.datasetId}
                               group={source.group}
-                              maxHeight={160}
+                              maxHeight={96}
                             />
-                          </Box>
+                          </TableCell>
                         )}
-                      </>
-                    }
-                  />
-                </Box>
-              ))}
-            </Box>
-          ) : (
-            <TableContainer tabIndex={0} role="region" aria-label="Samples table">
-              <Table size="small" aria-label="Samples">
-                <TableHead>
-                  <TableRow>
-                    {crops && <TableCell>Crop</TableCell>}
-                    <TableCell>Sample</TableCell>
-                    {filterAttrs.map((attr) => (
-                      <TableCell key={attr.key}>{attr.key}</TableCell>
-                    ))}
-                    {fieldKeys.map((key) => (
-                      <TableCell key={key}>{key}</TableCell>
-                    ))}
-                    <TableCell>Reply</TableCell>
-                    <TableCell align="right">Latency</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {rows.data.samples.map((sample) => (
-                    <TableRow key={sample.id}>
-                      {crops && (
-                        <TableCell sx={{ width: 120 }}>
-                          <JudgeCrop sample={sample} datasetId={source.datasetId} group={source.group} maxHeight={96} />
+                        <TableCell sx={{ overflowWrap: 'anywhere' }}>{sample.id}</TableCell>
+                        {filterAttrs.map((attr) => (
+                          <TableCell key={attr.key}>
+                            {sample.attrs[attr.key] === undefined ? '-' : String(sample.attrs[attr.key])}
+                          </TableCell>
+                        ))}
+                        {fieldKeys.map((key) => (
+                          <TableCell key={key}>{sample.fields[key] ?? '-'}</TableCell>
+                        ))}
+                        <TableCell sx={{ maxWidth: 280, overflowWrap: 'anywhere' }}>{reply(sample)}</TableCell>
+                        <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                          {latency(sample.latencyMs)}
                         </TableCell>
-                      )}
-                      <TableCell sx={{ overflowWrap: 'anywhere' }}>{sample.id}</TableCell>
-                      {filterAttrs.map((attr) => (
-                        <TableCell key={attr.key}>
-                          {sample.attrs[attr.key] === undefined ? '-' : String(sample.attrs[attr.key])}
-                        </TableCell>
-                      ))}
-                      {fieldKeys.map((key) => (
-                        <TableCell key={key}>{sample.fields[key] ?? '-'}</TableCell>
-                      ))}
-                      <TableCell sx={{ maxWidth: 280, overflowWrap: 'anywhere' }}>{reply(sample)}</TableCell>
-                      <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-                        {latency(sample.latencyMs)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          )}
-          <TablePagination
-            component="div"
-            count={total}
-            page={page}
-            rowsPerPage={limit}
-            rowsPerPageOptions={PAGE_SIZES}
-            onPageChange={(_event, next) => setPage(next)}
-            onRowsPerPageChange={(event) => {
-              setLimit(Number(event.target.value));
-              setPage(0);
-            }}
-          />
-        </Paper>
-      )}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            )}
+            <TablePagination
+              component="div"
+              count={total}
+              page={page}
+              rowsPerPage={limit}
+              rowsPerPageOptions={PAGE_SIZES}
+              onPageChange={(_event, next) => setPage(next)}
+              onRowsPerPageChange={(event) => {
+                setLimit(Number(event.target.value));
+                setPage(0);
+              }}
+            />
+          </Paper>
+        )}
+      </QueryState>
     </Box>
   );
 };

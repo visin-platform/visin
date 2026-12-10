@@ -86,7 +86,7 @@ const benchmarkTrainingName = (benchmark: Benchmark) =>
   benchmark.training_id && typeof benchmark.training_id === 'object' && 'name' in benchmark.training_id
     ? benchmark.training_id.name
     : benchmark.training_uuid
-      ? 'Unknown Training'
+      ? 'Unknown Run'
       : 'Standalone';
 
 const BenchmarksPage: React.FC = () => {
@@ -250,7 +250,7 @@ const BenchmarksPage: React.FC = () => {
             <TableHead>
               <TableRow sx={{ bgcolor: tint(livePalette(theme).primary.main, 0.02) }}>
                 <TableCell sx={{ fontWeight: 600 }}></TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Training Name</TableCell>
+                <TableCell sx={{ fontWeight: 600 }}>Run Name</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>Mean FPS</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>Parameters (M)</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>FLOPs (G)</TableCell>

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { PageHeader } from '@visin/frontend-core';
+import { PageHeader, QueryState } from '@visin/frontend-core';
 import {
-  Alert,
   Box,
   Chip,
   CircularProgress,
@@ -103,51 +102,55 @@ const ToolUsageTab: React.FC = () => {
         }
       />
       <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: '16px' }}>
-        {summary.isLoading ? (
-          <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
-            <CircularProgress />
-          </Box>
-        ) : summary.error ? (
-          <Alert severity="error" sx={{ borderRadius: 2 }}>
-            {summary.error.message}
-          </Alert>
-        ) : usage.length === 0 ? (
-          <Box sx={{ py: 6, textAlign: 'center' }}>
-            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              No tool calls in this window. Connect an assistant and ask it about a project.
-            </Typography>
-          </Box>
-        ) : (
-          <>
-            <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
-              {number(totalCalls)} calls, about {number(totalTokens)} tokens over {summary.data?.windowDays} days.
-            </Typography>
-            <Box sx={{ overflowX: 'auto' }}>
-              <Table size="small">
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Tool</TableCell>
-                    <TableCell align="right">Calls</TableCell>
-                    <TableCell align="right">Total tokens</TableCell>
-                    <TableCell align="right">Avg</TableCell>
-                    <TableCell align="right">Largest</TableCell>
-                    <TableCell align="right">Avg time</TableCell>
-                    <TableCell align="right">Failed</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {usage.map((row) => (
-                    <UsageRow key={row.tool} row={row} worst={worst} />
-                  ))}
-                </TableBody>
-              </Table>
+        <QueryState
+          query={summary}
+          loading={
+            <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
+              <CircularProgress />
             </Box>
-            <Typography variant="caption" sx={{ color: 'text.secondary', mt: 2, display: 'block' }}>
-              Token counts are estimated at four characters each — close enough to tell an expensive tool from a cheap
-              one, not a billing figure.
-            </Typography>
-          </>
-        )}
+          }
+          errorText="Tool usage could not be loaded."
+          isEmpty={(data) => (data.usage ?? []).length === 0}
+          empty={
+            <Box sx={{ py: 6, textAlign: 'center' }}>
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                No tool calls in this window. Connect an assistant and ask it about a project.
+              </Typography>
+            </Box>
+          }
+        >
+          {(data) => (
+            <>
+              <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
+                {number(totalCalls)} calls, about {number(totalTokens)} tokens over {data.windowDays} days.
+              </Typography>
+              <Box sx={{ overflowX: 'auto' }}>
+                <Table size="small">
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>Tool</TableCell>
+                      <TableCell align="right">Calls</TableCell>
+                      <TableCell align="right">Total tokens</TableCell>
+                      <TableCell align="right">Avg</TableCell>
+                      <TableCell align="right">Largest</TableCell>
+                      <TableCell align="right">Avg time</TableCell>
+                      <TableCell align="right">Failed</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {usage.map((row) => (
+                      <UsageRow key={row.tool} row={row} worst={worst} />
+                    ))}
+                  </TableBody>
+                </Table>
+              </Box>
+              <Typography variant="caption" sx={{ color: 'text.secondary', mt: 2, display: 'block' }}>
+                Token counts are estimated at four characters each — close enough to tell an expensive tool from a cheap
+                one, not a billing figure.
+              </Typography>
+            </>
+          )}
+        </QueryState>
       </Paper>
 
       <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: '16px', mt: 3 }}>
@@ -155,52 +158,55 @@ const ToolUsageTab: React.FC = () => {
           Recent calls
         </Typography>
 
-        {recent.isLoading ? (
-          <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-            <CircularProgress />
-          </Box>
-        ) : recent.error ? (
-          <Alert severity="error" sx={{ borderRadius: 2 }}>
-            {recent.error.message}
-          </Alert>
-        ) : (recent.data?.length ?? 0) === 0 ? (
-          <Typography variant="body2" sx={{ color: 'text.secondary', py: 2 }}>
-            Nothing recorded yet.
-          </Typography>
-        ) : (
-          <Box sx={{ overflowX: 'auto' }}>
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  <TableCell>When</TableCell>
-                  <TableCell>Tool</TableCell>
-                  <TableCell>By</TableCell>
-                  <TableCell align="right">Tokens</TableCell>
-                  <TableCell align="right">Time</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {recent.data?.map((call, index) => (
-                  <TableRow key={`${call.at}-${index}`}>
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{time(call.at)}</TableCell>
-                    <TableCell sx={{ fontFamily: 'monospace' }}>
-                      {call.tool}
-                      {call.failed && <Chip size="small" color="warning" label="failed" sx={{ ml: 1 }} />}
-                    </TableCell>
-                    <TableCell>
-                      {call.actorLabel}
-                      <Typography variant="caption" sx={{ color: 'text.secondary', ml: 0.5 }}>
-                        ({call.actorKind === 'oauth' ? 'connected app' : 'API key'})
-                      </Typography>
-                    </TableCell>
-                    <TableCell align="right">{number(call.tokens)}</TableCell>
-                    <TableCell align="right">{duration(call.ms)}</TableCell>
+        <QueryState
+          query={recent}
+          loading={
+            <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+              <CircularProgress />
+            </Box>
+          }
+          errorText="Recent calls could not be loaded."
+          empty={
+            <Typography variant="body2" sx={{ color: 'text.secondary', py: 2 }}>
+              Nothing recorded yet.
+            </Typography>
+          }
+        >
+          {(calls) => (
+            <Box sx={{ overflowX: 'auto' }}>
+              <Table size="small">
+                <TableHead>
+                  <TableRow>
+                    <TableCell>When</TableCell>
+                    <TableCell>Tool</TableCell>
+                    <TableCell>By</TableCell>
+                    <TableCell align="right">Tokens</TableCell>
+                    <TableCell align="right">Time</TableCell>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Box>
-        )}
+                </TableHead>
+                <TableBody>
+                  {calls.map((call, index) => (
+                    <TableRow key={`${call.at}-${index}`}>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{time(call.at)}</TableCell>
+                      <TableCell sx={{ fontFamily: 'monospace' }}>
+                        {call.tool}
+                        {call.failed && <Chip size="small" color="warning" label="failed" sx={{ ml: 1 }} />}
+                      </TableCell>
+                      <TableCell>
+                        {call.actorLabel}
+                        <Typography variant="caption" sx={{ color: 'text.secondary', ml: 0.5 }}>
+                          ({call.actorKind === 'oauth' ? 'connected app' : 'API key'})
+                        </Typography>
+                      </TableCell>
+                      <TableCell align="right">{number(call.tokens)}</TableCell>
+                      <TableCell align="right">{duration(call.ms)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Box>
+          )}
+        </QueryState>
       </Paper>
     </Box>
   );

@@ -19,7 +19,7 @@ const comparison = (epochs: ComparisonEpoch[]): TrainingComparison => ({
   },
   lastEpoch: null,
   epochs,
-  aggregatedEvaluations: null,
+  aggregatedTestResults: null,
   testResultsCount: 0,
   benchmarks: []
 });

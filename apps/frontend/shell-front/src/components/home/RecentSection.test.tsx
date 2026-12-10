@@ -42,7 +42,7 @@ describe('RecentSection', () => {
       'Harbour framesDataset · 2 hours ago',
       'Window ablationsProject · 5 hours ago',
       'Road labGroup · yesterday',
-      'Run 12Training · yesterday'
+      'Run 12Run · yesterday'
     ]);
     expect(rows[0]).toHaveAttribute('href', '/u/ann-lee');
     expect(rows[2]).toHaveAttribute('href', '/projects/window-ablations');

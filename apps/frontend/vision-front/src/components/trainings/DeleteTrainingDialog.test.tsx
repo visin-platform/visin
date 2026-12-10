@@ -5,12 +5,12 @@ import DeleteTrainingDialog from './DeleteTrainingDialog';
 describe('DeleteTrainingDialog', () => {
   it('does not render when closed', () => {
     render(<DeleteTrainingDialog open={false} onClose={vi.fn()} onConfirm={vi.fn()} isDeleting={false} />);
-    expect(screen.queryByText('Delete Training')).not.toBeInTheDocument();
+    expect(screen.queryByText('Delete Run')).not.toBeInTheDocument();
   });
 
   it('renders confirmation text when open', () => {
     render(<DeleteTrainingDialog open={true} onClose={vi.fn()} onConfirm={vi.fn()} isDeleting={false} />);
-    expect(screen.getByText('Delete Training')).toBeInTheDocument();
+    expect(screen.getByText('Delete Run')).toBeInTheDocument();
     expect(screen.getByText(/Are you sure you want to delete this training/)).toBeInTheDocument();
   });
 

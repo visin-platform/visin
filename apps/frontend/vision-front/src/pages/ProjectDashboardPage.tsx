@@ -51,6 +51,8 @@ const ProjectDashboardPage: React.FC = () => {
     isEvaluationsLoading,
     isBenchmarksLoading,
     projectError,
+    evaluationsError,
+    benchmarksError,
     page,
     rowsPerPage,
     sortBy,
@@ -155,8 +157,10 @@ const ProjectDashboardPage: React.FC = () => {
             onSort={handleSort}
             evaluationsResponse={evaluations}
             isEvaluationsLoading={isEvaluationsLoading}
+            evaluationsError={evaluationsError}
             benchmarksResponse={benchmarks}
             isBenchmarksLoading={isBenchmarksLoading}
+            benchmarksError={benchmarksError}
             project={project}
           />
 

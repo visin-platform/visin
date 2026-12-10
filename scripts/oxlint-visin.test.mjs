@@ -140,3 +140,17 @@ test('accepts errorMessage and other uses of an error', () =>
     (status, output) => assert.equal(status, 0, output),
     { config: configOf('apps/backend/vision-service'), name: 'example.ts' }
   ));
+
+test("rejects a query's loading and error states written by hand", () =>
+  lint(
+    'export function A({ q }: { q: { isLoading: boolean; isError: boolean; error: Error | null; data?: string } }) { return <div>{q.isLoading ? <p>…</p> : q.isError ? <p>failed</p> : <p>{q.data}</p>}{q.isPending ? <p>…</p> : q.error ? <p>failed</p> : null}</div>; }',
+    (status, output) => {
+      assert.notEqual(status, 0);
+      assert.equal(output.match(/visin\(no-hand-query-state\)/g)?.length, 2, output);
+    }
+  ));
+test('accepts a mutation label and states of two different queries', () =>
+  lint(
+    'export function A({ save, a, b }: { save: { isPending: boolean }; a: { isLoading: boolean }; b: { isError: boolean } }) { return <div>{save.isPending ? "Saving…" : "Save"}{a.isLoading ? <p>…</p> : b.isError ? <p>failed</p> : null}</div>; }',
+    (status, output) => assert.equal(status, 0, output)
+  ));

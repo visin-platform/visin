@@ -20,6 +20,7 @@ import {
 } from '@mui/icons-material';
 import { livePalette, tint } from '@visin/frontend-core';
 import { Config } from '../types';
+import ConceptLine from './common/ConceptLine';
 
 interface TrainingConfigTabProps {
   config: Config | null | undefined;
@@ -118,6 +119,7 @@ const TrainingConfigTab: React.FC<TrainingConfigTabProps> = ({ config, configLoa
           >
             No configuration linked
           </Typography>
+          <ConceptLine concept="config" />
           <Typography
             variant="body2"
             sx={{

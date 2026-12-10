@@ -31,7 +31,7 @@ const makeTraining = (id: string, name: string, epochs: TrainingComparison['epoc
   },
   lastEpoch: epochs[epochs.length - 1] ?? null,
   epochs,
-  aggregatedEvaluations: null,
+  aggregatedTestResults: null,
   testResultsCount: 0,
   benchmarks: []
 });

@@ -28,7 +28,7 @@ export const TrainingVisualizationsComparisonPage: React.FC = () => {
   const [selectedImage, setSelectedImage] = useState<Visualization | null>(null);
   const [imageModalOpen, setImageModalOpen] = useState(false);
 
-  usePageTitle('Compare Training Visualizations - Vision');
+  usePageTitle('Compare Run Visualizations - Vision');
 
   const idsParam = searchParams.get('ids');
 
@@ -76,7 +76,7 @@ export const TrainingVisualizationsComparisonPage: React.FC = () => {
 
   return (
     <Container maxWidth="xl" sx={{ pb: 4 }}>
-      <PageHeader title="Training Visualizations Comparison" actions={<ShareButton url={window.location.href} />} />
+      <PageHeader title="Run Visualizations Comparison" actions={<ShareButton url={window.location.href} />} />
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
           {error}

@@ -16,7 +16,7 @@ import PersonLink from '../components/PersonLink';
 import { useUserNames } from '../queries/useUserNames';
 import { formatDateTime } from '../utils/dateTime';
 import { CheckCircle, RadioButtonUnchecked } from '@mui/icons-material';
-import { Panel, useToast } from '@visin/frontend-core';
+import { Panel, useToast, QueryState } from '@visin/frontend-core';
 import {
   usePolicy,
   useSavePolicy,
@@ -70,23 +70,19 @@ export default function Policies() {
           Load policy
         </Button>
       </Stack>
-      {query.isPending ? (
-        <CircularProgress aria-label="Loading policy" />
-      ) : query.isError ? (
-        <Alert severity="error">{query.error.message}</Alert>
-      ) : query.data.id === 'global' ? (
-        <GlobalEditor
-          key={`global:${query.data.revision}`}
-          policy={query.data as GlobalPolicy}
-          onSaved={confirmSaved}
-        />
-      ) : (
-        <UserEditor
-          key={`${query.data.id}:${query.data.revision}`}
-          policy={query.data as UserPolicy}
-          onSaved={confirmSaved}
-        />
-      )}
+      <QueryState
+        query={query}
+        loading={<CircularProgress aria-label="Loading policy" />}
+        errorText="The policy could not be loaded."
+      >
+        {(data) =>
+          data.id === 'global' ? (
+            <GlobalEditor key={`global:${data.revision}`} policy={data as GlobalPolicy} onSaved={confirmSaved} />
+          ) : (
+            <UserEditor key={`${data.id}:${data.revision}`} policy={data as UserPolicy} onSaved={confirmSaved} />
+          )
+        }
+      </QueryState>
     </Stack>
   );
 }

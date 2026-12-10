@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { ListSkeleton } from '@visin/frontend-core';
-import { Box, Typography, Button, Card, CardContent, Checkbox, Chip, Alert } from '@mui/material';
+import { ListSkeleton, QueryState } from '@visin/frontend-core';
+import { Box, Typography, Button, Card, CardContent, Checkbox, Chip } from '@mui/material';
 import { Compare as CompareIcon } from '@mui/icons-material';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import type { TrainingVisualizations } from '../../types';
 import { useCompareTrainings } from '../../queries/useComparisons';
 import { useProjectFrames } from '../../queries/useVisualizations';
+import { CONCEPTS } from '../../utils/concepts';
 
 interface ProjectVisualizationsTabProps {
   /** The project's id. */
@@ -27,7 +28,7 @@ const ProjectVisualizationsTab: React.FC<ProjectVisualizationsTabProps> = ({ pro
   const [type, setType] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
-  const { data, isLoading, isError, hasNextPage, fetchNextPage, isFetchingNextPage } = useProjectFrames(
+  const { data, error, hasNextPage, fetchNextPage, isFetchingNextPage } = useProjectFrames(
     projectId,
     type,
     FRAMES_PER_RUN,
@@ -74,7 +75,7 @@ const ProjectVisualizationsTab: React.FC<ProjectVisualizationsTabProps> = ({ pro
             startIcon={<CompareIcon />}
             onClick={() =>
               createComparisonMutation.mutate({
-                name: `Comparison of ${selected.size} trainings (from visualizations)`,
+                name: `Comparison of ${selected.size} runs (from visualizations)`,
                 itemIds: Array.from(selected)
               })
             }
@@ -84,144 +85,148 @@ const ProjectVisualizationsTab: React.FC<ProjectVisualizationsTabProps> = ({ pro
         )}
       </Box>
 
-      {isLoading ? (
-        <ListSkeleton rows={4} label="Loading visualizations" />
-      ) : isError ? (
-        <Alert severity="error">Could not load the visualizations.</Alert>
-      ) : (
-        <>
-          {types.length > 0 && (
-            <Box role="group" aria-label="Visualization type" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 2 }}>
-              <Chip
-                label={`All (${all})`}
-                color={type === '' ? 'primary' : 'default'}
-                variant={type === '' ? 'filled' : 'outlined'}
-                onClick={() => setType('')}
-                aria-pressed={type === ''}
-              />
-              {types.map(([name, count]) => (
+      <QueryState
+        query={{ data, error }}
+        loading={<ListSkeleton rows={4} label="Loading visualizations" />}
+        errorText="Could not load the visualizations."
+      >
+        {() => (
+          <>
+            {types.length > 0 && (
+              <Box
+                role="group"
+                aria-label="Visualization type"
+                sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 2 }}
+              >
                 <Chip
-                  key={name}
-                  label={`${name} (${count})`}
-                  color={type === name ? 'primary' : 'default'}
-                  variant={type === name ? 'filled' : 'outlined'}
-                  onClick={() => setType(type === name ? '' : name)}
-                  aria-pressed={type === name}
+                  label={`All (${all})`}
+                  color={type === '' ? 'primary' : 'default'}
+                  variant={type === '' ? 'filled' : 'outlined'}
+                  onClick={() => setType('')}
+                  aria-pressed={type === ''}
                 />
-              ))}
-            </Box>
-          )}
+                {types.map(([name, count]) => (
+                  <Chip
+                    key={name}
+                    label={`${name} (${count})`}
+                    color={type === name ? 'primary' : 'default'}
+                    variant={type === name ? 'filled' : 'outlined'}
+                    onClick={() => setType(type === name ? '' : name)}
+                    aria-pressed={type === name}
+                  />
+                ))}
+              </Box>
+            )}
 
-          {runs.length > 0 ? (
-            runs.map((training) => {
-              const count = training.visualization_count ?? training.visualizations.length;
-              return (
-                // The whole card opens the run's visualizations: the name is the
-                // link, stretched over the card, with the checkbox lifted above it.
-                <Card
-                  key={training.training_uuid}
-                  sx={{
-                    mb: 3,
-                    position: 'relative',
-                    '&:hover': { borderColor: 'primary.main' },
-                    '&:focus-within': { borderColor: 'primary.main' }
-                  }}
-                >
-                  <CardContent>
-                    <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', mb: 2 }}>
-                      <Checkbox
-                        sx={{ position: 'relative', zIndex: 1 }}
-                        slotProps={{ input: { 'aria-label': `Select ${training.training_name}` } }}
-                        checked={selected.has(training.training_id)}
-                        onChange={() => toggle(training.training_id)}
-                      />
-                      <Typography
-                        variant="h6"
-                        component={RouterLink}
-                        to={`/trainings/${training.training_id}?tab=visualizations`}
+            {runs.length > 0 ? (
+              runs.map((training) => {
+                const count = training.visualization_count ?? training.visualizations.length;
+                return (
+                  // The whole card opens the run's visualizations: the name is the
+                  // link, stretched over the card, with the checkbox lifted above it.
+                  <Card
+                    key={training.training_uuid}
+                    sx={{
+                      mb: 3,
+                      position: 'relative',
+                      '&:hover': { borderColor: 'primary.main' },
+                      '&:focus-within': { borderColor: 'primary.main' }
+                    }}
+                  >
+                    <CardContent>
+                      <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', mb: 2 }}>
+                        <Checkbox
+                          sx={{ position: 'relative', zIndex: 1 }}
+                          slotProps={{ input: { 'aria-label': `Select ${training.training_name}` } }}
+                          checked={selected.has(training.training_id)}
+                          onChange={() => toggle(training.training_id)}
+                        />
+                        <Typography
+                          variant="h6"
+                          component={RouterLink}
+                          to={`/trainings/${training.training_id}?tab=visualizations`}
+                          sx={{
+                            ml: 1,
+                            color: 'inherit',
+                            textDecoration: 'none',
+                            '&::after': { content: '""', position: 'absolute', inset: 0 }
+                          }}
+                        >
+                          {training.training_name}
+                        </Typography>
+                        <Chip label={`${count} visualization${count !== 1 ? 's' : ''}`} size="small" sx={{ ml: 2 }} />
+                      </Box>
+                      <Box
                         sx={{
-                          ml: 1,
-                          color: 'inherit',
-                          textDecoration: 'none',
-                          '&::after': { content: '""', position: 'absolute', inset: 0 }
+                          display: 'grid',
+                          gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))',
+                          gap: 1.5
                         }}
                       >
-                        {training.training_name}
-                      </Typography>
-                      <Chip label={`${count} visualization${count !== 1 ? 's' : ''}`} size="small" sx={{ ml: 2 }} />
-                    </Box>
-                    <Box
-                      sx={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))',
-                        gap: 1.5
-                      }}
-                    >
-                      {training.visualizations.map((frame) => {
-                        const caption = [frame.type, frame.epoch !== undefined ? `epoch ${frame.epoch}` : undefined]
-                          .filter(Boolean)
-                          .join(' · ');
-                        return (
-                          <Box key={frame._id} component="figure" sx={{ m: 0, minWidth: 0 }}>
-                            <Box
-                              sx={{
-                                aspectRatio: '4 / 3',
-                                borderRadius: 1,
-                                overflow: 'hidden',
-                                bgcolor: 'action.hover'
-                              }}
-                            >
-                              {frame.signedUrl && (
-                                <Box
-                                  component="img"
-                                  src={frame.signedUrl}
-                                  alt={caption}
-                                  loading="lazy"
-                                  sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                                />
-                              )}
+                        {training.visualizations.map((frame) => {
+                          const caption = [frame.type, frame.epoch !== undefined ? `epoch ${frame.epoch}` : undefined]
+                            .filter(Boolean)
+                            .join(' · ');
+                          return (
+                            <Box key={frame._id} component="figure" sx={{ m: 0, minWidth: 0 }}>
+                              <Box
+                                sx={{
+                                  aspectRatio: '4 / 3',
+                                  borderRadius: 1,
+                                  overflow: 'hidden',
+                                  bgcolor: 'action.hover'
+                                }}
+                              >
+                                {frame.signedUrl && (
+                                  <Box
+                                    component="img"
+                                    src={frame.signedUrl}
+                                    alt={caption}
+                                    loading="lazy"
+                                    sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                                  />
+                                )}
+                              </Box>
+                              <Typography
+                                component="figcaption"
+                                variant="caption"
+                                noWrap
+                                sx={{ display: 'block', color: 'text.secondary', mt: 0.5 }}
+                              >
+                                {caption}
+                              </Typography>
                             </Box>
-                            <Typography
-                              component="figcaption"
-                              variant="caption"
-                              noWrap
-                              sx={{ display: 'block', color: 'text.secondary', mt: 0.5 }}
-                            >
-                              {caption}
-                            </Typography>
-                          </Box>
-                        );
-                      })}
-                    </Box>
-                    {count > training.visualizations.length && (
-                      <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1.5 }}>
-                        Showing the newest {training.visualizations.length} of {count}.
-                      </Typography>
-                    )}
-                  </CardContent>
-                </Card>
-              );
-            })
-          ) : hasNextPage ? (
-            <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
-              None of the newest runs rendered {type ? `${type} ` : ''}frames.
-            </Typography>
-          ) : (
-            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              {type
-                ? `No ${type} visualizations yet.`
-                : 'No visualizations yet. They are images a run renders, such as predictions or ground truth, in its visualize stage.'}
-            </Typography>
-          )}
-          {hasNextPage && (
-            <Box sx={{ display: 'flex', justifyContent: 'center' }}>
-              <Button variant="outlined" onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
-                {isFetchingNextPage ? 'Loading…' : 'Show older runs'}
-              </Button>
-            </Box>
-          )}
-        </>
-      )}
+                          );
+                        })}
+                      </Box>
+                      {count > training.visualizations.length && (
+                        <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1.5 }}>
+                          Showing the newest {training.visualizations.length} of {count}.
+                        </Typography>
+                      )}
+                    </CardContent>
+                  </Card>
+                );
+              })
+            ) : hasNextPage ? (
+              <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
+                None of the newest runs rendered {type ? `${type} ` : ''}frames.
+              </Typography>
+            ) : (
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                {type ? `No ${type} visualizations yet.` : `No visualizations yet. ${CONCEPTS.visualizations}`}
+              </Typography>
+            )}
+            {hasNextPage && (
+              <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+                <Button variant="outlined" onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
+                  {isFetchingNextPage ? 'Loading…' : 'Show older runs'}
+                </Button>
+              </Box>
+            )}
+          </>
+        )}
+      </QueryState>
     </Box>
   );
 };

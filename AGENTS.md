@@ -29,7 +29,8 @@ Rules for one part of the stack live beside it, and load when you work there. Re
 
 The conventions a machine can check are lint rules in [scripts/oxlint-visin.mjs](scripts/oxlint-visin.mjs)
 (`visin/no-color-literals`, `no-mui-alpha`, `no-theme-palette`, `no-taxonomy-literals`, `no-bare-fetch`,
-`no-hand-envelope`, `no-unchecked-body`, `no-inline-query-key`, `no-hand-error-message`). When a new
+`no-hand-envelope`, `no-unchecked-body`, `no-inline-query-key`, `no-hand-error-message`,
+`no-hand-query-state`). When a new
 rule can be checked that way, add it there rather than only writing it down.
 
 ## Commands
@@ -74,8 +75,8 @@ work) prints the commands for the current change, in order. The rules it applies
 ## Libraries, releases, CI
 
 - Workspaces resolve the libs through `dist/`, so a lib edit is invisible to its consumers until you rebuild it.
-- **Deployed images install the libs from npm.** A new lib export reaches a service only after `npm run release` in
-  the lib and the service pinning that version.
+- **Deployed images install the libs from npm.** Nothing to do by hand: `release.yml` publishes every lib that changed
+  and re-pins its consumers before it builds the images, so a lib change ships in the same release as its consumers.
 - **Pin lib versions exactly, never a range.** A range leaves Docker's cached `npm i` layer in place, which fails as
   `has no exported member`. `npm run release` syncs the pins, and CI's `lib-versions` job fails on drift.
 - **Dependencies:** each image builds from its own directory and lockfile, so every dependency must be in that

@@ -96,9 +96,7 @@ const HubSourceDialog: React.FC<HubSourceDialogProps> = ({
             value={revision}
             onChange={(event) => setRevision(event.target.value)}
             error={Boolean(revisionError) || (touched && !COMMIT.test(revision.trim()))}
-            helperText={
-              revisionError || 'The exact version trainings will use. A branch name can move; a commit cannot.'
-            }
+            helperText={revisionError || 'The exact version runs will use. A branch name can move; a commit cannot.'}
             disabled={busy}
             size="small"
           />
