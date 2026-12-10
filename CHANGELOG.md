@@ -1,5 +1,15 @@
 # Visin Changelog
 
+## [3.1.0](https://github.com/visin-platform/visin/compare/v3.0.0...v3.1.0) (2026-12-10)
+
+### Features
+
+* show what differed between compared runs, call trainings runs, hide empty tabs and use QueryState everywhere ([f3d5ccd](https://github.com/visin-platform/visin/commit/f3d5ccd62a1febe4cd5148426acff299c8f06b36))
+
+### Chores
+
+* **release:** @visin/frontend-core 2.1.0 ([52a3027](https://github.com/visin-platform/visin/commit/52a3027bf79a5653150a4ac4fdcdbddaff683379))
+
 ## [3.0.0](https://github.com/visin-platform/visin/compare/v2.23.2...v3.0.0) (2026-12-09)
 
 ### ⚠ BREAKING CHANGES
