@@ -1,5 +1,15 @@
 # Visin Changelog
 
+## [3.2.0](https://github.com/visin-platform/visin/compare/v3.1.0...v3.2.0) (2026-12-11)
+
+### Features
+
+* report the running release in health, metrics and traces on every backend ([4ec1701](https://github.com/visin-platform/visin/commit/4ec170107642ee0419d207804b8f8be5a9d7bb34))
+
+### Chores
+
+* **release:** @visin/backend-core 2.1.0 ([fd76ebb](https://github.com/visin-platform/visin/commit/fd76ebba79954533ab0d0012c7aa583dc3f0babf))
+
 ## [3.1.0](https://github.com/visin-platform/visin/compare/v3.0.0...v3.1.0) (2026-12-10)
 
 ### Features
