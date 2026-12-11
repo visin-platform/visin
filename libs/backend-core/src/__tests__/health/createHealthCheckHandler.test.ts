@@ -86,6 +86,31 @@ describe('createHealthCheckHandler', () => {
     expect(res2.json.mock.calls[0][0]).not.toHaveProperty('description');
   });
 
+  it('reports the version it is given, on every reply', async () => {
+    const plain = makeRes();
+    await createHealthCheckHandler({ serviceName: 'auth-service', version: '3.0.0' })(req, plain);
+    expect(plain.json).toHaveBeenCalledWith(expect.objectContaining({ version: '3.0.0' }));
+
+    mongooseMock.connection.readyState = 1;
+    const withMongo = makeRes();
+    await createHealthCheckHandler({ serviceName: 'vision-service', checkMongo: true, version: '3.0.0' })(
+      req,
+      withMongo
+    );
+    expect(withMongo.json).toHaveBeenCalledWith(expect.objectContaining({ version: '3.0.0' }));
+  });
+
+  it('reports the release the process was built from by default', async () => {
+    vi.stubEnv('APP_VERSION', '3.1.0');
+    try {
+      const res = makeRes();
+      await createHealthCheckHandler({ serviceName: 'auth-service' })(req, res);
+      expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ version: '3.1.0' }));
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('returns 503 with a generic error when reading the connection state throws', async () => {
     Object.defineProperty(mongooseMock, 'connection', {
       get: () => {
@@ -99,6 +124,8 @@ describe('createHealthCheckHandler', () => {
     await handler(req, res);
 
     expect(res.status).toHaveBeenCalledWith(503);
-    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ status: 'error', error: 'Health check failed' }));
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'error', error: 'Health check failed', version: expect.any(String) })
+    );
   });
 });

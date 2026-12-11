@@ -1,9 +1,12 @@
 import promClient from 'prom-client';
 import type { NextFunction, Request, Response } from 'express';
+import { appVersion } from '../config/version';
 
 const register = new promClient.Registry();
 
-register.setDefaultLabels({ app: process.env.SERVICE_NAME || 'unknown-service' });
+// `version` is the release the image was built from, so a dashboard can tell which
+// one is running and when it changed.
+register.setDefaultLabels({ app: process.env.SERVICE_NAME || 'unknown-service', version: appVersion() });
 promClient.collectDefaultMetrics({ register });
 
 // Each metric names `register` explicitly: left out, prom-client adds it to its

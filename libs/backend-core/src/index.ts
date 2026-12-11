@@ -8,6 +8,7 @@ export { USER_SESSIONS_COLLECTION, SESSION_TOKEN_TYPE, hasSessionTokenType } fro
 
 // Config
 export { requireEnv, assertRequiredEnv } from './config/env';
+export { appVersion } from './config/version';
 
 // Errors
 export {

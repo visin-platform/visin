@@ -8,6 +8,7 @@ import {
   ListToolsRequestSchema
 } from '@modelcontextprotocol/sdk/types.js';
 import {
+  appVersion,
   bearerToken,
   logger,
   looksLikeApiKey,
@@ -23,7 +24,6 @@ import type { ApiKeyScope } from '@visin/backend-core';
 import { SERVED_SCOPES, registerTools } from './tools';
 
 const SERVER_NAME = 'visin';
-const SERVER_VERSION = '1.0.0';
 
 /**
  * Server-level guidance, returned on `initialize` and injected by clients that
@@ -265,7 +265,7 @@ export function createApp() {
   app.get('/', (_req: Request, res: Response) => {
     res.json({
       name: SERVER_NAME,
-      version: SERVER_VERSION,
+      version: appVersion(),
       description: 'Visin MCP server. Connect an assistant to your datasets and training runs.',
       endpoint: `${canonicalUrl()}/mcp`,
       transport: 'streamable-http',
@@ -275,7 +275,7 @@ export function createApp() {
   });
 
   app.get('/health/live', (_req: Request, res: Response) => {
-    res.json({ status: 'ok', service: 'mcp-service' });
+    res.json({ status: 'ok', service: 'mcp-service', version: appVersion() });
   });
 
   /**
@@ -317,7 +317,7 @@ export function createApp() {
       return;
     }
 
-    const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION }, { instructions: SERVER_INSTRUCTIONS });
+    const server = new McpServer({ name: SERVER_NAME, version: appVersion() }, { instructions: SERVER_INSTRUCTIONS });
 
     // The surface is built from the credential's own scopes, so a read-only key
     // is never shown a tool that would 403 on it.

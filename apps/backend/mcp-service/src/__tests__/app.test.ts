@@ -107,7 +107,8 @@ describe('the pages that are not the protocol', () => {
   it('answers a liveness probe', async () => {
     expect(await (await fetch(`${baseUrl}/health/live`)).json()).toEqual({
       status: 'ok',
-      service: 'mcp-service'
+      service: 'mcp-service',
+      version: expect.any(String)
     });
   });
 

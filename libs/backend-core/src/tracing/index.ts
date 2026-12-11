@@ -11,6 +11,7 @@ import { resourceFromAttributes } from '@opentelemetry/resources';
 import { ATTR_SERVICE_NAME, ATTR_SERVICE_VERSION } from '@opentelemetry/semantic-conventions';
 import { routeLabel } from '../metrics';
 import { safeRequestPath } from '../logging/requestDiagnostics';
+import { appVersion } from '../config/version';
 
 // Share of requests that are traced and exported. A tenth is the default; set
 // OTEL_TRACES_SAMPLER_ARG (0 to 1) to change it. A request that arrives already
@@ -39,7 +40,7 @@ export const initTracer = (serviceName: string): Tracer => {
     sampler: new ParentBasedSampler({ root: new TraceIdRatioBasedSampler(sampleRatio()) }),
     resource: resourceFromAttributes({
       [ATTR_SERVICE_NAME]: serviceName,
-      [ATTR_SERVICE_VERSION]: process.env.npm_package_version || '0.0.0',
+      [ATTR_SERVICE_VERSION]: appVersion(),
       'deployment.environment': process.env.NODE_ENV || 'development'
     }),
     spanProcessors: url ? [new BatchSpanProcessor(new OTLPTraceExporter({ url }))] : []

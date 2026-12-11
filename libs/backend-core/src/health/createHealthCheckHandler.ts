@@ -1,11 +1,14 @@
 import { Request, Response } from 'express';
 import mongoose from 'mongoose';
+import { appVersion } from '../config/version';
 
 export interface CreateHealthCheckHandlerOptions {
   serviceName: string;
   description?: string;
   /** Include MongoDB connection status and fail the check (503) if disconnected. */
   checkMongo?: boolean;
+  /** The version to report; defaults to the release the process was built from (`appVersion`). */
+  version?: string;
 }
 
 /**
@@ -14,14 +17,15 @@ export interface CreateHealthCheckHandlerOptions {
  * services without one get a plain 200 liveness response.
  */
 export function createHealthCheckHandler(options: CreateHealthCheckHandlerOptions) {
-  const { serviceName, description, checkMongo = false } = options;
+  const { serviceName, description, checkMongo = false, version = appVersion() } = options;
 
   return async (_req: Request, res: Response): Promise<void> => {
     if (!checkMongo) {
       res.status(200).json({
         status: 'ok',
         service: serviceName,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
+        version
       });
       return;
     }
@@ -34,7 +38,7 @@ export function createHealthCheckHandler(options: CreateHealthCheckHandlerOption
         service: serviceName,
         type: 'backend',
         timestamp: new Date().toISOString(),
-        version: '1.0.0',
+        version,
         ...(description && { description }),
         dependencies: {
           mongodb: isMongoHealthy ? 'connected' : 'disconnected'
@@ -46,7 +50,7 @@ export function createHealthCheckHandler(options: CreateHealthCheckHandlerOption
         service: serviceName,
         type: 'backend',
         timestamp: new Date().toISOString(),
-        version: '1.0.0',
+        version,
         ...(description && { description }),
         error: 'Health check failed'
       });

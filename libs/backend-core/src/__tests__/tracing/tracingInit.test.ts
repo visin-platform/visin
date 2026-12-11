@@ -157,15 +157,25 @@ describe('initTracer', () => {
     expect(getTracerMock).toHaveBeenCalledWith('vision-service');
   });
 
+  it('carries the release the image was built from', async () => {
+    process.env.APP_VERSION = '3.0.0';
+    const { initTracer } = await load();
+
+    initTracer('vision-service');
+
+    expect(providerCtorMock.mock.calls[0][0].resource).toMatchObject({ 'service.version': '3.0.0' });
+  });
+
   it('falls back to a development environment and an unknown version', async () => {
     delete process.env.NODE_ENV;
     delete process.env.npm_package_version;
+    delete process.env.APP_VERSION;
     const { initTracer } = await load();
 
     initTracer('vision-service');
 
     expect(providerCtorMock.mock.calls[0][0].resource).toMatchObject({
-      'service.version': '0.0.0',
+      'service.version': 'unknown',
       'deployment.environment': 'development'
     });
   });

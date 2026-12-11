@@ -217,7 +217,8 @@ components:
           format: date-time
         version:
           type: string
-          example: '1.0.0'
+          description: The release the service was built from; `unknown` outside a release image.
+          example: '3.0.0'
         description:
           type: string
           example: 'Group collaboration service'

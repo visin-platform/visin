@@ -132,8 +132,10 @@ describe('metricsMiddleware', () => {
     expect((await activeConnections.get()).values[0]?.value ?? 0).toBe(before);
   });
 
-  it('labels every series with the service name', async () => {
-    expect(await scrape()).toContain('app="unknown-service"');
+  it('labels every series with the service name and version', async () => {
+    const scraped = await scrape();
+    expect(scraped).toContain('app="unknown-service"');
+    expect(scraped).toMatch(/version="[^"]+"/);
   });
 });
 
