@@ -18,8 +18,9 @@ export default defineConfig({
   webServer: {
     command: 'npm run dev',
     url: `http://localhost:${PORT}`,
-    // A client id, so the account-linking step is on the signed-in page; the test stands in for Google's script.
-    env: { VITE_GOOGLE_CLIENT_ID: 'e2e-client.example.test' },
+    // Set here so CI (which has no .env) and a developer's machine run the same page. The client id puts the
+    // account-linking step on the signed-in page; the test stands in for Google's script.
+    env: { VITE_AUTH_PUBLIC_URL: 'http://localhost:5001', VITE_GOOGLE_CLIENT_ID: 'e2e-client.example.test' },
     reuseExistingServer: !process.env.CI,
     timeout: 30_000
   }

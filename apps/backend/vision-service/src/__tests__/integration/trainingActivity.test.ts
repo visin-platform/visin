@@ -9,6 +9,8 @@ let mongo: MongoMemoryServer;
 beforeAll(async () => {
   mongo = await MongoMemoryServer.create();
   await mongoose.connect(mongo.getUri());
+  // Build the indexes now, so the test always runs against them rather than racing their creation.
+  await Epoch.init();
 }, 120_000);
 afterAll(async () => {
   await mongoose.disconnect();
@@ -42,9 +44,11 @@ it('aggregates real weekly activity, excludes private runs and deleted epochs, a
       createdAt: now,
       startTime: start
     });
+    // Each epoch needs its own epoch_uuid: the unique index is built in the background, and two missing ids collide
+    // once it exists.
     await Epoch.collection.insertMany([
-      { trainingId: String(id), epoch_time: seconds },
-      { trainingId: String(id), epoch_time: 99999, deletedAt: now }
+      { trainingId: String(id), epoch_uuid: `${id}-1`, epoch_time: seconds },
+      { trainingId: String(id), epoch_uuid: `${id}-2`, epoch_time: 99999, deletedAt: now }
     ]);
   };
   await addRun(visible, now, 1800);

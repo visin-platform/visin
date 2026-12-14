@@ -49,8 +49,14 @@ for (const input of ['pointer', 'keyboard', 'touch'] as const) {
   test.describe(input, () => {
     if (input === 'touch') test.use({ hasTouch: true, viewport: { width: 320, height: 740 } });
     test(`complete the labeling queue using ${input} box creation`, async ({ page }) => {
-      const activate = (locator: Locator) =>
-        input === 'touch' ? locator.tap() : input === 'keyboard' ? locator.press('Enter') : locator.click();
+      // click and tap wait for a control to be enabled; press does not, so the keyboard path waits first. Done stays
+      // disabled while the next frame loads, and on a slow machine a press could land before it was ready.
+      const activate = async (locator: Locator) => {
+        if (input === 'touch') return locator.tap();
+        if (input === 'pointer') return locator.click();
+        await expect(locator).toBeEnabled();
+        return locator.press('Enter');
+      };
 
       const finished: string[] = [];
       const saved: Record<string, unknown[]> = {};

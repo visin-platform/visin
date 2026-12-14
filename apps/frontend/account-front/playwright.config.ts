@@ -18,6 +18,13 @@ export default defineConfig({
   webServer: {
     command: 'npm run dev',
     url: `http://localhost:${PORT}`,
+    // The mocked API origins, set here so CI (which has no .env) and a developer's machine run the same page.
+    env: {
+      VITE_AUTH_PUBLIC_URL: 'http://localhost:5001',
+      VITE_AUTH_FRONT_URL: 'http://localhost:3004',
+      VITE_GROUP_PUBLIC_URL: 'http://localhost:5006',
+      VITE_MCP_PUBLIC_URL: 'http://localhost:5009'
+    },
     reuseExistingServer: !process.env.CI,
     timeout: 30_000
   }
