@@ -1,5 +1,19 @@
 # Visin Changelog
 
+## [3.3.0](https://github.com/visin-platform/visin/compare/v3.2.0...v3.3.0) (2026-12-14)
+
+### Features
+
+* meet the WCAG 2.2 AA component standard across the fronts ([9267852](https://github.com/visin-platform/visin/commit/926785243f827ff1f594e508464025852aa4b42c))
+
+### Bug Fixes
+
+* **ci:** pin e2e service URLs, wait for enabled controls in the label keyboard flow, and stop a racing epoch test ([db0d708](https://github.com/visin-platform/visin/commit/db0d70887dbad5bd1a1c366701ae90989d0e1f15))
+
+### Chores
+
+* **release:** @visin/frontend-core 2.2.0 ([34c6f63](https://github.com/visin-platform/visin/commit/34c6f634246eb0dafdc7991bfb7f03b978d3d12e))
+
 ## [3.2.0](https://github.com/visin-platform/visin/compare/v3.1.0...v3.2.0) (2026-12-11)
 
 ### Features
