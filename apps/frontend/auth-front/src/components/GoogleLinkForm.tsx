@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, TextField, Typography } from '@mui/material';
 import { initializeGoogleSignIn } from '../utils/authFlow';
 import { linkGoogle } from '../services/authApi';
@@ -9,6 +9,8 @@ export default function GoogleLinkForm({ clientId }: { clientId: string }) {
   const [confirmedPassword, setConfirmedPassword] = useState('');
   const [error, setError] = useState('');
   const [linked, setLinked] = useState(false);
+  // The two steps replace each other, taking the focused button with them: the one that appears takes focus.
+  const chosen = useRef(false);
 
   useEffect(() => {
     if (!confirmedPassword) return;
@@ -47,7 +49,9 @@ export default function GoogleLinkForm({ clientId }: { clientId: string }) {
       {confirmedPassword ? (
         <>
           <Box id="google-signin-button" />
-          <Button onClick={() => setConfirmedPassword('')}>Cancel linking</Button>
+          <Button autoFocus onClick={() => setConfirmedPassword('')}>
+            Cancel linking
+          </Button>
         </>
       ) : (
         <Box
@@ -55,12 +59,14 @@ export default function GoogleLinkForm({ clientId }: { clientId: string }) {
           onSubmit={(event) => {
             event.preventDefault();
             setError('');
+            chosen.current = true;
             setConfirmedPassword(password);
             setPassword('');
           }}
         >
           <TextField
             label="Current password"
+            autoFocus={chosen.current}
             type="password"
             autoComplete="current-password"
             required

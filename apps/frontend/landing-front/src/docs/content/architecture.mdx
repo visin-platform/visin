@@ -53,6 +53,15 @@ on its own address. Sign-in and Landing are separate pages.
   caption="Web apps and the APIs each one calls"
 />
 
+| Web app   | APIs shown in the diagram           |
+| --------- | ----------------------------------- |
+| App shell | Auth, Vision, Dataset, Label, Group |
+| Vision    | Vision, Dataset, Files              |
+| Labeling  | Label                               |
+| Account   | Auth, Group                         |
+| Sign-in   | Auth, Google                        |
+| Landing   | Vision, Auth                        |
+
 The browser never holds a token. Sign-in sets an httpOnly session cookie that every app sends with its API calls,
 and every service checks the session on every request.
 
@@ -68,6 +77,12 @@ through the file service.
   caption="Calls between backend services"
 />
 
+Auth, Vision, Dataset and Label ask Group for access and ownership information. Group checks users through Auth
+and looks up resources through their owning services. Vision, Dataset and Label use File for stored files.
+Vision resolves dataset references through Dataset. Dataset uses Vision to check the project behind a pipeline
+key, and asks Label to remove jobs before permanently deleting a dataset. MCP calls Vision and Dataset to serve
+assistant requests.
+
 ## Uploading a dataset
 
 A dataset arrives as one zip, often several gigabytes. The browser sends it straight to the file service in 64 MiB
@@ -79,6 +94,20 @@ queue, so a large import survives a restart and never holds up a request.
   alt="Thirteen steps: the browser gets a signed URL from the dataset service and uploads the zip to the file service in chunks; the dataset service queues a scan; the person maps the contents; an import worker reads the zip, stores each image in the file service and the items in MongoDB."
   caption="Uploading and importing a dataset"
 />
+
+1. The browser asks Dataset where to upload the zip.
+2. Dataset gets a signed upload URL from File.
+3. The browser uploads the archive directly to File in chunks.
+4. The browser tells Dataset the upload is complete.
+5. Dataset checks with File that the bytes arrived.
+6. Dataset queues a scan in Redis.
+7. An import worker takes the scan job from Redis.
+8. The worker reads the archive from File and lists its contents.
+9. The user maps folders to dataset fields and starts the import.
+10. Dataset queues the import in Redis.
+11. The worker takes the import job.
+12. The worker stores each image through File.
+13. The worker writes the dataset items to MongoDB.
 
 ## Research chat
 

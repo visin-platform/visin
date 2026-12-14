@@ -9,6 +9,7 @@ import {
   transferTargets,
   type OwnerGroup
 } from '.';
+import { expectNoAxeViolations } from '../../testing';
 
 const ME = 'me';
 const groups: OwnerGroup[] = [
@@ -189,4 +190,31 @@ describe('TransferOwnershipDialog', () => {
     expect(dialog.getByText('Only its owner can transfer it.')).toBeInTheDocument();
     expect(dialog.getByText('You can only transfer it to a group you are in')).toBeInTheDocument();
   });
+});
+
+it('has no accessibility violations for the owner controls', async () => {
+  const { container } = render(
+    <>
+      <OwnerPicker value={{ kind: 'user', id: ME }} onChange={vi.fn()} userId={ME} groups={groups} />
+      <VisibilitySwitch value="private" onChange={vi.fn()} />
+      <OwnerChip owner={{ kind: 'group', id: 'lab' }} userId={ME} groups={groups} />
+    </>
+  );
+  await expectNoAxeViolations(container);
+});
+
+it('has no accessibility violations in the transfer dialog with its choices open', async () => {
+  render(
+    <TransferOwnershipDialog
+      open
+      resourceName="Road scenes"
+      current={{ kind: 'user', id: ME }}
+      userId={ME}
+      groups={groups}
+      onClose={vi.fn()}
+      onTransfer={vi.fn()}
+    />
+  );
+  const dialog = screen.getByRole('dialog', { name: 'Transfer Road scenes' });
+  await expectNoAxeViolations(dialog);
 });

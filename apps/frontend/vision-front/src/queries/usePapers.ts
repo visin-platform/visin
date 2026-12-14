@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { paperService } from '../services/paperService';
 import { savePaper, type PaperSave } from '../services/savePaper';
 import type { Paper } from '../types/paper';
@@ -16,6 +16,7 @@ export const usePublicPaperList = (q: string, sort: PublicSort, page: number, li
   useQuery({
     queryKey: queryKeys.papers('public', { q, sort, page }),
     queryFn: () => paperService.listPublic({ search: q || undefined, sort, page, limit }),
+    placeholderData: keepPreviousData,
     enabled
   });
 

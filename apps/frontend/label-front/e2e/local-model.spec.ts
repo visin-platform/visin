@@ -1,3 +1,4 @@
+import { expectReflows } from './reflow';
 import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 
@@ -194,4 +195,5 @@ test('a model on this computer suggests boxes and segments with a click', async 
   // The bus is a large part of the picture: tens of thousands of pixels, all of class 1.
   expect(mask.counts[1]).toBeGreaterThan(100_000);
   expect(mask.counts[2] ?? 0).toBe(0);
+  await expectReflows(page);
 });

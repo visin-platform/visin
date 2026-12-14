@@ -1,27 +1,38 @@
-import { Box, TableCell, Typography } from '@mui/material';
+import { ButtonBase, TableCell, Typography, type TableCellProps } from '@mui/material';
 import { ArrowUpward as ArrowUpwardIcon, ArrowDownward as ArrowDownwardIcon } from '@mui/icons-material';
 
-interface SortableTableCellProps {
-  column: string;
+interface SortableTableCellProps<Column extends string> {
+  column: Column;
   children: React.ReactNode;
   align?: 'left' | 'center' | 'right';
   sortColumn: string;
   sortDirection: 'asc' | 'desc';
-  onSort: (column: string) => void;
+  onSort: (column: Column) => void;
+  sx?: TableCellProps['sx'];
 }
 
-const SortableTableCell: React.FC<SortableTableCellProps> = ({
+const SortableTableCell = <Column extends string>({
   column,
   children,
   align = 'left',
   sortColumn,
   sortDirection,
-  onSort
-}) => (
-  <TableCell align={align}>
-    <Box
+  onSort,
+  sx
+}: SortableTableCellProps<Column>) => (
+  <TableCell
+    component="th"
+    scope="col"
+    align={align}
+    sx={sx}
+    sortDirection={sortColumn === column ? sortDirection : false}
+  >
+    <ButtonBase
       sx={{
         display: 'flex',
+        width: '100%',
+        '&.Mui-focusVisible': { outline: '2px solid currentColor', outlineOffset: 2 },
+        textAlign: 'inherit',
         alignItems: 'center',
         justifyContent: align === 'left' ? 'flex-start' : align === 'right' ? 'flex-end' : 'center',
         cursor: 'pointer',
@@ -29,7 +40,7 @@ const SortableTableCell: React.FC<SortableTableCellProps> = ({
       }}
       onClick={() => onSort(column)}
     >
-      <Typography variant="body2" sx={{ fontWeight: 600, mr: 0.5 }}>
+      <Typography component="span" variant="body2" sx={{ fontWeight: 600, mr: 0.5 }}>
         {children}
       </Typography>
       {sortColumn === column &&
@@ -38,7 +49,7 @@ const SortableTableCell: React.FC<SortableTableCellProps> = ({
         ) : (
           <ArrowDownwardIcon sx={{ fontSize: 16 }} />
         ))}
-    </Box>
+    </ButtonBase>
   </TableCell>
 );
 

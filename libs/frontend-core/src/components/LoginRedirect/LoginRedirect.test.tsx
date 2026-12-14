@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { createLoginRedirect } from './LoginRedirect';
+import { expectNoAxeViolations } from '../../testing';
 
 const mockNavigate = vi.fn();
 const refresh = vi.fn();
@@ -68,4 +69,12 @@ describe('createLoginRedirect', () => {
     );
     expect(consoleError).toHaveBeenCalled();
   });
+});
+
+it('has no accessibility violations while loading and after a failure', async () => {
+  refresh.mockResolvedValue({ authenticated: false, user: null });
+  const { container } = renderIt(LoginRedirect);
+  await expectNoAxeViolations(container);
+  await screen.findByRole('button', { name: /try login again/i });
+  await expectNoAxeViolations(container);
 });

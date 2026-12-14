@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { screen, waitFor, within } from '@testing-library/react';
+import { expectNoAxeViolations } from '@visin/frontend-core/testing';
 
 const auth = vi.hoisted(() => ({ user: null as { id: string } | null, isAuthenticated: false }));
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => auth }));
@@ -48,7 +49,7 @@ beforeEach(() => {
 
 describe('PapersPage', () => {
   it('lists the public papers for a visitor, each leading to its page, with no way to add one', async () => {
-    renderWithClient(<PapersPage />, { path: '/papers', route: '/papers' });
+    const { container } = renderWithClient(<PapersPage />, { path: '/papers', route: '/papers' });
 
     const link = await screen.findByRole('link', { name: 'Night segmentation' });
     expect(link).toHaveAttribute('href', '/papers/pa1');
@@ -61,6 +62,7 @@ describe('PapersPage', () => {
     expect(service.listPublic).toHaveBeenCalledWith({ search: undefined, sort: 'created', page: 1, limit: 12 });
     expect(service.authorshipRequests).not.toHaveBeenCalled();
     expect(document.title).toBe('Papers');
+    await expectNoAxeViolations(container);
   });
 
   it('says how much of a paper is still public, and what has none cited', async () => {
@@ -105,7 +107,7 @@ describe('PapersPage', () => {
     await screen.findByText('Night segmentation');
 
     await userEvent.click(
-      within(screen.getByRole('navigation', { name: 'Paper pages' })).getByRole('button', { name: 'Go to page 2' })
+      within(screen.getByRole('navigation', { name: 'Paper pages' })).getByRole('link', { name: 'Go to page 2' })
     );
 
     await waitFor(() => expect(service.listPublic).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 })));
@@ -172,7 +174,7 @@ describe('PapersPage', () => {
     it('says when they have none of their own', async () => {
       renderWithClient(<PapersPage />, { path: '/papers?tab=yours', route: '/papers' });
       expect(await screen.findByText('You have no papers yet')).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: 'Add a paper' })).toHaveAttribute('href', '/papers/new');
+      expect(screen.getByRole('link', { name: 'Add paper' })).toHaveAttribute('href', '/papers/new');
     });
 
     it('goes back to everyone’s papers', async () => {

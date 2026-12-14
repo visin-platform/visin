@@ -151,7 +151,7 @@ const EvaluationDetailPage: React.FC = () => {
         title={checkpointLabel(evaluation.checkpoint)}
         subtitle={suite ? `Scored on ${suite.slug}@${suite.version}` : 'Not scored on a suite'}
         actions={
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 1 }}>
             <AskAboutThisPage title={checkpointLabel(evaluation.checkpoint)} label="Ask Vivi about this evaluation" />
             {actions.length > 0 && (
               // Everything but the trash stays a button on desktop: the destructive one is always behind ⋮.

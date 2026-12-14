@@ -1,23 +1,20 @@
 import type { SxProps, Theme } from '@mui/material';
 import { labelMarkClasses, legendClasses, lineClasses } from '@mui/x-charts';
 
-/**
- * Line patterns for series that share a colour. The palette has eight hues, and
- * a ninth would be one nobody can tell apart, so a chart with more series (or
- * two classes a project gave the same colour) repeats colours: the second line
- * in a colour is dashed, the third dotted, and so on. Colour and pattern
- * together keep every line distinct, in the plot and in the legend.
- */
-const DASHES = [undefined, '6 4', '1.5 3', '8 3 1.5 3'] as const;
+// Start with a different pattern per series so the usual charts can be read in grayscale.
+const DASHES = [undefined, '6 4', '1.5 3', '8 3 1.5 3', '2 2 6 2', '12 4', '3 3', '8 2 3 2 3 2'] as const;
 
-/** Gives each series whose colour an earlier one already used a pattern of its own. */
+/** In larger charts, keep each colour and pattern combination distinct as long as patterns are available. */
 export function withDistinctDashes<T extends { color: string }>(series: T[]): (T & { dash?: string })[] {
-  const seen = new Map<string, number>();
-  return series.map((item) => {
+  const seen = new Map<string, Set<number>>();
+  return series.map((item, index) => {
     const key = item.color.toLowerCase();
-    const count = seen.get(key) ?? 0;
-    seen.set(key, count + 1);
-    return { ...item, dash: DASHES[count % DASHES.length] };
+    const used = seen.get(key) ?? new Set<number>();
+    let pattern = index % DASHES.length;
+    while (used.has(pattern) && used.size < DASHES.length) pattern = (pattern + 1) % DASHES.length;
+    used.add(pattern);
+    seen.set(key, used);
+    return { ...item, dash: DASHES[pattern] };
   });
 }
 

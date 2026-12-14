@@ -20,8 +20,7 @@ export function LiveDot({ color }: { color: string }) {
         borderRadius: '50%',
         bgcolor: color,
         '--live-ring': tint(color, 0.45),
-        animation: `${pulse} 1.6s ease-out infinite`,
-        '@media (prefers-reduced-motion: reduce)': { animation: 'none' }
+        animation: `${pulse} 1.6s ease-out infinite`
       }}
     />
   );

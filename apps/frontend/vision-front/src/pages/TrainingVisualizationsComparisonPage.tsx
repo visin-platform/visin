@@ -4,6 +4,7 @@ import { useSearchParams, Link } from 'react-router-dom';
 import {
   Box,
   Button,
+  ButtonBase,
   Card,
   CardContent,
   CircularProgress,
@@ -205,21 +206,26 @@ export const TrainingVisualizationsComparisonPage: React.FC = () => {
                                     >
                                       Epoch {viz.epoch}
                                     </Typography>
-                                    <Box
-                                      component="img"
-                                      src={viz.signedUrl || ''}
-                                      alt={viz.filename}
-                                      sx={{
-                                        width: '100%',
-                                        height: 'auto',
-                                        maxHeight: '400px',
-                                        objectFit: 'contain',
-                                        bgcolor: 'background.default',
-                                        borderRadius: 1,
-                                        cursor: 'pointer'
-                                      }}
+                                    <ButtonBase
+                                      aria-label={`Open ${viz.filename}`}
                                       onClick={() => handleImageClick(viz)}
-                                    />
+                                      sx={{ width: '100%' }}
+                                    >
+                                      <Box
+                                        component="img"
+                                        src={viz.signedUrl || ''}
+                                        alt={viz.filename}
+                                        sx={{
+                                          width: '100%',
+                                          height: 'auto',
+                                          maxHeight: '400px',
+                                          objectFit: 'contain',
+                                          bgcolor: 'background.default',
+                                          borderRadius: 1,
+                                          cursor: 'pointer'
+                                        }}
+                                      />
+                                    </ButtonBase>
                                     <Typography
                                       variant="caption"
                                       sx={{

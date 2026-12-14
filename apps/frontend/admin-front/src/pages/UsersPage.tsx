@@ -1,6 +1,6 @@
 import GroupManager from '../components/GroupManager';
 import { useConfig } from '../config/ConfigProvider';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   Alert,
   Box,
@@ -14,11 +14,11 @@ import {
   DialogTitle,
   FormControlLabel,
   MenuItem,
+  PaginationItem,
   Stack,
   Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
   TableRow,
   TextField,
@@ -26,8 +26,17 @@ import {
   Typography
 } from '@mui/material';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
-import { PersonAdd, People, Search } from '@mui/icons-material';
-import { ConfirmDialog, EmptyState, Panel, QueryState } from '@visin/frontend-core';
+import { PersonAdd, People } from '@mui/icons-material';
+import {
+  ConfirmDialog,
+  EmptyState,
+  FilterBar,
+  Panel,
+  QueryState,
+  SearchField,
+  ResultsPagination,
+  TableRegion
+} from '@visin/frontend-core';
 import StatusChip from '../components/StatusChip';
 import { useUserNames } from '../queries/useUserNames';
 import { formatAgo, formatDateTime } from '../utils/dateTime';
@@ -48,55 +57,72 @@ import {
 } from '../queries/useUsers';
 export default function Users() {
   const refreshUsers = useRefreshUsers();
-  const [search, setSearch] = useState('');
-  const [q, setQ] = useState('');
-  const [page, setPage] = useState(1);
-  // Newest accounts first, or whoever used Visin most recently.
-  const [sort, setSort] = useState<UserOrder>('new');
   const [selected, setSelected] = useState<User | null>(null);
   const [create, setCreate] = useState(false);
   // `?open=<id>` opens one person, from a name anywhere else in Administration (a run, a change in the history).
   const [params, setParams] = useSearchParams();
+  const q = params.get('q') ?? '';
+  const [search, setSearch] = useState(q);
+  useEffect(() => setSearch(q), [q]);
+  const requestedPage = Number(params.get('page'));
+  const page = Number.isSafeInteger(requestedPage) && requestedPage >= 1 ? requestedPage : 1;
+  const sort: UserOrder = params.get('sort') === 'active' ? 'active' : 'new';
+  const nextParams = (nextPage: number, term = q, order = sort) => {
+    const next = new URLSearchParams(params);
+    if (term) next.set('q', term);
+    else next.delete('q');
+    if (order === 'active') next.set('sort', order);
+    else next.delete('sort');
+    if (nextPage > 1) next.set('page', String(nextPage));
+    else next.delete('page');
+    return next;
+  };
+  const updateFilters = (term = q, order = sort) => {
+    const next = nextParams(1, term, order);
+    if (next.toString() !== params.toString()) setParams(next);
+  };
   const openId = params.get('open');
   const linked = useLinkedUser(openId);
   useEffect(() => {
     if (linked.data && !selected) setSelected(linked.data);
   }, [linked.data, selected]);
   const query = useUsers(q, page, sort);
+  const result = query.data;
+  const pages = result ? Math.ceil(result.total / result.pageSize) : 0;
   return (
     <Stack spacing={3}>
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        spacing={1.5}
-        component="form"
-        sx={{ alignItems: { sm: 'center' } }}
+      <FilterBar
+        label="Filter users"
         onSubmit={(event) => {
           event.preventDefault();
-          setQ(search.trim());
-          setPage(1);
+          updateFilters(search.trim());
         }}
       >
-        <TextField
-          size="small"
+        <SearchField
           label="Find users"
           placeholder="Name, email or handle"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={setSearch}
           sx={{ minWidth: { sm: 320 } }}
-          slotProps={{ input: { startAdornment: <Search fontSize="small" sx={{ mr: 1, color: 'text.secondary' }} /> } }}
         />
         <Button type="submit" variant="outlined">
           Search
+        </Button>
+        <Button
+          type="button"
+          onClick={() => {
+            setSearch('');
+            updateFilters('', 'new');
+          }}
+        >
+          Clear filters
         </Button>
         <TextField
           select
           size="small"
           label="Order"
           value={sort}
-          onChange={(e) => {
-            setSort(e.target.value as UserOrder);
-            setPage(1);
-          }}
+          onChange={(e) => updateFilters(q, e.target.value === 'active' ? 'active' : 'new')}
           sx={{ minWidth: 180 }}
         >
           <MenuItem value="new">Newest accounts</MenuItem>
@@ -106,10 +132,13 @@ export default function Users() {
         <Button variant="contained" startIcon={<PersonAdd />} onClick={() => setCreate(true)}>
           Create user
         </Button>
-      </Stack>
+      </FilterBar>
+      <Typography role="status" variant="body2" color="text.secondary">
+        {result && `${result.total} ${result.total === 1 ? 'user' : 'users'}`}
+      </Typography>
       {linked.isError && <Alert severity="warning">That account could not be opened: {linked.error.message}</Alert>}
       <QueryState
-        query={query}
+        query={{ data: query.isPlaceholderData ? undefined : result, error: query.error }}
         loading={
           <Box sx={{ display: 'grid', placeItems: 'center', py: 6 }}>
             <CircularProgress aria-label="Loading users" />
@@ -124,22 +153,10 @@ export default function Users() {
                 icon={<People />}
                 title={q ? 'No one matches that search' : 'No users yet'}
                 description={q ? 'Try part of a name or email address.' : 'Create the first account with Create user.'}
-                action={
-                  q ? (
-                    <Button
-                      onClick={() => {
-                        setSearch('');
-                        setQ('');
-                      }}
-                    >
-                      Show everyone
-                    </Button>
-                  ) : undefined
-                }
               />
             ) : (
-              <TableContainer>
-                <Table size="medium">
+              <TableRegion label="User results">
+                <Table size="medium" aria-label="Users">
                   <TableHead>
                     <TableRow>
                       {/* "Account" is the account's state (active, suspended); "Last active" is when it was used. */}
@@ -194,7 +211,12 @@ export default function Users() {
                           )}
                         </TableCell>
                         <TableCell align="right">
-                          <Button size="small" variant="outlined" onClick={() => setSelected(user)}>
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            aria-label={`Manage ${user.email}`}
+                            onClick={() => setSelected(user)}
+                          >
                             Manage
                           </Button>
                         </TableCell>
@@ -202,36 +224,30 @@ export default function Users() {
                     ))}
                   </TableBody>
                 </Table>
-              </TableContainer>
+              </TableRegion>
             )}
-            <Stack
-              direction="row"
-              sx={{
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                px: 2,
-                py: 1,
-                borderTop: 1,
-                borderColor: 'divider'
-              }}
-            >
-              <Typography variant="body2" color="text.secondary">
-                {data.total} {data.total === 1 ? 'user' : 'users'}
-                {data.total > data.pageSize &&
-                  ` · showing ${(page - 1) * data.pageSize + 1}–${Math.min(page * data.pageSize, data.total)}`}
-              </Typography>
-              <Box>
-                <Button disabled={page === 1} onClick={() => setPage(page - 1)}>
-                  Previous
-                </Button>
-                <Button disabled={page * data.pageSize >= data.total} onClick={() => setPage(page + 1)}>
-                  Next
-                </Button>
-              </Box>
-            </Stack>
           </Panel>
         )}
       </QueryState>
+      {result && pages > 1 && (
+        <>
+          {!query.isPlaceholderData && page <= pages && (
+            <Typography variant="body2" color="text.secondary">
+              Showing {(page - 1) * result.pageSize + 1}–{Math.min(page * result.pageSize, result.total)} of{' '}
+              {result.total}
+            </Typography>
+          )}
+          <ResultsPagination
+            label="User pages"
+            page={Math.min(page, pages)}
+            count={pages}
+            renderItem={(item) => {
+              const search = nextParams(item.page ?? 1).toString();
+              return <PaginationItem {...item} component={RouterLink} to={{ search: search ? `?${search}` : '' }} />;
+            }}
+          />
+        </>
+      )}
       {selected && (
         <UserDialog
           key={selected._id}
@@ -258,6 +274,10 @@ export default function Users() {
   );
 }
 function UserDialog({ user, close }: { user: User; close: () => void }) {
+  const formId = useId();
+  const reasonField = useRef<HTMLInputElement>(null);
+  const sessionsHeading = useRef<HTMLHeadingElement>(null);
+  const keysHeading = useRef<HTMLHeadingElement>(null);
   const config = useConfig();
   const [recoveryLink, setRecoveryLink] = useState('');
   const recovery = useRecoveryToken(user._id, (token) =>
@@ -268,9 +288,15 @@ function UserDialog({ user, close }: { user: User; close: () => void }) {
   const [status, setStatus] = useState(user.status || 'active');
   const [isAdmin, setAdmin] = useState(user.roles.includes('admin'));
   const [reason, setReason] = useState('');
+  const [reasonInvalid, setReasonInvalid] = useState(false);
   const [baseline, setBaseline] = useState<User | null>(null);
   const [confirmation, setConfirmation] = useState('');
-  const [confirmRevokeAll, setConfirmRevokeAll] = useState(false);
+  const [pendingRevoke, setPendingRevoke] = useState<{
+    label: string;
+    description: string;
+    path: string;
+    method: 'DELETE' | 'POST';
+  } | null>(null);
   const detail = useUser(user._id);
   const actorName = useUserNames(detail.data?.history?.map((h) => h.actorId) ?? []);
   useEffect(() => {
@@ -295,8 +321,14 @@ function UserDialog({ user, close }: { user: User; close: () => void }) {
       }
     : {};
   const deactivating = 'status' in changes && status !== 'active';
+  const canSave =
+    Boolean(baseline) && Object.keys(changes).length > 0 && (!deactivating || confirmation === user.email);
   const save = useSaveUser(user._id, close);
   const revoke = useRevokeCredential(user._id);
+  const askToRevoke = (request: NonNullable<typeof pendingRevoke>) => {
+    revoke.reset();
+    setPendingRevoke(request);
+  };
   return (
     <Dialog open onClose={close} fullWidth maxWidth="md">
       <DialogTitle>{user.email}</DialogTitle>
@@ -307,13 +339,11 @@ function UserDialog({ user, close }: { user: User; close: () => void }) {
             keep its sessions. Deactivation retains owned data and memberships; it does not erase research. The last
             active platform administrator cannot be removed.
           </Alert>
-          {[detail.error, sessions.error, keys.error, groups.error, save.error, revoke.error]
-            .filter(Boolean)
-            .map((error, i) => (
-              <Alert key={i} severity="error">
-                {error?.message}
-              </Alert>
-            ))}
+          {[detail.error, sessions.error, keys.error, groups.error, save.error].filter(Boolean).map((error, i) => (
+            <Alert key={i} severity="error">
+              {error?.message}
+            </Alert>
+          ))}
           <Typography variant="body2">User ID: {user._id}</Typography>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
             <Button component={RouterLink} to={`/runs?userId=${user._id}`}>
@@ -323,41 +353,69 @@ function UserDialog({ user, close }: { user: User; close: () => void }) {
               Vivi access and limits
             </Button>
           </Stack>
-          <TextField
-            disabled={!baseline}
-            label="First name"
-            value={firstName}
-            onChange={(e) => setFirstName(e.target.value)}
-          />
-          <TextField
-            disabled={!baseline}
-            label="Last name"
-            value={lastName}
-            onChange={(e) => setLastName(e.target.value)}
-          />
-          <FormControlLabel
-            control={<Checkbox disabled={!baseline} checked={isAdmin} onChange={(e) => setAdmin(e.target.checked)} />}
-            label="Platform administrator"
-          />
-          <TextField
-            select
-            label="Account status"
-            value={status}
-            disabled={!baseline}
-            onChange={(e) => setStatus(e.target.value)}
+          <Stack
+            component="form"
+            id={formId}
+            spacing={2}
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!canSave || save.isPending) return;
+              if (!reason.trim()) {
+                setReasonInvalid(true);
+                reasonField.current?.focus();
+                return;
+              }
+              save.mutate({ revision: baseline?.adminRevision ?? 0, ...changes, reason });
+            }}
           >
-            <MenuItem value="active">Active</MenuItem>
-            <MenuItem value="suspended">Suspended</MenuItem>
-            <MenuItem value="deleted">Deactivated (data retained)</MenuItem>
-          </TextField>
-          <TextField label="Reason for change" value={reason} onChange={(e) => setReason(e.target.value)} required />
-          {deactivating && (
             <TextField
-              label="Type the user's email to confirm"
-              value={confirmation}
-              onChange={(e) => setConfirmation(e.target.value)}
+              disabled={!baseline}
+              label="First name"
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
             />
-          )}
+            <TextField
+              disabled={!baseline}
+              label="Last name"
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
+            />
+            <FormControlLabel
+              control={<Checkbox disabled={!baseline} checked={isAdmin} onChange={(e) => setAdmin(e.target.checked)} />}
+              label="Platform administrator"
+            />
+            <TextField
+              select
+              label="Account status"
+              value={status}
+              disabled={!baseline}
+              onChange={(e) => setStatus(e.target.value)}
+            >
+              <MenuItem value="active">Active</MenuItem>
+              <MenuItem value="suspended">Suspended</MenuItem>
+              <MenuItem value="deleted">Deactivated (data retained)</MenuItem>
+            </TextField>
+            <TextField
+              label="Reason for change"
+              inputRef={reasonField}
+              value={reason}
+              onChange={(event) => {
+                setReason(event.target.value);
+                setReasonInvalid(false);
+              }}
+              onInvalid={() => setReasonInvalid(true)}
+              error={reasonInvalid}
+              helperText={reasonInvalid ? 'Enter a reason for this change.' : undefined}
+              required
+            />
+            {deactivating && (
+              <TextField
+                label="Type the user's email to confirm"
+                value={confirmation}
+                onChange={(e) => setConfirmation(e.target.value)}
+              />
+            )}
+          </Stack>
           <Button
             disabled={!config.AUTH_FRONT_URL || recovery.isPending}
             onClick={() => recovery.mutate(reason || 'Administrator assisted recovery')}
@@ -367,8 +425,8 @@ function UserDialog({ user, close }: { user: User; close: () => void }) {
           {recovery.isError && <Alert severity="error">{recovery.error.message}</Alert>}
           {recoveryLink && (
             <Alert severity="warning">
-              Share this link through your established secure channel. It expires in 30 minutes and replaces any
-              previous recovery link.
+              Share this link through your established secure channel. It expires in 24 hours and replaces any previous
+              recovery link.
               <TextField
                 fullWidth
                 label="Recovery link (shown only here)"
@@ -377,7 +435,9 @@ function UserDialog({ user, close }: { user: User; close: () => void }) {
               />
             </Alert>
           )}
-          <Typography variant="h6">Sessions</Typography>
+          <Typography component="h2" variant="h6" ref={sessionsHeading} tabIndex={-1}>
+            Sessions
+          </Typography>
           {sessions.data?.map((s) => (
             <Stack key={s._id} direction={{ xs: 'column', sm: 'row' }} spacing={2}>
               <Typography>
@@ -386,14 +446,24 @@ function UserDialog({ user, close }: { user: User; close: () => void }) {
               </Typography>
               <Button
                 disabled={revoke.isPending}
-                onClick={() => revoke.mutate({ path: `/users/${user._id}/sessions/${s._id}`, method: 'DELETE' })}
+                aria-label={`Revoke ${s.method} session from ${formatDateTime(s.createdAt)}`}
+                onClick={() =>
+                  askToRevoke({
+                    label: `Revoke ${s.method} session from ${formatDateTime(s.createdAt)}`,
+                    description: `This signs ${user.email} out of that session.`,
+                    path: `/users/${user._id}/sessions/${s._id}`,
+                    method: 'DELETE'
+                  })
+                }
               >
                 Revoke
               </Button>
             </Stack>
           ))}
           {sessions.data?.length === 0 && <Typography>No active sessions.</Typography>}
-          <Typography variant="h6">API keys</Typography>
+          <Typography component="h2" variant="h6" ref={keysHeading} tabIndex={-1}>
+            API keys
+          </Typography>
           {keys.data?.map((k) => (
             <Stack key={k._id} direction={{ xs: 'column', sm: 'row' }} spacing={2}>
               <Typography>
@@ -401,32 +471,59 @@ function UserDialog({ user, close }: { user: User; close: () => void }) {
               </Typography>
               <Button
                 disabled={!!k.revokedAt || revoke.isPending}
-                onClick={() => revoke.mutate({ path: `/users/${user._id}/keys/${k._id}`, method: 'DELETE' })}
+                aria-label={`Revoke API key ${k.name}`}
+                onClick={() =>
+                  askToRevoke({
+                    label: `Revoke API key ${k.name}`,
+                    description: 'Anything using this key stops working immediately.',
+                    path: `/users/${user._id}/keys/${k._id}`,
+                    method: 'DELETE'
+                  })
+                }
               >
                 Revoke
               </Button>
             </Stack>
           ))}
-          <Button color="error" disabled={revoke.isPending} onClick={() => setConfirmRevokeAll(true)}>
-            Revoke all sessions and credentials
-          </Button>
-          <ConfirmDialog
-            open={confirmRevokeAll}
-            title="Revoke every session and credential?"
-            confirmLabel="Revoke all"
-            busy={revoke.isPending}
-            error={revoke.error?.message}
-            onCancel={() => setConfirmRevokeAll(false)}
-            onConfirm={() =>
-              revoke.mutate(
-                { path: `/users/${user._id}/revoke-sessions`, method: 'POST' },
-                { onSuccess: () => setConfirmRevokeAll(false) }
-              )
+          <Button
+            color="error"
+            disabled={revoke.isPending}
+            onClick={() =>
+              askToRevoke({
+                label: 'Revoke all sessions and credentials',
+                description: `${user.email} is signed out on every device. Their API keys, OAuth connections and pending recovery link stop working. The account itself stays active.`,
+                path: `/users/${user._id}/revoke-sessions`,
+                method: 'POST'
+              })
             }
           >
-            {user.email} is signed out on every device, and every API key, OAuth connection and pending recovery link
-            stops working. The account itself stays active.
-          </ConfirmDialog>
+            Revoke all sessions and credentials
+          </Button>
+          {pendingRevoke && (
+            <ConfirmDialog
+              open
+              title={`${pendingRevoke.label}?`}
+              confirmLabel="Revoke"
+              busy={revoke.isPending}
+              error={revoke.error?.message}
+              onCancel={() => setPendingRevoke(null)}
+              onConfirm={() => {
+                const { path, method } = pendingRevoke;
+                revoke.mutate(
+                  { path, method },
+                  {
+                    onSuccess: () => {
+                      setPendingRevoke(null);
+                      const heading = path.includes('/keys/') ? keysHeading : sessionsHeading;
+                      requestAnimationFrame(() => heading.current?.focus());
+                    }
+                  }
+                );
+              }}
+            >
+              {pendingRevoke.description}
+            </ConfirmDialog>
+          )}
           <Typography variant="h6">Group memberships</Typography>
           {groups.data?.map((g) => (
             <Typography key={g._id}>
@@ -444,17 +541,7 @@ function UserDialog({ user, close }: { user: User; close: () => void }) {
       </DialogContent>
       <DialogActions>
         <Button onClick={close}>Close</Button>
-        <Button
-          variant="contained"
-          disabled={
-            save.isPending ||
-            !baseline ||
-            !Object.keys(changes).length ||
-            !reason.trim() ||
-            (deactivating && confirmation !== user.email)
-          }
-          onClick={() => save.mutate({ revision: baseline?.adminRevision ?? 0, ...changes, reason })}
-        >
+        <Button variant="contained" type="submit" form={formId} disabled={save.isPending || !canSave}>
           Save changes
         </Button>
       </DialogActions>

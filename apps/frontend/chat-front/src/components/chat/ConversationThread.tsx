@@ -239,7 +239,7 @@ export function ConversationThread({ panel }: { panel: boolean }) {
         />
       )}
       {searching && <SearchConversationDialog conversationId={c._id} onClose={() => setSearching(false)} />}
-      {/* A link to a Visin page in an answer opens it beside the chat, so the thread stays where it is. */}
+      {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- The wrapper delegates clicks from real links, including keyboard activation. */}
       <Box
         sx={{ display: 'contents' }}
         onClick={(event) => {

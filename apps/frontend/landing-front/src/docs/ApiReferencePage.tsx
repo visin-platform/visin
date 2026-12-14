@@ -47,7 +47,23 @@ export default function ApiReferencePage() {
           Guides
         </Link>
       </Box>
-      <Box sx={{ '--scalar-custom-header-height': '64px', '--scalar-font': 'Inter, sans-serif' }}>
+      <Box
+        sx={{
+          '--scalar-custom-header-height': '64px',
+          '--scalar-font': 'Inter, sans-serif',
+          // Keep the search, HTTP methods and syntax colors readable on Scalar's light surfaces.
+          '& .scalar-app, & .light-mode': {
+            '--scalar-color-2': '#475569',
+            '--scalar-color-3': '#475569',
+            '--scalar-color-accent': '#1d4ed8',
+            '--scalar-color-green': '#047857',
+            '--scalar-color-red': '#b91c1c',
+            '--scalar-color-yellow': '#854d0e',
+            '--scalar-color-orange': '#9a3412',
+            '--scalar-sidebar-search-color': '#475569'
+          }
+        }}
+      >
         <ApiReferenceReact
           configuration={API_SPECS.map(({ slug, title, url, apiUrl, basePath }) => ({
             ...PRIVATE,

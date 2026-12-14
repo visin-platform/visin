@@ -7,10 +7,12 @@ import {
   tint,
   ConfirmDialog,
   usePageTitle,
-  logError
+  logError,
+  Loader,
+  TableRegion
 } from '@visin/frontend-core';
 import { MobileListRow } from '../components/common/MobileList';
-import { useNavigate } from 'react-router-dom';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import {
   Box,
   Typography,
@@ -18,12 +20,10 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
   TableRow,
   IconButton,
   Tooltip,
-  CircularProgress,
   Alert,
   Collapse,
   useTheme,
@@ -165,18 +165,7 @@ const BenchmarksPage: React.FC = () => {
   };
 
   if (loading && benchmarks.length === 0) {
-    return (
-      <Box
-        sx={{
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          minHeight: '400px'
-        }}
-      >
-        <CircularProgress />
-      </Box>
-    );
+    return <Loader message="Loading benchmarks" fullHeight={false} />;
   }
 
   return (
@@ -237,8 +226,7 @@ const BenchmarksPage: React.FC = () => {
           })}
         </Paper>
       ) : (
-        <TableContainer
-          component={Paper}
+        <Paper
           elevation={0}
           sx={{
             borderRadius: 2,
@@ -246,187 +234,203 @@ const BenchmarksPage: React.FC = () => {
             overflow: 'hidden'
           }}
         >
-          <Table>
-            <TableHead>
-              <TableRow sx={{ bgcolor: tint(livePalette(theme).primary.main, 0.02) }}>
-                <TableCell sx={{ fontWeight: 600 }}></TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Run Name</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Mean FPS</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Parameters (M)</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>FLOPs (G)</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Mean Time (ms) GPU</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Mean Time (ms) CPU</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Timestamp</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Actions</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {benchmarks.map((benchmark) => {
-                const isExpanded = expandedRows.has(benchmark._id);
-                const displayed = new Set([
-                  'fps',
-                  'mean_time_ms',
-                  'std_time_ms',
-                  'gpu_memory_mean_mb',
-                  'gpu_memory_max_mb',
-                  'baseline_gpu_memory_mb',
-                  'ram_memory_mean_mb',
-                  'ram_memory_max_mb',
-                  'baseline_ram_memory_mb',
-                  'image_size',
-                  'flops_giga'
-                ]);
-                const extraFields = [
-                  ...new Set(
-                    benchmark.results.flatMap((result) =>
-                      Object.entries(result)
-                        .filter(
-                          ([key, value]) => !displayed.has(key) && typeof value === 'number' && Number.isFinite(value)
-                        )
-                        .map(([key]) => key)
+          <TableRegion label="Benchmark results">
+            <Table aria-label="Benchmarks">
+              <TableHead>
+                <TableRow sx={{ bgcolor: tint(livePalette(theme).primary.main, 0.02) }}>
+                  <TableCell sx={{ fontWeight: 600 }}>Details</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Run Name</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Mean FPS</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Parameters (M)</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>FLOPs (G)</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Mean Time (ms) GPU</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Mean Time (ms) CPU</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Timestamp</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Actions</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {benchmarks.map((benchmark) => {
+                  const isExpanded = expandedRows.has(benchmark._id);
+                  const displayed = new Set([
+                    'fps',
+                    'mean_time_ms',
+                    'std_time_ms',
+                    'gpu_memory_mean_mb',
+                    'gpu_memory_max_mb',
+                    'baseline_gpu_memory_mb',
+                    'ram_memory_mean_mb',
+                    'ram_memory_max_mb',
+                    'baseline_ram_memory_mb',
+                    'image_size',
+                    'flops_giga'
+                  ]);
+                  const extraFields = [
+                    ...new Set(
+                      benchmark.results.flatMap((result) =>
+                        Object.entries(result)
+                          .filter(
+                            ([key, value]) => !displayed.has(key) && typeof value === 'number' && Number.isFinite(value)
+                          )
+                          .map(([key]) => key)
+                      )
                     )
-                  )
-                ].sort();
+                  ].sort();
 
-                const { avgFps, totalParamsM, avgFlopsG, meanTimeGpu, meanTimeCpu, stdTimeGpu, stdTimeCpu } =
-                  summarizeBenchmark(benchmark);
+                  const { avgFps, totalParamsM, avgFlopsG, meanTimeGpu, meanTimeCpu, stdTimeGpu, stdTimeCpu } =
+                    summarizeBenchmark(benchmark);
 
-                return (
-                  <React.Fragment key={benchmark._id}>
-                    <TableRow
-                      key={benchmark._id}
-                      onClick={() => handleRowClick(benchmark)}
-                      sx={{
-                        cursor:
-                          benchmark.training_id &&
-                          typeof benchmark.training_id === 'object' &&
-                          '_id' in benchmark.training_id
-                            ? 'pointer'
-                            : 'default',
-                        '&:hover': {
-                          backgroundColor:
+                  return (
+                    <React.Fragment key={benchmark._id}>
+                      <TableRow
+                        key={benchmark._id}
+                        onClick={() => handleRowClick(benchmark)}
+                        sx={{
+                          cursor:
                             benchmark.training_id &&
                             typeof benchmark.training_id === 'object' &&
                             '_id' in benchmark.training_id
-                              ? 'action.hover'
-                              : 'inherit'
-                        }
-                      }}
-                    >
-                      <TableCell>
-                        <IconButton
-                          size="small"
-                          aria-label={`${isExpanded ? 'Hide' : 'Show'} details of ${benchmarkTrainingName(benchmark)}`}
-                          aria-expanded={isExpanded}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleRowExpanded(benchmark._id);
-                          }}
-                        >
-                          {isExpanded ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
-                        </IconButton>
-                      </TableCell>
-                      <TableCell>{benchmarkTrainingName(benchmark)}</TableCell>
-                      <TableCell>{avgFps.toFixed(2)}</TableCell>
-                      <TableCell>{totalParamsM}</TableCell>
-                      <TableCell>{avgFlopsG}</TableCell>
-                      <TableCell>
-                        {meanTimeGpu > 0 ? `${meanTimeGpu.toFixed(2)} ± ${stdTimeGpu.toFixed(2)}` : 'N/A'}
-                      </TableCell>
-                      <TableCell>
-                        {meanTimeCpu > 0 ? `${meanTimeCpu.toFixed(2)} ± ${stdTimeCpu.toFixed(2)}` : 'N/A'}
-                      </TableCell>
-                      <TableCell>{formatTimestamp(benchmark.timestamp)}</TableCell>
-                      <TableCell>
-                        {canDeleteBenchmarks(benchmark._id) && (
-                          <Tooltip title="Delete">
-                            <IconButton
-                              size="small"
-                              color="error"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleDeleteBenchmark(benchmark._id);
-                              }}
+                              ? 'pointer'
+                              : 'default',
+                          '&:hover': {
+                            backgroundColor:
+                              benchmark.training_id &&
+                              typeof benchmark.training_id === 'object' &&
+                              '_id' in benchmark.training_id
+                                ? 'action.hover'
+                                : 'inherit'
+                          }
+                        }}
+                      >
+                        <TableCell>
+                          <IconButton
+                            size="small"
+                            aria-label={`${isExpanded ? 'Hide' : 'Show'} details of ${benchmarkTrainingName(benchmark)}`}
+                            aria-expanded={isExpanded}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleRowExpanded(benchmark._id);
+                            }}
+                          >
+                            {isExpanded ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
+                          </IconButton>
+                        </TableCell>
+                        <TableCell>
+                          {benchmark.training_id &&
+                          typeof benchmark.training_id === 'object' &&
+                          '_id' in benchmark.training_id ? (
+                            <RouterLink
+                              to={`/trainings/${benchmark.training_id._id}?tab=benchmarks`}
+                              onClick={(event) => event.stopPropagation()}
                             >
-                              <DeleteIcon />
-                            </IconButton>
-                          </Tooltip>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                    <TableRow>
-                      <TableCell style={{ paddingBottom: 0, paddingTop: 0 }} colSpan={9}>
-                        <Collapse in={isExpanded} timeout="auto" unmountOnExit>
-                          <Box sx={{ margin: 1 }}>
-                            <Typography variant="h6" gutterBottom component="div">
-                              Benchmark Results Details
-                            </Typography>
-                            <Table size="small">
-                              <TableHead>
-                                <TableRow>
-                                  <TableCell>Device</TableCell>
-                                  <TableCell>Framework</TableCell>
-                                  <TableCell>FPS</TableCell>
-                                  <TableCell>Mean Time (ms)</TableCell>
-                                  <TableCell>GPU Memory (GB)</TableCell>
-                                  <TableCell>CPU Memory (GB)</TableCell>
-                                  <TableCell>Image Size</TableCell>
-                                  <TableCell>FLOPs (G)</TableCell>
-                                  {extraFields.map((field) => (
-                                    <TableCell key={field}>{field}</TableCell>
-                                  ))}
-                                </TableRow>
-                              </TableHead>
-                              <TableBody>
-                                {benchmark.results.map((result, resultIndex) => {
-                                  const fps = result.fps || 0;
-                                  const meanTime = result.mean_time_ms || (fps > 0 ? 1000 / fps : 0);
-                                  const stdTime = result.std_time_ms || 0;
-                                  const cpuMemory =
-                                    (result.ram_memory_mean_mb ||
-                                      result.ram_memory_max_mb ||
-                                      result.baseline_ram_memory_mb ||
-                                      0) / 1024;
-                                  const gpuMemory =
-                                    (result.gpu_memory_mean_mb ||
-                                      result.gpu_memory_max_mb ||
-                                      result.baseline_gpu_memory_mb ||
-                                      0) / 1024;
-                                  const imageSize = result.image_size || 'N/A';
-                                  const flopsG = result.flops_giga ? result.flops_giga.toFixed(2) : 'N/A';
+                              {benchmarkTrainingName(benchmark)}
+                            </RouterLink>
+                          ) : (
+                            benchmarkTrainingName(benchmark)
+                          )}
+                        </TableCell>
+                        <TableCell>{avgFps.toFixed(2)}</TableCell>
+                        <TableCell>{totalParamsM}</TableCell>
+                        <TableCell>{avgFlopsG}</TableCell>
+                        <TableCell>
+                          {meanTimeGpu > 0 ? `${meanTimeGpu.toFixed(2)} ± ${stdTimeGpu.toFixed(2)}` : 'N/A'}
+                        </TableCell>
+                        <TableCell>
+                          {meanTimeCpu > 0 ? `${meanTimeCpu.toFixed(2)} ± ${stdTimeCpu.toFixed(2)}` : 'N/A'}
+                        </TableCell>
+                        <TableCell>{formatTimestamp(benchmark.timestamp)}</TableCell>
+                        <TableCell>
+                          {canDeleteBenchmarks(benchmark._id) && (
+                            <Tooltip title="Delete">
+                              <IconButton
+                                size="small"
+                                color="error"
+                                aria-label={`Delete benchmark of ${benchmarkTrainingName(benchmark)}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDeleteBenchmark(benchmark._id);
+                                }}
+                              >
+                                <DeleteIcon />
+                              </IconButton>
+                            </Tooltip>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                      <TableRow>
+                        <TableCell style={{ paddingBottom: 0, paddingTop: 0 }} colSpan={9}>
+                          <Collapse in={isExpanded} timeout="auto" unmountOnExit>
+                            <Box sx={{ margin: 1 }}>
+                              <Typography variant="h6" gutterBottom component="div">
+                                Benchmark Results Details
+                              </Typography>
+                              <Table size="small" aria-label={`Results of ${benchmarkTrainingName(benchmark)}`}>
+                                <TableHead>
+                                  <TableRow>
+                                    <TableCell>Device</TableCell>
+                                    <TableCell>Framework</TableCell>
+                                    <TableCell>FPS</TableCell>
+                                    <TableCell>Mean Time (ms)</TableCell>
+                                    <TableCell>GPU Memory (GB)</TableCell>
+                                    <TableCell>CPU Memory (GB)</TableCell>
+                                    <TableCell>Image Size</TableCell>
+                                    <TableCell>FLOPs (G)</TableCell>
+                                    {extraFields.map((field) => (
+                                      <TableCell key={field}>{field}</TableCell>
+                                    ))}
+                                  </TableRow>
+                                </TableHead>
+                                <TableBody>
+                                  {benchmark.results.map((result, resultIndex) => {
+                                    const fps = result.fps || 0;
+                                    const meanTime = result.mean_time_ms || (fps > 0 ? 1000 / fps : 0);
+                                    const stdTime = result.std_time_ms || 0;
+                                    const cpuMemory =
+                                      (result.ram_memory_mean_mb ||
+                                        result.ram_memory_max_mb ||
+                                        result.baseline_ram_memory_mb ||
+                                        0) / 1024;
+                                    const gpuMemory =
+                                      (result.gpu_memory_mean_mb ||
+                                        result.gpu_memory_max_mb ||
+                                        result.baseline_gpu_memory_mb ||
+                                        0) / 1024;
+                                    const imageSize = result.image_size || 'N/A';
+                                    const flopsG = result.flops_giga ? result.flops_giga.toFixed(2) : 'N/A';
 
-                                  return (
-                                    <TableRow key={`${benchmark._id}-result-${resultIndex}`}>
-                                      <TableCell>{result.device || 'N/A'}</TableCell>
-                                      <TableCell>{result.backbone || 'N/A'}</TableCell>
-                                      <TableCell>{fps.toFixed(2)}</TableCell>
-                                      <TableCell>
-                                        {meanTime > 0 ? `${meanTime.toFixed(2)} ± ${stdTime.toFixed(2)}` : 'N/A'}
-                                      </TableCell>
-                                      <TableCell>{gpuMemory.toFixed(2)}</TableCell>
-                                      <TableCell>{cpuMemory.toFixed(2)}</TableCell>
-                                      <TableCell>{imageSize}</TableCell>
-                                      <TableCell>{flopsG}</TableCell>
-                                      {extraFields.map((field) => (
-                                        <TableCell key={field}>
-                                          {typeof result[field] === 'number' ? String(result[field]) : '—'}
+                                    return (
+                                      <TableRow key={`${benchmark._id}-result-${resultIndex}`}>
+                                        <TableCell>{result.device || 'N/A'}</TableCell>
+                                        <TableCell>{result.backbone || 'N/A'}</TableCell>
+                                        <TableCell>{fps.toFixed(2)}</TableCell>
+                                        <TableCell>
+                                          {meanTime > 0 ? `${meanTime.toFixed(2)} ± ${stdTime.toFixed(2)}` : 'N/A'}
                                         </TableCell>
-                                      ))}
-                                    </TableRow>
-                                  );
-                                })}
-                              </TableBody>
-                            </Table>
-                          </Box>
-                        </Collapse>
-                      </TableCell>
-                    </TableRow>
-                  </React.Fragment>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </TableContainer>
+                                        <TableCell>{gpuMemory.toFixed(2)}</TableCell>
+                                        <TableCell>{cpuMemory.toFixed(2)}</TableCell>
+                                        <TableCell>{imageSize}</TableCell>
+                                        <TableCell>{flopsG}</TableCell>
+                                        {extraFields.map((field) => (
+                                          <TableCell key={field}>
+                                            {typeof result[field] === 'number' ? String(result[field]) : '—'}
+                                          </TableCell>
+                                        ))}
+                                      </TableRow>
+                                    );
+                                  })}
+                                </TableBody>
+                              </Table>
+                            </Box>
+                          </Collapse>
+                        </TableCell>
+                      </TableRow>
+                    </React.Fragment>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </TableRegion>
+        </Paper>
       )}
       {benchmarks.length === 0 && !loading && (
         <Box

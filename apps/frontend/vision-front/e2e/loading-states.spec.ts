@@ -1,3 +1,4 @@
+import { expectReflows } from './reflow';
 import { expect, test } from '@playwright/test';
 
 test('dataset loading preserves the card layout and empty lists offer a next step', async ({ page }) => {
@@ -32,15 +33,23 @@ test('dataset loading preserves the card layout and empty lists offer a next ste
   await page.goto('/datasets');
   await expect(page.getByRole('status', { name: 'Loading datasets' })).toBeVisible();
   release();
-  await expect(page.getByRole('button', { name: 'Upload dataset', exact: true })).toBeVisible();
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('textbox', { name: /Search/ }).fill('missing');
+  await expect(page.getByText('No datasets yet.')).toBeVisible();
+  const create = page.getByRole('button', { name: 'New dataset', exact: true });
+  await expect(create).toHaveCount(1);
+  await page.setViewportSize({ width: 320, height: 740 });
+  await expect(create).toHaveCount(1);
+  await expect(page.getByRole('heading', { name: 'Datasets', exact: true })).toHaveCount(1);
+  await expect
+    .poll(() => page.getByRole('main').evaluate((main) => Number.parseFloat(getComputedStyle(main).paddingBottom)))
+    .toBeGreaterThan(64);
+  await page.getByRole('searchbox', { name: /Search/ }).fill('missing');
   await page.getByRole('button', { name: 'Clear filters' }).click();
-  await expect(page.getByRole('textbox', { name: /Search/ })).toHaveValue('');
+  await expect(page.getByRole('searchbox', { name: /Search/ })).toHaveValue('');
   await page.goto('/models');
   await expect(page.getByRole('link', { name: 'View runs' })).toBeVisible();
   await page.goto('/evaluations');
   await expect(page.getByRole('link', { name: 'View runs' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: `/tmp/visin-empty-evaluations-${test.info().project.name}.png` });
+  await expectReflows(page);
 });

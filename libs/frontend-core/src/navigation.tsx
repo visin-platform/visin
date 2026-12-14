@@ -265,3 +265,10 @@ export function createVisinNavigation(
 
   return { groups, accountItems: ACCOUNT_SECTIONS.flatMap(toItems), menuItems: MENU_SECTIONS.flatMap(toItems) };
 }
+
+/** Keep the standalone and federated labeling layouts in sync. */
+export function labelLayoutFor(pathname: string) {
+  const workbench = /^\/jobs\/[^/]+\/work\/*$/i.test(pathname);
+  const detail = /^\/jobs\/(?!new\/*$)[^/]+\/*$/i.test(pathname);
+  return { maxContentWidth: workbench ? 100000 : 1400, showPageHeader: !workbench && !detail };
+}

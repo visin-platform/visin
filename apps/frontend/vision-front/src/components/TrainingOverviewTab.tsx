@@ -7,6 +7,8 @@ import TrainValChart from '../components/TrainValChart';
 import { discoverEpochMetrics } from '../taxonomy/discover';
 import { useTaxonomy } from '../taxonomy/useTaxonomy';
 import ClassIoUOverEpochsChart from '../components/ClassIoUOverEpochsChart';
+import { dashedSeriesSx } from '../components/charts/seriesDashes';
+import { EpochData } from '../components/charts/EpochData';
 import TrainingTimeMetrics from '../components/TrainingTimeMetrics';
 import TrainingOverviewCard from '../components/TrainingOverviewCard';
 import ProvenanceCard from '../components/training/ProvenanceCard';
@@ -151,13 +153,36 @@ const TrainingOverviewTab: React.FC<TrainingOverviewTabProps> = ({
                   <LineChart
                     xAxis={[{ data: epochNumbers, label: 'Epoch' }]}
                     series={[
-                      { data: trainStandardIoU, label: 'Training IoU', color: colors.slot(0), showMark: false },
-                      { data: valStandardIoU, label: 'Validation IoU', color: colors.slot(1), showMark: false }
+                      {
+                        id: 'train',
+                        labelMarkType: 'line',
+                        data: trainStandardIoU,
+                        label: 'Training IoU',
+                        color: colors.slot(0),
+                        showMark: false
+                      },
+                      {
+                        id: 'validation',
+                        labelMarkType: 'line',
+                        data: valStandardIoU,
+                        label: 'Validation IoU',
+                        color: colors.slot(1),
+                        showMark: false
+                      }
                     ]}
+                    sx={dashedSeriesSx([{ id: 'validation', dash: '6 4' }])}
                     margin={{ top: 10, bottom: 40, left: 60, right: 10 }}
                     slotProps={{ legend: { position: { vertical: 'top', horizontal: 'end' } } }}
                   />
                 </Box>
+                <EpochData
+                  title="standard IoU"
+                  epochs={epochNumbers}
+                  series={[
+                    { label: 'Training IoU', data: trainStandardIoU },
+                    { label: 'Validation IoU', data: valStandardIoU }
+                  ]}
+                />
               </ChartCard>
             )}
 

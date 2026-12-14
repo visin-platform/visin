@@ -1,5 +1,6 @@
 import { useContext, useRef, type ComponentProps } from 'react';
 import { Box } from '@mui/material';
+import { ScrollRegion } from '@visin/frontend-core';
 import CopyButton from './CopyButton';
 import { codeFrameSx, codeHeaderSx, codePreSx } from './codeFrame';
 import { InCodeBlockContext, InCodeTabsContext, languageLabel } from '../codeLanguage';
@@ -26,9 +27,15 @@ export default function CodeBlock({
   const pre = (
     <InCodeBlockContext.Provider value={true}>
       {/* Focusable, so a keyboard user can scroll a long line. */}
-      <Box component="pre" ref={ref} tabIndex={0} sx={codePreSx} {...rest}>
+      <ScrollRegion
+        component="pre"
+        label={title ?? `${languageLabel(language)} example`}
+        ref={ref}
+        sx={codePreSx}
+        {...rest}
+      >
         {children}
-      </Box>
+      </ScrollRegion>
     </InCodeBlockContext.Provider>
   );
 

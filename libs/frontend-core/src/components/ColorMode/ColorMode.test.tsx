@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ColorModeSetting, useActivePalette, useChartColors, VisinThemeProvider } from '.';
 import { chartSeries, COLOR_MODE_STORAGE_KEY, schemes, VISIN_COLORS } from '../../theme';
+import { expectNoAxeViolations } from '../../testing';
 
 const prefersDark = (dark: boolean) =>
   Object.defineProperty(window, 'matchMedia', {
@@ -128,4 +129,9 @@ describe('useChartColors', () => {
     await waitFor(() => expect(colours()[0]).toBe(chartSeries.dark[0]));
     expect(colours()).toEqual([chartSeries.dark[0], chartSeries.dark[1], chartSeries.dark[2], '#123456']);
   });
+});
+
+it('has no accessibility violations', async () => {
+  const { container } = renderSetting();
+  await expectNoAxeViolations(container);
 });

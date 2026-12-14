@@ -715,6 +715,36 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 100
+            },
+            "transcript": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 8000
+            },
+            "captions": {
+              "type": "object",
+              "properties": {
+                "language": {
+                  "type": "string",
+                  "maxLength": 63,
+                  "pattern": "^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$"
+                },
+                "webVtt": {
+                  "type": "string",
+                  "maxLength": 32000,
+                  "pattern": "^WEBVTT(?:[^\\S\\r\\n][^\\r\\n]*)?\\r?\\n"
+                }
+              },
+              "required": [
+                "language",
+                "webVtt"
+              ],
+              "additionalProperties": false
+            },
+            "describedVideoId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
             }
           },
           "required": [

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Box, Chip, Stack, Typography } from '@mui/material';
-import { ResponsiveActions } from '@visin/frontend-core';
+import { ResponsiveActions, LiveUpdatesButton } from '@visin/frontend-core';
 import { Refresh as RefreshIcon, Edit as EditIcon, Delete as DeleteIcon, Code as CodeIcon } from '@mui/icons-material';
 import { Training } from '../../types';
 import { StatusChip } from '../trainings/TrainingStatusChip';
@@ -12,6 +12,8 @@ interface TrainingDetailHeaderProps {
   isAuthenticated: boolean;
   isLoading: boolean;
   onRefresh: () => void;
+  livePaused?: boolean;
+  onToggleLive?: () => void;
   /** open the snippets that read this run in a script or notebook */
   onUse?: () => void;
   onEdit: () => void;
@@ -23,6 +25,8 @@ const TrainingDetailHeader: React.FC<TrainingDetailHeaderProps> = ({
   isAuthenticated,
   isLoading,
   onRefresh,
+  livePaused,
+  onToggleLive,
   onUse,
   onEdit,
   onDeleteClick
@@ -58,6 +62,7 @@ const TrainingDetailHeader: React.FC<TrainingDetailHeaderProps> = ({
             {training.name}
           </Typography>
           <StatusChip training={training} />
+          {onToggleLive && <LiveUpdatesButton paused={Boolean(livePaused)} onToggle={onToggleLive} />}
           {training.status === 'running' && !isInferenceRun(training) && secondsPerEpoch(training) !== null && (
             <Typography variant="caption" color="text.secondary">
               about {Math.round(secondsPerEpoch(training)!)} s per epoch

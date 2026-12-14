@@ -50,6 +50,7 @@ const UsageRow: React.FC<{ row: ToolUsage; worst: number }> = ({ row, worst }) =
         variant="determinate"
         value={worst > 0 ? (row.totalTokens / worst) * 100 : 0}
         sx={{ mt: 0.5, height: 4, borderRadius: 2 }}
+        aria-label={`${row.tool} tokens, against the most used tool`}
       />
     </TableCell>
     <TableCell align="right">{number(row.calls)}</TableCell>

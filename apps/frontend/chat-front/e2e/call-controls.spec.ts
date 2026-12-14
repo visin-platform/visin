@@ -1,0 +1,36 @@
+import { expect, test } from '@playwright/test';
+
+test('keeps focus in the call and supports switching from touch to keyboard', async ({ page }, testInfo) => {
+  const touch = testInfo.project.use.hasTouch;
+  if (touch) await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/e2e/fixtures/call-controls.html');
+  const open = page.getByRole('button', { name: 'Open test call' });
+  await open.press('Enter');
+  const call = page.getByRole('dialog', { name: 'Call with Researcher' });
+  await expect(call).toBeFocused();
+  const stage = page.getByTestId('call-stage');
+  if (touch) await stage.tap();
+  else await stage.click();
+  const show = call.getByRole('button', { name: 'Show call controls' });
+  await expect(show).toHaveAttribute('aria-expanded', 'false');
+  await expect(show).toBeFocused();
+  await expect(call.getByRole('button', { name: 'Mute' })).toHaveCount(0);
+  await page.keyboard.press('Tab');
+  await expect(show).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(call.getByRole('button', { name: 'Hide call controls' })).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Tab');
+  await expect(call.getByRole('button', { name: 'Mute' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(call.getByRole('button', { name: 'Unmute' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(call.getByRole('button', { name: 'Camera on' })).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(call.getByRole('button', { name: 'Camera off' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(call.getByRole('button', { name: 'End' })).toBeFocused();
+  await expect(call.getByRole('button', { name: 'End' })).toHaveCSS('outline-width', '2px');
+  await page.keyboard.press('Enter');
+  await expect(call).toHaveCount(0);
+  await expect(open).toBeFocused();
+});

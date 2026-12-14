@@ -206,6 +206,27 @@ describe('drag gestures', () => {
 });
 
 describe('painting', () => {
+  it('restores overwritten and erased pixels when a stroke is cancelled', () => {
+    const doc = new EditorDocument(10, 10);
+    const original = new Uint8Array(100);
+    original[55] = 2;
+    doc.load([], original);
+    doc.takeDirty();
+    doc.beginStroke(3, true);
+    doc.strokeTo(5.5, 5.5, 2);
+    doc.cancelStroke();
+    expect(doc.mask).toEqual(original);
+    expect(doc.hasMask).toBe(true);
+    expect(doc.maskRevision).toBe(0);
+    expect(doc.takeDirty()).not.toBeNull();
+
+    doc.beginStroke(0);
+    doc.strokeTo(5.5, 5.5, 1);
+    doc.cancelStroke();
+    expect(doc.mask).toEqual(original);
+    expect(doc.hasMask).toBe(true);
+  });
+
   it('paints a disc of the class, leaving its edge alone', () => {
     const doc = new EditorDocument(10, 10);
 

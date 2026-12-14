@@ -16,7 +16,7 @@ interface WorkbenchDoneProps {
 const WorkbenchDone: React.FC<WorkbenchDoneProps> = ({ jobId, hasFrames, sessionDone, onReview }) => (
   <Box sx={{ textAlign: 'center', py: 8 }}>
     <CheckCircleOutlined sx={{ fontSize: 56, color: 'success.main' }} />
-    <Typography variant="h5" sx={{ fontWeight: 700, mt: 1 }}>
+    <Typography component="h1" variant="h5" sx={{ fontWeight: 700, mt: 1 }}>
       {hasFrames ? 'All done' : 'No frames yet'}
     </Typography>
     <Typography sx={{ color: 'text.secondary', mb: 3 }}>
@@ -24,7 +24,7 @@ const WorkbenchDone: React.FC<WorkbenchDoneProps> = ({ jobId, hasFrames, session
         ? `No frames left for you in this job. You finished ${sessionDone} this session.`
         : 'This job has no frames materialized yet.'}
     </Typography>
-    <Stack direction="row" spacing={1} sx={{ justifyContent: 'center' }}>
+    <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', justifyContent: 'center' }}>
       {hasFrames && (
         <Button variant="outlined" startIcon={<NavigateBefore />} onClick={onReview}>
           Review labeled frames

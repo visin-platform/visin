@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { ErrorPage } from './ErrorPage';
+import { expectNoAxeViolations } from '../../testing';
 
 describe('ErrorPage', () => {
   it('renders the default title', () => {
@@ -34,4 +35,9 @@ describe('ErrorPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /retry/i }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
+});
+
+it('has no accessibility violations', async () => {
+  const { container } = render(<ErrorPage />);
+  await expectNoAxeViolations(container);
 });

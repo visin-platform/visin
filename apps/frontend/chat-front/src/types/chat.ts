@@ -68,9 +68,15 @@ export interface Attachment {
   mime: string;
   size: number;
   kind: 'image' | 'video' | 'audio' | 'file';
+  transcript?: string;
+  captions?: { language: string; webVtt: string };
+  describedVideoId?: string;
 }
 
-export type AttachmentRef = Pick<Attachment, 'fileId' | 'name' | 'mime'>;
+export type AttachmentRef = Pick<
+  Attachment,
+  'fileId' | 'name' | 'mime' | 'transcript' | 'captions' | 'describedVideoId'
+>;
 
 /** What a question to the analyst was about, as the server checked and kept it with the question. */
 export interface MessageContext {

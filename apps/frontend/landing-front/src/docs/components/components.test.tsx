@@ -157,6 +157,11 @@ describe('CodeTabs', () => {
     expect(screen.getByRole('tabpanel')).toHaveTextContent('plain');
   });
 
+  it('draws nothing when there is no code to show', () => {
+    const { container } = render(<CodeTabs>{'\n'}</CodeTabs>);
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it('still switches with no provider, without remembering', () => {
     render(
       <CodeTabs>

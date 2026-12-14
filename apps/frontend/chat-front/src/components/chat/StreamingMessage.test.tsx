@@ -181,3 +181,24 @@ it('keeps a note in view between leaving the draft and joining the trail, and ne
   );
   expect(screen.getAllByText('Now its curve.')).toHaveLength(1);
 });
+
+it('speaks the step it is on, and neither the ticking trail nor the words as they arrive', () => {
+  const { rerender } = render(
+    <StreamingMessage
+      text=""
+      name="Visin analyst"
+      run={run({
+        steps: [
+          { thought: 'Comparing the runs', startedAt: at(6) },
+          { tool: 'get_training', startedAt: at(4) }
+        ]
+      })}
+    />
+  );
+  const spoken = screen.getByRole('status', { name: 'The analyst is working' });
+  expect(spoken).toHaveTextContent(/^Visin analyst: Reading/);
+  expect(spoken).not.toHaveTextContent(/\d+s|Comparing the runs|Thinking/);
+  rerender(<StreamingMessage text="The night frames are worst." name="Visin analyst" run={run({ steps: [] })} />);
+  expect(spoken).toHaveTextContent('Visin analyst: Writing the answer');
+  expect(spoken).not.toHaveTextContent('night frames');
+});

@@ -1,30 +1,15 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Box, IconButton, Tooltip } from '@mui/material';
 import { Check, ContentCopy } from '@mui/icons-material';
 
-/** How long the check mark stays before the button goes back to "Copy table". */
-const COPIED_MS = 2000;
+import { useCopyFeedback } from './useCopyFeedback';
 
 /**
  * A table that scrolls sideways when it is wider than its place, with a button that copies it as cells for a
- * spreadsheet. Like a code block's button it shows on hover and on focus (always, where there is no hover), and
- * falls back quietly where the browser refuses the clipboard: the table is still selectable.
+ * spreadsheet. Like a code block's button it shows on hover and on focus (always, where there is no hover), and leaves the table selectable when clipboard access fails.
  */
 export function TableBlock({ text, children }: { text: string; children: ReactNode }) {
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return undefined;
-    const timer = setTimeout(() => setCopied(false), COPIED_MS);
-    return () => clearTimeout(timer);
-  }, [copied]);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  };
+  const { copied, copying, onCopy } = useCopyFeedback(text);
   return (
     <Box
       sx={{
@@ -42,7 +27,10 @@ export function TableBlock({ text, children }: { text: string; children: ReactNo
           data-copied={copied}
           size="small"
           aria-label={copied ? 'Copied' : 'Copy table'}
-          onClick={() => void copy()}
+          aria-disabled={copying}
+          onClick={() => {
+            if (!copying) void onCopy();
+          }}
           sx={{
             position: 'absolute',
             top: -4,

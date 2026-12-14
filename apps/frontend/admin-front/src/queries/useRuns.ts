@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { admin } from '../services/admin';
 import { queryKeys } from './keys';
@@ -37,19 +38,25 @@ interface Report {
 }
 
 /** Vivi's recent questions and what they cost, for everyone or one account; refreshed while the page is open. */
-export const useRuns = (userId: string) =>
-  useQuery({
+export function useRuns(userId: string) {
+  const [livePaused, setLivePaused] = useState(false);
+  const query = useQuery({
     queryKey: queryKeys.adminRuns(userId),
     queryFn: () => admin<Report>(`/vivi/admin/runs${userId ? `?userId=${encodeURIComponent(userId)}` : ''}`),
-    refetchInterval: 10000
+    refetchOnReconnect: !livePaused,
+    refetchInterval: livePaused ? false : 10000
   });
+  const toggleLive = () => {
+    setLivePaused(!livePaused);
+    if (livePaused) void query.refetch();
+  };
+  return { query, livePaused, toggleLive };
+}
 
 export function useCancelRun() {
   const cache = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => admin(`/vivi/admin/runs/${id}/cancel`, 'POST'),
-    onSuccess: () => {
-      void cache.invalidateQueries({ queryKey: queryKeys.adminRuns() });
-    }
+    onSuccess: () => cache.invalidateQueries({ queryKey: queryKeys.adminRuns() })
   });
 }

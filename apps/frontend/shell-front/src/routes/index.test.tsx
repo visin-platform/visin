@@ -166,7 +166,9 @@ describe('ShellRoutes', () => {
     labelBroken = true;
     renderAt('/jobs');
 
-    expect(screen.getByText(/Labeling is unavailable right now\. entry unreachable/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Labeling is unavailable right now.' })).toBeVisible();
+    expect(screen.getByRole('alert')).toHaveTextContent('entry unreachable');
+    expect(document.title).toBe('Labeling unavailable · Visin');
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
 

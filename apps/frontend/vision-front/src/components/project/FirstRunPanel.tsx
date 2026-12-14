@@ -150,7 +150,11 @@ const FirstRunPanel: React.FC<FirstRunPanelProps> = ({ project }) => {
                     ? `Sending epoch ${Math.min((progress.sent ?? 0) + 1, SAMPLE_EPOCHS)} of ${SAMPLE_EPOCHS}…`
                     : 'Starting the run…'}
                 </Typography>
-                <LinearProgress variant="determinate" value={((progress?.sent ?? 0) / SAMPLE_EPOCHS) * 100} />
+                <LinearProgress
+                  variant="determinate"
+                  value={((progress?.sent ?? 0) / SAMPLE_EPOCHS) * 100}
+                  aria-label="Sample run progress"
+                />
               </Box>
             )}
             {sample.isError && (

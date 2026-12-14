@@ -58,6 +58,7 @@ export default function GuestVivi() {
     typing && Boolean(question.trim()) && !busy
   );
   const thread = useRef<HTMLDivElement>(null);
+  const followLatest = useRef(true);
 
   useEffect(() => {
     if (!run) return;
@@ -105,10 +106,10 @@ export default function GuestVivi() {
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [run]);
 
-  // The newest message is always in view.
+  // Follow the newest message while the visitor stays near the end.
   useEffect(() => {
     const el = thread.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (el && followLatest.current) el.scrollTop = el.scrollHeight;
   }, [history.items.length, busy, refused, draft]);
 
   if (!enabled) return null;
@@ -179,7 +180,13 @@ export default function GuestVivi() {
         ref={thread}
         role="log"
         aria-live="polite"
+        aria-relevant="additions"
         aria-label="Conversation with Vivi"
+        tabIndex={0}
+        onScroll={(event) => {
+          const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
+          followLatest.current = scrollHeight - scrollTop - clientHeight < 80;
+        }}
         spacing={1.5}
         sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 2 }}
       >
@@ -239,7 +246,7 @@ export default function GuestVivi() {
             <ViviBubble assistant={assistant}>
               {draft ? (
                 // The answer as it is being written; the finished one replaces it.
-                <Box aria-live="polite" aria-busy="true">
+                <Box aria-live="off" aria-busy="true">
                   <Markdown>{draft}</Markdown>
                 </Box>
               ) : (

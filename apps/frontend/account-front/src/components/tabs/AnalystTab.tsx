@@ -1,7 +1,7 @@
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Box, CircularProgress, Tab, Tabs } from '@mui/material';
-import { PageHeader } from '@visin/frontend-core';
+import { Alert, Box, CircularProgress } from '@mui/material';
+import { PageHeader, SectionTabs } from '@visin/frontend-core';
 import { AnalystSetup, AnalystUsagePanel } from '@visin/frontend-core/analyst';
 import { useAnalystCapabilities, useChatConfigured } from '../../hooks/useAnalyst';
 import { analystService } from '../../services/analystService';
@@ -53,16 +53,16 @@ const AnalystTab: React.FC = () => {
   return (
     <>
       <PageHeader subtitle={SUBTITLE} />
-      <Tabs
+      <SectionTabs<View>
+        label="Analyst"
         value={view}
-        onChange={(_event, next: View) => setParams(next === 'usage' ? { view: 'usage' } : {})}
-        aria-label="Analyst"
-        sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}
-      >
-        <Tab value="setup" label="Setup" />
-        <Tab value="usage" label="Usage and cost" />
-      </Tabs>
-      {view === 'usage' ? <AnalystUsagePanel service={analystService} /> : <AnalystSetup service={analystService} />}
+        onChange={(next) => setParams(next === 'usage' ? { view: 'usage' } : {})}
+        tabsSx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}
+        sections={[
+          { value: 'setup', label: 'Setup', content: <AnalystSetup service={analystService} /> },
+          { value: 'usage', label: 'Usage and cost', content: <AnalystUsagePanel service={analystService} /> }
+        ]}
+      />
     </>
   );
 };

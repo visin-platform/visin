@@ -18,8 +18,8 @@ import {
   EmptyState,
   livePalette,
   Loader,
-  PageHeader,
-  Panel,
+  Page,
+  PageSection,
   RowIcon,
   usePageTitle,
   errorMessage
@@ -58,6 +58,7 @@ const JobProgressBar: React.FC<{ job: LabelJob }> = ({ job }) => {
         value={percent}
         color={percent >= 100 ? 'success' : 'primary'}
         sx={{ height: 8 }}
+        aria-label="Frames completed"
       />
     </Box>
   );
@@ -91,9 +92,8 @@ const JobsPage: React.FC = () => {
 
   if (!jobs || jobs.length === 0) {
     return (
-      <>
-        <PageHeader primaryAction={newJob} />
-        <Panel>
+      <Page primaryAction={newJob}>
+        <PageSection title="Active jobs">
           <EmptyState
             icon={<AssignmentOutlined />}
             title="No labeling jobs yet"
@@ -104,31 +104,22 @@ const JobsPage: React.FC = () => {
                   ? 'Active jobs shared with your groups will appear here.'
                   : 'Active jobs will appear here.'
             }
-            action={
-              canCreate ? (
-                <Button component={Link} to="/jobs/new" variant="contained" startIcon={<Add />}>
-                  New job
-                </Button>
-              ) : undefined
-            }
           />
-        </Panel>
-      </>
+        </PageSection>
+      </Page>
     );
   }
 
   return (
-    <>
-      <PageHeader
-        subtitle={
-          <>
-            {isAuthenticated ? 'Active jobs in your groups.' : 'Active labeling jobs.'} Progress counts frames finished
-            by everyone, not just you.
-          </>
-        }
-        primaryAction={newJob}
-      />
-
+    <Page
+      subtitle={
+        <>
+          {isAuthenticated ? 'Active jobs in your groups.' : 'Active labeling jobs.'} Progress counts frames finished by
+          everyone, not just you.
+        </>
+      }
+      primaryAction={newJob}
+    >
       <Stack spacing={2}>
         {jobs.map((job) => (
           <Card key={job._id}>
@@ -138,7 +129,11 @@ const JobsPage: React.FC = () => {
                   <AssignmentOutlined fontSize="small" />
                 </RowIcon>
                 <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-                  <Typography variant="h6" sx={{ fontSize: '1.05rem', lineHeight: 1.3 }}>
+                  <Typography
+                    component="h2"
+                    variant="h6"
+                    sx={{ fontSize: '1.05rem', lineHeight: 1.3, overflowWrap: 'anywhere' }}
+                  >
                     {job.name}
                   </Typography>
                   <Typography variant="body2" sx={{ color: 'text.secondary' }}>
@@ -155,7 +150,7 @@ const JobsPage: React.FC = () => {
               </Stack>
               <JobProgressBar job={job} />
             </CardContent>
-            <CardActions sx={{ px: 2, pb: 2, pt: 1, gap: 1 }}>
+            <CardActions sx={{ px: 2, pb: 2, pt: 1, gap: 1, flexWrap: 'wrap' }}>
               <Button component={Link} to={`/jobs/${job._id}/work`} variant="contained">
                 {isAuthenticated ? 'Start labeling' : 'View frames'}
               </Button>
@@ -166,7 +161,7 @@ const JobsPage: React.FC = () => {
           </Card>
         ))}
       </Stack>
-    </>
+    </Page>
   );
 };
 

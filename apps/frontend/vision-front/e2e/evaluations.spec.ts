@@ -1,4 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
+import { expectReflows } from './reflow';
+import { scanAccessibility } from './axe';
 import { expect, test, type Page, type Route } from '@playwright/test';
 
 /**
@@ -492,12 +493,9 @@ test.describe('evaluation pages', () => {
     await expect(page.getByRole('img', { name: 'Crop for frame_1/m1' })).toHaveAttribute('width', '1');
     await expect(page.getByText(/Zenseact AB/)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    const scan = await new AxeBuilder({ page }).analyze();
-    expect(
-      scan.violations
-        .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
-        .map((violation) => violation.id)
-    ).toEqual([]);
+    const scan = await scanAccessibility(page);
+    expect(scan.violations.map((violation) => violation.id)).toEqual([]);
+    await expectReflows(page);
   });
 
   test('recorded leaderboard filters verified and migrated unverified results', async ({ page }) => {
@@ -557,16 +555,12 @@ test.describe('evaluation pages', () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth
     );
     expect(overflow).toBeLessThanOrEqual(1);
-    const scan = await new AxeBuilder({ page }).analyze();
-    expect(
-      scan.violations
-        .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
-        .map((violation) => violation.id)
-    ).toEqual([]);
+    const scan = await scanAccessibility(page);
+    expect(scan.violations.map((violation) => violation.id)).toEqual([]);
   });
 
   for (const { path, heading, name } of PAGES) {
-    test(`${name}: renders, has no serious accessibility problems, and fits a phone`, async ({ page }, testInfo) => {
+    test(`${name}: renders, passes automated WCAG checks, and fits a phone`, async ({ page }, testInfo) => {
       const pageErrors: string[] = [];
       page.on('pageerror', (error) => pageErrors.push(error.message));
 
@@ -577,11 +571,8 @@ test.describe('evaluation pages', () => {
       const scheme = testInfo.project.name.endsWith('dark') ? 'dark' : 'light';
       await page.screenshot({ path: testInfo.outputPath(`${name}-${scheme}-desktop.png`), fullPage: true });
 
-      const scan = await new AxeBuilder({ page }).analyze();
-      const serious = scan.violations.filter(
-        (violation) => violation.impact === 'serious' || violation.impact === 'critical'
-      );
-      expect(serious.map((violation) => `${violation.id}: ${violation.nodes[0]?.target}`)).toEqual([]);
+      const scan = await scanAccessibility(page);
+      expect(scan.violations.map((violation) => `${violation.id}: ${violation.nodes[0]?.target}`)).toEqual([]);
 
       await page.setViewportSize({ width: 390, height: 844 });
       await page.waitForTimeout(150);
@@ -592,6 +583,7 @@ test.describe('evaluation pages', () => {
       expect(overflow, 'the page scrolls sideways on a phone').toBeLessThanOrEqual(1);
 
       expect(pageErrors, `Uncaught exceptions: ${pageErrors.join(', ')}`).toEqual([]);
+      await expectReflows(page);
     });
   }
 });

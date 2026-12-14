@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Alert,
@@ -10,7 +10,6 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
   TableRow,
   TextField,
@@ -18,7 +17,7 @@ import {
   Typography
 } from '@mui/material';
 import { Bolt } from '@mui/icons-material';
-import { EmptyState, Panel, SectionHeading, QueryState } from '@visin/frontend-core';
+import { EmptyState, Panel, SectionHeading, QueryState, TableRegion, LiveUpdatesButton } from '@visin/frontend-core';
 import PersonLink from '../components/PersonLink';
 import Stat from '../components/Stat';
 import StatusChip from '../components/StatusChip';
@@ -36,13 +35,14 @@ export default function Runs() {
   const initial = useSearchParams()[0].get('userId') || '';
   const [userId, setUserId] = useState(initial);
   const [filter, setFilter] = useState(initial);
-  const query = useRuns(filter);
+  const { query, livePaused, toggleLive } = useRuns(filter);
   const nameOf = useUserNames([
     filter,
     ...(query.data?.runs.map((r) => r.userId) ?? []),
     ...(query.data?.usage.map((u) => (u._id.kind === 'guest' ? undefined : u._id.userId)) ?? [])
   ]);
   const cancel = useCancelRun();
+  const questionsTable = useRef<HTMLTableElement>(null);
   const apply = (next: string) => {
     setUserId(next);
     setFilter(next);
@@ -70,6 +70,7 @@ export default function Runs() {
         <Button type="submit" variant="outlined">
           Apply
         </Button>
+        <LiveUpdatesButton paused={livePaused} onToggle={toggleLive} />
         {filter && (
           <>
             <Chip label={`Showing ${nameOf(filter) === filter ? 'one account' : nameOf(filter)}`} />
@@ -133,8 +134,8 @@ export default function Runs() {
                     description="Calls appear here as soon as Vivi answers a question."
                   />
                 ) : (
-                  <TableContainer>
-                    <Table size="small">
+                  <TableRegion label="Provider usage">
+                    <Table size="small" aria-label="Provider calls, last 30 days">
                       <TableHead>
                         <TableRow>
                           <TableCell sx={head}>User</TableCell>
@@ -189,7 +190,7 @@ export default function Runs() {
                         ))}
                       </TableBody>
                     </Table>
-                  </TableContainer>
+                  </TableRegion>
                 )}
               </Panel>
             </Box>
@@ -204,8 +205,8 @@ export default function Runs() {
                     description="Questions people ask Vivi are listed here, newest first."
                   />
                 ) : (
-                  <TableContainer>
-                    <Table size="small">
+                  <TableRegion label="Run usage">
+                    <Table size="small" aria-label="Latest questions" ref={questionsTable} tabIndex={-1}>
                       <TableHead>
                         <TableRow>
                           <TableCell sx={head}>When</TableCell>
@@ -213,7 +214,7 @@ export default function Runs() {
                           <TableCell sx={head}>Model</TableCell>
                           <TableCell sx={head}>Status</TableCell>
                           <TableCell sx={{ ...head, ...numeric }}>Tokens in / out</TableCell>
-                          <TableCell />
+                          <TableCell sx={head}>Actions</TableCell>
                         </TableRow>
                       </TableHead>
                       <TableBody>
@@ -241,9 +242,19 @@ export default function Runs() {
                                 <Button
                                   size="small"
                                   color="error"
-                                  aria-label="Cancel run"
+                                  aria-label={`Cancel run ${r._id}`}
                                   disabled={cancel.isPending}
-                                  onClick={() => cancel.mutate(r._id)}
+                                  onClick={(event) => {
+                                    const trigger = event.currentTarget;
+                                    cancel.mutate(r._id, {
+                                      onSuccess: () => {
+                                        const focused = trigger.ownerDocument.activeElement;
+                                        if (focused === trigger || focused === trigger.ownerDocument.body) {
+                                          questionsTable.current?.focus();
+                                        }
+                                      }
+                                    });
+                                  }}
                                 >
                                   Cancel
                                 </Button>
@@ -253,7 +264,7 @@ export default function Runs() {
                         ))}
                       </TableBody>
                     </Table>
-                  </TableContainer>
+                  </TableRegion>
                 )}
               </Panel>
             </Box>

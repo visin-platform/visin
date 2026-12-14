@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { createProtectedRoute, type ProtectedRouteAuth } from './ProtectedRoute';
+import { expectNoAxeViolations } from '../../testing';
 
 const login = vi.fn();
 let authState: ProtectedRouteAuth = { isAuthenticated: false, isLoading: true, login };
@@ -62,4 +63,10 @@ describe('createProtectedRoute', () => {
     expect(otherLogin).toHaveBeenCalledTimes(1);
     expect(login).not.toHaveBeenCalled();
   });
+});
+
+it('has no accessibility violations while auth is being checked', async () => {
+  authState = { isAuthenticated: false, isLoading: true, login };
+  const { container } = renderGuard();
+  await expectNoAxeViolations(container);
 });

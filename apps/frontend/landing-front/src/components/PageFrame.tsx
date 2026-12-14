@@ -1,5 +1,6 @@
+import { SkipLink } from '@visin/frontend-core';
 import type { ReactNode } from 'react';
-import { Box, CssBaseline, Link, ThemeProvider } from '@mui/material';
+import { Box, CssBaseline, ThemeProvider } from '@mui/material';
 import { useConfig } from '../config/ConfigProvider';
 import { theme } from '../config/theme';
 import Nav from './Nav';
@@ -19,27 +20,11 @@ export default function PageFrame({ children }: PageFrameProps) {
     // pick up the app's stored choice (`visin-mode`) on a shared origin.
     <ThemeProvider theme={theme} defaultMode="light" storageManager={null}>
       <CssBaseline enableColorScheme />
-      {/* Keyboard users can skip the nav; visible only once focused. */}
-      <Link
-        href="#main"
-        sx={{
-          position: 'absolute',
-          left: -9999,
-          top: 8,
-          zIndex: 2000,
-          px: 2,
-          py: 1,
-          borderRadius: 1,
-          bgcolor: 'background.paper',
-          '&:focus': { left: 8 }
-        }}
-      >
-        Skip to content
-      </Link>
+      <SkipLink targetId="main" />
 
       <Nav appUrl={appUrl} />
 
-      <Box component="main" id="main">
+      <Box component="main" id="main" tabIndex={-1}>
         {children}
       </Box>
 

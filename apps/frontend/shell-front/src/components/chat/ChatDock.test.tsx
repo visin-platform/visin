@@ -144,6 +144,15 @@ it('resizes with the keyboard and the pointer, and remembers the width', () => {
   fireEvent.doubleClick(separator);
   expect(localStorage.getItem('visin.chat.width')).toBe('440');
 });
+it('resizes with buttons, for a pointer that cannot drag', () => {
+  localStorage.setItem('visin.chat.width', '400');
+  mount();
+  openChat();
+  fireEvent.click(screen.getByRole('button', { name: 'Wider chat' }));
+  expect(localStorage.getItem('visin.chat.width')).toBe('424');
+  fireEvent.click(screen.getByRole('button', { name: 'Narrower chat' }));
+  expect(localStorage.getItem('visin.chat.width')).toBe('400');
+});
 it('keeps the panel within range for the window', () => {
   expect(clampWidth(100, 1600)).toBe(320);
   expect(clampWidth(2000, 1600)).toBe(720);

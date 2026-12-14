@@ -13,7 +13,7 @@ const ConfigUploadButton: React.FC<ConfigUploadButtonProps> = ({ uploading, file
     <>
       <Button
         variant="contained"
-        startIcon={uploading ? <CircularProgress size={20} color="inherit" /> : <CloudUploadIcon />}
+        startIcon={uploading ? <CircularProgress size={20} color="inherit" aria-hidden /> : <CloudUploadIcon />}
         onClick={() => fileInputRef.current?.click()}
         disabled={uploading}
       >

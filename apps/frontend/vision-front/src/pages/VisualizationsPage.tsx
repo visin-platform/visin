@@ -19,6 +19,7 @@ import {
   Paper,
   IconButton,
   Chip,
+  Checkbox,
   Collapse
 } from '@mui/material';
 import { ExpandMore as ExpandMoreIcon, ExpandLess as ExpandLessIcon } from '@mui/icons-material';
@@ -313,12 +314,10 @@ export const VisualizationsPage: React.FC = () => {
                   >
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                       {compareMode && (
-                        <Chip
-                          label={isSelected ? '✓' : '○'}
-                          size="small"
-                          color={isSelected ? 'primary' : 'default'}
-                          onClick={() => handleToggleTrainingSelection(training._id)}
-                          sx={{ cursor: 'pointer', minWidth: '32px' }}
+                        <Checkbox
+                          checked={isSelected}
+                          onChange={() => handleToggleTrainingSelection(training._id)}
+                          slotProps={{ input: { 'aria-label': `Select ${training.name} for comparison` } }}
                         />
                       )}
                       <IconButton
@@ -330,10 +329,7 @@ export const VisualizationsPage: React.FC = () => {
                       >
                         {isExpanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
                       </IconButton>
-                      <Box
-                        sx={{ cursor: compareMode ? 'pointer' : 'default' }}
-                        onClick={() => compareMode && handleToggleTrainingSelection(training._id)}
-                      >
+                      <Box>
                         <Typography variant="h6">{training.name}</Typography>
                         <Typography
                           variant="body2"

@@ -347,7 +347,7 @@ const DatasetDetailPage: React.FC = () => {
       )}
 
       {dataset.removingGroups.length > 0 && (
-        <Alert severity="info" icon={<CircularProgress size={20} />} sx={{ mb: 3 }}>
+        <Alert severity="info" icon={<CircularProgress size={20} aria-hidden />} sx={{ mb: 3 }}>
           Removing {dataset.removingGroups.join(', ')} in the background. You can leave this page.
         </Alert>
       )}

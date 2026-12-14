@@ -247,14 +247,20 @@ export async function updateUser(actor: AdminActor, id: unknown, rawBody: unknow
   return updatedAccount;
 }
 
-/** A one-time recovery token, valid for 30 minutes. Only its hash is stored. */
+/**
+ * How long a recovery link works. An administrator hands it over by whatever channel they have, so the person may not
+ * see it for hours; over 20 hours also means it is not a time limit under WCAG 2.2.1.
+ */
+const RECOVERY_LINK_MS = 24 * 60 * 60_000;
+
+/** A one-time recovery token, valid for 24 hours. Only its hash is stored. */
 export async function issueRecovery(actor: AdminActor, id: unknown, reasonInput: unknown) {
   const user = await account(id);
   const reason = text(reasonInput, 300);
   if (user.status === 'suspended' || user.status === 'deleted')
     throw new ConflictError('Reactivate the account before issuing recovery');
   const token = randomBytes(32).toString('hex');
-  const expiresAt = new Date(Date.now() + 30 * 60000);
+  const expiresAt = new Date(Date.now() + RECOVERY_LINK_MS);
   await User.updateOne(
     { _id: user.id, status: { $nin: ['suspended', 'deleted'] } },
     {

@@ -1,19 +1,13 @@
-import React from 'react';
-import { OwnerPicker, VisibilitySwitch, type OwnerRef, type OwnerGroup } from '@visin/frontend-core';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-  TextField,
-  Alert,
-  CircularProgress,
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
-  Typography
-} from '@mui/material';
+  FormDialog,
+  FormSection,
+  OwnerPicker,
+  VisibilitySwitch,
+  type OwnerRef,
+  type OwnerGroup
+} from '@visin/frontend-core';
+import { TextField, Alert, Accordion, AccordionSummary, AccordionDetails, Typography } from '@mui/material';
 import { ExpandMore as ExpandMoreIcon } from '@mui/icons-material';
 import TaxonomyEditor from './taxonomy/TaxonomyEditor';
 import CostingEditor from './taxonomy/CostingEditor';
@@ -70,50 +64,69 @@ export const ProjectFormDialog: React.FC<ProjectFormDialogProps> = ({
   error,
   success
 }) => {
+  const nameId = useId();
+  const nameInput = useRef<HTMLInputElement>(null);
+  const [needsName, setNeedsName] = useState(false);
+  useEffect(() => {
+    if (!open) setNeedsName(false);
+  }, [open]);
+  const nameError = needsName && !name.trim() ? 'Enter a project name.' : undefined;
+  const errors = [
+    ...(nameError ? [{ message: nameError, fieldId: nameId }] : []),
+    ...(error ? [{ message: error }] : [])
+  ];
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>Create New Project</DialogTitle>
-      <DialogContent sx={{ pt: 2 }}>
-        {error && (
-          <Alert severity="error" sx={{ mb: 2 }}>
-            {error}
-          </Alert>
-        )}
-        {success && (
-          <Alert severity="success" sx={{ mb: 2 }}>
-            {success}
-          </Alert>
-        )}
-        <TextField
-          autoFocus
-          margin="dense"
-          label="Project Name"
-          fullWidth
-          variant="outlined"
-          value={name}
-          onChange={(e) => onNameChange(e.target.value)}
-          placeholder="e.g., Autonomous Driving Research"
-          disabled={isCreating}
-          onKeyPress={(e) => {
-            if (e.key === 'Enter' && !isCreating && name.trim()) {
-              onSubmit();
-            }
-          }}
-          sx={{ mb: 2 }}
-        />
-        <TextField
-          margin="dense"
-          label="Description (Optional)"
-          fullWidth
-          multiline
-          rows={3}
-          variant="outlined"
-          value={description}
-          onChange={(e) => onDescriptionChange(e.target.value)}
-          placeholder="Add a description for this project..."
-          disabled={isCreating}
-          sx={{ mb: 2 }}
-        />
+    <FormDialog
+      open={open}
+      title="Create New Project"
+      onCancel={onClose}
+      onSubmit={() => {
+        if (name.trim()) void onSubmit();
+        else {
+          setNeedsName(true);
+          nameInput.current?.focus();
+        }
+      }}
+      submitLabel="Create"
+      submittingLabel="Creating project…"
+      busy={isCreating}
+      errors={errors}
+    >
+      {success && (
+        <Alert severity="success" sx={{ mb: 2 }}>
+          {success}
+        </Alert>
+      )}
+      <TextField
+        autoFocus
+        id={nameId}
+        inputRef={nameInput}
+        margin="dense"
+        label="Project Name"
+        fullWidth
+        variant="outlined"
+        value={name}
+        error={Boolean(nameError)}
+        helperText={nameError}
+        slotProps={{ htmlInput: { 'aria-required': true, readOnly: isCreating } }}
+        onChange={(e) => onNameChange(e.target.value)}
+        placeholder="e.g., Autonomous Driving Research"
+        sx={{ mb: 2 }}
+      />
+      <TextField
+        margin="dense"
+        label="Description (Optional)"
+        fullWidth
+        multiline
+        rows={3}
+        variant="outlined"
+        value={description}
+        onChange={(e) => onDescriptionChange(e.target.value)}
+        placeholder="Add a description for this project..."
+        slotProps={{ htmlInput: { readOnly: isCreating } }}
+        sx={{ mb: 2 }}
+      />
+      <FormSection label="Ownership and visibility">
         <OwnerPicker
           value={owner}
           onChange={onOwnerChange}
@@ -131,36 +144,28 @@ export const ProjectFormDialog: React.FC<ProjectFormDialogProps> = ({
         <Typography variant="body2" color="text.secondary">
           Trainings, results and configs follow this project's visibility.
         </Typography>
-        <Accordion sx={{ mt: 2 }} disableGutters elevation={0} variant="outlined">
-          <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-              Customise how results are labelled (optional)
-            </Typography>
-          </AccordionSummary>
-          <AccordionDetails>
-            <TaxonomyEditor value={taxonomy} onChange={onTaxonomyChange} disabled={isCreating} compact />
-          </AccordionDetails>
-        </Accordion>
-        <Accordion sx={{ mt: 1 }} disableGutters elevation={0} variant="outlined">
-          <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-              Set compute cost rates (optional)
-            </Typography>
-          </AccordionSummary>
-          <AccordionDetails>
-            <CostingEditor value={costing} onChange={onCostingChange} disabled={isCreating} />
-          </AccordionDetails>
-        </Accordion>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose} disabled={isCreating}>
-          Cancel
-        </Button>
-        <Button onClick={onSubmit} variant="contained" disabled={isCreating || !name.trim()}>
-          {isCreating ? <CircularProgress size={24} /> : 'Create'}
-        </Button>
-      </DialogActions>
-    </Dialog>
+      </FormSection>
+      <Accordion sx={{ mt: 2 }} disableGutters elevation={0} variant="outlined">
+        <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            Customise how results are labelled (optional)
+          </Typography>
+        </AccordionSummary>
+        <AccordionDetails>
+          <TaxonomyEditor value={taxonomy} onChange={onTaxonomyChange} disabled={isCreating} compact />
+        </AccordionDetails>
+      </Accordion>
+      <Accordion sx={{ mt: 1 }} disableGutters elevation={0} variant="outlined">
+        <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            Set compute cost rates (optional)
+          </Typography>
+        </AccordionSummary>
+        <AccordionDetails>
+          <CostingEditor value={costing} onChange={onCostingChange} disabled={isCreating} />
+        </AccordionDetails>
+      </Accordion>
+    </FormDialog>
   );
 };
 

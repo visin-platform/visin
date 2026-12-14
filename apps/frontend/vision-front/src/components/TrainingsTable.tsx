@@ -3,7 +3,6 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
   TableRow,
   TablePagination,
@@ -16,13 +15,8 @@ import {
   Checkbox,
   useTheme
 } from '@mui/material';
-import { useCompactLayout, livePalette, tint, ListSkeleton } from '@visin/frontend-core';
-import {
-  Edit as EditIcon,
-  Delete as DeleteIcon,
-  ArrowUpward as ArrowUpwardIcon,
-  ArrowDownward as ArrowDownwardIcon
-} from '@mui/icons-material';
+import { useCompactLayout, livePalette, tint, ListSkeleton, TableRegion } from '@visin/frontend-core';
+import { Edit as EditIcon, Delete as DeleteIcon } from '@mui/icons-material';
 import { Link, useNavigate } from 'react-router-dom';
 import { Training } from '../types';
 import { formatDateTime, formatDuration } from '../utils';
@@ -33,70 +27,12 @@ import { StatusChip } from './trainings/TrainingStatusChip';
 import { TrainingList } from './trainings/TrainingList';
 import { isInferenceRun, progressText } from '../utils/inferenceRun';
 
-interface SortableTableCellProps {
-  children: React.ReactNode;
-  column:
-    'name' | 'createdAt' | 'updatedAt' | 'status' | 'totalTime' | 'cpuCost' | 'gpuCost' | 'totalCost' | 'epochCount';
-  sortBy:
-    'name' | 'createdAt' | 'updatedAt' | 'status' | 'totalTime' | 'cpuCost' | 'gpuCost' | 'totalCost' | 'epochCount';
-  sortOrder: 'asc' | 'desc';
-  onSort: (
-    column:
-      'name' | 'createdAt' | 'updatedAt' | 'status' | 'totalTime' | 'cpuCost' | 'gpuCost' | 'totalCost' | 'epochCount'
-  ) => void;
-  align?: 'left' | 'center' | 'right';
-  /** Where the column shows, e.g. `LARGE_ONLY`. */
-  display?: { xs: string; lg?: string; xl?: string };
-}
+import SortableTableCell from './comparison/SortableTableCell';
 
 // Run names are long and are what the table is for; on a narrower desktop the
 // secondary columns step aside rather than squeeze the names into a strip.
 const LARGE_ONLY = { xs: 'none', lg: 'table-cell' };
 const WIDE_ONLY = { xs: 'none', xl: 'table-cell' };
-
-const SortableTableCell: React.FC<SortableTableCellProps> = ({
-  children,
-  column,
-  sortBy,
-  sortOrder,
-  onSort,
-  align = 'left',
-  display
-}) => {
-  const isActive = sortBy === column;
-  const theme = useTheme();
-
-  return (
-    <TableCell
-      align={align}
-      sx={{
-        display,
-        fontWeight: 600,
-        cursor: 'pointer',
-        userSelect: 'none',
-        color: isActive ? livePalette(theme).primary.main : 'text.primary',
-        transition: 'background-color 0.2s',
-        '&:hover': { backgroundColor: livePalette(theme).action.hover }
-      }}
-      onClick={() => onSort(column)}
-    >
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 0.5,
-          justifyContent: align === 'center' ? 'center' : 'flex-start'
-        }}
-      >
-        {children}
-        <Box sx={{ width: 20, display: 'flex', justifyContent: 'center' }}>
-          {isActive &&
-            (sortOrder === 'asc' ? <ArrowUpwardIcon fontSize="small" /> : <ArrowDownwardIcon fontSize="small" />)}
-        </Box>
-      </Box>
-    </TableCell>
-  );
-};
 
 export const TrainingsTable: React.FC<TrainingsTableProps> = ({
   trainings,
@@ -194,8 +130,8 @@ export const TrainingsTable: React.FC<TrainingsTableProps> = ({
           formatCost={formatCost}
         />
       ) : (
-        <TableContainer sx={{ overflowX: 'auto' }}>
-          <Table sx={{ minWidth: 650 }}>
+        <TableRegion label="Run results">
+          <Table aria-label="Runs" sx={{ minWidth: 650 }}>
             <TableHead sx={{ bgcolor: tint(livePalette(theme).primary.main, 0.02) }}>
               <TableRow>
                 <TableCell padding="checkbox">
@@ -203,21 +139,28 @@ export const TrainingsTable: React.FC<TrainingsTableProps> = ({
                     indeterminate={selectedTrainingIds.size > 0 && selectedTrainingIds.size < trainings.length}
                     checked={trainings.length > 0 && selectedTrainingIds.size === trainings.length}
                     onChange={onSelectAll}
+                    slotProps={{ input: { 'aria-label': 'Select all runs on this page' } }}
                     disabled={trainings.length === 0}
                     color="primary"
                   />
                 </TableCell>
-                <SortableTableCell column="name" sortBy={sortBy} sortOrder={sortOrder} onSort={onSort}>
+                <SortableTableCell column="name" sortColumn={sortBy} sortDirection={sortOrder} onSort={onSort}>
                   Name
                 </SortableTableCell>
                 <TableCell sx={{ fontWeight: 600, display: WIDE_ONLY }}>Description</TableCell>
-                <SortableTableCell column="status" sortBy={sortBy} sortOrder={sortOrder} onSort={onSort} align="center">
+                <SortableTableCell
+                  column="status"
+                  sortColumn={sortBy}
+                  sortDirection={sortOrder}
+                  onSort={onSort}
+                  align="center"
+                >
                   Status
                 </SortableTableCell>
                 <SortableTableCell
                   column="epochCount"
-                  sortBy={sortBy}
-                  sortOrder={sortOrder}
+                  sortColumn={sortBy}
+                  sortDirection={sortOrder}
                   onSort={onSort}
                   align="center"
                 >
@@ -225,8 +168,8 @@ export const TrainingsTable: React.FC<TrainingsTableProps> = ({
                 </SortableTableCell>
                 <SortableTableCell
                   column="totalTime"
-                  sortBy={sortBy}
-                  sortOrder={sortOrder}
+                  sortColumn={sortBy}
+                  sortDirection={sortOrder}
                   onSort={onSort}
                   align="center"
                 >
@@ -234,8 +177,8 @@ export const TrainingsTable: React.FC<TrainingsTableProps> = ({
                 </SortableTableCell>
                 <SortableTableCell
                   column="totalCost"
-                  sortBy={sortBy}
-                  sortOrder={sortOrder}
+                  sortColumn={sortBy}
+                  sortDirection={sortOrder}
                   onSort={onSort}
                   align="center"
                 >
@@ -243,14 +186,14 @@ export const TrainingsTable: React.FC<TrainingsTableProps> = ({
                 </SortableTableCell>
                 <SortableTableCell
                   column="createdAt"
-                  sortBy={sortBy}
-                  sortOrder={sortOrder}
+                  sortColumn={sortBy}
+                  sortDirection={sortOrder}
                   onSort={onSort}
-                  display={LARGE_ONLY}
+                  sx={{ display: LARGE_ONLY }}
                 >
                   Created
                 </SortableTableCell>
-                <SortableTableCell column="updatedAt" sortBy={sortBy} sortOrder={sortOrder} onSort={onSort}>
+                <SortableTableCell column="updatedAt" sortColumn={sortBy} sortDirection={sortOrder} onSort={onSort}>
                   Updated
                 </SortableTableCell>
                 <TableCell align="center" sx={{ fontWeight: 600 }}>
@@ -301,6 +244,7 @@ export const TrainingsTable: React.FC<TrainingsTableProps> = ({
                         <TableCell padding="checkbox">
                           <Checkbox
                             checked={isSelected}
+                            slotProps={{ input: { 'aria-label': `Select ${training.name}` } }}
                             onChange={() => onSelectTraining(training._id)}
                             onClick={(e) => e.stopPropagation()}
                             color="primary"
@@ -311,10 +255,7 @@ export const TrainingsTable: React.FC<TrainingsTableProps> = ({
                             <Link
                               to={`/trainings/${training._id}`}
                               style={{ textDecoration: 'none', color: 'inherit' }}
-                              onClick={(e) => {
-                                e.preventDefault();
-                                navigate(`/trainings/${training._id}`);
-                              }}
+                              onClick={(event) => event.stopPropagation()}
                             >
                               <Typography
                                 variant="body2"
@@ -468,7 +409,7 @@ export const TrainingsTable: React.FC<TrainingsTableProps> = ({
               ))}
             </TableBody>
           </Table>
-        </TableContainer>
+        </TableRegion>
       )}
       <TablePagination
         rowsPerPageOptions={[10, 25, 50, 100]}

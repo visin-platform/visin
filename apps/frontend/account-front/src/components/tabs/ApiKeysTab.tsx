@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { PageHeader, ConfirmDialog, QueryState } from '@visin/frontend-core';
-import { Alert, Box, Chip, CircularProgress, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material';
+import React, { useRef, useState } from 'react';
+import { PageHeader, ConfirmDialog, Loader, QueryState, ResponsiveActions, StatusChip } from '@visin/frontend-core';
+import { Alert, Box, Chip, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material';
 import { Delete, Key, Visibility, Block } from '@mui/icons-material';
 import { CreateApiKeyDialog, ShowTokenDialog } from '../apiKeys/ApiKeyDialogs';
 import {
@@ -25,6 +25,8 @@ const STATUS_COLOR = {
 } as const;
 
 const ApiKeysTab: React.FC = () => {
+  const listRef = useRef<HTMLDivElement>(null);
+  const menuButtons = useRef(new Map<string, HTMLButtonElement>());
   const [createOpen, setCreateOpen] = useState(false);
   const [confirm, setConfirm] = useState<PendingConfirm | null>(null);
   const [shown, setShown] = useState<{ token: string; isNew: boolean } | null>(null);
@@ -40,7 +42,7 @@ const ApiKeysTab: React.FC = () => {
   // auth-service answers with a specific message for each rejection — a 501
   // when the deployment has not enabled keys, a 404 for a key that is not
   // yours. Surface it rather than a generic failure.
-  const mutationError = mutations.find((mutation) => mutation.error)?.error;
+  const mutationError = confirm || createOpen ? null : mutations.find((mutation) => mutation.error)?.error;
 
   const create = (name: string, scopes: ApiKeyScope[], expiresInDays?: number) => {
     createKey.mutate(
@@ -72,20 +74,42 @@ const ApiKeysTab: React.FC = () => {
           confirmLabel: 'Delete'
         };
 
+  const restoreFocus = (id: string, remove: boolean) => {
+    requestAnimationFrame(() => (remove ? listRef.current : (menuButtons.current.get(id) ?? listRef.current))?.focus());
+  };
+
   const runConfirmed = () => {
     if (!confirm) return;
-    if (confirm.kind === 'revoke') revokeKey.mutate(confirm.key.id);
-    if (confirm.kind === 'delete') deleteKey.mutate(confirm.key.id);
-    setConfirm(null);
+    const mutation = confirm.kind === 'revoke' ? revokeKey : deleteKey;
+    mutation.mutate(confirm.key.id, {
+      onSuccess: () => {
+        restoreFocus(confirm.key.id, confirm.kind === 'delete');
+        setConfirm(null);
+      }
+    });
   };
 
   return (
     <Box>
       <PageHeader
         subtitle="Keys let software act as you — an assistant connected over MCP, a script, a CI job. A key only reaches what you can already see, and only what you granted it."
-        primaryAction={{ label: 'New key', icon: <Key />, onClick: () => setCreateOpen(true) }}
+        primaryAction={{
+          label: 'New key',
+          icon: <Key />,
+          onClick: () => {
+            createKey.reset();
+            setCreateOpen(true);
+          }
+        }}
       />
-      <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: '16px' }}>
+      <Paper
+        ref={listRef}
+        role="region"
+        aria-label="API keys"
+        tabIndex={-1}
+        variant="outlined"
+        sx={{ p: { xs: 2, md: 3 }, borderRadius: '16px' }}
+      >
         {mutationError && (
           <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }}>
             {mutationError.message}
@@ -94,12 +118,9 @@ const ApiKeysTab: React.FC = () => {
 
         <QueryState
           query={keys}
-          loading={
-            <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
-              <CircularProgress />
-            </Box>
-          }
+          loading={<Loader message="Loading API keys" size={24} fullHeight={false} />}
           errorText="Your API keys could not be loaded."
+          onRetry={() => void keys.refetch()}
           empty={
             <Box sx={{ py: 6, textAlign: 'center' }}>
               <Typography variant="body2" sx={{ color: 'text.secondary' }}>
@@ -120,11 +141,11 @@ const ApiKeysTab: React.FC = () => {
                   >
                     <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
                       <Box sx={{ minWidth: 0 }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
-                          <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                          <Typography variant="subtitle1" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
                             {key.name}
                           </Typography>
-                          <Chip size="small" label={status} color={STATUS_COLOR[status]} />
+                          <StatusChip label={status} tone={STATUS_COLOR[status]} variant="filled" />
                           {key.project && (
                             <Tooltip title="Limited to this project: it reaches nothing else">
                               <Chip size="small" variant="outlined" label={`Project: ${key.project.name}`} />
@@ -164,32 +185,40 @@ const ApiKeysTab: React.FC = () => {
                             </IconButton>
                           </span>
                         </Tooltip>
-                        {status !== 'revoked' && (
-                          <Tooltip title="Revoke key">
-                            <span>
-                              <IconButton
-                                size="small"
-                                disabled={busy}
-                                onClick={() => setConfirm({ kind: 'revoke', key })}
-                                aria-label={`Revoke ${key.name}`}
-                              >
-                                <Block fontSize="small" />
-                              </IconButton>
-                            </span>
-                          </Tooltip>
-                        )}
-                        <Tooltip title="Delete key">
-                          <span>
-                            <IconButton
-                              size="small"
-                              disabled={busy}
-                              onClick={() => setConfirm({ kind: 'delete', key })}
-                              aria-label={`Delete ${key.name}`}
-                            >
-                              <Delete fontSize="small" />
-                            </IconButton>
-                          </span>
-                        </Tooltip>
+                        <ResponsiveActions
+                          menuLabel={`More actions for ${key.name}`}
+                          menuButtonRef={(button) => {
+                            if (button) menuButtons.current.set(key.id, button);
+                            else menuButtons.current.delete(key.id);
+                          }}
+                          keepOnDesktop={0}
+                          actions={[
+                            ...(status !== 'revoked'
+                              ? [
+                                  {
+                                    label: `Revoke ${key.name}`,
+                                    icon: <Block fontSize="small" />,
+                                    disabled: busy,
+                                    danger: true,
+                                    onClick: () => {
+                                      revokeKey.reset();
+                                      setConfirm({ kind: 'revoke', key });
+                                    }
+                                  }
+                                ]
+                              : []),
+                            {
+                              label: `Delete ${key.name}`,
+                              icon: <Delete fontSize="small" />,
+                              disabled: busy,
+                              danger: true,
+                              onClick: () => {
+                                deleteKey.reset();
+                                setConfirm({ kind: 'delete', key });
+                              }
+                            }
+                          ]}
+                        />
                       </Box>
                     </Box>
                   </Paper>
@@ -203,6 +232,7 @@ const ApiKeysTab: React.FC = () => {
       <CreateApiKeyDialog
         open={createOpen}
         busy={createKey.isPending}
+        error={createKey.error?.message}
         onClose={() => setCreateOpen(false)}
         onCreate={create}
       />
@@ -219,7 +249,11 @@ const ApiKeysTab: React.FC = () => {
           open
           {...confirmCopy(confirm)}
           busy={busy}
-          onCancel={() => setConfirm(null)}
+          error={(confirm.kind === 'revoke' ? revokeKey.error : deleteKey.error)?.message}
+          onCancel={() => {
+            restoreFocus(confirm.key.id, false);
+            setConfirm(null);
+          }}
           onConfirm={runConfirmed}
         />
       )}

@@ -11,9 +11,7 @@ import {
   Chip,
   CircularProgress,
   IconButton,
-  InputAdornment,
   MenuItem,
-  Pagination,
   Stack,
   TextField,
   Tooltip,
@@ -24,14 +22,16 @@ import {
   ArrowBack as BackIcon,
   Delete as TrashIcon,
   Download as DownloadIcon,
-  FolderZip as ZipIcon,
-  Search as SearchIcon
+  FolderZip as ZipIcon
 } from '@mui/icons-material';
 import {
   EmptyState,
   liftOnHover,
   OwnerChip,
-  PageHeader,
+  Page,
+  FilterBar,
+  SearchField,
+  ResultsPagination,
   Panel,
   type OwnerGroup,
   type OwnerRole,
@@ -134,7 +134,11 @@ const DatasetCard: React.FC<DatasetCardProps> = ({ dataset, userId, groups, down
                 onClick={onDownload}
                 disabled={downloading}
               >
-                {downloading ? <CircularProgress size={18} /> : <DownloadIcon fontSize="small" />}
+                {downloading ? (
+                  <CircularProgress size={18} aria-label="Preparing download" />
+                ) : (
+                  <DownloadIcon fontSize="small" />
+                )}
               </IconButton>
             </span>
           </Tooltip>
@@ -218,18 +222,16 @@ export const DatasetsPage: React.FC = () => {
   };
 
   return (
-    <Box>
-      <PageHeader
-        title="Datasets"
-        subtitle="Zip bundles to download, with the images inside them to browse."
-        hideTitleOnPhone
-        primaryAction={
-          isAuthenticated && !inTrash
-            ? { label: 'New dataset', icon: <AddIcon />, onClick: () => setCreating(true) }
-            : undefined
-        }
-      />
-
+    <Page
+      title="Datasets"
+      subtitle="Zip bundles to download, with the images inside them to browse."
+      hideTitleOnPhone
+      primaryAction={
+        isAuthenticated && !inTrash
+          ? { label: 'New dataset', icon: <AddIcon />, onClick: () => setCreating(true) }
+          : undefined
+      }
+    >
       {inTrash ? (
         <>
           <Button startIcon={<BackIcon />} onClick={() => setParam('view', '')} sx={{ mb: 2 }}>
@@ -239,27 +241,11 @@ export const DatasetsPage: React.FC = () => {
         </>
       ) : (
         <>
-          <Stack
-            direction={{ xs: 'column', sm: 'row' }}
-            spacing={1.5}
-            useFlexGap
-            sx={{ mb: 2.5, alignItems: { sm: 'center' } }}
-          >
-            <TextField
-              size="small"
-              placeholder="Search datasets"
+          <FilterBar label="Filter datasets">
+            <SearchField
+              label="Search datasets"
               value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              slotProps={{
-                htmlInput: { 'aria-label': 'Search datasets' },
-                input: {
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <SearchIcon fontSize="small" />
-                    </InputAdornment>
-                  )
-                }
-              }}
+              onChange={setSearchInput}
               sx={{ width: { xs: '100%', sm: 360 } }}
             />
             {isAuthenticated && (
@@ -290,7 +276,7 @@ export const DatasetsPage: React.FC = () => {
                 Trash
               </Button>
             )}
-          </Stack>
+          </FilterBar>
           {(error || (data && loadError)) && (
             <Alert severity="error" sx={{ mb: 2 }}>
               {error || errorMessage(loadError, 'Failed to load datasets')}
@@ -324,10 +310,6 @@ export const DatasetsPage: React.FC = () => {
                       >
                         Clear filters
                       </Button>
-                    ) : isAuthenticated ? (
-                      <Button variant="contained" startIcon={<AddIcon />} onClick={() => setCreating(true)}>
-                        Upload dataset
-                      </Button>
                     ) : undefined
                   }
                 />
@@ -356,9 +338,12 @@ export const DatasetsPage: React.FC = () => {
             )}
           </QueryState>
           {data && data.pagination.pages > 1 && (
-            <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
-              <Pagination count={data.pagination.pages} page={page} onChange={(_event, value) => setPage(value)} />
-            </Box>
+            <ResultsPagination
+              label="Dataset pages"
+              count={data.pagination.pages}
+              page={page}
+              onChange={(_event, value) => setPage(value)}
+            />
           )}
         </>
       )}
@@ -370,7 +355,7 @@ export const DatasetsPage: React.FC = () => {
         onCancel={() => setCreating(false)}
         onSubmit={handleCreate}
       />
-    </Box>
+    </Page>
   );
 };
 

@@ -1,3 +1,4 @@
+import { labelLayoutFor } from '@visin/frontend-core';
 import type { AppConfig } from './ConfigProvider';
 
 /** The remotes the shell renders, by their module-federation name. */
@@ -17,15 +18,6 @@ export interface ShellAppDefinition {
   prefixes: string[];
   layout: (pathname: string) => ShellLayoutOptions;
 }
-
-/**
- * Reading width for Labeling's document-like pages; the workbench, a viewer
- * whose frame is the content, gets the whole display instead. Mirrors
- * label-front's standalone AppLayout — keep the two in step.
- */
-const LABEL_READING_WIDTH = 1400;
-const FULL_BLEED = 100000;
-const WORKBENCH = /^\/jobs\/[^/]+\/work\/?$/;
 
 /**
  * What the shell needs to know about each app before loading any of its code:
@@ -58,10 +50,7 @@ export const APPS: Record<ShellApp, ShellAppDefinition> = {
     title: 'Labeling',
     urlKey: 'LABEL_FRONT_URL',
     prefixes: ['/jobs'],
-    layout: (pathname) =>
-      WORKBENCH.test(pathname)
-        ? { maxContentWidth: FULL_BLEED, showPageHeader: false }
-        : { maxContentWidth: LABEL_READING_WIDTH, showPageHeader: true }
+    layout: labelLayoutFor
   },
   chat: {
     title: 'Chat',

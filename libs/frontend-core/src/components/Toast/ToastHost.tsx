@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Alert, Snackbar } from '@mui/material';
+import { Snackbar } from '@mui/material';
+import { StatusMessage } from '../Feedback';
 import { TOAST_EVENT, type ToastDetail } from './toast';
 
-/** An error stays long enough to be read; the rest only confirm what the person just did. */
-const SHOWN_MS = { error: 6000, other: 3000 };
+/** Keep errors available to dismiss. Short confirmations can go away on their own. */
+const CONFIRMATION_MS = 3000;
 
 /**
  * Draws the notices `useToast` sends, the latest replacing the one before. Mount
@@ -29,15 +30,22 @@ export function ToastHost() {
   const close = (_event: unknown, reason?: string) => {
     if (reason !== 'clickaway') setOpen(false);
   };
-  const duration = toast.severity === 'error' ? SHOWN_MS.error : SHOWN_MS.other;
+  const duration = toast.severity === 'error' ? null : CONFIRMATION_MS;
 
   return toast.severity ? (
     <Snackbar key={toast.id} open={open} autoHideDuration={duration} onClose={close}>
-      <Alert severity={toast.severity} variant="filled" onClose={() => setOpen(false)}>
+      <StatusMessage severity={toast.severity} variant="filled" onClose={() => setOpen(false)}>
         {toast.message}
-      </Alert>
+      </StatusMessage>
     </Snackbar>
   ) : (
-    <Snackbar key={toast.id} open={open} autoHideDuration={duration} onClose={close} message={toast.message} />
+    <Snackbar
+      key={toast.id}
+      open={open}
+      autoHideDuration={duration}
+      onClose={close}
+      message={toast.message}
+      slotProps={{ content: { role: 'status' } }}
+    />
   );
 }

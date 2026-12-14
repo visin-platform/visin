@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { homeApi } from '../services/homeApi';
 import { queryKeys } from './keys';
@@ -12,18 +13,20 @@ const IDLE_LOOK_MS = 15000;
  * quiet home page stays quiet.
  */
 export function useHomeTrainings(limit: number, enabled: boolean) {
+  const [livePaused, setLivePaused] = useState(false);
   const running = useQuery({
     queryKey: queryKeys.home('trainings', 'running'),
     queryFn: () => homeApi.trainings({ limit: 1, status: 'running' }),
     enabled,
-    refetchInterval: (query) => ((query.state.data?.total ?? 0) > 0 ? WATCH_MS : IDLE_LOOK_MS)
+    refetchInterval: (query) => (livePaused ? false : (query.state.data?.total ?? 0) > 0 ? WATCH_MS : IDLE_LOOK_MS)
   });
   const recent = useQuery({
     queryKey: queryKeys.home('trainings', 'recent'),
     queryFn: () => homeApi.trainings({ limit }),
     enabled,
     refetchInterval: (query) =>
-      query.state.data?.trainings.some((training) => training.status === 'running') || (running.data?.total ?? 0) > 0
+      !livePaused &&
+      (query.state.data?.trainings.some((training) => training.status === 'running') || (running.data?.total ?? 0) > 0)
         ? WATCH_MS
         : false
   });
@@ -32,9 +35,17 @@ export function useHomeTrainings(limit: number, enabled: boolean) {
     queryFn: homeApi.trainingStats,
     enabled,
     staleTime: 60_000,
-    refetchInterval: (running.data?.total ?? 0) > 0 ? 30_000 : false
+    refetchInterval: !livePaused && (running.data?.total ?? 0) > 0 ? 30_000 : false
   });
-  return { running, recent, stats };
+  // Offered while there is a run to watch, and for as long as the page is held still.
+  const toggleLive =
+    (running.data?.total ?? 0) > 0 || livePaused
+      ? () => {
+          setLivePaused(!livePaused);
+          if (livePaused) void Promise.all([running.refetch(), recent.refetch(), stats.refetch()]);
+        }
+      : undefined;
+  return { running, recent, stats, livePaused, toggleLive };
 }
 
 export const useHomeProjects = (enabled: boolean) =>

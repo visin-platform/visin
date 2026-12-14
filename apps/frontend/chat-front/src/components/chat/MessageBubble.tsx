@@ -182,6 +182,7 @@ export function MessageBubble({
           {!unsent && answer && sources.length > 0 && (
             <Stack direction="row" aria-label="Sources" sx={{ gap: 0.5, flexWrap: 'wrap', mt: 1 }}>
               {sources.map((source) => (
+                // oxlint-disable-next-line jsx-a11y/anchor-has-content -- R2. The MUI Chip renders its label as the anchor content.
                 <Chip
                   key={source.key}
                   component="a"

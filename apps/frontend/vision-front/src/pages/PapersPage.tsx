@@ -1,20 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
+import { Alert, Box, Button, Chip, Container, MenuItem, PaginationItem, TextField, Typography } from '@mui/material';
+import { Add as AddIcon, Article as ArticleIcon } from '@mui/icons-material';
 import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  CircularProgress,
-  Container,
-  InputAdornment,
-  MenuItem,
-  Pagination,
-  TextField,
-  Typography
-} from '@mui/material';
-import { Add as AddIcon, Article as ArticleIcon, Search as SearchIcon } from '@mui/icons-material';
-import { EmptyState, PageHeader, usePageTitle } from '@visin/frontend-core';
+  EmptyState,
+  FilterBar,
+  Loader,
+  PageHeader,
+  ResultsPagination,
+  SearchField,
+  usePageTitle
+} from '@visin/frontend-core';
 import PaperListItem from '../components/papers/PaperListItem';
 import { useAuth } from '../contexts/AuthContext';
 import type { PaperCard } from '../types/paper';
@@ -95,17 +91,22 @@ const PapersPage: React.FC = () => {
   const trash = tab === 'yours' && params.get('scope') === 'trash';
   const q = params.get('q') ?? '';
   const sort = params.get('sort') === 'year' ? 'year' : 'created';
-  const page = Math.max(1, Number(params.get('page')) || 1);
+  const requestedPage = Number(params.get('page'));
+  const page = Number.isSafeInteger(requestedPage) && requestedPage >= 1 ? requestedPage : 1;
   const [typed, setTyped] = useState(q);
   useEffect(() => setTyped(q), [q]);
 
-  const update = (changes: Record<string, string | null>) => {
+  const nextParams = (changes: Record<string, string | null>) => {
     const next = new URLSearchParams(params);
     for (const [key, value] of Object.entries(changes)) {
       if (value === null || value === '') next.delete(key);
       else next.set(key, value);
     }
-    setParams(next, { replace: true });
+    return next;
+  };
+  const update = (changes: Record<string, string | null>) => {
+    const next = nextParams(changes);
+    if (next.toString() !== params.toString()) setParams(next);
   };
 
   const everyone = usePublicPaperList(q, sort, page, PAGE_SIZE, tab === 'all');
@@ -115,9 +116,11 @@ const PapersPage: React.FC = () => {
   const active = tab === 'all' ? everyone : mine;
   const papers = tab === 'all' ? (everyone.data?.papers ?? []) : (mine.data ?? []).filter((paper) => matches(paper, q));
   const pagination = tab === 'all' ? everyone.data?.pagination : undefined;
+  const count = active.isSuccess ? (pagination?.total ?? papers.length) : undefined;
 
   let content: React.ReactNode;
-  if (active.isLoading) content = <CircularProgress />;
+  if (active.isLoading || (tab === 'all' && everyone.isPlaceholderData))
+    content = <Loader message="Loading papers" fullHeight={false} />;
   else if (active.isError)
     content = (
       <Alert severity="error">{active.error instanceof Error ? active.error.message : 'Failed to load papers'}</Alert>
@@ -139,13 +142,6 @@ const PapersPage: React.FC = () => {
           q
             ? 'Try other words, an author’s name, or an arXiv id or DOI.'
             : 'Papers appear here once their authors add them. A paper points at the results on Visin its numbers come from.'
-        }
-        action={
-          isAuthenticated && !trash ? (
-            <Button component={RouterLink} to="/papers/new" variant="contained" startIcon={<AddIcon />}>
-              Add a paper
-            </Button>
-          ) : undefined
         }
       />
     );
@@ -200,62 +196,62 @@ const PapersPage: React.FC = () => {
             )}
           </Box>
         )}
-        <Box
-          component="form"
-          role="search"
+        <FilterBar
+          label="Find papers"
           onSubmit={(event) => {
             event.preventDefault();
             update({ q: typed.trim() || null, page: null });
           }}
-          sx={{ display: 'flex', gap: 1, flex: 1, minWidth: 240 }}
         >
-          <TextField
-            fullWidth
-            size="small"
-            type="search"
+          <SearchField
+            label="Search papers"
             value={typed}
-            onChange={(event) => setTyped(event.target.value)}
+            onChange={setTyped}
             placeholder="Search title, authors, tags, or an arXiv id or DOI"
-            slotProps={{
-              htmlInput: { 'aria-label': 'Search papers' },
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon fontSize="small" />
-                  </InputAdornment>
-                )
-              }
-            }}
+            sx={{ flex: 1 }}
           />
           <Button type="submit" variant="contained">
             Search
           </Button>
-        </Box>
-        {tab === 'all' && (
-          <TextField
-            select
-            size="small"
-            label="Order"
-            value={sort}
-            onChange={(event) => update({ sort: event.target.value === 'year' ? 'year' : null, page: null })}
-            sx={{ minWidth: 170 }}
+          <Button
+            type="button"
+            onClick={() => {
+              setTyped('');
+              update({ q: null, sort: null, page: null });
+            }}
           >
-            <MenuItem value="created">Recently added</MenuItem>
-            <MenuItem value="year">Publication year</MenuItem>
-          </TextField>
-        )}
+            Clear filters
+          </Button>
+          {tab === 'all' && (
+            <TextField
+              select
+              size="small"
+              label="Order"
+              value={sort}
+              onChange={(event) => update({ sort: event.target.value === 'year' ? 'year' : null, page: null })}
+              sx={{ minWidth: 170 }}
+            >
+              <MenuItem value="created">Recently added</MenuItem>
+              <MenuItem value="year">Publication year</MenuItem>
+            </TextField>
+          )}
+        </FilterBar>
       </Box>
 
+      <Typography role="status" variant="body2" color="text.secondary">
+        {count === undefined ? '' : `${count} ${count === 1 ? 'paper' : 'papers'}`}
+      </Typography>
       {content}
       {pagination && pagination.pages > 1 && (
-        <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
-          <Pagination
-            count={pagination.pages}
-            page={pagination.page}
-            onChange={(_event, next) => update({ page: next === 1 ? null : String(next) })}
-            aria-label="Paper pages"
-          />
-        </Box>
+        <ResultsPagination
+          count={pagination.pages}
+          page={Math.min(page, pagination.pages)}
+          renderItem={(item) => {
+            const search = nextParams({ page: item.page && item.page !== 1 ? String(item.page) : null }).toString();
+            return <PaginationItem {...item} component={RouterLink} to={{ search: search ? `?${search}` : '' }} />;
+          }}
+          label="Paper pages"
+        />
       )}
     </Container>
   );

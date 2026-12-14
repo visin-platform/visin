@@ -1,11 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { ListSkeleton, QueryState, useCompactLayout } from '@visin/frontend-core';
+import { ListSkeleton, QueryState, TableRegion, useCompactLayout } from '@visin/frontend-core';
 import { MobileListHeader, MobileListRow } from '../common/MobileList';
 import {
   Box,
   Button,
   Typography,
-  TableContainer,
   Paper,
   Table,
   TableHead,
@@ -327,91 +326,95 @@ const ProjectEvaluationsTab: React.FC<ProjectEvaluationsTabProps> = ({
           ))}
         </Paper>
       ) : (
-        <TableContainer component={Paper} elevation={0} sx={{ border: '1px solid', borderColor: 'divider' }}>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableCell padding="checkbox">
-                  <Checkbox
-                    indeterminate={someSelected && !allSelected}
-                    checked={allSelected}
-                    onChange={toggleAll}
-                    slotProps={{ input: { 'aria-label': 'Select all evaluations' } }}
-                  />
-                </TableCell>
-                {ranked && <TableCell sx={{ width: 56 }}>Rank</TableCell>}
-                <TableCell>Run</TableCell>
-                {hasEpochs && <TableCell>Epoch</TableCell>}
-                {metric && <TableCell align="right">{metric.label}</TableCell>}
-                {view === 'best' && <TableCell align="right">Evaluations</TableCell>}
-                {hasSuites && <TableCell>Scored on</TableCell>}
-                {hasSuites && <TableCell>Verdict</TableCell>}
-                <TableCell>Timestamp</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {shown.map(({ result, value, tests }, index) => (
-                <TableRow
-                  key={result._id}
-                  hover
-                  onClick={() => navigate(evaluationPath(result))}
-                  sx={{ cursor: 'pointer' }}
-                >
-                  <TableCell padding="checkbox" onClick={(event) => event.stopPropagation()}>
+        <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider', overflow: 'hidden' }}>
+          <TableRegion label="Evaluation list">
+            <Table aria-label="Evaluations">
+              <TableHead>
+                <TableRow>
+                  <TableCell padding="checkbox">
                     <Checkbox
-                      checked={selected.has(result._id)}
-                      onChange={() => toggle(result._id)}
-                      slotProps={{ input: { 'aria-label': `Select ${runName(result)} epoch ${result.epoch}` } }}
+                      indeterminate={someSelected && !allSelected}
+                      checked={allSelected}
+                      onChange={toggleAll}
+                      slotProps={{ input: { 'aria-label': 'Select all evaluations' } }}
                     />
                   </TableCell>
-                  {ranked && (
-                    <TableCell
-                      sx={isReference(result) ? { color: 'text.secondary', fontSize: '0.8125rem' } : undefined}
-                    >
-                      {rankOf(result, index)}
-                    </TableCell>
-                  )}
-                  <TableCell>
-                    <RouterLink
-                      to={evaluationPath(result)}
-                      onClick={(event) => event.stopPropagation()}
-                      style={{ color: 'inherit', textDecoration: 'none' }}
-                    >
-                      {runName(result)}
-                    </RouterLink>
-                  </TableCell>
-                  {hasEpochs && <TableCell>{result.wholeRun ? '-' : result.epoch}</TableCell>}
-                  {metric && (
-                    <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                      {format(value)}
-                    </TableCell>
-                  )}
-                  {view === 'best' && <TableCell align="right">{tests}</TableCell>}
-                  {hasSuites && (
-                    <TableCell>{result.suite ? `${result.suite.slug} v${result.suite.version}` : 'No suite'}</TableCell>
-                  )}
-                  {hasSuites && (
-                    <TableCell onClick={(event) => event.stopPropagation()}>
-                      {result.validation ? (
-                        <RouterLink
-                          to={`/evaluations/${result._id}`}
-                          aria-label={`Details of the evaluation of ${runName(result)}`}
-                          style={{ textDecoration: 'none' }}
-                        >
-                          <VerdictChip validation={result.validation} />
-                        </RouterLink>
-                      ) : (
-                        '-'
-                      )}
-                      {result.publishedAt && <Chip size="small" variant="outlined" label="Public" sx={{ ml: 0.5 }} />}
-                    </TableCell>
-                  )}
-                  <TableCell>{formatDateTime(result.timestamp)}</TableCell>
+                  {ranked && <TableCell sx={{ width: 56 }}>Rank</TableCell>}
+                  <TableCell>Run</TableCell>
+                  {hasEpochs && <TableCell>Epoch</TableCell>}
+                  {metric && <TableCell align="right">{metric.label}</TableCell>}
+                  {view === 'best' && <TableCell align="right">Evaluations</TableCell>}
+                  {hasSuites && <TableCell>Scored on</TableCell>}
+                  {hasSuites && <TableCell>Verdict</TableCell>}
+                  <TableCell>Timestamp</TableCell>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
+              </TableHead>
+              <TableBody>
+                {shown.map(({ result, value, tests }, index) => (
+                  <TableRow
+                    key={result._id}
+                    hover
+                    onClick={() => navigate(evaluationPath(result))}
+                    sx={{ cursor: 'pointer' }}
+                  >
+                    <TableCell padding="checkbox" onClick={(event) => event.stopPropagation()}>
+                      <Checkbox
+                        checked={selected.has(result._id)}
+                        onChange={() => toggle(result._id)}
+                        slotProps={{ input: { 'aria-label': `Select ${runName(result)} epoch ${result.epoch}` } }}
+                      />
+                    </TableCell>
+                    {ranked && (
+                      <TableCell
+                        sx={isReference(result) ? { color: 'text.secondary', fontSize: '0.8125rem' } : undefined}
+                      >
+                        {rankOf(result, index)}
+                      </TableCell>
+                    )}
+                    <TableCell>
+                      <RouterLink
+                        to={evaluationPath(result)}
+                        onClick={(event) => event.stopPropagation()}
+                        style={{ color: 'inherit', textDecoration: 'none' }}
+                      >
+                        {runName(result)}
+                      </RouterLink>
+                    </TableCell>
+                    {hasEpochs && <TableCell>{result.wholeRun ? '-' : result.epoch}</TableCell>}
+                    {metric && (
+                      <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                        {format(value)}
+                      </TableCell>
+                    )}
+                    {view === 'best' && <TableCell align="right">{tests}</TableCell>}
+                    {hasSuites && (
+                      <TableCell>
+                        {result.suite ? `${result.suite.slug} v${result.suite.version}` : 'No suite'}
+                      </TableCell>
+                    )}
+                    {hasSuites && (
+                      <TableCell onClick={(event) => event.stopPropagation()}>
+                        {result.validation ? (
+                          <RouterLink
+                            to={`/evaluations/${result._id}`}
+                            aria-label={`Details of the evaluation of ${runName(result)}`}
+                            style={{ textDecoration: 'none' }}
+                          >
+                            <VerdictChip validation={result.validation} />
+                          </RouterLink>
+                        ) : (
+                          '-'
+                        )}
+                        {result.publishedAt && <Chip size="small" variant="outlined" label="Public" sx={{ ml: 0.5 }} />}
+                      </TableCell>
+                    )}
+                    <TableCell>{formatDateTime(result.timestamp)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableRegion>
+        </Paper>
       )}
       {view === 'all' && (
         <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>

@@ -1,3 +1,4 @@
+import { expectReflows } from './reflow';
 import { expect, test } from '@playwright/test';
 
 test('Explore finds public models from both stores and offers the Models navigation', async ({ page }) => {
@@ -55,5 +56,6 @@ test('Explore finds public models from both stores and offers the Models navigat
   await expect(page.getByRole('link', { name: 'clft.pth', exact: true })).toBeVisible();
   // The layout follows the viewport a frame later, so poll: a page that stays wider than the phone still fails.
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expectReflows(page);
   expect(errors).toEqual([]);
 });

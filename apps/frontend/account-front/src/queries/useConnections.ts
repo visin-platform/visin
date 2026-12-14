@@ -14,8 +14,6 @@ export const useRevokeConnection = () => {
     // second internal argument, and forwarding it into the service would tie
     // the service's signature to a library internal.
     mutationFn: (clientId: string) => connectionService.revoke(clientId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: connectionKeys.mine });
-    }
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: connectionKeys.mine })
   });
 };

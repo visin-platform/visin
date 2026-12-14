@@ -1,3 +1,4 @@
+import { expectReflows } from './reflow';
 import { expect, test } from '@playwright/test';
 
 const CONVERSATION = '111111111111111111111111';
@@ -151,7 +152,7 @@ test('the analyst’s answer arrives step by step, then as it is written, then a
   // 1. Working: what it is thinking and doing, as a list.
   await expect(page.getByText('First the project, then the run’s curve to see where validation peaked.')).toBeVisible();
   await expect(page.getByText('Found the project')).toBeVisible();
-  await expect(page.getByText('Reading the training curve')).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Reading the training curve' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Stop the analyst' })).toBeVisible();
   // Only for the picture: the spinner starts as a dot and takes a moment to become an arc.
   await page.waitForTimeout(600);
@@ -236,4 +237,5 @@ test('the analyst’s answer arrives step by step, then as it is written, then a
 
   expect(errors).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await expectReflows(page);
 });

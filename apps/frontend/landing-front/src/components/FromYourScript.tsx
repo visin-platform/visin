@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Box, Button, Chip, Container, Grid, Stack, Typography, useMediaQuery } from '@mui/material';
 import { ArrowForward, CheckCircleOutlined, Replay } from '@mui/icons-material';
 import { chartSeries } from '@visin/frontend-core';
@@ -29,42 +29,20 @@ const bestEpoch = Array.from({ length: EPOCHS + 1 }, (_, epoch) => epoch).reduce
 
 /**
  * The epochs arriving: what the loop on the left produces in the app, one post
- * at a time. Plays once when scrolled into view; someone who asked for less
- * motion, or a browser that cannot tell when it is visible, gets the finished run.
+ * at a time. The finished run is available immediately and can be replayed on request.
  */
 function Arrivals() {
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
-  const canPlay = !reducedMotion && typeof window !== 'undefined' && 'IntersectionObserver' in window;
-  const [epoch, setEpoch] = useState(canPlay ? 0 : EPOCHS);
-  const [playing, setPlaying] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  const [playedEpoch, setEpoch] = useState(EPOCHS);
+  const epoch = reducedMotion ? EPOCHS : playedEpoch;
+  const done = epoch >= EPOCHS;
 
   useEffect(() => {
-    if (!canPlay || !ref.current) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setPlaying(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.4 }
-    );
-    observer.observe(ref.current);
-    return () => observer.disconnect();
-  }, [canPlay]);
-
-  useEffect(() => {
-    if (!playing) return;
+    if (done) return;
     const timer = window.setInterval(() => setEpoch((current) => Math.min(current + 1, EPOCHS)), STEP_MS);
     return () => window.clearInterval(timer);
-  }, [playing]);
+  }, [done]);
 
-  useEffect(() => {
-    if (epoch >= EPOCHS) setPlaying(false);
-  }, [epoch]);
-
-  const done = epoch >= EPOCHS;
   const shown = Math.max(epoch, 1);
   const path = Array.from({ length: shown + 1 }, (_, e) => `${xOf(e).toFixed(1)},${yOf(valMiou(e)).toFixed(1)}`).join(
     ' L'
@@ -72,7 +50,6 @@ function Arrivals() {
 
   return (
     <Box
-      ref={ref}
       sx={{
         p: { xs: 2, md: 2.5 },
         borderRadius: '16px',
@@ -82,7 +59,10 @@ function Arrivals() {
         boxShadow: '0 12px 32px -20px rgba(15,23,42,0.35)'
       }}
     >
-      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1.5 }}>
+      <Stack
+        direction="row"
+        sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 1.5 }}
+      >
         <Typography sx={{ fontWeight: 700 }}>window16 ablation</Typography>
         <Chip
           size="small"
@@ -180,17 +160,14 @@ function Arrivals() {
         </Stack>
       </Box>
 
-      {canPlay && done && (
+      {!reducedMotion && (
         <Button
           size="small"
-          startIcon={<Replay />}
-          onClick={() => {
-            setEpoch(0);
-            setPlaying(true);
-          }}
+          startIcon={done ? <Replay /> : undefined}
+          onClick={() => setEpoch(done ? 0 : EPOCHS)}
           sx={{ mt: 1.5 }}
         >
-          Replay
+          {done ? 'Replay example' : 'Show final result'}
         </Button>
       )}
     </Box>

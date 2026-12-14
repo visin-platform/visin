@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { admin } from '../services/admin';
 import { queryKeys } from './keys';
 
@@ -30,6 +30,7 @@ export type UserOrder = 'new' | 'active';
 export const useUsers = (search: string, page: number, order: UserOrder) =>
   useQuery({
     queryKey: queryKeys.adminUsers(search, page, order),
+    placeholderData: keepPreviousData,
     queryFn: () =>
       admin<{ users: User[]; total: number; pageSize: number }>(
         `/users?page=${page}${search ? `&q=${encodeURIComponent(search)}` : ''}${order === 'active' ? '&sort=active' : ''}`

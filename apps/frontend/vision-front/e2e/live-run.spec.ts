@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 /** A run that is training: each time the page asks, another epoch has finished, until the run completes. */
 test('a run in progress updates itself, and stops asking once it is finished', async ({ page }, info) => {
+  test.setTimeout(45_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
 
@@ -64,8 +65,15 @@ test('a run in progress updates itself, and stops asking once it is finished', a
   await expect(page.getByTestId('live-dot')).toBeVisible();
   await page.screenshot({ path: info.outputPath('1-training.png') });
 
-  // Another epoch finishes while the page is open: it follows, with no reload.
+  await page.getByRole('button', { name: 'Pause live updates' }).press('Enter');
+  const pausedRequests = asked;
   epochs = 4;
+  await page.waitForTimeout(4500);
+  expect(asked).toBe(pausedRequests);
+  await expect(page.getByText('running · epoch 3')).toBeVisible();
+  await page.getByRole('button', { name: 'Resume live updates' }).press('Enter');
+
+  // Resuming updates to the latest epoch without a reload.
   await expect(page.getByText('running · epoch 4')).toBeVisible({ timeout: 10_000 });
 
   // The run finishes: the live signs go, and the page stops asking.

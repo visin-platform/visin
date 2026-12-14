@@ -1,3 +1,4 @@
+import { expectReflows } from './reflow';
 import { expect, test } from '@playwright/test';
 
 /** A project with several runs: its overview ranks them and shows the best result so far, run by run. */
@@ -90,6 +91,7 @@ for (const scenario of SCENARIOS) {
     await page.getByRole('heading', { name: /Runs ranked by/ }).evaluate((el) => el.scrollIntoView({ block: 'start' }));
     await page.waitForTimeout(1500);
     await page.screenshot({ path: info.outputPath(`project-overview-${count}.png`) });
+    await expectReflows(page);
     await page.getByRole('button', { name: count > 8 ? `All ${count} runs` : 'Open runs' }).click();
     await expect(page).toHaveURL(/tab=trainings/);
     expect(errors).toEqual([]);

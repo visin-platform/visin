@@ -270,7 +270,7 @@ const ProfileTab: React.FC = () => {
             variant="contained"
             onClick={handleSave}
             disabled={saving || !hasChanges}
-            startIcon={saving ? <CircularProgress size={16} color="inherit" /> : <Save />}
+            startIcon={saving ? <CircularProgress size={16} color="inherit" aria-hidden /> : <Save />}
             sx={{ px: 4, borderRadius: 2 }}
           >
             {saving ? 'Saving...' : 'Save Changes'}

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Box, Container, Alert } from '@mui/material';
-import { PageHeader, usePageTitle, errorMessage } from '@visin/frontend-core';
+import { PageHeader, usePageTitle, errorMessage, LiveUpdatesButton } from '@visin/frontend-core';
 import TrainingsTable from '../components/TrainingsTable';
 import TrainingFilters from '../components/TrainingFilters';
 import TrainingFormDialog from '../components/TrainingFormDialog';
@@ -53,6 +53,7 @@ const TrainingsPage: React.FC = () => {
     excludedTags,
     setExcludedTags,
     isLoading,
+    isPlaceholderData,
     error,
     displayTrainings,
     totalCount,
@@ -69,7 +70,9 @@ const TrainingsPage: React.FC = () => {
     handleSelectAll,
     handleCompareSelected,
     handleDeleteSelected,
-    projectNames
+    projectNames,
+    livePaused,
+    toggleLive
   } = useTrainingsPage();
 
   const editingTraining = displayTrainings.find((row) => row._id === editingTrainingId);
@@ -102,27 +105,31 @@ const TrainingsPage: React.FC = () => {
         isAuthenticated={canDeleteSelected}
       />
 
-      <TrainingsTable
-        canWrite={canWrite}
-        trainings={displayTrainings}
-        isLoading={isLoading}
-        page={page}
-        rowsPerPage={rowsPerPage}
-        total={totalCount}
-        onPageChange={handleChangePage}
-        onRowsPerPageChange={handleChangeRowsPerPage}
-        onEdit={handleEditTraining}
-        onDelete={handleDeleteClick}
-        searchTerm={searchTerm}
-        selectedTrainingIds={selectedTrainingIds}
-        onSelectTraining={handleSelectTraining}
-        onSelectAll={handleSelectAll}
-        sortBy={sortBy}
-        sortOrder={sortOrder}
-        onSort={handleSort}
-        isAuthenticated={isAuthenticated}
-        projectNames={projectNames}
-      />
+      {toggleLive && <LiveUpdatesButton paused={livePaused} onToggle={toggleLive} />}
+
+      <Box aria-busy={isPlaceholderData}>
+        <TrainingsTable
+          canWrite={canWrite}
+          trainings={displayTrainings}
+          isLoading={isLoading}
+          page={page}
+          rowsPerPage={rowsPerPage}
+          total={totalCount}
+          onPageChange={handleChangePage}
+          onRowsPerPageChange={handleChangeRowsPerPage}
+          onEdit={handleEditTraining}
+          onDelete={handleDeleteClick}
+          searchTerm={searchTerm}
+          selectedTrainingIds={selectedTrainingIds}
+          onSelectTraining={handleSelectTraining}
+          onSelectAll={handleSelectAll}
+          sortBy={sortBy}
+          sortOrder={sortOrder}
+          onSort={handleSort}
+          isAuthenticated={isAuthenticated}
+          projectNames={projectNames}
+        />
+      </Box>
 
       {isAuthenticated && (
         <Box sx={{ mt: 3 }}>

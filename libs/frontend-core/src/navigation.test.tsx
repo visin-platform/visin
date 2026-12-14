@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createVisinNavigation } from './navigation';
+import { labelLayoutFor, createVisinNavigation } from './navigation';
 
 const urls = {
   shell: 'https://app.test',
@@ -218,4 +218,16 @@ describe('account items', () => {
       expect(menu('vision', {})).toEqual([]);
     });
   });
+});
+
+it.each(['/jobs/123/work', '/jobs/123/work/'])('uses the workbench layout for %s', (path) => {
+  expect(labelLayoutFor(path)).toEqual({ maxContentWidth: 100000, showPageHeader: false });
+});
+
+it.each(['/jobs', '/jobs/new', '/projects/123/work'])('uses the reading layout for %s', (path) => {
+  expect(labelLayoutFor(path)).toEqual({ maxContentWidth: 1400, showPageHeader: true });
+});
+
+it('leaves the detail heading to the job page', () => {
+  expect(labelLayoutFor('/jobs/123')).toEqual({ maxContentWidth: 1400, showPageHeader: false });
 });

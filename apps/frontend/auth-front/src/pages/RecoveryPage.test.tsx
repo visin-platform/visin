@@ -20,8 +20,8 @@ function show() {
   );
 }
 function fill() {
-  fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'replacement-password' } });
-  fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'replacement-password' } });
+  fireEvent.change(screen.getByLabelText(/^New password/), { target: { value: 'replacement-password' } });
+  fireEvent.change(screen.getByLabelText(/^Confirm password/), { target: { value: 'replacement-password' } });
 }
 it('removes the token fragment and completes recovery without signing in automatically', async () => {
   const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: true })));
@@ -38,7 +38,9 @@ it('removes the token fragment and completes recovery without signing in automat
       body: JSON.stringify({ token: 'a'.repeat(64), password: 'replacement-password' })
     })
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+  const signIn = screen.getByRole('link', { name: 'Sign in' });
+  expect(signIn).toHaveFocus();
+  fireEvent.click(signIn);
   expect(await screen.findByText('Sign in page')).toBeInTheDocument();
 });
 it('requires a complete link and matching passwords', () => {
@@ -57,7 +59,7 @@ it('shows expired-link errors without losing the password fields', async () => {
   fill();
   fireEvent.click(screen.getByRole('button', { name: 'Set new password' }));
   expect(await screen.findByText('Recovery link expired')).toBeInTheDocument();
-  expect(screen.getByLabelText('New password')).toHaveValue('replacement-password');
+  expect(screen.getByLabelText(/^New password/)).toHaveValue('replacement-password');
 });
 it('handles missing configuration and network failures', async () => {
   config.AUTH_PUBLIC_URL = undefined;

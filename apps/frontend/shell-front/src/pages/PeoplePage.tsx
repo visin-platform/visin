@@ -1,5 +1,6 @@
+import { Loader, ResultsPagination } from '@visin/frontend-core';
 import { Link as RouterLink, useLocation, useSearchParams } from 'react-router-dom';
-import { Box, Pagination, PaginationItem, Tab, Tabs, Typography } from '@mui/material';
+import { Box, Button, PaginationItem, Stack, Typography } from '@mui/material';
 import { useConfig } from '../config/ConfigProvider';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { HomeSection, SectionBody } from '../components/home/HomeSection';
@@ -38,7 +39,10 @@ export function PeoplePage() {
   const groupList = useDirectoryGroups(page, PAGE_SIZE, showGroups);
   const current = showGroups ? groupList : peopleList;
   const pagination = current.data?.pagination;
-  const empty = current.isSuccess && (current.data.pagination.total === 0 || page > current.data.pagination.pages);
+  const empty =
+    current.isSuccess &&
+    !current.isPlaceholderData &&
+    (current.data.pagination.total === 0 || page > current.data.pagination.pages);
 
   const what = showGroups ? 'Groups' : 'People';
   usePageMeta({
@@ -76,17 +80,33 @@ export function PeoplePage() {
       </Box>
 
       {people && groups && (
-        <Tabs value={showGroups ? GROUPS_PATH : PEOPLE_PATH} aria-label="Directory">
-          <Tab component={RouterLink} to={PEOPLE_PATH} value={PEOPLE_PATH} label="People" />
-          <Tab component={RouterLink} to={GROUPS_PATH} value={GROUPS_PATH} label="Groups" />
-        </Tabs>
+        <Stack component="nav" direction="row" spacing={1} aria-label="Directory">
+          <Button
+            component={RouterLink}
+            to={PEOPLE_PATH}
+            variant={showGroups ? 'text' : 'outlined'}
+            aria-current={showGroups ? undefined : 'page'}
+          >
+            People
+          </Button>
+          <Button
+            component={RouterLink}
+            to={GROUPS_PATH}
+            variant={showGroups ? 'outlined' : 'text'}
+            aria-current={showGroups ? 'page' : undefined}
+          >
+            Groups
+          </Button>
+        </Stack>
       )}
 
       {!people && !groups ? (
         <Typography sx={{ color: 'text.secondary' }}>Nothing to list here yet.</Typography>
       ) : (
         <HomeSection id="directory-list" title={pagination ? `${pagination.total} ${what.toLowerCase()}` : what}>
-          {showGroups ? (
+          {current.isPlaceholderData ? (
+            <Loader message={`Loading ${what.toLowerCase()}`} fullHeight={false} />
+          ) : showGroups ? (
             <SectionBody
               query={groupList}
               items={empty ? [] : groupList.data?.groups}
@@ -109,10 +129,10 @@ export function PeoplePage() {
       )}
 
       {pagination && pagination.pages > 1 && (
-        <Pagination
+        <ResultsPagination
+          label="Directory pages"
           page={Math.min(page, pagination.pages)}
           count={pagination.pages}
-          sx={{ alignSelf: 'center' }}
           renderItem={(item) => <PaginationItem {...item} component={RouterLink} to={href(item.page ?? 1)} />}
         />
       )}

@@ -6,6 +6,7 @@ import { useChartColors } from '@visin/frontend-core';
 import type { Epoch } from '../../types/epoch';
 import type { Training } from '../../types/training';
 import ChartCard from './ChartCard';
+import { EpochData } from '../charts/EpochData';
 import { dashedSeriesSx, withDistinctDashes } from '../charts/seriesDashes';
 import { lastHeardAgo } from '../../utils/trainingStatus';
 import {
@@ -40,7 +41,8 @@ const DESCRIPTIONS: Partial<Record<ProgressUnit, string>> = {
 };
 
 /** One unit per chart: a rate and a latency never share an axis. */
-const ProgressChart: React.FC<{ frames: number[]; series: ProgressSeries[]; unit: ProgressUnit }> = ({
+const ProgressChart: React.FC<{ title: string; frames: number[]; series: ProgressSeries[]; unit: ProgressUnit }> = ({
+  title,
   frames,
   series,
   unit
@@ -59,16 +61,27 @@ const ProgressChart: React.FC<{ frames: number[]; series: ProgressSeries[]; unit
     }))
   );
   return (
-    <Box sx={{ width: '100%', height: 300 }}>
-      <LineChart
-        xAxis={[{ data: frames, label: 'Frames done', valueFormatter: (value: number) => value.toLocaleString() }]}
-        yAxis={[{ label: axis }]}
-        series={lines.map(({ dash: _dash, ...line }) => line)}
-        sx={dashedSeriesSx(lines)}
-        // Room on the right for the last frame count, which is the widest tick label.
-        margin={{ top: 10, bottom: 40, left: 60, right: 28 }}
+    <>
+      <Box sx={{ width: '100%', height: 300 }}>
+        <LineChart
+          xAxis={[{ data: frames, label: 'Frames done', valueFormatter: (value: number) => value.toLocaleString() }]}
+          yAxis={[{ label: axis }]}
+          series={lines.map(({ dash: _dash, ...line }) => line)}
+          sx={dashedSeriesSx(lines)}
+          // Room on the right for the last frame count, which is the widest tick label.
+          margin={{ top: 10, bottom: 40, left: 60, right: 28 }}
+        />
+      </Box>
+      <EpochData
+        title={title}
+        epochs={frames}
+        axisLabel="Frames done"
+        series={lines.map(({ label, data }) => ({
+          label: axis ? `${label} (${unit === 'rate' ? '%' : 'ms'})` : label,
+          data
+        }))}
       />
-    </Box>
+    </>
   );
 };
 
@@ -165,7 +178,7 @@ const InferenceRunOverview: React.FC<InferenceRunOverviewProps> = ({ training, e
             description={DESCRIPTIONS[group.unit]}
             color={group.unit === 'rate' ? 'primary' : 'info'}
           >
-            <ProgressChart frames={frames} series={group.series} unit={group.unit} />
+            <ProgressChart title={group.title} frames={frames} series={group.series} unit={group.unit} />
           </ChartCard>
         ))}
         {groups.length === 0 && (

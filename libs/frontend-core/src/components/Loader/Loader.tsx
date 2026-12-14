@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Box, CircularProgress, Typography } from '@mui/material';
 
 /**
@@ -13,6 +14,7 @@ export interface LoaderProps {
 }
 
 export function Loader({ message = 'Loading...', size = 48, fullHeight = true }: LoaderProps) {
+  const labelId = useId();
   return (
     <Box
       sx={{
@@ -25,8 +27,9 @@ export function Loader({ message = 'Loading...', size = 48, fullHeight = true }:
         py: fullHeight ? 0 : 8
       }}
     >
-      <CircularProgress size={size} />
+      <CircularProgress size={size} aria-labelledby={labelId} />
       <Typography
+        id={labelId}
         variant="body1"
         sx={{
           color: 'text.secondary'

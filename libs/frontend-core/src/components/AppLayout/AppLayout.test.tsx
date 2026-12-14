@@ -4,6 +4,7 @@ import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { AppLayout, type AppLayoutNavGroup, type AppLayoutNavItem, type AppLayoutUser } from './AppLayout';
 import { useBarBack } from './barBack';
 import { VisinThemeProvider } from '../ColorMode';
+import { expectFocusReturnsTo, expectNoAxeViolations } from '../../testing';
 
 const navGroups: AppLayoutNavGroup[] = [
   {
@@ -74,8 +75,24 @@ beforeEach(() => {
 });
 
 describe('AppLayout', () => {
-  it('renders the logo, one entry per group, and the page', () => {
-    renderAt('/projects');
+  it('provides a skip link to the focusable main content even without a page header', () => {
+    renderAt('/projects', undefined, { showPageHeader: false });
+    const link = screen.getByRole('link', { name: 'Skip to content' });
+    const content = screen.getByRole('main');
+    expect(link).toHaveAttribute('href', `#${content.id}`);
+    expect(content).toHaveAttribute('tabindex', '-1');
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    try {
+      fireEvent.click(link);
+      expect(content).toHaveFocus();
+      expect(scroll).toHaveBeenCalledWith({ top: 0, behavior: 'instant' });
+    } finally {
+      scroll.mockRestore();
+    }
+  });
+
+  it('renders the logo, one entry per group, and the page', async () => {
+    const { container } = renderAt('/projects');
 
     expect(screen.getByAltText('Visin')).toBeInTheDocument();
     expect(screen.getByText('page content')).toBeInTheDocument();
@@ -84,6 +101,7 @@ describe('AppLayout', () => {
         .getAllByRole('link')
         .map((link) => link.textContent)
     ).toEqual(['Projects', 'Data', 'Labels']);
+    await expectNoAxeViolations(container);
   });
 
   it('links the logo home where the app has a home page', () => {
@@ -92,6 +110,30 @@ describe('AppLayout', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Visin home' }));
 
     expect(screen.getByTestId('path')).toHaveTextContent(/^\/$/);
+    expect(screen.getByRole('main')).toHaveFocus();
+  });
+
+  it('leaves focus on a field the new page focused itself, rather than moving it to main', () => {
+    function NewItem() {
+      const { pathname } = useLocation();
+      const navigate = useNavigate();
+      return pathname === '/new' ? (
+        <input aria-label="Name" autoFocus />
+      ) : (
+        <button onClick={() => navigate('/new')}>New</button>
+      );
+    }
+    render(
+      <MemoryRouter initialEntries={['/projects']}>
+        <AppLayout appName="Visin App" navGroups={navGroups} accountItems={accountItems} user={null} onLogin={onLogin}>
+          <NewItem />
+        </AppLayout>
+      </MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'New' }));
+
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
   });
 
   it('opens a group at its first section', () => {
@@ -845,14 +887,14 @@ describe('AppLayout', () => {
       expect(bar(container).getByRole('link', { name: 'Back to Projects' })).toHaveAttribute('href', '/projects');
     });
 
-    it('names the page in the app bar instead of a page title', () => {
+    it('keeps a main heading when the app bar provides the visible page label', () => {
       const { unmount } = renderAt('/jobs');
-      expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: 'Jobs' })).toBeInTheDocument();
       unmount();
 
       // A group of one has no dropdown: the app bar names its section.
       const { container } = renderAt('/datasets');
-      expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: 'Datasets' })).toBeInTheDocument();
       expect(container.querySelector('header')).toHaveTextContent('Datasets');
     });
 
@@ -972,6 +1014,17 @@ describe('AppLayout', () => {
     });
 
     describe('More', () => {
+      it('names the open drawer and restores focus on Escape', async () => {
+        renderAt('/projects');
+        const trigger = screen.getByRole('button', { name: 'More' });
+        trigger.focus();
+        fireEvent.click(trigger);
+        const dialog = screen.getByRole('dialog', { name: 'More navigation and settings' });
+        await expectNoAxeViolations(dialog);
+        fireEvent.keyDown(dialog, { key: 'Escape' });
+        await waitFor(() => expect(dialog).not.toBeInTheDocument());
+        expectFocusReturnsTo(trigger);
+      });
       it('is the account: who is signed in, where they go, and Sign out', () => {
         renderAt(
           '/projects',

@@ -145,6 +145,9 @@ export function AppHeader({
                   fontWeight: active ? 700 : 500,
                   color: active ? palette.primary.main : chrome.inkMuted,
                   bgcolor: active ? theme.alpha(palette.primary.main, 0.12) : 'transparent',
+                  // Invisible until forced colours drop the tint: then it marks the current page.
+                  outline: active ? '2px solid transparent' : 'none',
+                  outlineOffset: -2,
                   '& .MuiButton-startIcon svg': { fontSize: 20 },
                   '&:hover': {
                     bgcolor: active ? theme.alpha(palette.primary.main, 0.18) : surface.hover,

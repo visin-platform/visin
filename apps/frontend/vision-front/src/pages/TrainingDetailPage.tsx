@@ -43,6 +43,8 @@ import { useProject } from '../queries/useProjects';
 
 const TrainingDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const [pausedId, setPausedId] = useState<string>();
+  const paused = pausedId !== undefined && pausedId === id;
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const canWrite = useWriteCapabilities('training', id ? [id] : []);
@@ -59,7 +61,7 @@ const TrainingDetailPage: React.FC = () => {
     allEvaluations,
     evaluationsLoading,
     availableEpochs
-  } = useTrainingDetail(id);
+  } = useTrainingDetail(id, !paused);
 
   // Fetch project information if training has a projectId
   const { data: projectResponse } = useProject(training?.projectId);
@@ -196,6 +198,15 @@ const TrainingDetailPage: React.FC = () => {
             isAuthenticated={canWrite(id)}
             isLoading={isLoading}
             onRefresh={() => refetch()}
+            livePaused={paused}
+            onToggleLive={
+              training.status === 'running' || paused
+                ? () => {
+                    setPausedId(paused ? undefined : id);
+                    if (paused) refetch();
+                  }
+                : undefined
+            }
             onUse={() => setUseOpen(true)}
             onEdit={handleEditTraining}
             onDeleteClick={() => setTrainingDeleteOpen(true)}

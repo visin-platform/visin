@@ -2,20 +2,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import FromYourScript from './FromYourScript';
 
-const observeWith = (visible: boolean) => {
-  class Observer {
-    private readonly callback: (entries: { isIntersecting: boolean }[]) => void;
-    constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
-      this.callback = callback;
-    }
-    observe() {
-      this.callback([{ isIntersecting: visible }]);
-    }
-    disconnect() {}
-  }
-  vi.stubGlobal('IntersectionObserver', Observer);
-};
-
 const status = () => screen.getByText(/^(Running|Completed)/);
 
 describe('FromYourScript, played', () => {
@@ -30,9 +16,9 @@ describe('FromYourScript, played', () => {
   });
 
   it('charts the epochs as they arrive, then marks the best one', () => {
-    observeWith(true);
     render(<FromYourScript />);
 
+    fireEvent.click(screen.getByRole('button', { name: 'Replay example' }));
     expect(status()).toHaveTextContent('Running · epoch 0');
     expect(screen.queryByText(/best, epoch/)).not.toBeInTheDocument();
 
@@ -45,29 +31,26 @@ describe('FromYourScript, played', () => {
     expect(screen.getByText(/best, epoch (\d+)/).textContent).not.toMatch(/epoch 60$/);
   });
 
-  it('plays again on Replay', () => {
-    observeWith(true);
+  it('starts on demand and keeps focus when the viewer stops playback', () => {
     render(<FromYourScript />);
-    act(() => vi.advanceTimersByTime(90 * 70));
-
-    fireEvent.click(screen.getByRole('button', { name: /replay/i }));
+    const replay = screen.getByRole('button', { name: 'Replay example' });
+    replay.focus();
+    fireEvent.click(replay);
     expect(status()).toHaveTextContent('Running · epoch 0');
-    expect(screen.queryByRole('button', { name: /replay/i })).not.toBeInTheDocument();
+    const finish = screen.getByRole('button', { name: 'Show final result' });
+    expect(finish).toHaveFocus();
+    fireEvent.click(finish);
+    expect(status()).toHaveTextContent('Completed · 60 epochs');
+    expect(replay).toHaveFocus();
+  });
 
+  it('keeps the result still when left alone', () => {
+    render(<FromYourScript />);
     act(() => vi.advanceTimersByTime(90 * 70));
     expect(status()).toHaveTextContent('Completed · 60 epochs');
   });
 
-  it('waits until it is on screen', () => {
-    observeWith(false);
-    render(<FromYourScript />);
-
-    act(() => vi.advanceTimersByTime(90 * 70));
-    expect(status()).toHaveTextContent('Running · epoch 0');
-  });
-
   it('shows the finished run to someone who asked for less motion', () => {
-    observeWith(true);
     Object.defineProperty(window, 'matchMedia', {
       configurable: true,
       writable: true,

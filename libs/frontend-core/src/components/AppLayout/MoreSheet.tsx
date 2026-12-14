@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import {
   Avatar,
   Box,
@@ -69,6 +69,7 @@ export function MoreSheet({
   onLogout
 }: MoreSheetProps) {
   const { mode, setMode } = useColorScheme();
+  const appearanceLabelId = useId();
 
   const list: ReactNode[] = [];
   const divider = (key: string) => {
@@ -104,7 +105,7 @@ export function MoreSheet({
   if (places.length > 0) {
     divider('places-divider');
     list.push(
-      <ListSubheader key="places-heading" sx={{ background: 'transparent', lineHeight: '32px' }}>
+      <ListSubheader key="places-heading" role="presentation" sx={{ background: 'transparent', lineHeight: '32px' }}>
         More
       </ListSubheader>
     );
@@ -122,7 +123,7 @@ export function MoreSheet({
   if (isAuthenticated && createItems.length > 0) {
     divider('create-divider');
     list.push(
-      <ListSubheader key="create-heading" sx={{ background: 'transparent', lineHeight: '32px' }}>
+      <ListSubheader key="create-heading" role="presentation" sx={{ background: 'transparent', lineHeight: '32px' }}>
         New
       </ListSubheader>
     );
@@ -159,6 +160,8 @@ export function MoreSheet({
       onClose={onClose}
       slotProps={{
         paper: {
+          role: 'dialog',
+          'aria-label': 'More navigation and settings',
           sx: {
             ...glass,
             borderBottom: 'none',
@@ -186,13 +189,14 @@ export function MoreSheet({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          flexWrap: 'wrap',
           gap: 2,
           px: 2,
           py: 1.5,
           flexShrink: 0
         }}
       >
-        <Typography id="more-appearance" sx={{ fontWeight: 500 }}>
+        <Typography id={appearanceLabelId} sx={{ fontWeight: 500 }}>
           Appearance
         </Typography>
         <ToggleButtonGroup
@@ -200,7 +204,7 @@ export function MoreSheet({
           size="small"
           value={mode ?? 'system'}
           onChange={(_event, next: 'light' | 'dark' | 'system' | null) => next && setMode(next)}
-          aria-labelledby="more-appearance"
+          aria-labelledby={appearanceLabelId}
         >
           <ToggleButton value="light">Light</ToggleButton>
           <ToggleButton value="dark">Dark</ToggleButton>

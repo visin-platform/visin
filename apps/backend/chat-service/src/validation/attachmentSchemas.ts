@@ -3,6 +3,8 @@ import { z } from '@visin/backend-core';
 /** Most files one message carries, and the most one file may be: chat is for sharing a result, not for storing data. */
 export const MAX_ATTACHMENTS = 5;
 export const MAX_ATTACHMENT_BYTES = 25 * 1024 ** 2;
+export const MAX_TRANSCRIPT_LENGTH = 8000;
+export const MAX_CAPTION_LENGTH = 32000;
 
 /** A file name as the person's computer has it: shown back, never used as a path. */
 const fileName = z
@@ -27,7 +29,25 @@ export const attachmentRefSchema = z
   .object({
     fileId: z.string().min(1).max(300),
     name: fileName,
-    mime: z.string().trim().min(1).max(100)
+    mime: z.string().trim().min(1).max(100),
+    transcript: z.string().trim().min(1).max(MAX_TRANSCRIPT_LENGTH).optional(),
+    captions: z
+      .object({
+        language: z
+          .string()
+          .trim()
+          .max(63)
+          // No `i` flag: the published OpenAPI pattern drops flags, so the cases are spelled out.
+          .regex(/^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$/),
+        webVtt: z
+          .string()
+          .trim()
+          .max(MAX_CAPTION_LENGTH)
+          .regex(/^WEBVTT(?:[^\S\r\n][^\r\n]*)?\r?\n/)
+      })
+      .strict()
+      .optional(),
+    describedVideoId: z.string().min(1).max(300).optional()
   })
   .strict();
 

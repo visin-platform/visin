@@ -166,6 +166,70 @@ describe('a message with files', () => {
     expect((await send(id, { body: 'Just text' })).status).toBe(201);
   });
 
+  it('stores the transcript with the recording and returns it in conversation history', async () => {
+    const id = await dm();
+    const recording = await upload(id, 'voice.m4a', 'audio/mp4');
+    const transcript = 'Researcher: The run has finished.\n[Keyboard clicks]';
+    const result = await send(id, { attachments: [{ ...recording, transcript }] });
+    expect(result.status).toBe(201);
+    expect(result.body.data.attachments).toMatchObject([{ ...recording, kind: 'audio', transcript }]);
+    const history = await request(`/conversations/${id}/messages`, 'bob');
+    expect(history.body.data).toEqual(
+      expect.arrayContaining([expect.objectContaining({ attachments: [expect.objectContaining({ transcript })] })])
+    );
+  });
+
+  it('rejects a transcript on an image and a transcript that exceeds the limit', async () => {
+    const id = await dm();
+    const picture = await upload(id);
+    const recording = await upload(id, 'voice.m4a', 'audio/mp4');
+    expect((await send(id, { attachments: [{ ...picture, transcript: 'Scene' }] })).status).toBe(400);
+    expect((await send(id, { attachments: [{ ...recording, transcript: 'x'.repeat(8001) }] })).status).toBe(400);
+  });
+
+  it('accepts a full set of bounded transcripts containing multibyte text', async () => {
+    const id = await dm();
+    const transcript = '録'.repeat(8000);
+    const attachments = [];
+    for (let index = 0; index < 5; index += 1) {
+      attachments.push({ ...(await upload(id, `voice-${index}.m4a`, 'audio/mp4')), transcript });
+    }
+    const result = await send(id, { attachments });
+    expect(result.status).toBe(201);
+    expect(result.body.data.attachments).toHaveLength(5);
+  });
+
+  it('stores timed captions and a separate audio-described video in the same message', async () => {
+    const id = await dm();
+    const video = await upload(id, 'review.mp4', 'video/mp4');
+    const version = await upload(id, 'review-described.mp4', 'video/mp4');
+    const captions = { language: 'en', webVtt: 'WEBVTT\n\n00:00.000 --> 00:01.000\nThe run is ready.' };
+    const input = { ...video, captions, describedVideoId: version.fileId };
+    expect((await send(id, { attachments: [input] })).status).toBe(400);
+    expect((await send(id, { attachments: [{ ...input, describedVideoId: video.fileId }, version] })).status).toBe(400);
+    expect((await send(id, { attachments: [input, { ...version, describedVideoId: video.fileId }] })).status).toBe(400);
+    const result = await send(id, { attachments: [input, version] });
+    expect(result.status).toBe(201);
+    expect(result.body.data.attachments).toMatchObject([input, version]);
+    const history = await request(`/conversations/${id}/messages`, 'bob');
+    expect(history.body.data).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ attachments: [expect.objectContaining(input), expect.objectContaining(version)] })
+      ])
+    );
+  });
+
+  it('rejects invalid caption metadata and caption tracks on audio', async () => {
+    const id = await dm();
+    const video = await upload(id, 'review.mp4', 'video/mp4');
+    const recording = await upload(id, 'voice.m4a', 'audio/mp4');
+    const captions = { language: 'en', webVtt: 'WEBVTT\n\n00:00.000 --> 00:01.000\nThe run is ready.' };
+    expect(
+      (await send(id, { attachments: [{ ...video, captions: { ...captions, webVtt: 'plain text' } }] })).status
+    ).toBe(400);
+    expect((await send(id, { attachments: [{ ...recording, captions }] })).status).toBe(400);
+  });
+
   it('cannot name a file that has not finished uploading', async () => {
     const id = await dm();
     const result = await ticket(id, { name: 'a.png', mime: 'image/png', size: 10 });

@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { PageHeader, ConfirmDialog, QueryState } from '@visin/frontend-core';
-import { Alert, Box, Chip, CircularProgress, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material';
+import React, { useRef, useState } from 'react';
+import { PageHeader, ConfirmDialog, Loader, QueryState } from '@visin/frontend-core';
+import { Box, Chip, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material';
 import { LinkOff } from '@mui/icons-material';
 import { useConnections, useRevokeConnection } from '../../queries/useConnections';
 import { useMcpEndpoint } from '../../hooks/useMcpEndpoint';
@@ -11,6 +11,7 @@ const formatDate = (value: string): string => new Date(value).toLocaleDateString
 
 const ConnectionsTab: React.FC = () => {
   const [confirm, setConfirm] = useState<Connection | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   const connections = useConnections();
   const revoke = useRevokeConnection();
@@ -20,31 +21,45 @@ const ConnectionsTab: React.FC = () => {
   // but this page answers "what can reach my account right now" — a disconnected
   // app in the list only invites someone to disconnect it again.
   const active = connections.data?.filter((connection) => !connection.revokedAt) ?? [];
+  const retryConnections = async () => {
+    const region = listRef.current;
+    const hadFocus = region?.contains(region.ownerDocument.activeElement);
+    const result = await connections.refetch();
+    if (!result.isSuccess || !region || !hadFocus) return;
+    requestAnimationFrame(() => {
+      if (region.isConnected && region.ownerDocument.activeElement === region.ownerDocument.body) region.focus();
+    });
+  };
 
   return (
     <Box>
       <PageHeader subtitle="Assistants you have connected to Visin. Each one can reach only what you could already see, and only the permissions you approved when you connected it." />
-      <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: '16px' }}>
-        {revoke.error && (
-          <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }}>
-            {revoke.error.message}
-          </Alert>
-        )}
-
+      <Paper
+        ref={listRef}
+        role="region"
+        aria-label="Connected apps"
+        tabIndex={-1}
+        variant="outlined"
+        sx={{ p: { xs: 2, md: 3 }, borderRadius: '16px' }}
+      >
         <QueryState
           query={connections}
-          loading={
-            <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
-              <CircularProgress />
-            </Box>
-          }
+          loading={<Loader message="Loading connected apps" size={24} fullHeight={false} />}
           errorText="Your connected apps could not be loaded."
+          onRetry={() => void retryConnections()}
           isEmpty={() => active.length === 0}
           empty={
             <Box sx={{ py: 6, textAlign: 'center' }}>
               <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                 No apps are connected. An assistant that supports MCP can connect at{' '}
-                {mcpEndpoint ? <code>{mcpEndpoint}</code> : "this deployment's MCP endpoint"}.
+                {mcpEndpoint ? (
+                  <Box component="code" sx={{ overflowWrap: 'anywhere' }}>
+                    {mcpEndpoint}
+                  </Box>
+                ) : (
+                  "this deployment's MCP endpoint"
+                )}
+                .
               </Typography>
             </Box>
           }
@@ -59,7 +74,7 @@ const ConnectionsTab: React.FC = () => {
                 >
                   <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
                     <Box sx={{ minWidth: 0 }}>
-                      <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+                      <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1, overflowWrap: 'anywhere' }}>
                         {connection.clientName}
                       </Typography>
                       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mb: 1 }}>
@@ -80,7 +95,10 @@ const ConnectionsTab: React.FC = () => {
                         <IconButton
                           size="small"
                           disabled={revoke.isPending}
-                          onClick={() => setConfirm(connection)}
+                          onClick={() => {
+                            revoke.reset();
+                            setConfirm(connection);
+                          }}
                           aria-label={`Disconnect ${connection.clientName}`}
                         >
                           <LinkOff fontSize="small" />
@@ -104,10 +122,15 @@ const ConnectionsTab: React.FC = () => {
           // until it expires. Revoking stops it getting another.
           confirmLabel="Disconnect"
           busy={revoke.isPending}
+          error={revoke.error?.message}
           onCancel={() => setConfirm(null)}
           onConfirm={() => {
-            revoke.mutate(confirm.clientId);
-            setConfirm(null);
+            revoke.mutate(confirm.clientId, {
+              onSuccess: () => {
+                setConfirm(null);
+                requestAnimationFrame(() => listRef.current?.focus());
+              }
+            });
           }}
         >
           It will not be able to renew its access. Anything it is holding right now keeps working for up to an hour.

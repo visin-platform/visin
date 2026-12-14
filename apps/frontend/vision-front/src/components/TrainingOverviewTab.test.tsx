@@ -5,7 +5,11 @@ import TrainingOverviewTab from './TrainingOverviewTab';
 import { Training, Epoch } from '../types';
 
 vi.mock('@mui/x-charts', () => ({
-  LineChart: () => <div data-testid="line-chart" />
+  LineChart: () => <div data-testid="line-chart" />,
+  // The class names the dashed-line styles are written against.
+  lineClasses: { line: 'line' },
+  legendClasses: { item: 'item' },
+  labelMarkClasses: { line: 'mark' }
 }));
 vi.mock('../components/ClassIoUOverEpochsChart', () => ({ default: () => <div data-testid="class-iou-chart" /> }));
 vi.mock('../components/TrainValChart', () => ({
@@ -142,6 +146,8 @@ describe('TrainingOverviewTab', () => {
     ];
     render(<TrainingOverviewTab training={training} epochs={epochs} />);
     expect(screen.getByText('Standard Training IoU Over Epochs')).toBeInTheDocument();
+    // The same readings are there as a table, for anyone who cannot use the chart.
+    expect(screen.getByText('View data for standard IoU')).toBeInTheDocument();
   });
 
   it('does not render the per-class metrics table when no per_class data is present', () => {

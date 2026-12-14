@@ -75,6 +75,7 @@ const ImportStatusPanel: React.FC<ImportStatusPanelProps> = ({
           variant={progress?.percent !== undefined ? 'determinate' : 'indeterminate'}
           value={progress?.percent}
           sx={{ width: { xs: 200, sm: 360 } }}
+          aria-label="Import progress"
         />
         <Typography variant="caption" sx={{ display: 'block', mt: 1, color: 'text.secondary' }}>
           This runs on the server — you can close the page and come back.

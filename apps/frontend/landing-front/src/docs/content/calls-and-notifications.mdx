@@ -33,6 +33,15 @@ read directly from file-service and sent unchanged to the configured provider. I
 low detail to bound image-token use. Choose a model with image input in Account. Other attachment types remain stored and previewable,
 but their contents are not supplied to the analyst.
 
+To share a written alternative, open **Transcript for [filename]** in the upload tray before sending an audio or video
+attachment. Include the speakers and any sounds or visual details someone needs to understand the recording. Readers
+can open **Read transcript for [filename]** in the message, even if the recording is unavailable.
+
+For a video, open **Video alternatives for [filename]**. Enter the caption language and paste the contents of a WebVTT
+caption file, including the header and cue times. Viewers can choose the caption track in the video player. To provide
+spoken descriptions of the visuals, attach the described video to the same message and select it under
+**Audio-described version** on the original. Viewers can follow the link beside the original player.
+
 File sharing is enabled by default. The all-in-one compose file supplies the file-service address and shared
 credential automatically. Standalone chat-service looks for the `file-service` host on port 5002 unless overridden; local development
 uses port 5002. Set the same `FILE_SERVICE_API_KEY` as file-service. Chat-service checks the credential and address at

@@ -28,6 +28,7 @@ vi.mock('../services/trainingService', () => ({
 import EpochsPage from './EpochsPage';
 import { epochService } from '../services/epochService';
 import { trainingService } from '../services/trainingService';
+import { expectNoAxeViolations } from '@visin/frontend-core/testing';
 
 const epochServiceMock = epochService as unknown as {
   getEpochsByTraining: ReturnType<typeof vi.fn>;
@@ -101,6 +102,7 @@ describe('EpochsPage', () => {
       sortBy: 'epoch',
       order: 'asc'
     });
+    await expectNoAxeViolations(document.body);
   });
 
   it('shows an empty message when the training has no epochs', async () => {

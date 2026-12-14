@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import {
   Alert,
   Box,
@@ -16,6 +16,7 @@ import {
   TextField,
   Typography
 } from '@mui/material';
+import { FormDialog, FormSection, useCopyText } from '@visin/frontend-core';
 import { ContentCopy } from '@mui/icons-material';
 import { API_KEY_SCOPES, ApiKeyScope, SCOPE_DESCRIPTIONS } from '../../types/apiKey';
 import { useMcpEndpoint } from '../../hooks/useMcpEndpoint';
@@ -23,6 +24,7 @@ import { useMcpEndpoint } from '../../hooks/useMcpEndpoint';
 interface CreateApiKeyDialogProps {
   open: boolean;
   busy: boolean;
+  error?: string;
   onClose: () => void;
   onCreate: (name: string, scopes: ApiKeyScope[], expiresInDays?: number) => void;
 }
@@ -35,7 +37,9 @@ const EXPIRY_OPTIONS = [
   { value: 365, label: 'A year' }
 ];
 
-export const CreateApiKeyDialog: React.FC<CreateApiKeyDialogProps> = ({ open, busy, onClose, onCreate }) => {
+export const CreateApiKeyDialog: React.FC<CreateApiKeyDialogProps> = ({ open, busy, error, onClose, onCreate }) => {
+  const permissionsId = useId();
+  const nameInput = useRef<HTMLInputElement>(null);
   const [name, setName] = useState('');
   // Read-only by default: it is the grant most people want, and the one that
   // stays safe if the key leaks.
@@ -55,91 +59,85 @@ export const CreateApiKeyDialog: React.FC<CreateApiKeyDialogProps> = ({ open, bu
   const toggle = (scope: ApiKeyScope) =>
     setScopes((current) => (current.includes(scope) ? current.filter((held) => held !== scope) : [...current, scope]));
 
-  const submit = (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!canSubmit) return;
-    onCreate(trimmed, scopes, expiresInDays || undefined);
-  };
-
   return (
-    <Dialog open={open} onClose={close} fullWidth maxWidth="sm">
-      <form onSubmit={submit}>
-        <DialogTitle>New API key</DialogTitle>
-        <DialogContent>
-          <DialogContentText sx={{ mb: 3 }}>
-            A key lets software act as you — an assistant connected over MCP, a script, a CI job. It can only reach what
-            you can already see, and only what you tick below.
-          </DialogContentText>
+    <FormDialog
+      open={open}
+      title="New API key"
+      submitLabel="Create key"
+      initialFocus={nameInput}
+      busy={busy}
+      submitDisabled={!canSubmit}
+      errors={error ? [{ message: error }] : undefined}
+      onCancel={close}
+      onSubmit={() => onCreate(trimmed, scopes, expiresInDays || undefined)}
+    >
+      <DialogContentText sx={{ mb: 3 }}>
+        A key lets software act as you — an assistant connected over MCP, a script, a CI job. It can only reach what you
+        can already see, and only what you tick below.
+      </DialogContentText>
 
-          <TextField
-            autoFocus
-            fullWidth
-            size="small"
-            label="What is it for?"
-            placeholder="My assistant"
-            value={name}
-            disabled={busy}
-            onChange={(event) => setName(event.target.value)}
-            sx={{ mb: 3 }}
-          />
+      <TextField
+        autoFocus
+        inputRef={nameInput}
+        fullWidth
+        size="small"
+        label="What is it for?"
+        placeholder="My assistant"
+        value={name}
+        disabled={busy}
+        onChange={(event) => setName(event.target.value)}
+        sx={{ mb: 3 }}
+      />
 
-          <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
-            Permissions
-          </Typography>
-          <Box sx={{ mb: 3 }}>
-            {API_KEY_SCOPES.map((scope) => (
-              <FormControlLabel
-                key={scope}
-                sx={{ display: 'flex', alignItems: 'flex-start', mb: 1, ml: 0 }}
-                control={
-                  <Checkbox
-                    size="small"
-                    checked={scopes.includes(scope)}
-                    disabled={busy}
-                    onChange={() => toggle(scope)}
-                    slotProps={{ input: { 'aria-label': scope } }}
-                  />
-                }
-                label={
-                  <Box>
-                    <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                      {SCOPE_DESCRIPTIONS[scope].label}
-                    </Typography>
-                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                      {SCOPE_DESCRIPTIONS[scope].detail}
-                    </Typography>
-                  </Box>
-                }
+      <FormSection label="Permissions">
+        {API_KEY_SCOPES.map((scope) => (
+          <FormControlLabel
+            key={scope}
+            sx={{ display: 'flex', alignItems: 'flex-start', mb: 1, ml: 0 }}
+            control={
+              <Checkbox
+                size="small"
+                checked={scopes.includes(scope)}
+                disabled={busy}
+                onChange={() => toggle(scope)}
+                slotProps={{
+                  input: {
+                    'aria-labelledby': `${permissionsId}-${scope}-name`,
+                    'aria-describedby': `${permissionsId}-${scope}-detail`
+                  }
+                }}
               />
-            ))}
-          </Box>
+            }
+            label={
+              <Box>
+                <Typography id={`${permissionsId}-${scope}-name`} variant="body2" sx={{ fontWeight: 500 }}>
+                  {SCOPE_DESCRIPTIONS[scope].label}
+                </Typography>
+                <Typography id={`${permissionsId}-${scope}-detail`} variant="caption" sx={{ color: 'text.secondary' }}>
+                  {SCOPE_DESCRIPTIONS[scope].detail}
+                </Typography>
+              </Box>
+            }
+          />
+        ))}
+      </FormSection>
 
-          <TextField
-            select
-            size="small"
-            label="Expires"
-            value={expiresInDays}
-            disabled={busy}
-            onChange={(event) => setExpiresInDays(Number(event.target.value))}
-            sx={{ minWidth: 160 }}
-          >
-            {EXPIRY_OPTIONS.map((option) => (
-              <MenuItem key={option.value} value={option.value}>
-                {option.label}
-              </MenuItem>
-            ))}
-          </TextField>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={close} disabled={busy}>
-            Cancel
-          </Button>
-          <Button type="submit" variant="contained" disabled={busy || !canSubmit}>
-            Create key
-          </Button>
-        </DialogActions>
-      </form>
-    </Dialog>
+      <TextField
+        select
+        size="small"
+        label="Expires"
+        value={expiresInDays}
+        disabled={busy}
+        onChange={(event) => setExpiresInDays(Number(event.target.value))}
+        sx={{ minWidth: 160 }}
+      >
+        {EXPIRY_OPTIONS.map((option) => (
+          <MenuItem key={option.value} value={option.value}>
+            {option.label}
+          </MenuItem>
+        ))}
+      </TextField>
+    </FormDialog>
   );
 };
 
@@ -159,17 +157,9 @@ interface ShowTokenDialogProps {
  * credential and reporting it as a broken server.
  */
 export const ShowTokenDialog: React.FC<ShowTokenDialogProps> = ({ open, token, isNew, onClose }) => {
+  const titleId = useId();
   const [copied, setCopied] = useState(false);
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(token);
-      setCopied(true);
-    } catch {
-      // A denied clipboard permission is not worth an error state — the token
-      // is on screen and selectable, which is the fallback.
-    }
-  };
+  const { copy, copying } = useCopyText({ successMessage: false });
 
   const mcpEndpoint = useMcpEndpoint();
 
@@ -179,8 +169,8 @@ export const ShowTokenDialog: React.FC<ShowTokenDialogProps> = ({ open, token, i
   };
 
   return (
-    <Dialog open={open} onClose={close} fullWidth maxWidth="sm">
-      <DialogTitle>{isNew ? 'Your new API key' : 'API key'}</DialogTitle>
+    <Dialog open={open} onClose={close} fullWidth maxWidth="sm" aria-labelledby={titleId}>
+      <DialogTitle id={titleId}>{isNew ? 'Your new API key' : 'API key'}</DialogTitle>
       <DialogContent>
         {isNew && (
           <Alert severity="info" sx={{ mb: 2, borderRadius: 2 }}>
@@ -196,7 +186,14 @@ export const ShowTokenDialog: React.FC<ShowTokenDialogProps> = ({ open, token, i
             input: {
               endAdornment: (
                 <InputAdornment position="end">
-                  <IconButton onClick={copy} edge="end" aria-label="Copy API key">
+                  <IconButton
+                    aria-disabled={copying}
+                    onClick={async () => {
+                      if (!copying && (await copy(token))) setCopied(true);
+                    }}
+                    edge="end"
+                    aria-label="Copy API key"
+                  >
                     <ContentCopy fontSize="small" />
                   </IconButton>
                 </InputAdornment>
@@ -205,11 +202,11 @@ export const ShowTokenDialog: React.FC<ShowTokenDialogProps> = ({ open, token, i
           }}
         />
         {copied && (
-          <Typography variant="caption" sx={{ color: 'success.main', mt: 1, display: 'block' }}>
+          <Typography role="status" variant="caption" sx={{ color: 'success.main', mt: 1, display: 'block' }}>
             Copied to clipboard.
           </Typography>
         )}
-        <Typography variant="body2" sx={{ color: 'text.secondary', mt: 3 }}>
+        <Typography variant="body2" sx={{ color: 'text.secondary', mt: 3, overflowWrap: 'anywhere' }}>
           Send it as a bearer token: <code>Authorization: Bearer &lt;key&gt;</code>. To connect an assistant over MCP,
           point it at {mcpEndpoint ? <code>{mcpEndpoint}</code> : "this deployment's MCP endpoint"} with this key.
         </Typography>

@@ -1,3 +1,4 @@
+import { expectReflows } from './reflow';
 import { test, expect } from '@playwright/test';
 
 const MODEL_URL = 'http://127.0.0.1:18999';
@@ -91,6 +92,11 @@ test('a manager maps car to vehicle and person to human and sees the filtered de
 
   await page.goto('/jobs/j1/work');
   await expect(page.getByTestId('editor-canvas')).toBeVisible();
+  // The first Tab offers a way past the navigation, and taking it leaves focus in the one main region.
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('main')).toBeFocused();
   await page.getByRole('button', { name: 'model' }).click();
   await page.getByLabel('Address').fill(MODEL_URL);
   await page.getByRole('button', { name: 'Connect' }).click();
@@ -112,4 +118,5 @@ test('a manager maps car to vehicle and person to human and sees the filtered de
   await expect(page.getByTestId('box')).toHaveCount(2);
   await expect(page.locator('svg text').filter({ hasText: 'Vehicle' })).toHaveCount(1);
   await expect(page.locator('svg text').filter({ hasText: 'Human' })).toHaveCount(1);
+  await expectReflows(page);
 });

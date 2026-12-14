@@ -203,8 +203,9 @@ const EpochsPage: React.FC = () => {
 
           <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: 2, alignItems: 'flex-end' }}>
             <FormControl fullWidth>
-              <InputLabel>Select Run</InputLabel>
+              <InputLabel id="epochs-run-label">Select Run</InputLabel>
               <Select
+                labelId="epochs-run-label"
                 value={selectedTraining}
                 onChange={(e) => setSelectedTraining(e.target.value)}
                 label="Select Run"
@@ -230,7 +231,7 @@ const EpochsPage: React.FC = () => {
                 style={{ display: 'none' }}
               />
               <Button variant="contained" onClick={handleFileClick} disabled={uploading || !selectedTraining}>
-                {uploading ? <CircularProgress size={24} /> : 'Select File'}
+                {uploading ? <CircularProgress size={24} aria-label="Uploading" /> : 'Select File'}
               </Button>
             </Box>
           </Box>

@@ -1,11 +1,12 @@
 import { Box, Stack, Typography } from '@mui/material';
 import { keyframes } from '@mui/material/styles';
-import { Markdown, livePalette } from '@visin/frontend-core';
+import { Markdown, livePalette, visuallyHidden } from '@visin/frontend-core';
 import { memo, useEffect, useState } from 'react';
 import { useSmoothText } from '../../hooks/useSmoothText';
 import type { Run } from '../../types/chat';
 import { runTrail, type TrailEntry } from '../../utils/thinking';
 import { ThinkingFold } from './ThinkingTrail';
+import { toolLabel } from '../../utils/toolLabels';
 import { bubbleText, bubbleWidth } from './bubbleStyle';
 import { SenderLine } from './SenderLine';
 
@@ -32,7 +33,7 @@ function TypingDots() {
             borderRadius: '50%',
             bgcolor: 'text.secondary',
             animation: `${bounce} 1.2s ease-in-out ${dot * 0.15}s infinite`,
-            '@media (prefers-reduced-motion: reduce)': { animation: 'none', opacity: 0.7 }
+            '@media (prefers-reduced-motion: reduce)': { opacity: 0.7 }
           }}
         />
       ))}
@@ -91,7 +92,8 @@ export const StreamingMessage = memo(function StreamingMessage({
 }) {
   const steps = run?.steps ?? [];
   const entries = runTrail(steps);
-  const reading = entries.some((entry) => entry.kind === 'read' && !entry.done);
+  const current = entries.find((entry) => entry.kind === 'read' && !entry.done);
+  const reading = Boolean(current);
   const now = useNow(reading);
   // The trail drops empty steps; its indices are matched back to the steps' start times.
   const started = steps.filter((step) => step.thought || step.tool).map((step) => Date.parse(step.startedAt));
@@ -133,13 +135,22 @@ export const StreamingMessage = memo(function StreamingMessage({
               verticalAlign: 'text-bottom',
               borderRadius: 0.5,
               backgroundColor: 'var(--chat-accent)',
-              animation: `${blink} 1s steps(1) infinite`,
-              '@media (prefers-reduced-motion: reduce)': { animation: 'none' }
+              animation: `${blink} 1s steps(1) infinite`
             }
           })
         })}
       >
-        <Box role="status" aria-label="The analyst is working">
+        {/* Spoken once per step. The trail beside it ticks every second and types its thoughts out, so it is not
+            itself a live region: a status is read out whole each time anything in it changes. */}
+        <Box role="status" aria-label="The analyst is working" sx={visuallyHidden}>
+          {name}:{' '}
+          {current?.kind === 'read'
+            ? toolLabel(current.tool, 'doing')
+            : text
+              ? 'Writing the answer'
+              : run?.activity || 'Waiting for analyst…'}
+        </Box>
+        <Box>
           <ThinkingFold
             entries={entries}
             defaultOpen

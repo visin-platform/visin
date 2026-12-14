@@ -43,6 +43,25 @@ afterEach(() => {
 });
 
 describe('Autosave', () => {
+  it('flushes only committed changes while the next drag and stroke are still cancellable', async () => {
+    const { doc, api, store, autosave } = setup();
+    doc.addBox(box('a'));
+    paint(doc);
+    const committed = doc.mask.slice();
+    doc.beginGesture();
+    doc.previewBox('a', [2, 2, 8, 8]);
+    doc.beginStroke(0);
+    doc.strokeTo(5, 5, 10);
+    expect(store.save).toHaveBeenCalledTimes(2);
+    await autosave.flush();
+    doc.cancelGesture();
+    doc.cancelStroke();
+    expect(api.saveObjects).toHaveBeenCalledWith('t1', [box('a')], 4200);
+    expect(api.clearMask).not.toHaveBeenCalled();
+    const [, bytes] = api.saveMask.mock.calls[0] as unknown as [string, Uint8Array];
+    expect(decodeMaskRle(bytes)?.data).toEqual(committed);
+  });
+
   it('waits for a pause, then sends the boxes once however many changes came', async () => {
     const { doc, api, autosave } = setup();
 
@@ -127,8 +146,8 @@ describe('Autosave', () => {
     expect(api.saveObjects).toHaveBeenCalledTimes(1);
   });
 
-  it('sends a change made during a request after it returns, never alongside it', async () => {
-    const { doc, api, autosave } = setup();
+  it.each([false, true])('sends a queued revision after the active request (disposed: %s)', async (dispose) => {
+    const { doc, api, autosave, onStatus } = setup();
     let release: () => void = () => undefined;
     api.saveObjects.mockImplementationOnce(
       () => new Promise<undefined>((resolve) => (release = () => resolve(undefined)))
@@ -138,10 +157,17 @@ describe('Autosave', () => {
     const first = autosave.flush();
     await Promise.resolve();
     doc.addBox(box('b'));
+    if (dispose) {
+      autosave.dispose();
+      doc.addBox(box('after-disposal'));
+    }
     expect(api.saveObjects).toHaveBeenCalledTimes(1);
+    onStatus.mockClear();
     release();
     await first;
 
+    if (dispose) expect(onStatus).not.toHaveBeenCalled();
+    else expect(onStatus).toHaveBeenLastCalledWith('saved', undefined);
     expect(api.saveObjects).toHaveBeenCalledTimes(2);
     expect((api.saveObjects.mock.calls[1] as unknown as [string, BoxObject[]])[1]).toHaveLength(2);
   });
@@ -303,6 +329,21 @@ describe('Autosave', () => {
         'mine'
       ]);
       expect(api.saveMask).toHaveBeenCalledTimes(1);
+    });
+
+    it('adopts the original labels when Done is pressed during a preview', async () => {
+      const { doc, api, autosave } = copied();
+      const original = doc.mask.slice();
+      doc.beginGesture();
+      doc.previewBox('theirs', [1, 1, 5, 5]);
+      doc.beginStroke(0);
+      doc.strokeTo(2, 0, 10);
+      autosave.adopt();
+      await autosave.flush();
+
+      expect(api.saveObjects).toHaveBeenCalledWith('t1', [box('theirs')], undefined);
+      const [, bytes] = api.saveMask.mock.calls[0] as unknown as [string, Uint8Array];
+      expect(decodeMaskRle(bytes)?.data).toEqual(original);
     });
 
     it('is saved whole when adopted unchanged, as Done does', async () => {

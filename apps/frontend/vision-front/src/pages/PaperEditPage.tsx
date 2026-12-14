@@ -406,7 +406,7 @@ const PaperEditPage: React.FC = () => {
             Cancel
           </Button>
           <Button type="submit" variant="contained" disabled={busy}>
-            {busy ? <CircularProgress size={24} /> : editing ? 'Save' : 'Add paper'}
+            {busy ? <CircularProgress size={24} aria-label="Saving" /> : editing ? 'Save' : 'Add paper'}
           </Button>
         </Box>
       </Box>

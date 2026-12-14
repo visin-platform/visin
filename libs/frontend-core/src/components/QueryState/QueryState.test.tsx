@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { QueryState } from './QueryState';
+import { expectNoAxeViolations } from '../../testing';
 
 const list = (data: string[] | undefined, error: unknown = null) => (
   <QueryState query={{ data, error }} empty={<p>No papers yet</p>}>
@@ -10,9 +12,10 @@ const list = (data: string[] | undefined, error: unknown = null) => (
 );
 
 describe('QueryState', () => {
-  it('waits with a spinner until there is data or an error', () => {
-    render(list(undefined));
-    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+  it('waits with a named spinner until there is data or an error', async () => {
+    const { container } = render(list(undefined));
+    expect(screen.getByRole('progressbar', { name: 'Loading...' })).toBeInTheDocument();
+    await expectNoAxeViolations(container);
   });
 
   it('says what failed', () => {
@@ -59,15 +62,21 @@ describe('QueryState', () => {
     expect(screen.getByText('Nothing')).toBeInTheDocument();
   });
 
-  it('offers to try again', () => {
+  it('offers to try again', async () => {
     const onRetry = vi.fn();
-    render(
+    const { container, rerender } = render(
       <QueryState query={{ data: undefined, error: new Error('Timed out') }} onRetry={onRetry}>
         {() => null}
       </QueryState>
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    const retry = screen.getByRole('button', { name: 'Retry' });
+    await expectNoAxeViolations(container);
+    fireEvent.click(retry);
     expect(onRetry).toHaveBeenCalledOnce();
+    rerender(list(['Papers']));
+    expect(screen.getByText('Papers')).toBeVisible();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await expectNoAxeViolations(container);
   });
 
   it('lets a quiet place draw the failure itself', () => {
@@ -83,4 +92,24 @@ describe('QueryState', () => {
     expect(screen.getByText('Could not load runs.')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
+});
+
+it('goes from loading to a retry to the data, and stays silent while that data refreshes', async () => {
+  const onRetry = vi.fn();
+  const view = (query: { data: string[] | undefined; error: unknown }) => (
+    <QueryState query={query} onRetry={onRetry}>
+      {(rows) => <p>{rows.join(', ')}</p>}
+    </QueryState>
+  );
+  const { rerender, container } = render(view({ data: undefined, error: null }));
+  expect(screen.getByRole('progressbar', { name: 'Loading...' })).toBeInTheDocument();
+  rerender(view({ data: undefined, error: new Error('The list is unavailable') }));
+  expect(screen.getAllByRole('alert')).toHaveLength(1);
+  await expectNoAxeViolations(container);
+  await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(onRetry).toHaveBeenCalledOnce();
+  rerender(view({ data: ['Alpha'], error: null }));
+  expect(screen.getByText('Alpha')).toBeVisible();
+  rerender(view({ data: ['Alpha'], error: new Error('refresh failed') }));
+  for (const role of ['alert', 'status', 'progressbar']) expect(screen.queryByRole(role)).not.toBeInTheDocument();
 });

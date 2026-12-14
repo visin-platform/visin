@@ -58,27 +58,30 @@ export const consentPage = ({ clientName, params, action, token, email }: Consen
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Connect to Visin</title>
 <style>
-  body{font-family:system-ui,sans-serif;background:#f6f6f7;margin:0;padding:2rem;color:#1a1a1a}
+  body{font-family:system-ui,sans-serif;background:#f6f6f7;margin:0;padding:clamp(.75rem,4vw,2rem);overflow-wrap:anywhere;color:#1a1a1a}
   .card{max-width:26rem;margin:2rem auto;background:#fff;border-radius:12px;padding:1.75rem;
         box-shadow:0 1px 3px rgba(0,0,0,.1)}
   h1{font-size:1.25rem;margin:0 0 .25rem}
   p.sub{color:#666;margin:0 0 1.25rem;font-size:.9rem}
-  .scopes{margin:0 0 1.25rem}
+  .scopes{margin:0 0 1.25rem;padding:0;border:0;min-inline-size:0}
+  legend{font-weight:600;margin-bottom:.5rem}
+  :focus-visible{outline:2px solid #16335e;outline-offset:3px}
   .scope{display:flex;align-items:center;gap:.55rem;padding:.55rem .75rem;background:#f2f7ff;
          border:1px solid #e3ecf9;border-radius:8px;margin-bottom:.4rem;font-size:.9rem}
   .scope input{margin:0}
-  .row{display:flex;gap:.6rem}
+  .row{display:flex;flex-wrap:wrap;gap:.6rem}
   button{flex:1;padding:.7rem;border-radius:8px;border:0;font-size:.95rem;cursor:pointer}
-  .approve{background:#1a73e8;color:#fff}
+  .approve{background:#165bb9;color:#fff}
   .deny{background:#eee;color:#333}
-  .who{font-size:.8rem;color:#888;margin-top:1rem;text-align:center}
-  .note{font-size:.8rem;color:#777;margin:0 0 1.25rem}
+  .who{font-size:.8rem;color:#555;margin-top:1rem;text-align:center}
+  .note{font-size:.8rem;color:#555;margin:0 0 1.25rem}
 </style></head><body>
-<div class="card">
+<main class="card">
   <h1>Connect ${escapeHtml(clientName ?? 'an application')}</h1>
   <p class="sub">It is asking to act on your Visin account. Untick anything you would rather it could not do.</p>
   <form method="POST" action="${escapeHtml(action)}">
-    <div class="scopes">
+    <fieldset class="scopes">
+      <legend>Requested permissions</legend>
       ${params.scopes
         .map(
           (scope) => `<label class="scope">
@@ -87,7 +90,7 @@ export const consentPage = ({ clientName, params, action, token, email }: Consen
       </label>`
         )
         .join('')}
-    </div>
+    </fieldset>
     <p class="note">It can only reach what you can already see. Private projects belonging to
     other people stay invisible to it.</p>
     <input type="hidden" name="client_id" value="${escapeHtml(params.clientId)}">
@@ -103,4 +106,4 @@ export const consentPage = ({ clientName, params, action, token, email }: Consen
     </div>
   </form>
   <p class="who">Signed in as ${escapeHtml(email)}</p>
-</div></body></html>`;
+</main></body></html>`;

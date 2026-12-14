@@ -9,7 +9,9 @@ function Card({ page, direction }: { page: DocPage; direction: 'Previous' | 'Nex
       to={docPath(page)}
       underline="none"
       sx={{
-        flex: 1,
+        flex: '1 1 10rem',
+        minWidth: 0,
+        overflowWrap: 'anywhere',
         p: 2,
         border: '1px solid',
         borderColor: 'divider',
@@ -33,7 +35,7 @@ export default function PrevNext({ page }: { page: DocPage }) {
   const next = DOC_PAGES[index + 1];
 
   return (
-    <Box component="nav" aria-label="Previous and next" sx={{ display: 'flex', gap: 2, mt: 8 }}>
+    <Box component="nav" aria-label="Previous and next" sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, mt: 8 }}>
       {previous ? <Card page={previous} direction="Previous" /> : <Box sx={{ flex: 1 }} />}
       {next ? <Card page={next} direction="Next" /> : <Box sx={{ flex: 1 }} />}
     </Box>

@@ -72,6 +72,7 @@ const UploadRow: React.FC<{ upload: DatasetUpload }> = ({ upload }) => {
           variant={upload.status === 'uploading' ? 'determinate' : 'indeterminate'}
           value={upload.progress * 100}
           sx={{ my: 0.75 }}
+          aria-label={`Upload of ${upload.filename}`}
         />
       )}
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>

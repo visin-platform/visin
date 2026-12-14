@@ -1,8 +1,20 @@
 import { AttachFile, Close, Mic, Stop } from '@mui/icons-material';
-import { Alert, Box, Button, Chip, IconButton, LinearProgress, Stack, Tooltip, Typography } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  IconButton,
+  LinearProgress,
+  MenuItem,
+  Stack,
+  TextField,
+  Tooltip,
+  Typography
+} from '@mui/material';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { createPortal } from 'react-dom';
-import { livePalette } from '@visin/frontend-core';
+import { Disclosure, livePalette } from '@visin/frontend-core';
 import { useVoiceRecorder, type VoiceRecording } from '../../hooks/useVoiceRecorder';
 import { FILE_ACCEPT, uploadAttachment } from '../../services/attachmentUpload';
 import { formatDuration } from '../../utils/voice';
@@ -14,6 +26,10 @@ type Upload = {
   name: string;
   progress: number;
   attachment?: AttachmentRef;
+  transcript?: string;
+  captionText?: string;
+  captionLanguage?: string;
+  describedVideoId?: string;
   error?: string;
   controller: AbortController;
 };
@@ -72,6 +88,7 @@ export function MediaComposer({
   const holdRecording = (recording: VoiceRecording) =>
     add([new File([recording.blob], recording.format.filename, { type: recording.format.mimetype })]);
   const voice = useVoiceRecorder(holdRecording);
+  const recordButton = useRef<HTMLButtonElement>(null);
   const recording = voice.state !== 'idle';
   const busy = uploads.some((row) => !row.attachment && !row.error);
   const blocked = props.disabled || props.sending;
@@ -85,9 +102,34 @@ export function MediaComposer({
   const filesFrom = (data: DataTransfer | null) => Array.from(data?.files ?? []);
   const send = async () => {
     if (submitting.current || blocked || busy || recording || uploads.some((row) => row.error)) return;
+    const invalidCaptions = uploads.find(
+      (row) =>
+        row.captionText?.trim() &&
+        (!/^WEBVTT(?:[^\S\r\n][^\r\n]*)?\r?\n/.test(row.captionText.trim()) ||
+          !/^[a-z]{2,8}(?:-[a-z0-9]{1,8})*$/i.test(row.captionLanguage?.trim() ?? ''))
+    );
+    if (invalidCaptions) {
+      setProblem(`Check the caption language and WebVTT text for ${invalidCaptions.name}.`);
+      return;
+    }
+    setProblem('');
     submitting.current = true;
     try {
-      const sent = await onSendFiles(uploads.flatMap((row) => (row.attachment ? [row.attachment] : [])));
+      const sent = await onSendFiles(
+        uploads.flatMap(({ attachment, transcript, captionText, captionLanguage, describedVideoId }) => {
+          if (!attachment) return [];
+          const text = transcript?.trim();
+          const webVtt = captionText?.trim();
+          return [
+            {
+              ...attachment,
+              ...(text && { transcript: text }),
+              ...(webVtt && captionLanguage && { captions: { webVtt, language: captionLanguage.trim() } }),
+              ...(describedVideoId && { describedVideoId })
+            }
+          ];
+        })
+      );
       if (sent && alive.current) {
         setUploads([]);
         jobs.current.clear();
@@ -139,6 +181,7 @@ export function MediaComposer({
             <Tooltip title="Record a voice message">
               <span>
                 <IconButton
+                  ref={recordButton}
                   aria-label="Record voice message"
                   disabled={Boolean(blocked || recording || busy || uploads.length >= 5)}
                   onClick={() => void voice.start()}
@@ -151,7 +194,16 @@ export function MediaComposer({
           voiceTarget
         )}
       {(problem || voice.error) && (
-        <Alert severity="warning" onClose={problem ? () => setProblem('') : undefined}>
+        <Alert
+          severity="warning"
+          onClose={() => {
+            if (problem) setProblem('');
+            else {
+              voice.clearError();
+              recordButton.current?.focus();
+            }
+          }}
+        >
           {problem || voice.error}
         </Alert>
       )}
@@ -173,12 +225,86 @@ export function MediaComposer({
                 onDelete={() => {
                   row.controller.abort();
                   jobs.current.delete(row.id);
-                  setUploads((rows) => rows.filter((item) => item.id !== row.id));
+                  setUploads((rows) =>
+                    rows
+                      .filter((item) => item.id !== row.id)
+                      .map((item) =>
+                        row.attachment && item.describedVideoId === row.attachment.fileId
+                          ? { ...item, describedVideoId: undefined }
+                          : item
+                      )
+                  );
                 }}
                 sx={{ maxWidth: '100%' }}
               />
               {!row.attachment && !row.error && (
                 <LinearProgress variant="determinate" value={row.progress} aria-label={`Uploading ${row.name}`} />
+              )}
+              {row.attachment?.mime.startsWith('video/') && (
+                <Disclosure label={`Video alternatives for ${row.name}`}>
+                  <Stack spacing={1.5}>
+                    <TextField
+                      label="Caption language"
+                      helperText="Enter a language code, such as en or et, when providing captions."
+                      value={row.captionLanguage ?? ''}
+                      onChange={(event) => patch(row.id, { captionLanguage: event.target.value })}
+                      slotProps={{ htmlInput: { maxLength: 63 } }}
+                      disabled={Boolean(blocked)}
+                    />
+                    <TextField
+                      label="WebVTT captions"
+                      helperText="Paste the contents of a .vtt file, including its WEBVTT header and cue times."
+                      value={row.captionText ?? ''}
+                      onChange={(event) => patch(row.id, { captionText: event.target.value })}
+                      slotProps={{ htmlInput: { maxLength: 32000 } }}
+                      multiline
+                      minRows={2}
+                      maxRows={6}
+                      disabled={Boolean(blocked)}
+                    />
+                    {!uploads.some((item) => item.describedVideoId === row.attachment?.fileId) && (
+                      <TextField
+                        select
+                        label="Audio-described version"
+                        helperText="Attach the version with spoken descriptions and select it here."
+                        value={row.describedVideoId ?? ''}
+                        onChange={(event) => patch(row.id, { describedVideoId: event.target.value })}
+                        disabled={Boolean(blocked)}
+                      >
+                        <MenuItem value="">No version selected</MenuItem>
+                        {uploads.map((item) => {
+                          const candidate = item.attachment;
+                          if (item.id === row.id || !candidate?.mime.startsWith('video/') || item.describedVideoId)
+                            return null;
+                          const assigned = uploads.some(
+                            (other) => other.id !== row.id && other.describedVideoId === candidate.fileId
+                          );
+                          return (
+                            <MenuItem key={item.id} value={candidate.fileId} disabled={assigned}>
+                              {candidate.name}
+                            </MenuItem>
+                          );
+                        })}
+                      </TextField>
+                    )}
+                  </Stack>
+                </Disclosure>
+              )}
+              {row.attachment && /^(audio|video)\//.test(row.attachment.mime) && (
+                <Disclosure label={`Transcript for ${row.name}`}>
+                  <TextField
+                    label="Transcript"
+                    helperText="Include speech, speaker names, and important sounds or visual details."
+                    value={row.transcript ?? ''}
+                    onChange={(event) => patch(row.id, { transcript: event.target.value })}
+                    slotProps={{ htmlInput: { maxLength: 8000 } }}
+                    multiline
+                    minRows={2}
+                    maxRows={6}
+                    fullWidth
+                    disabled={Boolean(blocked)}
+                  />
+                </Disclosure>
               )}
             </Box>
           ))}

@@ -145,7 +145,9 @@ describe('TrainingsTable', () => {
 
   it('navigates to the training detail page when a row is clicked', () => {
     renderTable();
-    fireEvent.click(screen.getByText('Training One'));
+    const link = screen.getByRole('link', { name: 'Training One' });
+    expect(link).toHaveAttribute('href', '/trainings/t1');
+    fireEvent.click(screen.getByRole('row', { name: /Training One/ }));
     expect(navigateMock).toHaveBeenCalledWith('/trainings/t1');
   });
 

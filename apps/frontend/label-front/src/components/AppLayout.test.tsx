@@ -93,13 +93,13 @@ describe('AppLayout', () => {
   // The workbench is a viewer, not a document: the shell's title band and its
   // reading-width cap both come out of the frame's space, which on that page is
   // the whole point of the page.
-  it('drops the page header on the workbench and keeps it everywhere else', () => {
+  it('leaves the workbench and job detail titles to their pages', () => {
     const { unmount } = renderAt('/jobs/j1/work');
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
     expect(screen.getByText('page content')).toBeInTheDocument();
     unmount();
 
     renderAt('/jobs/j1');
-    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
   });
 });

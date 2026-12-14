@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Markdown, MAX_MARKDOWN_LENGTH } from './Markdown';
+import { expectNoAxeViolations } from '../../testing';
 
 const renderMarkdown = (source: string) => render(<Markdown>{source}</Markdown>);
 
@@ -204,4 +205,11 @@ describe('Markdown tables', () => {
     renderMarkdown('Just a paragraph with a | pipe.');
     expect(screen.queryByRole('button', { name: 'Copy table' })).toBeNull();
   });
+});
+
+it('has no accessibility violations with headings, links, a list, code and a table', async () => {
+  const { container } = renderMarkdown(
+    '# Title\n\nA [link](https://example.test).\n\n- one\n- two\n\n```ts\nconst a = 1;\n```\n\n| a | b |\n| - | - |\n| 1 | 2 |'
+  );
+  await expectNoAxeViolations(container);
 });

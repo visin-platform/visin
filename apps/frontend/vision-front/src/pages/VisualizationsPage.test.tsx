@@ -188,7 +188,7 @@ describe('VisualizationsPage', () => {
 
     fireEvent.click(screen.getByText('Compare Runs'));
 
-    const chips = screen.getAllByText('○');
+    const chips = screen.getAllByRole('checkbox', { name: /for comparison/ });
     fireEvent.click(chips[0]);
     fireEvent.click(chips[1]);
 
@@ -204,7 +204,7 @@ describe('VisualizationsPage', () => {
     await waitFor(() => expect(screen.getByText('Training One')).toBeInTheDocument());
 
     fireEvent.click(screen.getByText('Compare Runs'));
-    fireEvent.click(screen.getByText('○'));
+    fireEvent.click(screen.getByRole('checkbox', { name: /for comparison/ }));
 
     // Only 1 selected - "View Comparison" button doesn't render until > 0 selected,
     // but it's disabled below 2 selections.

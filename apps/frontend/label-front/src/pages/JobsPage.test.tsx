@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
+import { expectNoAxeViolations } from '@visin/frontend-core/testing';
 
 vi.mock('../services/jobService', () => ({
   listJobs: vi.fn()
@@ -74,7 +75,7 @@ describe('JobsPage', () => {
 
   it('lists active jobs with links to workbench and details', async () => {
     mockedList.mockResolvedValue([job]);
-    renderWithProviders(<JobsPage />);
+    const { container } = renderWithProviders(<JobsPage />);
 
     expect(await screen.findByText('Mask check')).toBeInTheDocument();
     expect(screen.getByText('Boxes & masks')).toBeInTheDocument();
@@ -84,6 +85,7 @@ describe('JobsPage', () => {
       expect(screen.getByRole('link', { name: 'Start labeling' })).toHaveAttribute('href', '/jobs/j1/work')
     );
     expect(screen.getByRole('link', { name: 'Details' })).toHaveAttribute('href', '/jobs/j1');
+    await expectNoAxeViolations(container);
   });
 
   it('shows how many frames are done', async () => {
@@ -147,14 +149,13 @@ describe('JobsPage', () => {
     );
   });
 
-  it('offers New job from the empty state too', async () => {
+  it('offers New job once when the list is empty', async () => {
     mockedList.mockResolvedValue([]);
     mockedDatasets.mockResolvedValue([managed]);
     renderWithProviders(<JobsPage />);
 
     await screen.findByText('No labeling jobs yet');
-    // In the header and in the empty state itself, which says what a job is.
-    await waitFor(() => expect(screen.getAllByRole('link', { name: 'New job' })).toHaveLength(2));
+    await waitFor(() => expect(screen.getAllByRole('link', { name: 'New job' })).toHaveLength(1));
     expect(screen.getByText(/asks people to draw boxes and masks/)).toBeInTheDocument();
   });
 

@@ -180,7 +180,7 @@ const JobDetailPage: React.FC = () => {
               {progress.completed}/{progress.tasks} frames complete · {progress.skipped} skipped · {progress.myDone} by
               me
             </Typography>
-            <LinearProgress variant="determinate" value={completion} sx={{ mt: 1 }} />
+            <LinearProgress variant="determinate" value={completion} sx={{ mt: 1 }} aria-label="Frames completed" />
           </Box>
         )}
 

@@ -1,30 +1,15 @@
-import { useEffect, useState } from 'react';
 import { Box, IconButton, Tooltip } from '@mui/material';
 import { Check, ContentCopy } from '@mui/icons-material';
 
-/** How long the check mark stays before the button goes back to "Copy". */
-const COPIED_MS = 2000;
+import { useCopyFeedback } from './useCopyFeedback';
+import { ScrollRegion } from '../Collection';
 
 /**
  * A fenced code block with a copy button, which is what a reader wants from a LaTeX snippet or a command. The button
- * shows on hover and on focus (always, where there is no hover), and falls back quietly where the browser refuses the
- * clipboard: the text is still selectable.
+ * shows on hover and on focus (always, where there is no hover), and leaves the text selectable when clipboard access fails.
  */
 export function CodeBlock({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return undefined;
-    const timer = setTimeout(() => setCopied(false), COPIED_MS);
-    return () => clearTimeout(timer);
-  }, [copied]);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  };
+  const { copied, copying, onCopy } = useCopyFeedback(text);
   return (
     <Box
       sx={{
@@ -35,9 +20,9 @@ export function CodeBlock({ text }: { text: string }) {
         '@media (hover: none)': { '& .code-copy': { opacity: 1 } }
       }}
     >
-      <Box
+      <ScrollRegion
         component="pre"
-        tabIndex={0}
+        label="Code example"
         sx={{
           m: 0,
           p: 1.5,
@@ -51,14 +36,17 @@ export function CodeBlock({ text }: { text: string }) {
         }}
       >
         <code>{text}</code>
-      </Box>
+      </ScrollRegion>
       <Tooltip title={copied ? 'Copied' : 'Copy code'}>
         <IconButton
           className="code-copy"
           data-copied={copied}
           size="small"
           aria-label={copied ? 'Copied' : 'Copy code'}
-          onClick={() => void copy()}
+          aria-disabled={copying}
+          onClick={() => {
+            if (!copying) void onCopy();
+          }}
           sx={{
             position: 'absolute',
             top: 4,

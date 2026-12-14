@@ -1,3 +1,4 @@
+import { scanAccessibility } from './axe';
 import { test, expect } from '@playwright/test';
 
 test('loads the app shell without crashing', async ({ page }) => {
@@ -11,6 +12,8 @@ test('loads the app shell without crashing', async ({ page }) => {
   // The shared layout shows the brand as its logo, not as text.
   await expect(page.getByRole('img', { name: 'Visin' }).first()).toBeAttached();
   expect(pageErrors, `Uncaught exceptions: ${pageErrors.join(', ')}`).toEqual([]);
+  const { violations } = await scanAccessibility(page, 'main');
+  expect(violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) }))).toEqual([]);
 });
 
 test('follows the device between light and dark before the first paint', async ({ page }, testInfo) => {

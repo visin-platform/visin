@@ -1,5 +1,7 @@
+import { useRef, useState } from 'react';
+import { visuallyHidden } from '@visin/frontend-core';
 import { Box, Button, Chip, Container, Stack, Typography, useMediaQuery } from '@mui/material';
-import { ArrowForward } from '@mui/icons-material';
+import { ArrowForward, Pause, PlayArrow } from '@mui/icons-material';
 import GitHubIcon from './GitHubIcon';
 import { BrowserFrame, PhoneFrame } from './Frames';
 import { GITHUB_URL } from '../config/content';
@@ -27,6 +29,13 @@ interface HeroProps {
  */
 export default function Hero({ appUrl }: HeroProps) {
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  // What the video is doing, as it reports it: a browser may refuse to start it.
+  const video = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const toggle = () => {
+    if (video.current?.paused) void video.current.play();
+    else video.current?.pause();
+  };
 
   return (
     <Box
@@ -102,6 +111,9 @@ export default function Hero({ appUrl }: HeroProps) {
           <BrowserFrame>
             <Box
               component="video"
+              ref={video}
+              onPlay={() => setPlaying(true)}
+              onPause={() => setPlaying(false)}
               src="/showcase/tour.webm"
               poster="/showcase/tour-poster.webp"
               autoPlay={!reducedMotion}
@@ -114,6 +126,21 @@ export default function Hero({ appUrl }: HeroProps) {
               sx={{ display: 'block', width: '100%', aspectRatio: '1440 / 900', bgcolor: '#0b0f17' }}
             />
           </BrowserFrame>
+          <Box sx={{ textAlign: 'center', mt: 2 }}>
+            {/* It loops, so it can be stopped (WCAG 2.2.2); under reduced motion this is also how it starts. */}
+            <Button
+              variant="outlined"
+              sx={outlinedOnInk}
+              startIcon={playing ? <Pause /> : <PlayArrow />}
+              onClick={toggle}
+            >
+              {playing ? 'Pause tour video' : 'Play tour video'}
+            </Button>
+            <Typography sx={visuallyHidden}>
+              The video is silent. It shows a project's training runs, one opened with its curves, then five runs
+              compared at their best epoch and exported as LaTeX.
+            </Typography>
+          </Box>
           <PhoneFrame
             src="/showcase/phone-trainings.webp"
             alt="The same runs in the app installed on a phone"

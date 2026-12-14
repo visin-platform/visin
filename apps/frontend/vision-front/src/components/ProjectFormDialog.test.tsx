@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { expectNoAxeViolations } from '@visin/frontend-core/testing';
 import ProjectFormDialog from './ProjectFormDialog';
 
 const baseProps = {
@@ -33,9 +34,11 @@ describe('ProjectFormDialog', () => {
     expect(screen.queryByText('Create New Project')).not.toBeInTheDocument();
   });
 
-  it('shows "Create New Project"', () => {
+  it('opens a named project dialog without axe violations', async () => {
     render(<ProjectFormDialog {...baseProps} />);
-    expect(screen.getByText('Create New Project')).toBeInTheDocument();
+    const dialog = screen.getByRole('dialog', { name: 'Create New Project' });
+    expect(dialog).toBeVisible();
+    await expectNoAxeViolations(dialog);
   });
 
   it('calls onNameChange as the name field is typed', async () => {
@@ -59,9 +62,15 @@ describe('ProjectFormDialog', () => {
     expect(onIsPublicChange).toHaveBeenCalledWith(true);
   });
 
-  it('disables the submit button when the name is empty', () => {
-    render(<ProjectFormDialog {...baseProps} name="" />);
-    expect(screen.getByRole('button', { name: /Create/i })).toBeDisabled();
+  it('explains a missing name and returns focus to the required field', async () => {
+    const onSubmit = vi.fn(async () => {});
+    render(<ProjectFormDialog {...baseProps} name="" onSubmit={onSubmit} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Create' }));
+    const name = screen.getByRole('textbox', { name: 'Project Name' });
+    expect(name).toHaveFocus();
+    expect(name).toHaveAccessibleDescription('Enter a project name.');
+    expect(screen.getByRole('link', { name: 'Enter a project name.' })).toHaveAttribute('href', `#${name.id}`);
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it('submits when Create is clicked with a name provided', async () => {
@@ -71,6 +80,15 @@ describe('ProjectFormDialog', () => {
     expect(button).not.toBeDisabled();
     await userEvent.click(button);
     expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it('submits exactly once when Enter is pressed in the project name', async () => {
+    const onSubmit = vi.fn(async () => {});
+    render(<ProjectFormDialog {...baseProps} name="My Project" onSubmit={onSubmit} />);
+    const name = screen.getByRole('textbox', { name: 'Project Name' });
+    name.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(onSubmit).toHaveBeenCalledOnce();
   });
 
   it('calls onClose when Cancel is clicked', async () => {

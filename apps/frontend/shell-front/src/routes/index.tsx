@@ -1,7 +1,7 @@
 import { Suspense, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Box, Typography } from '@mui/material';
-import { Loader } from '@visin/frontend-core';
+import { Loader, usePageTitle } from '@visin/frontend-core';
 import LoginRedirect from '../components/LoginRedirect';
 import { RemoteBoundary } from '../components/RemoteBoundary';
 import { useAuth } from '../contexts/AuthContext';
@@ -41,16 +41,24 @@ function Explore() {
   return isAuthenticated ? <ExplorePage /> : <Navigate to={{ pathname: '/', search }} replace />;
 }
 
-const NotFound = () => (
-  <Box sx={{ py: 8, textAlign: 'center' }}>
-    <Typography variant="h5" sx={{ fontWeight: 700 }}>
-      Page not found
-    </Typography>
-    <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1 }}>
-      Nothing lives at this address. Pick a section from the menu.
-    </Typography>
-  </Box>
-);
+function NotFound() {
+  usePageTitle('Page not found · Visin');
+  return (
+    <Box sx={{ py: 8, textAlign: 'center' }}>
+      <Typography component="h1" variant="h5" sx={{ fontWeight: 700 }}>
+        Page not found
+      </Typography>
+      <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1 }}>
+        Nothing lives at this address. Pick a section from the menu.
+      </Typography>
+    </Box>
+  );
+}
+
+function RemoteLoading({ title }: { title: string }) {
+  usePageTitle(`Loading ${title} · Visin`);
+  return <Loader fullHeight={false} message={`Loading ${title}…`} />;
+}
 
 /**
  * Renders whichever app owns the current path. The app's own `<Routes>` then
@@ -79,7 +87,7 @@ function RemoteOutlet() {
       }}
     >
       {/* Only the first visit to an app waits here; its code stays loaded after. */}
-      <Suspense fallback={<Loader fullHeight={false} message={`Loading ${title}…`} />}>
+      <Suspense fallback={<RemoteLoading title={title} />}>
         <Remote />
       </Suspense>
     </RemoteBoundary>

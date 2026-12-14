@@ -1,5 +1,6 @@
-import { Children, Fragment, isValidElement, useId, useRef, type ReactElement, type ReactNode } from 'react';
-import { Box, Tab, Tabs } from '@mui/material';
+import { Children, Fragment, isValidElement, useRef, type ReactElement, type ReactNode } from 'react';
+import { Box } from '@mui/material';
+import { SectionTabs } from '@visin/frontend-core';
 import CopyButton from './CopyButton';
 import type { CodeBlockProps } from './CodeBlock';
 import { codeFrameSx, codeHeaderSx } from './codeFrame';
@@ -21,52 +22,47 @@ function codeBlocksIn(children: ReactNode): ReactElement<CodeBlockProps>[] {
 
 /** The same example in several languages. The reader's pick holds on every page. */
 export default function CodeTabs({ children }: CodeTabsProps) {
-  const id = useId();
   const panel = useRef<HTMLDivElement>(null);
   const { language, setLanguage } = useCodeLanguage();
 
   const blocks = codeBlocksIn(children);
   const languages = blocks.map((block) => block.props['data-language'] ?? '');
   const selected = Math.max(0, languages.indexOf(language ?? ''));
+  if (blocks.length === 0) return null;
 
   return (
     <Box sx={codeFrameSx}>
-      <Box sx={{ ...codeHeaderSx, pl: 0.5 }}>
-        <Tabs
-          value={selected}
-          onChange={(_, index: number) => setLanguage(languages[index])}
-          aria-label="Code language"
-          sx={{
+      <SectionTabs
+        value={String(selected)}
+        onChange={(index) => setLanguage(languages[Number(index)])}
+        label="Code language"
+        toolbar={<CopyButton target={panel} />}
+        toolbarSx={{ ...codeHeaderSx, pl: 0.5 }}
+        tabsSx={{
+          minHeight: 40,
+          minWidth: 0,
+          '& .MuiTabs-indicator': { bgcolor: 'primary.light' },
+          '& .MuiTab-root': {
             minHeight: 40,
-            '& .MuiTabs-indicator': { bgcolor: 'primary.light' },
-            '& .MuiTab-root': {
-              minHeight: 40,
-              minWidth: 0,
-              px: 1.5,
-              textTransform: 'none',
-              fontFamily: 'inherit',
-              fontSize: '0.8rem',
-              color: 'rgba(255,255,255,0.64)'
-            },
-            '& .MuiTab-root.Mui-selected': { color: '#fff' }
-          }}
-        >
-          {blocks.map((block, index) => (
-            <Tab
-              key={index}
-              id={`${id}-tab-${index}`}
-              aria-controls={`${id}-panel`}
-              label={block.props['data-title'] ?? languageLabel(block.props['data-language'])}
-            />
-          ))}
-        </Tabs>
-        <CopyButton target={panel} />
-      </Box>
-      <InCodeTabsContext.Provider value={true}>
-        <div ref={panel} role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${selected}`}>
-          {blocks[selected]}
-        </div>
-      </InCodeTabsContext.Provider>
+            minWidth: 0,
+            px: 1.5,
+            textTransform: 'none',
+            fontFamily: 'inherit',
+            fontSize: '0.8rem',
+            color: 'rgba(255,255,255,0.64)'
+          },
+          '& .MuiTab-root.Mui-selected': { color: '#fff' }
+        }}
+        sections={blocks.map((block, index) => ({
+          value: String(index),
+          label: block.props['data-title'] ?? languageLabel(block.props['data-language']),
+          content: (
+            <InCodeTabsContext.Provider value={true}>
+              <div ref={panel}>{block}</div>
+            </InCodeTabsContext.Provider>
+          )
+        }))}
+      />
     </Box>
   );
 }

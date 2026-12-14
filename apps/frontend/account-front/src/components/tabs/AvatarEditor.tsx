@@ -85,7 +85,7 @@ const AvatarEditor: React.FC<AvatarEditorProps> = ({ picture, initial, upload, r
             size="small"
             variant="outlined"
             disabled={busy}
-            startIcon={busy ? <CircularProgress size={14} color="inherit" /> : <PhotoCamera />}
+            startIcon={busy ? <CircularProgress size={14} color="inherit" aria-hidden /> : <PhotoCamera />}
             onClick={() => input.current?.click()}
           >
             {picture ? 'Change picture' : 'Upload picture'}

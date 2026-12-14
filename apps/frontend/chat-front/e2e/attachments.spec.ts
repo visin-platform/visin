@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test';
 
+// Two synthetic black frames at one frame per second. Chromium parses the caption track against this video.
+const testVideo =
+  'data:video/webm;base64,GkXfowEAAAAAAAAQQoKFd2VibQBCh4EEQoWBAhhTgGcBAAAAAAAB7BFNm3QBAAAAAAAAjE27AQAAAAAAABJTq4QVSalmU6yIAAAAAAAAAJhNuwEAAAAAAAASU6uEFlSua1OsiAAAAAAAAAEF7JoBAAAAAAAAElOrhBBDp3BTrIj//////////027AQAAAAAAABJTq4QcU7trU6yIAAAAAAAAAcTsmgEAAAAAAAASU6uEElTDZ1OsiP//////////FUmpZgEAAAAAAABhKtexgw9CQESJiECfQAAAAAAATYClR1N0cmVhbWVyIG1hdHJvc2thbXV4IHZlcnNpb24gMS4yOC4yAFdBmUdTdHJlYW1lciBNYXRyb3NrYSBtdXhlcgBEYYgLXYs/zJbtMBZUrmsBAAAAAAAAZ64BAAAAAAAAXteBAYOBAXPFiFNCHYEcvyIjI+ODhDuaygBTboZWaWRlbwDgAQAAAAAAACuwgSC6gSCagQJVsAEAAAAAAAAYVbmBAVWxgQZVuoEGVbuBBlW3gQJVuIEChoZWX1ZQOAAfQ7Z1AQAAAAAAAEDngQCjpIEAAIAwAgCdASogACAAAEcIhYWImYSIAgIAB5DzycD+/6tQgKOVgQPoALEBAAEQEAAYABhYL/QACHAAHFO7awEAAAAAAAAcuwEAAAAAAAATs4EAtwEAAAAAAAAH94EB8YIBeA==';
+
 for (const kind of ['direct', 'assistant', 'group'] as const) {
   test(`attaches a photo in a ${kind} chat and records voice in human chat`, async ({ page }) => {
     await page.addInitScript(() => {
@@ -82,7 +86,9 @@ for (const kind of ['direct', 'assistant', 'group'] as const) {
                 fileId,
                 fileId.endsWith('.png')
                   ? 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
-                  : 'data:audio/mp4;base64,eHh4eGZ0eXA='
+                  : fileId.endsWith('.mp4')
+                    ? testVideo
+                    : 'data:audio/mp4;base64,eHh4eGZ0eXA='
               ])
           ),
           expiresMs: Date.now() + 3600000
@@ -103,7 +109,7 @@ for (const kind of ['direct', 'assistant', 'group'] as const) {
             attachments: input.attachments?.map((file: { mime: string }) => ({
               ...file,
               size: 20,
-              kind: file.mime.startsWith('audio/') ? 'audio' : 'image'
+              kind: file.mime.startsWith('audio/') ? 'audio' : file.mime.startsWith('video/') ? 'video' : 'image'
             }))
           });
           data = messages.at(-1);
@@ -125,6 +131,7 @@ for (const kind of ['direct', 'assistant', 'group'] as const) {
     });
     await page.goto('/chat');
     await page.getByText('Media chat', { exact: true }).click();
+    await expect(page.getByRole('main', { name: 'Chat' })).toHaveCount(1);
     await expect(page.getByRole('button', { name: 'Attach files' })).toBeVisible();
     await page
       .getByLabel('Choose attachments')
@@ -150,10 +157,45 @@ for (const kind of ['direct', 'assistant', 'group'] as const) {
     await page.waitForTimeout(600);
     await page.getByRole('button', { name: 'Finish', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Send message' })).toBeEnabled();
+    await page.getByText('Transcript for voice.m4a', { exact: true }).press('Enter');
+    const transcript = 'Researcher: The run has finished.';
+    await page.getByRole('textbox', { name: 'Transcript' }).fill(transcript);
     await page.getByRole('button', { name: 'Send message' }).click();
     await expect(page.getByLabel('Voice message: voice.m4a')).toBeVisible();
+    await page.getByText('Read transcript for voice.m4a', { exact: true }).press('Enter');
+    await expect(page.getByText(transcript, { exact: true })).toBeVisible();
+    expect(messages.at(-1)?.attachments).toMatchObject([{ transcript }]);
     expect(uploaded).toHaveLength(2);
     expect(messages).toHaveLength(2);
     await page.screenshot({ path: `/tmp/visin-media-${test.info().project.name}.png` });
+    if (kind === 'direct') {
+      await page.getByLabel('Choose attachments').setInputFiles([
+        { name: 'review.mp4', mimeType: 'video/mp4', buffer: Buffer.from('video') },
+        { name: 'review-described.mp4', mimeType: 'video/mp4', buffer: Buffer.from('described video') }
+      ]);
+      await expect(page.getByRole('button', { name: 'Send message' })).toBeEnabled();
+      await page.getByText('Video alternatives for review.mp4', { exact: true }).press('Enter');
+      await page.getByRole('textbox', { name: 'Caption language' }).fill('en');
+      const webVtt = 'WEBVTT\n\n00:00.000 --> 00:01.000\nThe run is ready.';
+      await page.getByRole('textbox', { name: 'WebVTT captions' }).fill(webVtt);
+      await page.getByRole('combobox', { name: 'Audio-described version' }).press('Enter');
+      await page.getByRole('option', { name: 'review-described.mp4' }).press('Enter');
+      await page.getByRole('button', { name: 'Send message' }).press('Enter');
+
+      const video = page.getByLabel('review.mp4', { exact: true });
+      const track = video.locator('track');
+      await expect(track).toHaveAttribute('srclang', 'en');
+      await track.evaluate((element: HTMLTrackElement) => {
+        element.track.mode = 'hidden';
+      });
+      await expect
+        .poll(() =>
+          track.evaluate((element: HTMLTrackElement) => (element.track.cues?.[0] as VTTCue | undefined)?.text)
+        )
+        .toBe('The run is ready.');
+      await page.getByRole('link', { name: 'Audio-described version of review.mp4' }).press('Enter');
+      await expect(page.locator(':focus')).toContainText('Audio-described version of review.mp4');
+      await expect(page.getByLabel('review-described.mp4', { exact: true })).toBeVisible();
+    }
   });
 }

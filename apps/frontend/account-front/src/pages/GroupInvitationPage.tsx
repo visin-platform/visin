@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
 import { Alert, Box, Button, CircularProgress, Stack, Typography } from '@mui/material';
-import { ApiError } from '@visin/frontend-core';
+import { ApiError, usePageTitle } from '@visin/frontend-core';
 import { useAuth } from '../contexts/AuthContext';
 import { tokenFromHash } from '../utils/invitationToken';
 import { useAcceptInvitation, useInvitationPreview } from '../queries/useGroups';
@@ -12,6 +12,7 @@ const alreadyMember = (error: unknown): boolean =>
   error instanceof ApiError && error.status === 409 && /already a member/i.test(error.message);
 
 export default function GroupInvitationPage() {
+  usePageTitle('Group invitation · Visin');
   const { user, isAuthenticated, isLoading, login, signup } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -33,7 +34,7 @@ export default function GroupInvitationPage() {
       if (alreadyMember(error)) sessionStorage.removeItem(STORAGE_KEY);
     }
   });
-  if (isLoading) return <CircularProgress />;
+  if (isLoading) return <CircularProgress aria-label="Checking your sign-in" />;
   if (!valid)
     return (
       <Alert severity="error">
@@ -67,7 +68,7 @@ export default function GroupInvitationPage() {
   const error = preview.error || accept.error;
   return (
     <Box sx={{ p: 4 }}>
-      {preview.isPending && <CircularProgress />}
+      {preview.isPending && <CircularProgress aria-label="Loading group invitation" />}
       {error && (
         <Alert severity="error">
           {error.message}

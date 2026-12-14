@@ -69,8 +69,13 @@ const UploadVisualizationDialog: React.FC<UploadVisualizationDialogProps> = ({
           }}
         >
           <FormControl fullWidth>
-            <InputLabel>Epoch</InputLabel>
-            <Select value={selectedEpoch} onChange={(e) => setSelectedEpoch(e.target.value)} label="Epoch">
+            <InputLabel id="upload-epoch-label">Epoch</InputLabel>
+            <Select
+              labelId="upload-epoch-label"
+              value={selectedEpoch}
+              onChange={(e) => setSelectedEpoch(e.target.value)}
+              label="Epoch"
+            >
               {epochs.map((epoch) => (
                 <MenuItem key={epoch.epoch_uuid} value={epoch.epoch_uuid}>
                   Epoch {epoch.epoch}

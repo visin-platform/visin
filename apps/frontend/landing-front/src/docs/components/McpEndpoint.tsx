@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { Box } from '@mui/material';
+import { ScrollRegion } from '@visin/frontend-core';
 import { useConfig } from '../../config/ConfigProvider';
 import CopyButton from './CopyButton';
 import { codeFrameSx, codeHeaderSx, codePreSx } from './codeFrame';
@@ -19,9 +20,9 @@ export default function McpEndpoint() {
         <span>{configured ? 'This deployment' : 'A local Visin'}</span>
         <CopyButton target={ref} />
       </Box>
-      <Box component="pre" ref={ref} tabIndex={0} sx={codePreSx}>
+      <ScrollRegion component="pre" label="MCP endpoint" ref={ref} sx={codePreSx}>
         {endpoint}
-      </Box>
+      </ScrollRegion>
     </Box>
   );
 }

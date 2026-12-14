@@ -20,7 +20,7 @@ at deploy time.
 
 Rules for one part of the stack live beside it, and load when you work there. Read the file before changing that area:
 
-- every front: auth in the browser, federation, theme and colour, data fetching, Vitest and MUI:
+- every front: auth in the browser, federation, theme and colour, accessibility, data fetching, Vitest and MUI:
   [apps/frontend/CLAUDE.md](apps/frontend/CLAUDE.md)
 - vision-service and vision-front: project privacy, results taxonomy, cost rates:
   [apps/backend/vision-service/CLAUDE.md](apps/backend/vision-service/CLAUDE.md)
@@ -30,7 +30,7 @@ Rules for one part of the stack live beside it, and load when you work there. Re
 The conventions a machine can check are lint rules in [scripts/oxlint-visin.mjs](scripts/oxlint-visin.mjs)
 (`visin/no-color-literals`, `no-mui-alpha`, `no-theme-palette`, `no-taxonomy-literals`, `no-bare-fetch`,
 `no-hand-envelope`, `no-unchecked-body`, `no-inline-query-key`, `no-hand-error-message`,
-`no-hand-query-state`). When a new
+`no-hand-query-state`, `icon-button-name`, `select-name`). When a new
 rule can be checked that way, add it there rather than only writing it down.
 
 ## Commands

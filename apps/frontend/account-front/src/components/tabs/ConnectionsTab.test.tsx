@@ -39,7 +39,7 @@ describe('list states', () => {
     mockedService.list.mockReturnValue(new Promise(() => {}));
     renderTab();
 
-    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Loading connected apps' })).toBeInTheDocument();
   });
 
   it('tells the user where an assistant would connect when none are', async () => {
@@ -55,6 +55,21 @@ describe('list states', () => {
     renderTab();
 
     expect(await screen.findByText('Not authenticated')).toBeInTheDocument();
+    mockedService.list.mockResolvedValue([makeConnection()]);
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByRole('button', { name: 'Disconnect Claude' })).toBeVisible();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('keeps focus in the list when a keyboard retry removes the Retry button', async () => {
+    mockedService.list.mockRejectedValueOnce(new Error('Not authenticated'));
+    renderTab();
+
+    const retry = await screen.findByRole('button', { name: 'Retry' });
+    retry.focus();
+    fireEvent.click(retry);
+
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Connected apps' })).toHaveFocus());
   });
 
   it('names the app, its permissions, and when it was approved', async () => {
@@ -125,6 +140,12 @@ describe('disconnecting', () => {
     fireEvent.click(await screen.findByRole('button', { name: /disconnect claude/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }));
 
-    expect(await screen.findByText(/no active connection/i)).toBeInTheDocument();
+    const dialog = screen.getByRole('dialog', { name: 'Disconnect Claude?' });
+    expect(await screen.findByRole('alert')).toHaveTextContent(/no active connection/i);
+    expect(dialog).toContainElement(screen.getByRole('alert'));
+    mockedService.revoke.mockResolvedValue(undefined);
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }));
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Connected apps' })).toHaveFocus());
   });
 });

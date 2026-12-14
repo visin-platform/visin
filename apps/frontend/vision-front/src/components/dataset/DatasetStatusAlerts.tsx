@@ -33,7 +33,7 @@ const DatasetStatusAlerts: React.FC<DatasetStatusAlertsProps> = ({
 }) => (
   <>
     {sending && (
-      <Alert severity="info" icon={<CircularProgress size={20} />} sx={{ mb: 3 }}>
+      <Alert severity="info" icon={<CircularProgress size={20} aria-hidden />} sx={{ mb: 3 }}>
         {upload!.status === 'finishing'
           ? `Finishing the upload of ${upload!.filename}…`
           : `Uploading ${upload!.filename} — ${Math.round(upload!.progress * 100)}%.`}{' '}
@@ -69,7 +69,7 @@ const DatasetStatusAlerts: React.FC<DatasetStatusAlertsProps> = ({
     )}
 
     {scanning ? (
-      <Alert severity="info" icon={<CircularProgress size={20} />} sx={{ mb: 3 }}>
+      <Alert severity="info" icon={<CircularProgress size={20} aria-hidden />} sx={{ mb: 3 }}>
         Reading the zip's contents in the background. This can take a few minutes for a large zip — you can leave this
         page.
       </Alert>

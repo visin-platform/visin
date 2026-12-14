@@ -11,8 +11,8 @@ import {
   Paper,
   useTheme
 } from '@mui/material';
-import { Search as SearchIcon, FilterList as FilterIcon } from '@mui/icons-material';
-import { livePalette, tint, useCompactLayout } from '@visin/frontend-core';
+import { FilterList as FilterIcon } from '@mui/icons-material';
+import { livePalette, SearchField, tint, useCompactLayout } from '@visin/frontend-core';
 
 interface TrainingFiltersProps {
   searchTerm: string;
@@ -58,28 +58,18 @@ export const TrainingFilters: React.FC<TrainingFiltersProps> = ({
           alignItems: 'center'
         }}
       >
-        <TextField
+        <SearchField
+          label="Search runs"
           placeholder="Search runs..."
           value={searchTerm}
-          onChange={(e) => onSearchChange(e.target.value)}
-          variant="outlined"
-          size="small"
-          slotProps={{
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon color="action" />
-                </InputAdornment>
-              ),
-              sx: { borderRadius: 2 }
-            }
-          }}
+          onChange={onSearchChange}
           sx={{ flex: { xs: '1 1 140px', md: '1 1 auto' }, minWidth: { xs: 0, md: 300 } }}
         />
 
         {compact && (
           <Button
             onClick={() => setOpen((current) => !current)}
+            aria-label={active ? `Filters, ${active} applied` : 'Filters'}
             aria-expanded={open}
             aria-controls="training-tag-filters"
             startIcon={

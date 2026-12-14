@@ -1,6 +1,7 @@
 {
   "$schema": "../../../node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "react", "react-hooks"],
+  "extends": ["../../../scripts/oxlint-accessibility.json"],
+  "plugins": ["typescript", "react", "react-hooks", "jsx-a11y"],
   "categories": {
     "correctness": "error"
   },

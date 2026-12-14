@@ -1,6 +1,7 @@
+import { expectReflows } from './reflow';
 import { readFileSync } from 'fs';
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import { scanAccessibility } from './axe';
 
 /**
  * Every docs page, from the sitemap the site serves (a unit test holds it to
@@ -28,7 +29,22 @@ test('reaches the quickstart from the landing page and copies its code', async (
   await expect(page).toHaveTitle('Quickstart — Visin docs');
 
   const tabs = page.getByRole('tablist', { name: 'Code language' });
-  await tabs.getByRole('tab', { name: 'curl' }).click();
+  const curl = tabs.getByRole('tab', { name: 'curl' });
+  const first = tabs.getByRole('tab').first();
+  await first.press('End');
+  await expect(curl).toBeFocused();
+  await curl.press('Home');
+  await expect(first).toBeFocused();
+  await first.press('ArrowRight');
+  await expect(tabs.getByRole('tab').nth(1)).toBeFocused();
+  await tabs.getByRole('tab').nth(1).press('End');
+  await curl.press('Enter');
+  await expect(curl).toHaveAttribute('aria-selected', 'true');
+  await expect(curl).toBeFocused();
+  await expect(page.getByRole('tabpanel', { name: 'curl' })).toHaveAttribute(
+    'id',
+    (await curl.getAttribute('aria-controls'))!
+  );
   const frame = page.getByRole('tabpanel').locator('..');
   await frame.getByRole('button', { name: 'Copy code' }).click();
   await expect(frame.getByRole('button', { name: 'Copied' })).toBeVisible();
@@ -57,6 +73,7 @@ test('navigates the docs menu on a phone', async ({ page }) => {
   await page.getByRole('button', { name: 'Docs menu' }).click();
   await page.getByRole('presentation').getByRole('link', { name: 'Quickstart' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Quickstart' })).toBeVisible();
+  await expectReflows(page);
 });
 
 test('renders both API references without calling anything but this site', async ({ page }) => {
@@ -100,16 +117,62 @@ test("keeps the reference's styles off the landing page", async ({ page }) => {
   expect(scalarStyles).toBe(false);
 });
 
+test('scans the API reference against the WCAG rules', async ({ page }) => {
+  await page.goto('/docs/api');
+  await expect(page.getByText('Create a new training').first()).toBeVisible({ timeout: 60_000 });
+  const { violations } = await scanAccessibility(page);
+  expect(violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) }))).toEqual([]);
+});
+
 // One test per page: an axe scan takes about two seconds, and the whole site
 // in one test ran past Playwright's 30 s limit whenever the machine was busy.
 for (const path of ['/about', ...DOCS_PATHS]) {
-  test(`has no serious accessibility problems on ${path}`, async ({ page }) => {
+  test(`passes automated WCAG checks on ${path}`, async ({ page }) => {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    const { violations } = await new AxeBuilder({ page }).analyze();
-    const problems = violations
-      .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
-      .map((violation) => `${violation.id} (${violation.nodes.length}) ${violation.nodes[0]?.target.join(' ')}`);
+    const { violations } = await scanAccessibility(page);
+    const problems = violations.map(
+      (violation) => `${violation.id} (${violation.nodes.length}) ${violation.nodes[0]?.target.join(' ')}`
+    );
     expect(problems).toEqual([]);
+    await expectReflows(page);
   });
 }
+
+test('names the tab for each page, also on the way back', async ({ page }) => {
+  await page.goto('/about');
+  await expect(page).toHaveTitle('Visin');
+  await page.goto('/docs/quickstart');
+  await expect(page).toHaveTitle(/— Visin docs$/);
+  await page
+    .getByRole('link', { name: /^Visin/ })
+    .first()
+    .click();
+  await expect(page).not.toHaveTitle(/docs/);
+  await expect(page).toHaveTitle('Visin');
+});
+
+test('lets the looping tour video be paused and started again by keyboard', async ({ page }) => {
+  await page.goto('/');
+  const video = page.locator('video');
+  const paused = () => video.evaluate((element: HTMLVideoElement) => element.paused);
+  const pause = page.getByRole('button', { name: 'Pause tour video' });
+  await expect(pause).toBeVisible();
+  await pause.press('Enter');
+  await expect.poll(paused).toBe(true);
+  const play = page.getByRole('button', { name: 'Play tour video' });
+  await expect(play).toBeFocused();
+  await play.press('Enter');
+  await expect.poll(paused).toBe(false);
+});
+
+test('starts the tour video only on request when less motion is preferred', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const video = page.locator('video');
+  const play = page.getByRole('button', { name: 'Play tour video' });
+  await expect(play).toBeVisible();
+  expect(await video.evaluate((element: HTMLVideoElement) => element.paused)).toBe(true);
+  await play.click();
+  await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.paused)).toBe(false);
+});

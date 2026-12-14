@@ -7,10 +7,11 @@ import {
   createFileServiceClient,
   fileServiceUrl,
   getUploadPolicy,
-  type Caller
+  type Caller,
+  type z
 } from '@visin/backend-core';
 import { Message } from '../models/Message';
-import { MAX_ATTACHMENTS, MAX_ATTACHMENT_BYTES } from '../validation/attachmentSchemas';
+import { attachmentRefSchema, MAX_ATTACHMENTS, MAX_ATTACHMENT_BYTES } from '../validation/attachmentSchemas';
 import { authorize, historyFilter } from './access';
 
 /**
@@ -30,6 +31,9 @@ export interface Attachment {
   mime: string;
   size: number;
   kind: AttachmentKind;
+  transcript?: string;
+  captions?: { language: string; webVtt: string };
+  describedVideoId?: string;
 }
 
 /** File sharing is standard; startup validates the connection. Retain a defensive check for embedded/test apps. */
@@ -96,7 +100,7 @@ export async function reserveUpload(
 export async function verifyAttachments(
   conversationId: string,
   _kind: string,
-  refs: { fileId: string; name: string; mime: string }[]
+  refs: z.infer<typeof attachmentRefSchema>[]
 ): Promise<Attachment[]> {
   if (refs.length === 0) return [];
   requireEnabled();
@@ -109,6 +113,12 @@ export async function verifyAttachments(
     if (!ref.fileId.startsWith(folder(conversationId)) || ref.fileId.includes('..') || !/^[\w./-]+$/.test(ref.fileId))
       throw new ForbiddenError('That file was not uploaded to this conversation');
     const { kind: fileKind } = classify(ref.name, ref.mime);
+    if (ref.transcript && fileKind !== 'audio' && fileKind !== 'video') {
+      throw new BadRequestError('Transcripts are available for audio and video attachments');
+    }
+    if ((ref.captions || ref.describedVideoId) && fileKind !== 'video') {
+      throw new BadRequestError('Captions and audio-described versions are available for video attachments');
+    }
     // File-service has no file until its upload has finished.
     const size = (await files.getMetadata(ref.fileId))?.size;
     if (size === undefined) throw new ConflictError(`${ref.name} has not finished uploading`);
@@ -117,7 +127,30 @@ export async function verifyAttachments(
     // A file can be put in more than one message only by naming it twice; one message owns it.
     if (await Message.exists({ 'attachments.fileId': ref.fileId }))
       throw new ConflictError(`${ref.name} was already sent`);
-    verified.push({ fileId: ref.fileId, name: ref.name, mime: ref.mime, size, kind: fileKind });
+    verified.push({
+      fileId: ref.fileId,
+      name: ref.name,
+      mime: ref.mime,
+      size,
+      kind: fileKind,
+      ...(ref.transcript && { transcript: ref.transcript }),
+      ...(ref.captions && { captions: ref.captions }),
+      ...(ref.describedVideoId && { describedVideoId: ref.describedVideoId })
+    });
+  }
+  const described = new Set<string>();
+  for (const { fileId, describedVideoId } of verified) {
+    if (!describedVideoId) continue;
+    const version = verified.find((attachment) => attachment.fileId === describedVideoId);
+    if (
+      version?.kind !== 'video' ||
+      version.fileId === fileId ||
+      version.describedVideoId ||
+      described.has(version.fileId)
+    ) {
+      throw new BadRequestError('Choose a separate audio-described video attachment from the same message');
+    }
+    described.add(version.fileId);
   }
   return verified;
 }

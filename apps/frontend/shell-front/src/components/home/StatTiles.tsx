@@ -40,7 +40,6 @@ export function StatTiles({ tiles }: { tiles: StatTile[] }) {
             ...panelSx,
             transition: 'transform .15s ease',
             '&:hover': { bgcolor: 'action.hover' },
-            '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'flex-start',

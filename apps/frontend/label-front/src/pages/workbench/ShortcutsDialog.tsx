@@ -1,5 +1,5 @@
 import React from 'react';
-import { Dialog, DialogContent, DialogTitle, Stack, Typography } from '@mui/material';
+import { Dialog, DialogContent, DialogTitle, FormControlLabel, Stack, Switch, Typography } from '@mui/material';
 
 const SHORTCUTS: [string, string][] = [
   ['1–9', 'Pick a class'],
@@ -23,13 +23,19 @@ const SHORTCUTS: [string, string][] = [
 interface ShortcutsDialogProps {
   open: boolean;
   onClose: () => void;
+  enabled: boolean;
+  onEnabledChange: (enabled: boolean) => void;
 }
 
 /** The editor's keyboard shortcuts, opened with `?`. */
-const ShortcutsDialog: React.FC<ShortcutsDialogProps> = ({ open, onClose }) => (
+const ShortcutsDialog: React.FC<ShortcutsDialogProps> = ({ open, onClose, enabled, onEnabledChange }) => (
   <Dialog open={open} onClose={onClose}>
     <DialogTitle>Keyboard shortcuts</DialogTitle>
     <DialogContent>
+      <FormControlLabel
+        control={<Switch checked={enabled} onChange={(event) => onEnabledChange(event.target.checked)} />}
+        label="Enable keyboard shortcuts"
+      />
       <Stack spacing={0.75}>
         {SHORTCUTS.map(([keys, what]) => (
           <Stack key={keys} direction="row" spacing={2} sx={{ justifyContent: 'space-between' }}>

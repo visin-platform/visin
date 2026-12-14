@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ConfirmDialog, ListSkeleton } from '.';
+import { expectNoAxeViolations } from '../../testing';
 
 const props = {
   open: true,
@@ -11,7 +12,7 @@ const props = {
 };
 
 describe('ConfirmDialog', () => {
-  it('asks the question, says what happens, and does it only on the named button', () => {
+  it('asks the question, says what happens, and does it only on the named button', async () => {
     const onConfirm = vi.fn();
     render(
       <ConfirmDialog {...props} onConfirm={onConfirm}>
@@ -22,6 +23,8 @@ describe('ConfirmDialog', () => {
     expect(screen.getByRole('dialog', { name: 'Delete this comparison?' })).toHaveTextContent(
       'It disappears for everyone.'
     );
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription('It disappears for everyone.');
+    await expectNoAxeViolations(screen.getByRole('dialog'));
     expect(onConfirm).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     expect(onConfirm).toHaveBeenCalledTimes(1);
@@ -56,6 +59,13 @@ describe('ConfirmDialog', () => {
       </ConfirmDialog>
     );
     expect(screen.getByRole('button', { name: 'Publish' })).toHaveFocus();
+  });
+
+  it('restores initial focus if a closing overlay leaves focus on the dialog', async () => {
+    render(<ConfirmDialog {...props}>This removes the comparison.</ConfirmDialog>);
+    screen.getByRole('dialog').focus();
+    expect(screen.getByRole('dialog')).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus());
   });
 
   it('holds still while it runs, and says so on the button', () => {

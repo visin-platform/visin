@@ -346,6 +346,7 @@ paths:
       x-internal: true
       operationId: chatMessages
       summary: Read the most recent visible messages
+      description: Returns author-supplied transcripts, video caption tracks and references to audio-described versions.
       responses:
         '200':
           description: Success
@@ -379,6 +380,7 @@ paths:
       x-internal: true
       operationId: sendChatMessage
       summary: Persist an idempotent message and analyst outbox request
+      description: Audio and video attachments may include a plain-text transcript of up to 8000 characters. Video can include a WebVTT caption track of up to 32000 characters with its language code, and can link to a separate audio-described video attachment in the same message.
       responses:
         '201':
           description: Success

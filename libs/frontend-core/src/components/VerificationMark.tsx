@@ -10,6 +10,7 @@ export function VerificationMark({ verified }: { verified: boolean }) {
         verified ? 'Verified by a manager or an automated job.' : 'Not yet verified by a manager or an automated job.'
       }
     >
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Keyboard users can focus the verification explanation. */}
       <Box
         component="span"
         role="img"

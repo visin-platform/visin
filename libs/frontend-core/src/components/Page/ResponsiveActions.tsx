@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactNode, type Ref } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { Box, Button, IconButton, ListItemIcon, Menu, MenuItem } from '@mui/material';
 import { MoreVert } from '@mui/icons-material';
@@ -34,6 +34,7 @@ export interface ResponsiveActionsProps {
   keepOnDesktop?: number;
   /** Names the ⋮ button, e.g. "More actions for VLM". */
   menuLabel?: string;
+  menuButtonRef?: Ref<HTMLButtonElement>;
 }
 
 const linkProps = (action: ResponsiveAction) =>
@@ -52,7 +53,8 @@ export function ResponsiveActions({
   actions,
   keepOnPhone = 0,
   keepOnDesktop,
-  menuLabel = 'More actions'
+  menuLabel = 'More actions',
+  menuButtonRef
 }: ResponsiveActionsProps) {
   const compact = useCompactLayout();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -81,7 +83,13 @@ export function ResponsiveActions({
       ))}
       {overflow.length > 0 && (
         <>
-          <IconButton aria-label={menuLabel} aria-haspopup="menu" onClick={(event) => setAnchor(event.currentTarget)}>
+          <IconButton
+            ref={menuButtonRef}
+            aria-label={menuLabel}
+            aria-haspopup="menu"
+            aria-expanded={Boolean(anchor)}
+            onClick={(event) => setAnchor(event.currentTarget)}
+          >
             <MoreVert />
           </IconButton>
           <Menu

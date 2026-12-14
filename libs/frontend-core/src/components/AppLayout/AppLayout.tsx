@@ -1,13 +1,20 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Box, CssBaseline, ListItemIcon, ListItemText, MenuItem, Typography, useTheme } from '@mui/material';
 import { useLocation } from 'react-router-dom';
 import { pageBackground } from '../../theme';
-import { FAB_CLEARANCE_VAR, TAB_BAR_HEIGHT, useCompactLayout, useKeyboardAwareHeight } from '../Page/layout';
+import {
+  FAB_CLEARANCE_VAR,
+  TAB_BAR_HEIGHT,
+  useCompactLayout,
+  useKeyboardAwareHeight,
+  visuallyHidden
+} from '../Page/layout';
 import { AppLayoutNavItem, AppLayoutNavGroup, AppLayoutProps } from './types';
 import { ownsPath, linkProps } from './navLinks';
 import AccountMenu from './AccountMenu';
 import { MoreSheet } from './MoreSheet';
 import { publishBarBack } from './barBack';
+import { SkipLink } from './SkipLink';
 import { SearchDialog } from './SearchDialog';
 import { AppHeader } from './AppHeader';
 import { HeaderActions } from './HeaderActions';
@@ -73,7 +80,19 @@ export function AppLayout({
   flush = false,
   immersive = false
 }: AppLayoutProps) {
+  const mainId = useId();
   const { pathname } = useLocation();
+  const mainRef = useRef<HTMLElement>(null);
+  const previousPath = useRef(pathname);
+  useEffect(() => {
+    if (previousPath.current === pathname) return;
+    previousPath.current = pathname;
+    const main = mainRef.current;
+    // A page that already placed focus inside main (a field's `autoFocus`, which runs before this effect) keeps it.
+    const active = main?.ownerDocument.activeElement;
+    if (main && active && active !== main && main.contains(active)) return;
+    main?.focus({ preventScroll: true });
+  }, [pathname]);
   const theme = useTheme();
   // Below `md` the compact layout — app bar, tab bar, section dropdown,
   // bottom-sheet account — gets the full width; from 600 to 900 there is room
@@ -197,11 +216,15 @@ export function AppLayout({
     />
   );
 
-  // On a phone the app bar already names the page.
-  const pageHeader = showPageHeader && !mobile && (
+  // Keep a heading in main when the phone bar carries the visible title.
+  const pageHeader = showPageHeader && (
     // Just the title: each page says what it is for itself (PageHeader), where
     // an app-wide line here said the same generic thing on every page.
-    <Typography variant="h4" component="h1" sx={{ fontSize: '1.75rem', lineHeight: 1.25, mb: 3 }}>
+    <Typography
+      variant="h4"
+      component="h1"
+      sx={mobile ? visuallyHidden : { fontSize: '1.75rem', lineHeight: 1.25, mb: 3 }}
+    >
       {activeItem?.text || appName}
     </Typography>
   );
@@ -216,6 +239,8 @@ export function AppLayout({
     >
       <CssBaseline />
 
+      <SkipLink targetId={mainId} />
+
       {!mobile && <NavRail navGroups={navGroups} activeGroup={activeGroup} homePath={homePath} />}
 
       <Box sx={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column', ...(fills && { minHeight: 0 }) }}>
@@ -223,6 +248,9 @@ export function AppLayout({
 
         <Box
           component="main"
+          ref={mainRef}
+          id={mainId}
+          tabIndex={-1}
           sx={{
             flexGrow: 1,
             // Gutters stay narrow for as long as the compact layout runs; 4 was

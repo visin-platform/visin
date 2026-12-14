@@ -6,6 +6,7 @@ vi.mock('../../services/modelService', () => ({ modelService: service }));
 
 import ModelCardDialog from './ModelCardDialog';
 import { renderWithClient } from '../../test/renderWithClient';
+import { expectNoAxeViolations } from '@visin/frontend-core/testing';
 
 const model = {
   _id: 'm1',
@@ -32,6 +33,7 @@ describe('ModelCardDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument());
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('# clft');
+    await expectNoAxeViolations(document.body);
   });
 
   it('downloads it as README.md', async () => {

@@ -231,7 +231,7 @@ const DatasetFormDialog: React.FC<DatasetFormDialogProps> = ({
             Cancel
           </Button>
           <Button type="submit" variant="contained" disabled={busy}>
-            {busy ? <CircularProgress size={22} /> : SUBMIT[mode]}
+            {busy ? <CircularProgress size={22} aria-label="Saving" /> : SUBMIT[mode]}
           </Button>
         </DialogActions>
       </form>

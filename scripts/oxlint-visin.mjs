@@ -26,6 +26,67 @@ const isTypePosition = (node) => node.parent?.type === 'TSLiteralType';
 export default {
   meta: { name: 'visin' },
   rules: {
+    // An InputLabel beside a Select names nothing on its own: without labelId the combobox is anonymous.
+    'select-name': {
+      meta: {
+        type: 'problem',
+        schema: [],
+        messages: { name: 'Link Select to its InputLabel with labelId (and the same id), or give it an aria-label.' }
+      },
+      create(context) {
+        const named = new Set(['labelId', 'aria-label', 'aria-labelledby', 'native']);
+        return {
+          JSXOpeningElement(node) {
+            if (node.name.type !== 'JSXIdentifier' || node.name.name !== 'Select') return;
+            // MUI hands inputProps to the combobox, so a name given there counts.
+            const inInputProps = (attribute) =>
+              attribute.name.name === 'inputProps' &&
+              attribute.value?.expression?.properties?.some((property) => named.has(property.key?.value));
+            const names = (attribute) =>
+              attribute.type === 'JSXSpreadAttribute' || named.has(attribute.name.name) || inInputProps(attribute);
+            if (!node.attributes.some(names)) context.report({ node, messageId: 'name' });
+          }
+        };
+      }
+    },
+    'icon-button-name': {
+      meta: {
+        type: 'problem',
+        schema: [],
+        messages: { name: 'Give IconButton an accessible name with aria-label, aria-labelledby, or a text Tooltip.' }
+      },
+      create(context) {
+        const nameAttributes = new Set(['aria-label', 'aria-labelledby', 'title']);
+        return {
+          JSXOpeningElement(node) {
+            if (node.name.type !== 'JSXIdentifier' || node.name.name !== 'IconButton') return;
+            if (
+              node.attributes.some(
+                (attribute) =>
+                  attribute.type === 'JSXAttribute' &&
+                  nameAttributes.has(attribute.name.name) &&
+                  attribute.value &&
+                  (attribute.value.type !== 'Literal' || String(attribute.value.value).trim().length > 0)
+              )
+            )
+              return;
+            const tooltip = node.parent?.parent?.openingElement;
+            if (
+              tooltip?.name.type === 'JSXIdentifier' &&
+              tooltip.name.name === 'Tooltip' &&
+              tooltip.attributes.some((attribute) => {
+                if (attribute.type !== 'JSXAttribute' || attribute.name.name !== 'title') return false;
+                const value =
+                  attribute.value?.type === 'JSXExpressionContainer' ? attribute.value.expression : attribute.value;
+                return value?.type === 'Literal' && typeof value.value === 'string' && value.value.trim().length > 0;
+              })
+            )
+              return;
+            context.report({ node, messageId: 'name' });
+          }
+        };
+      }
+    },
     'no-color-literals': {
       meta: {
         type: 'problem',

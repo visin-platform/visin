@@ -7,6 +7,7 @@ export interface EditorPrefs {
   brushDiameter: number;
   maskOpacity: number;
   overlays: { lidar: boolean; radar: boolean };
+  shortcutsEnabled: boolean;
 }
 
 const DEFAULTS: EditorPrefs = {
@@ -14,7 +15,8 @@ const DEFAULTS: EditorPrefs = {
   classKey: null,
   brushDiameter: 24,
   maskOpacity: 0.55,
-  overlays: { lidar: false, radar: false }
+  overlays: { lidar: false, radar: false },
+  shortcutsEnabled: true
 };
 
 const key = (jobId: string): string => `visin-label-editor:${jobId}`;

@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { renderPage } from '../test/render';
 import Runs from './RunsPage';
 import { admin } from '../services/admin';
+import { expectNoAxeViolations } from '@visin/frontend-core/testing';
 
 vi.mock('../services/admin', () => ({ admin: vi.fn() }));
 const ADA = '1'.repeat(24);
@@ -77,6 +78,7 @@ it('lists each question with its status and times in a 24-hour clock', async () 
   renderPage(<Runs />);
   expect(await screen.findByText('running')).toBeInTheDocument();
   expect(screen.getByText(/2026, \d\d:\d\d$/)).toBeInTheDocument();
+  await expectNoAxeViolations(document.body);
 });
 
 it('says so, instead of drawing an empty table, when there is nothing in the period', async () => {
@@ -89,7 +91,7 @@ it('says so, instead of drawing an empty table, when there is nothing in the per
 
 it('cancels a running question', async () => {
   renderPage(<Runs />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Cancel run' }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Cancel run / }));
   await waitFor(() => expect(admin).toHaveBeenCalledWith('/vivi/admin/runs/r1/cancel', 'POST'));
 });
 

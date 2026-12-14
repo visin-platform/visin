@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import ApiKeysTab from './ApiKeysTab';
-import { API_KEY_SCOPES, ApiKey } from '../../types/apiKey';
+import { API_KEY_SCOPES, ApiKey, SCOPE_DESCRIPTIONS } from '../../types/apiKey';
+import { expectNoAxeViolations } from '@visin/frontend-core/testing';
 
 // vi.mock factories are hoisted above module scope, so the mock object has to
 // be created inside vi.hoisted to exist by the time the factory runs.
@@ -74,6 +75,15 @@ describe('list states', () => {
     expect(await screen.findByText(/not enabled on this deployment/i)).toBeInTheDocument();
   });
 
+  it('loads the list again on Retry', async () => {
+    mockedService.list.mockRejectedValueOnce(new Error('Keys are unavailable.'));
+    renderTab();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByText('Claude Code')).toBeInTheDocument();
+  });
+
   it('shows the prefix but never a usable key', async () => {
     renderTab();
 
@@ -120,6 +130,7 @@ describe('list states', () => {
     expect(await screen.findByText(/last used/i)).toBeInTheDocument();
     expect(screen.getByText(/expires/i)).toBeInTheDocument();
     expect(screen.getByText('future:scope')).toBeInTheDocument();
+    await expectNoAxeViolations(document.body);
   });
 
   it.each([
@@ -138,9 +149,9 @@ describe('list states', () => {
     renderTab();
 
     await screen.findByText('Claude Code');
-    expect(screen.queryByRole('button', { name: /revoke claude code/i })).not.toBeInTheDocument();
-    // Deleting one is still how you tidy it away.
-    expect(screen.getByRole('button', { name: /delete claude code/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'More actions for Claude Code' }));
+    expect(screen.queryByRole('menuitem', { name: /revoke claude code/i })).not.toBeInTheDocument();
+    expect(await screen.findByRole('menuitem', { name: /delete claude code/i })).toBeInTheDocument();
   });
 });
 
@@ -149,10 +160,10 @@ describe('creating a key', () => {
     renderTab();
     await openCreateDialog();
 
-    expect(screen.getByLabelText('vision:read')).toBeChecked();
-    expect(screen.getByLabelText('dataset:read')).toBeChecked();
-    expect(screen.getByLabelText('vision:write')).not.toBeChecked();
-    expect(screen.getByLabelText('label:write')).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: SCOPE_DESCRIPTIONS['vision:read'].label })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: SCOPE_DESCRIPTIONS['dataset:read'].label })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: SCOPE_DESCRIPTIONS['vision:write'].label })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: SCOPE_DESCRIPTIONS['label:write'].label })).not.toBeChecked();
   });
 
   it('offers every scope the backend defines, including analysis', async () => {
@@ -162,7 +173,7 @@ describe('creating a key', () => {
     await openCreateDialog();
 
     for (const scope of API_KEY_SCOPES) {
-      expect(screen.getByLabelText(scope)).toBeInTheDocument();
+      expect(screen.getByRole('checkbox', { name: SCOPE_DESCRIPTIONS[scope].label })).toBeInTheDocument();
     }
   });
 
@@ -187,8 +198,8 @@ describe('creating a key', () => {
     await openCreateDialog();
 
     fireEvent.change(screen.getByLabelText(/what is it for/i), { target: { value: 'Script' } });
-    fireEvent.click(screen.getByLabelText('vision:read'));
-    fireEvent.click(screen.getByLabelText('dataset:read'));
+    fireEvent.click(screen.getByRole('checkbox', { name: SCOPE_DESCRIPTIONS['vision:read'].label }));
+    fireEvent.click(screen.getByRole('checkbox', { name: SCOPE_DESCRIPTIONS['dataset:read'].label }));
 
     expect(screen.getByRole('button', { name: /create key/i })).toBeDisabled();
   });
@@ -198,7 +209,7 @@ describe('creating a key', () => {
     await openCreateDialog();
 
     fireEvent.change(screen.getByLabelText(/what is it for/i), { target: { value: 'Script' } });
-    fireEvent.click(screen.getByLabelText('vision:write'));
+    fireEvent.click(screen.getByRole('checkbox', { name: SCOPE_DESCRIPTIONS['vision:write'].label }));
     fireEvent.click(screen.getByRole('button', { name: /create key/i }));
 
     await waitFor(() =>
@@ -231,12 +242,12 @@ describe('creating a key', () => {
     await openCreateDialog();
 
     fireEvent.change(screen.getByLabelText(/what is it for/i), { target: { value: 'Script' } });
-    fireEvent.click(screen.getByLabelText('vision:write'));
+    fireEvent.click(screen.getByRole('checkbox', { name: SCOPE_DESCRIPTIONS['vision:write'].label }));
     fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
 
     await openCreateDialog();
     expect(screen.getByLabelText(/what is it for/i)).toHaveValue('');
-    expect(screen.getByLabelText('vision:write')).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: SCOPE_DESCRIPTIONS['vision:write'].label })).not.toBeChecked();
     expect(mockedService.create).not.toHaveBeenCalled();
   });
 
@@ -318,7 +329,10 @@ describe('revoking and deleting', () => {
   it('confirms before revoking, and says what it will break', async () => {
     renderTab();
 
-    fireEvent.click(await screen.findByRole('button', { name: /revoke claude code/i }));
+    const menuButton = await screen.findByRole('button', { name: 'More actions for Claude Code' });
+    menuButton.focus();
+    fireEvent.click(menuButton);
+    fireEvent.click(await screen.findByRole('menuitem', { name: /revoke claude code/i }));
 
     expect(await screen.findByText(/revoke claude code\?/i)).toBeInTheDocument();
     expect(screen.getByText(/stops working immediately/i)).toBeInTheDocument();
@@ -330,7 +344,10 @@ describe('revoking and deleting', () => {
   it('warns that deleting cannot be undone', async () => {
     renderTab();
 
-    fireEvent.click(await screen.findByRole('button', { name: /delete claude code/i }));
+    const menuButton = await screen.findByRole('button', { name: 'More actions for Claude Code' });
+    menuButton.focus();
+    fireEvent.click(menuButton);
+    fireEvent.click(await screen.findByRole('menuitem', { name: /delete claude code/i }));
 
     expect(await screen.findByText(/cannot be undone/i)).toBeInTheDocument();
 
@@ -341,18 +358,25 @@ describe('revoking and deleting', () => {
   it('does nothing when the confirmation is dismissed', async () => {
     renderTab();
 
-    fireEvent.click(await screen.findByRole('button', { name: /delete claude code/i }));
+    const menuButton = await screen.findByRole('button', { name: 'More actions for Claude Code' });
+    menuButton.focus();
+    fireEvent.click(menuButton);
+    fireEvent.click(await screen.findByRole('menuitem', { name: /delete claude code/i }));
     fireEvent.click(await screen.findByRole('button', { name: /cancel/i }));
 
     await waitFor(() => expect(screen.queryByText(/cannot be undone/i)).not.toBeInTheDocument());
     expect(mockedService.remove).not.toHaveBeenCalled();
+    await waitFor(() => expect(menuButton).toHaveFocus());
   });
 
   it("surfaces auth-service's message when a mutation is refused", async () => {
     mockedService.revoke.mockRejectedValue(new Error('API key not found'));
     renderTab();
 
-    fireEvent.click(await screen.findByRole('button', { name: /revoke claude code/i }));
+    const menuButton = await screen.findByRole('button', { name: 'More actions for Claude Code' });
+    menuButton.focus();
+    fireEvent.click(menuButton);
+    fireEvent.click(await screen.findByRole('menuitem', { name: /revoke claude code/i }));
     fireEvent.click(await screen.findByRole('button', { name: 'Revoke' }));
 
     expect(await screen.findByText('API key not found')).toBeInTheDocument();

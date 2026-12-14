@@ -34,8 +34,9 @@ export interface UseVoiceRecorderResult {
    * to 1. Empty where the browser cannot measure it.
    */
   levels: number[];
-  /** Why the last start failed, in words for the person. Clears itself after a while. */
+  /** Why the last start failed. Cleared on retry or on explicit dismissal. */
   error: string | null;
+  clearError: () => void;
   start: () => Promise<void>;
   /** Ends the recording and hands it over. Null for one too short to be meant. */
   stop: () => Promise<VoiceRecording | null>;
@@ -51,8 +52,6 @@ const TICK_MS = 100;
 
 /** Bars kept for the meter: four seconds of them. */
 const LEVEL_COUNT = 40;
-
-const ERROR_MS = 6000;
 
 interface Meter {
   read: () => number;
@@ -132,12 +131,6 @@ export function useVoiceRecorder(
   useEffect(() => {
     endedHandler.current = onEnded;
   });
-
-  useEffect(() => {
-    if (!error) return;
-    const timer = setTimeout(() => setError(null), ERROR_MS);
-    return () => clearTimeout(timer);
-  }, [error]);
 
   const release = useCallback(() => {
     if (ticker.current) clearInterval(ticker.current);
@@ -269,5 +262,15 @@ export function useVoiceRecorder(
   // Leaving the conversation mid-recording drops it and lets go of the mic.
   useEffect(() => cancel, [cancel]);
 
-  return { supported: format !== null, state, elapsedMs, levels, error, start, stop, cancel };
+  return {
+    supported: format !== null,
+    state,
+    elapsedMs,
+    levels,
+    error,
+    clearError: () => setError(null),
+    start,
+    stop,
+    cancel
+  };
 }

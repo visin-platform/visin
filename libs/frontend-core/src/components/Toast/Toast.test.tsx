@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { ToastHost } from './ToastHost';
 import { showToast, useToast } from './toast';
+import { expectNoAxeViolations } from '../../testing';
 
 afterEach(() => vi.useRealTimers());
 
@@ -32,6 +33,7 @@ describe('toasts', () => {
 
     act(() => showToast('Could not save', 'error'));
     fireEvent.click(document.body);
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
     expect(screen.getByRole('alert')).toHaveTextContent('Could not save');
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
@@ -45,4 +47,10 @@ describe('toasts', () => {
     expect(removed).toHaveBeenCalledWith('visin:toast', expect.any(Function));
     removed.mockRestore();
   });
+});
+
+it.each(['success', 'error'] as const)('has no accessibility violations while a %s notice is up', async (severity) => {
+  const { baseElement } = render(<ToastHost />);
+  act(() => showToast('Saved', severity));
+  await expectNoAxeViolations(baseElement, { rules: { region: { enabled: false } } });
 });

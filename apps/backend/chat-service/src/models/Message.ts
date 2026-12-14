@@ -1,4 +1,5 @@
 import { Schema, model } from 'mongoose';
+import { MAX_CAPTION_LENGTH, MAX_TRANSCRIPT_LENGTH } from '../validation/attachmentSchemas';
 
 const assistantRequestSchema = new Schema(
   {
@@ -80,7 +81,18 @@ const messageSchema = new Schema(
             name: { type: String, required: true, maxlength: 200 },
             mime: { type: String, required: true, maxlength: 100 },
             size: { type: Number, required: true },
-            kind: { type: String, enum: ['image', 'video', 'audio', 'file'], required: true }
+            kind: { type: String, enum: ['image', 'video', 'audio', 'file'], required: true },
+            transcript: { type: String, maxlength: MAX_TRANSCRIPT_LENGTH },
+            captions: {
+              type: new Schema(
+                {
+                  language: { type: String, required: true, maxlength: 63 },
+                  webVtt: { type: String, required: true, maxlength: MAX_CAPTION_LENGTH }
+                },
+                { _id: false }
+              )
+            },
+            describedVideoId: { type: String, maxlength: 300 }
           },
           { _id: false }
         )

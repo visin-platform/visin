@@ -58,14 +58,23 @@ const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
   onHelp
 }) => (
   <>
-    <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 0.5 }}>
+    <Stack
+      direction="row"
+      spacing={{ xs: 0.5, sm: 1.5 }}
+      useFlexGap
+      sx={{ alignItems: 'center', flexWrap: 'wrap', mb: 0.5 }}
+    >
       <IconButton component={Link} to={`/jobs/${jobId}`} aria-label="back to job" size="small">
         <ArrowBack />
       </IconButton>
-      <Typography variant="h6" sx={{ fontWeight: 700, flexGrow: 1 }} noWrap>
+      <Typography
+        component="h1"
+        variant="h6"
+        sx={{ fontWeight: 700, flex: { xs: '1 1 75%', sm: '1 1 10rem' }, minWidth: 0, overflowWrap: 'anywhere' }}
+      >
         {jobName}
       </Typography>
-      {stratum && <Chip size="small" label={stratum} />}
+      {stratum && <Chip size="small" label={stratum} sx={{ maxWidth: '100%' }} />}
       {stem && (
         <Tooltip title={linkCopied ? 'Link copied' : 'Copy a link to this frame'}>
           <Chip
@@ -73,8 +82,10 @@ const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
             variant="outlined"
             icon={<LinkOutlined />}
             label={stem}
+            aria-label={`${stem}, copy link to frame`}
             onClick={onCopyLink}
             color={linkCopied ? 'success' : 'default'}
+            sx={{ maxWidth: '100%' }}
           />
         </Tooltip>
       )}
@@ -91,7 +102,7 @@ const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
             </IconButton>
           </span>
         </Tooltip>
-        <Typography variant="body2" sx={{ color: 'text.secondary', minWidth: 84, textAlign: 'center' }}>
+        <Typography variant="body2" sx={{ color: 'text.secondary', minWidth: { xs: 40, sm: 84 }, textAlign: 'center' }}>
           {position ? `${position.index + 1} / ${position.total}` : '—'}
         </Typography>
         <Tooltip title="Next frame (→)">
@@ -134,7 +145,13 @@ const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
         </IconButton>
       </Tooltip>
     </Stack>
-    <LinearProgress variant="determinate" value={total ? Math.min(100, (done / total) * 100) : 0} sx={{ mb: 1 }} />
+    <LinearProgress
+      aria-label="Labeling progress"
+      aria-valuetext={`${done} of ${total} frames finished`}
+      variant="determinate"
+      value={total ? Math.min(100, (done / total) * 100) : 0}
+      sx={{ mb: 1 }}
+    />
   </>
 );
 

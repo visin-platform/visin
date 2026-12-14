@@ -1,6 +1,6 @@
 import { Button, CircularProgress } from '@mui/material';
-import { Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
-import { ApiError, AppLayout, type AppLayoutSiteLink } from '@visin/frontend-core';
+import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
+import { ApiError, AppLayout, type AppLayoutSiteLink, usePageTitle } from '@visin/frontend-core';
 import { useConfig } from './config/ConfigProvider';
 import { useAuth } from './contexts/AuthContext';
 import { LEGACY_VIEWS, NAV_GROUPS } from './config/nav';
@@ -23,6 +23,9 @@ function Home() {
 }
 
 function Admin() {
+  const { pathname } = useLocation();
+  const sectionName = NAV_GROUPS.flatMap((group) => group.items).find((item) => item.path === pathname)?.text;
+  usePageTitle(sectionName ? `${sectionName} · Visin Administration` : 'Visin Administration');
   const config = useConfig();
   const { user, logout } = useAuth();
   const siteLinks: AppLayoutSiteLink[] = [

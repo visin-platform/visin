@@ -2,16 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { Box, Button, Fab, Typography } from '@mui/material';
 import { livePalette, mainAction } from '../../theme';
-import { FAB_CLEARANCE_VAR, TAB_BAR_HEIGHT, useCompactLayout } from './layout';
-
-const visuallyHidden = {
-  position: 'absolute',
-  width: '1px',
-  height: '1px',
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
-  whiteSpace: 'nowrap'
-} as const;
+import { FAB_CLEARANCE_VAR, TAB_BAR_HEIGHT, useCompactLayout, visuallyHidden } from './layout';
 
 export interface PageAction {
   label: string;
@@ -107,7 +98,8 @@ export function PageHeader({ title, subtitle, actions, primaryAction, hideTitleO
     ));
 
   const controls = (actions || (primary && !compact)) && (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
+    // Never wider than the header: several controls wrap rather than push the page sideways.
+    <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1, flexShrink: 0, maxWidth: '100%' }}>
       {actions}
       {!compact && primary}
     </Box>

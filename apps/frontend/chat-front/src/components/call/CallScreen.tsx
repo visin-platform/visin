@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import IconButton from '@mui/material/IconButton';
+import Modal from '@mui/material/Modal';
 import Typography from '@mui/material/Typography';
 import CallIcon from '@mui/icons-material/Call';
 import CallEndIcon from '@mui/icons-material/CallEnd';
@@ -16,6 +17,8 @@ import StopScreenShareIcon from '@mui/icons-material/StopScreenShare';
 import VideocamIcon from '@mui/icons-material/Videocam';
 import VideocamOffIcon from '@mui/icons-material/VideocamOff';
 import FlipCameraAndroidIcon from '@mui/icons-material/FlipCameraAndroid';
+import VisibilityIcon from '@mui/icons-material/Visibility';
+import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import type { ReactNode } from 'react';
 import { livePalette, onImage, tint } from '@visin/frontend-core';
@@ -380,6 +383,12 @@ export function CallScreen({
   // Tapping their picture clears the name and buttons off it, and tapping again brings them back.
   // Nothing to hide them from without a picture, so they come back when it goes.
   const [controlsHidden, setControlsHidden] = useState(false);
+  const controlsId = useId();
+  const controlsToggle = useRef<HTMLButtonElement>(null);
+  const toggleControls = () => {
+    if (!controlsHidden) controlsToggle.current?.focus();
+    setControlsHidden(!controlsHidden);
+  };
   useEffect(() => {
     if (!viewing) setControlsHidden(false);
   }, [viewing]);
@@ -391,8 +400,7 @@ export function CallScreen({
           transition: 'opacity 200ms',
           opacity: controlsHidden ? 0 : 1,
           pointerEvents: controlsHidden ? 'none' : 'auto',
-          // Reached by keyboard while hidden, it shows again rather than being pressed unseen.
-          '&:focus-within': { opacity: 1 }
+          visibility: controlsHidden ? 'hidden' : 'visible'
         }
       : null)
   } as const;
@@ -427,6 +435,7 @@ export function CallScreen({
   // switching between the bar and the full screen never interrupts the sound.
   return (
     <>
+      {/* oxlint-disable-next-line jsx-a11y/media-has-caption -- Task 13 tracks alternatives for the live call stream. */}
       <audio ref={audioRef} autoPlay playsInline />
       {onSelectMicrophone && (
         <AudioSettings
@@ -455,228 +464,262 @@ export function CallScreen({
           onExpand={onExpand}
         />
       ) : (
-        <Box
-          role="dialog"
-          aria-label={`Call with ${name}`}
-          sx={{
-            position: 'fixed',
-            inset: 0,
-            // Above MUI's dialogs, snackbars and tooltips: nothing else belongs on
-            // top of a call.
-            zIndex: 1600,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            px: 3,
-            pt: 'calc(env(safe-area-inset-top) + 72px)',
-            pb: 'calc(env(safe-area-inset-bottom) + 56px)',
-            ...stageBackground,
-            color: onImage.ink
-          }}
-        >
-          {/* The stage: their picture under everything else, edge to edge, as a phone call shows it. Their
-            screen is shown whole (it is read, not filled to the edges); their camera fills the screen when
-            it is the same way round. Tapping it clears the controls off it. */}
-          {viewing && (
-            <Box
-              data-testid="call-stage"
-              onClick={() => setControlsHidden((hidden) => !hidden)}
-              sx={{ position: 'absolute', inset: 0, zIndex: 0, bgcolor: onImage.backdrop }}
-            >
-              {theirScreen ? (
-                <LiveVideo stream={theirScreen} label={`${name}’s screen`} fit="contain" sx={{ borderRadius: 0 }} />
-              ) : (
-                <LiveVideo stream={theirCamera} label={`${name}’s camera`} fit="camera" sx={{ borderRadius: 0 }} />
-              )}
-            </Box>
-          )}
-          {/* Shade at the top and bottom, so white text and buttons read over a bright picture. */}
-          {viewing && (
-            <Box
-              aria-hidden
-              sx={{
-                ...overStage,
-                position: 'absolute',
-                inset: 0,
-                pointerEvents: 'none',
-                background: `linear-gradient(to bottom, ${onImage.scrim} 0%, transparent 22%, transparent 65%, ${onImage.scrimStrong} 100%)`
-              }}
-            />
-          )}
-
-          {onSelectMicrophone && state.phase !== 'ended' && (
-            <IconButton
-              aria-label="Call audio settings"
-              onClick={() => setAudioOpen(true)}
-              sx={{
-                ...overStage,
-                position: 'absolute',
-                top: 'calc(env(safe-area-inset-top) + 12px)',
-                right: 12,
-                color: onImage.ink
-              }}
-            >
-              <HeadsetMicIcon />
-            </IconButton>
-          )}
-
-          {onMinimize && (talking || state.phase === 'outgoing') && (
-            <IconButton
-              aria-label="Minimize call"
-              onClick={onMinimize}
-              sx={{
-                ...overStage,
-                position: 'absolute',
-                top: 'calc(env(safe-area-inset-top) + 12px)',
-                left: 12,
-                color: onImage.ink
-              }}
-            >
-              <CloseFullscreenIcon />
-            </IconButton>
-          )}
-
+        <Modal open hideBackdrop sx={{ zIndex: 1600 }}>
           <Box
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Call with ${name}`}
             sx={{
-              ...overStage,
+              position: 'fixed',
+              inset: 0,
+              // Above MUI's dialogs, snackbars and tooltips: nothing else belongs on
+              // top of a call.
+              zIndex: 1600,
               display: 'flex',
-              flexDirection: viewing ? 'row' : 'column',
+              flexDirection: 'column',
               alignItems: 'center',
-              gap: viewing ? 1.5 : 2,
-              textAlign: viewing ? 'left' : 'center'
+              justifyContent: 'space-between',
+              px: { xs: 1.5, sm: 3 },
+              pt: 'calc(env(safe-area-inset-top) + 72px)',
+              pb: 'calc(env(safe-area-inset-bottom) + 56px)',
+              ...stageBackground,
+              color: onImage.ink
             }}
           >
-            <PersonAvatar name={name} picture={state.peer?.picture ?? null} size={viewing ? 40 : 112} />
-            <Box>
-              <Typography variant={viewing ? 'subtitle1' : 'h5'} sx={{ fontWeight: 600 }}>
-                {name}
-              </Typography>
-              <Typography
-                variant="body1"
-                aria-live="polite"
-                sx={{ color: SOFT_INK, fontVariantNumeric: 'tabular-nums', maxWidth: 320 }}
+            {/* The stage: their picture under everything else, edge to edge, as a phone call shows it. Their
+            screen is shown whole (it is read, not filled to the edges); their camera fills the screen when
+            it is the same way round. Tapping it clears the controls off it. */}
+            {viewing && (
+              // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- Tapping the video is a shortcut for the adjacent native toggle.
+              <Box
+                data-testid="call-stage"
+                onClick={toggleControls}
+                sx={{ position: 'absolute', inset: 0, zIndex: 0, bgcolor: onImage.backdrop }}
               >
-                {statusText(state, elapsed)}
-              </Typography>
-              {(state.screenMessage ?? state.cameraMessage) && (
-                <Typography role="alert" variant="body2" sx={{ color: 'error.light', maxWidth: 320, mt: 0.5 }}>
-                  {state.screenMessage ?? state.cameraMessage}
-                </Typography>
-              )}
-            </Box>
-          </Box>
+                {theirScreen ? (
+                  <LiveVideo stream={theirScreen} label={`${name}’s screen`} fit="contain" sx={{ borderRadius: 0 }} />
+                ) : (
+                  <LiveVideo stream={theirCamera} label={`${name}’s camera`} fit="camera" sx={{ borderRadius: 0 }} />
+                )}
+              </Box>
+            )}
+            {viewing && (
+              <IconButton
+                ref={controlsToggle}
+                aria-label={controlsHidden ? 'Show call controls' : 'Hide call controls'}
+                aria-expanded={!controlsHidden}
+                aria-controls={controlsId}
+                onClick={toggleControls}
+                sx={{
+                  position: 'absolute',
+                  zIndex: 2,
+                  top: 'calc(env(safe-area-inset-top) + 12px)',
+                  alignSelf: 'center',
+                  bgcolor: onImage.backdrop,
+                  color: onImage.ink,
+                  '&:hover': { bgcolor: onImage.backdrop },
+                  '&.Mui-focusVisible': { outline: '2px solid currentColor', outlineOffset: -3 }
+                }}
+              >
+                {controlsHidden ? <VisibilityIcon /> : <VisibilityOffIcon />}
+              </IconButton>
+            )}
+            {/* Shade at the top and bottom, so white text and buttons read over a bright picture. */}
+            {viewing && (
+              <Box
+                aria-hidden
+                sx={{
+                  ...overStage,
+                  position: 'absolute',
+                  inset: 0,
+                  pointerEvents: 'none',
+                  background: `linear-gradient(to bottom, ${onImage.scrim} 0%, transparent 22%, transparent 65%, ${onImage.scrimStrong} 100%)`
+                }}
+              />
+            )}
 
-          {/* Small pictures: you, and their camera when their screen has the stage. Over the stage they sit in
-            the corner above the buttons, and stay when the controls are cleared: you still want to see yourself.
-            Without a stage they sit in a row above the buttons. */}
-          {(ownCamera || (theirScreen && theirCamera)) && (
+            {onSelectMicrophone && state.phase !== 'ended' && (
+              <IconButton
+                aria-label="Call audio settings"
+                onClick={() => setAudioOpen(true)}
+                sx={{
+                  ...overStage,
+                  position: 'absolute',
+                  top: 'calc(env(safe-area-inset-top) + 12px)',
+                  right: 12,
+                  color: onImage.ink
+                }}
+              >
+                <HeadsetMicIcon />
+              </IconButton>
+            )}
+
+            {onMinimize && (talking || state.phase === 'outgoing') && (
+              <IconButton
+                aria-label="Minimize call"
+                onClick={onMinimize}
+                sx={{
+                  ...overStage,
+                  position: 'absolute',
+                  top: 'calc(env(safe-area-inset-top) + 12px)',
+                  left: 12,
+                  color: onImage.ink
+                }}
+              >
+                <CloseFullscreenIcon />
+              </IconButton>
+            )}
+
             <Box
               sx={{
+                ...overStage,
                 display: 'flex',
-                gap: 1,
-                ...(viewing
-                  ? {
-                      position: 'absolute',
-                      zIndex: 1,
-                      right: 12,
-                      // Clear of the buttons: 68 for the button, 8 and 20 for its label, and 16 to spare.
-                      bottom: 'calc(env(safe-area-inset-bottom) + 56px + 112px)',
-                      flexDirection: 'column',
-                      '& > *': { width: { xs: 96, sm: 160 }, height: { xs: 128, sm: 120 } }
-                    }
-                  : { justifyContent: 'center', mb: 2, height: 96, '& > *': { width: 128, height: '100%' } })
+                flexDirection: viewing ? 'row' : 'column',
+                alignItems: 'center',
+                gap: viewing ? 1.5 : 2,
+                textAlign: viewing ? 'left' : 'center'
               }}
             >
-              {theirScreen && theirCamera && (
-                <Box sx={{ boxShadow: `0 4px 16px ${onImage.scrimStrong}`, borderRadius: 1.5 }}>
-                  <LiveVideo stream={theirCamera} label={`${name}’s camera`} />
-                </Box>
-              )}
-              {ownCamera && (
-                <Box sx={{ position: 'relative', boxShadow: `0 4px 16px ${onImage.scrimStrong}`, borderRadius: 1.5 }}>
-                  {/* Mirrored when it faces you, as a mirror would show you; the back camera shows the world as it is. */}
-                  <LiveVideo stream={ownCamera} label="Your camera" mirror={state.cameraFacing === 'user'} />
-                  {onFlipCamera && state.canFlipCamera && (
-                    <IconButton
-                      aria-label="Flip camera"
-                      size="small"
-                      onClick={onFlipCamera}
-                      sx={{
+              <PersonAvatar name={name} picture={state.peer?.picture ?? null} size={viewing ? 40 : 112} />
+              <Box>
+                <Typography variant={viewing ? 'subtitle1' : 'h5'} sx={{ fontWeight: 600 }}>
+                  {name}
+                </Typography>
+                <Typography
+                  variant="body1"
+                  aria-live="polite"
+                  sx={{ color: SOFT_INK, fontVariantNumeric: 'tabular-nums', maxWidth: 320 }}
+                >
+                  {statusText(state, elapsed)}
+                </Typography>
+                {(state.screenMessage ?? state.cameraMessage) && (
+                  <Typography role="alert" variant="body2" sx={{ color: 'error.light', maxWidth: 320, mt: 0.5 }}>
+                    {state.screenMessage ?? state.cameraMessage}
+                  </Typography>
+                )}
+              </Box>
+            </Box>
+
+            {/* Small pictures: you, and their camera when their screen has the stage. Over the stage they sit in
+            the corner above the buttons, and stay when the controls are cleared: you still want to see yourself.
+            Without a stage they sit in a row above the buttons. */}
+            {(ownCamera || (theirScreen && theirCamera)) && (
+              <Box
+                sx={{
+                  display: 'flex',
+                  gap: 1,
+                  ...(viewing
+                    ? {
                         position: 'absolute',
-                        right: 4,
-                        bottom: 4,
-                        color: onImage.ink,
-                        bgcolor: onImage.scrim,
-                        '&:hover': { bgcolor: onImage.scrimStrong }
-                      }}
+                        zIndex: 1,
+                        right: 12,
+                        // Clear of the buttons: 68 for the button, 8 and 20 for its label, and 16 to spare.
+                        bottom: 'calc(env(safe-area-inset-bottom) + 56px + 112px)',
+                        flexDirection: 'column',
+                        '& > *': { width: { xs: 96, sm: 160 }, height: { xs: 128, sm: 120 } }
+                      }
+                    : { justifyContent: 'center', mb: 2, height: 96, '& > *': { width: 128, height: '100%' } })
+                }}
+              >
+                {theirScreen && theirCamera && (
+                  <Box sx={{ boxShadow: `0 4px 16px ${onImage.scrimStrong}`, borderRadius: 1.5 }}>
+                    <LiveVideo stream={theirCamera} label={`${name}’s camera`} />
+                  </Box>
+                )}
+                {ownCamera && (
+                  <Box sx={{ position: 'relative', boxShadow: `0 4px 16px ${onImage.scrimStrong}`, borderRadius: 1.5 }}>
+                    {/* Mirrored when it faces you, as a mirror would show you; the back camera shows the world as it is. */}
+                    <LiveVideo stream={ownCamera} label="Your camera" mirror={state.cameraFacing === 'user'} />
+                    {onFlipCamera && state.canFlipCamera && (
+                      <IconButton
+                        aria-label="Flip camera"
+                        size="small"
+                        onClick={onFlipCamera}
+                        sx={{
+                          position: 'absolute',
+                          right: 4,
+                          bottom: 4,
+                          color: onImage.ink,
+                          bgcolor: onImage.scrim,
+                          '&:hover': { bgcolor: onImage.scrimStrong }
+                        }}
+                      >
+                        <FlipCameraAndroidIcon fontSize="small" />
+                      </IconButton>
+                    )}
+                  </Box>
+                )}
+              </Box>
+            )}
+
+            <Box
+              id={controlsId}
+              sx={{
+                ...overStage,
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: { xs: 1.5, sm: 6 },
+                justifyContent: 'center'
+              }}
+            >
+              {state.phase === 'incoming' && (
+                <>
+                  <RoundButton label="Decline" color={RED} onClick={onDecline}>
+                    <CallEndIcon />
+                  </RoundButton>
+                  <RoundButton label="Answer" color={GREEN} onClick={onAccept}>
+                    <CallIcon />
+                  </RoundButton>
+                </>
+              )}
+
+              {(talking || state.phase === 'outgoing') && (
+                <>
+                  {talking && (
+                    <RoundButton
+                      label={state.muted ? 'Unmute' : 'Mute'}
+                      color={state.muted ? onImage.ink : GLASS}
+                      onClick={onToggleMute}
                     >
-                      <FlipCameraAndroidIcon fontSize="small" />
-                    </IconButton>
+                      {state.muted ? <MicOffIcon sx={{ color: onImage.backdrop }} /> : <MicIcon />}
+                    </RoundButton>
                   )}
-                </Box>
+                  {state.phase === 'active' && onToggleCamera && (
+                    <RoundButton
+                      label={state.cameraOn ? 'Camera off' : 'Camera on'}
+                      color={state.cameraOn ? onImage.ink : GLASS}
+                      onClick={onToggleCamera}
+                    >
+                      {state.cameraOn ? <VideocamIcon sx={{ color: onImage.backdrop }} /> : <VideocamOffIcon />}
+                    </RoundButton>
+                  )}
+                  {state.phase === 'active' && onToggleScreen && (
+                    <RoundButton
+                      label={state.sharingScreen ? 'Stop sharing' : 'Share screen'}
+                      color={state.sharingScreen ? onImage.ink : GLASS}
+                      onClick={onToggleScreen}
+                    >
+                      {state.sharingScreen ? (
+                        <StopScreenShareIcon sx={{ color: onImage.backdrop }} />
+                      ) : (
+                        <ScreenShareIcon />
+                      )}
+                    </RoundButton>
+                  )}
+                  <RoundButton label="End" color={RED} onClick={onHangUp}>
+                    <CallEndIcon />
+                  </RoundButton>
+                </>
+              )}
+
+              {state.phase === 'ended' && (
+                <RoundButton label="Close" color={GLASS} onClick={onDismiss}>
+                  <CallEndIcon />
+                </RoundButton>
               )}
             </Box>
-          )}
-
-          <Box sx={{ ...overStage, display: 'flex', gap: 6, justifyContent: 'center' }}>
-            {state.phase === 'incoming' && (
-              <>
-                <RoundButton label="Decline" color={RED} onClick={onDecline}>
-                  <CallEndIcon />
-                </RoundButton>
-                <RoundButton label="Answer" color={GREEN} onClick={onAccept}>
-                  <CallIcon />
-                </RoundButton>
-              </>
-            )}
-
-            {(talking || state.phase === 'outgoing') && (
-              <>
-                {talking && (
-                  <RoundButton
-                    label={state.muted ? 'Unmute' : 'Mute'}
-                    color={state.muted ? onImage.ink : GLASS}
-                    onClick={onToggleMute}
-                  >
-                    {state.muted ? <MicOffIcon sx={{ color: onImage.backdrop }} /> : <MicIcon />}
-                  </RoundButton>
-                )}
-                {state.phase === 'active' && onToggleCamera && (
-                  <RoundButton
-                    label={state.cameraOn ? 'Camera off' : 'Camera on'}
-                    color={state.cameraOn ? onImage.ink : GLASS}
-                    onClick={onToggleCamera}
-                  >
-                    {state.cameraOn ? <VideocamIcon sx={{ color: onImage.backdrop }} /> : <VideocamOffIcon />}
-                  </RoundButton>
-                )}
-                {state.phase === 'active' && onToggleScreen && (
-                  <RoundButton
-                    label={state.sharingScreen ? 'Stop sharing' : 'Share screen'}
-                    color={state.sharingScreen ? onImage.ink : GLASS}
-                    onClick={onToggleScreen}
-                  >
-                    {state.sharingScreen ? (
-                      <StopScreenShareIcon sx={{ color: onImage.backdrop }} />
-                    ) : (
-                      <ScreenShareIcon />
-                    )}
-                  </RoundButton>
-                )}
-                <RoundButton label="End" color={RED} onClick={onHangUp}>
-                  <CallEndIcon />
-                </RoundButton>
-              </>
-            )}
-
-            {state.phase === 'ended' && (
-              <RoundButton label="Close" color={GLASS} onClick={onDismiss}>
-                <CallEndIcon />
-              </RoundButton>
-            )}
           </Box>
-        </Box>
+        </Modal>
       )}
     </>
   );

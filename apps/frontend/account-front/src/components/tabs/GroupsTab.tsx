@@ -55,7 +55,9 @@ const GroupsTab: React.FC = () => {
   // group-service returns a specific message for each rejection (last owner,
   // duplicate member, insufficient role) — surface it rather than a generic
   // "something went wrong".
-  const mutationError = mutations.find((mutation) => mutation.error)?.error;
+  const mutationError = mutations.find(
+    (mutation) => mutation.error && (mutation !== createGroup || !createOpen)
+  )?.error;
 
   const confirmCopy = (pending: PendingConfirm) => {
     switch (pending.kind) {
@@ -161,7 +163,11 @@ const GroupsTab: React.FC = () => {
       <CreateGroupDialog
         open={createOpen}
         busy={createGroup.isPending}
-        onClose={() => setCreateOpen(false)}
+        error={createGroup.error?.message}
+        onClose={() => {
+          createGroup.reset();
+          setCreateOpen(false);
+        }}
         onCreate={(name) => createGroup.mutate(name, { onSuccess: () => setCreateOpen(false) })}
       />
 

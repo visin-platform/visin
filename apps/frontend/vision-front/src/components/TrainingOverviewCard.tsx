@@ -8,7 +8,6 @@ import {
   Grid,
   Stack,
   useTheme,
-  Tooltip,
   Link,
   Button,
   Collapse
@@ -27,7 +26,7 @@ import {
   Timer as TimerIcon,
   ExpandMore as ExpandMoreIcon
 } from '@mui/icons-material';
-import { livePalette, tint, useCompactLayout } from '@visin/frontend-core';
+import { CopyButton, livePalette, tint, useCompactLayout } from '@visin/frontend-core';
 import { Training, Epoch } from '../types';
 import type { HubModelReference } from '../types/training';
 import ModelCardDialog from './models/ModelCardDialog';
@@ -127,22 +126,12 @@ const TrainingOverviewCard: React.FC<TrainingOverviewCardProps> = ({ training, e
         >
           {label}
         </Typography>
-        <Tooltip title={copyable ? 'Click to copy' : ''} arrow placement="top">
-          <Typography
-            variant="body2"
-            onClick={() => {
-              if (copyable) navigator.clipboard.writeText(String(value));
-            }}
-            sx={{
-              fontWeight: 500,
-              fontFamily: copyable ? 'monospace' : 'inherit',
-              cursor: copyable ? 'pointer' : 'default',
-              '&:hover': copyable ? { color: 'primary.main' } : {}
-            }}
-          >
+        <Stack direction="row" sx={{ alignItems: 'center', gap: 0.5 }}>
+          <Typography variant="body2" sx={{ fontWeight: 500, fontFamily: copyable ? 'monospace' : 'inherit' }}>
             {value}
           </Typography>
-        </Tooltip>
+          {copyable && <CopyButton text={String(value)} label={`Copy ${label}`} />}
+        </Stack>
       </Box>
     </Box>
   );

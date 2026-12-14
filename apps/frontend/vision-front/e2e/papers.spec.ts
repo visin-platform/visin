@@ -1,4 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
+import { expectReflows } from './reflow';
+import { scanAccessibility } from './axe';
 import { expect, test, type Page, type Route } from '@playwright/test';
 
 /**
@@ -44,7 +45,7 @@ const DETAIL = {
 };
 
 async function mockApi(page: Page) {
-  await page.route(/^http:\/\/localhost:(4010|5001)\//, async (route: Route) => {
+  await page.context().route(/^http:\/\/localhost:(4010|5001)\//, async (route: Route) => {
     const request = route.request();
     const cors = {
       'access-control-allow-origin': request.headers().origin ?? 'http://localhost:3012',
@@ -53,15 +54,28 @@ async function mockApi(page: Page) {
       'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS'
     };
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    const { pathname } = new URL(request.url());
+    const { pathname, searchParams } = new URL(request.url());
     let status = 200;
     let body: unknown = { success: true, data: [] };
     if (pathname === '/api/public/papers') {
+      const current = Number(searchParams.get('page')) || 1;
+      const search = searchParams.get('search');
+      const papers =
+        search === 'missing'
+          ? []
+          : current === 2
+            ? [{ ...CARD, id: 'pa2', title: 'Second page paper' }]
+            : [CARD, { ...CARD, id: 'pa2', title: 'Short title', abstract: undefined }];
       body = {
         success: true,
         data: {
-          papers: [CARD, { ...CARD, id: 'pa2', title: 'Short title', abstract: undefined }],
-          pagination: { page: 1, limit: 12, total: 2, pages: 1 }
+          papers,
+          pagination: {
+            page: current,
+            limit: 12,
+            total: search === 'weather' ? 13 : papers.length,
+            pages: search === 'weather' ? 2 : 1
+          }
         }
       };
     } else if (pathname === '/api/papers/pa1') {
@@ -93,8 +107,47 @@ test.describe('paper pages', () => {
     await expect(page.getByText('Run no longer public')).toBeVisible();
   });
 
+  test('keeps filter history, reports empty results and offers real page links', async ({ page }) => {
+    await page.goto('/papers?q=weather&sort=year&page=2');
+    const search = page.getByRole('searchbox', { name: 'Search papers' });
+    const counts = page.getByRole('status').filter({ hasText: /papers?/ });
+    await expect(search).toHaveValue('weather');
+    await expect(page.getByRole('link', { name: 'Second page paper' })).toBeVisible();
+    await expect(counts).toHaveText('13 papers');
+    const first = page.getByRole('link', { name: /go to page 1/i });
+    await expect(first).toHaveAttribute('href', '/papers?q=weather&sort=year');
+    const newTab = page.context().waitForEvent('page');
+    await first.click({ modifiers: ['Control'] });
+    const opened = await newTab;
+    await expect(opened.getByRole('link', { name: PAPER.title })).toBeVisible();
+    await opened.close();
+
+    await search.fill('missing');
+    await search.press('Enter');
+    await expect(page.getByText('No papers match your search')).toBeVisible();
+    await expect(counts).toHaveText('0 papers');
+    await expect(search).toBeFocused();
+    await page.setViewportSize({ width: 320, height: 740 });
+    const emptyScan = await scanAccessibility(page);
+    expect(emptyScan.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) }))).toEqual(
+      []
+    );
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    const clear = page.getByRole('button', { name: 'Clear filters' });
+    await clear.press('Enter');
+    await expect(page).toHaveURL(/\/papers$/);
+    await expect(counts).toHaveText('2 papers');
+    await expect(clear).toBeFocused();
+    await page.goBack();
+    await expect(search).toHaveValue('missing');
+    await expect(counts).toHaveText('0 papers');
+    await page.goBack();
+    await expect(search).toHaveValue('weather');
+    await expect(page.getByRole('link', { name: 'Second page paper' })).toBeVisible();
+  });
+
   for (const { path, heading, name, titled = true } of PAGES) {
-    test(`${name}: renders, has no serious accessibility problems, and fits a phone`, async ({ page }, testInfo) => {
+    test(`${name}: renders, passes automated WCAG checks, and fits a phone`, async ({ page }, testInfo) => {
       const pageErrors: string[] = [];
       page.on('pageerror', (error) => pageErrors.push(error.message));
 
@@ -107,11 +160,8 @@ test.describe('paper pages', () => {
       const scheme = testInfo.project.name.endsWith('dark') ? 'dark' : 'light';
       await page.screenshot({ path: testInfo.outputPath(`${name}-${scheme}-desktop.png`), fullPage: true });
 
-      const scan = await new AxeBuilder({ page }).analyze();
-      const serious = scan.violations.filter(
-        (violation) => violation.impact === 'serious' || violation.impact === 'critical'
-      );
-      expect(serious.map((violation) => `${violation.id}: ${violation.nodes[0]?.target}`)).toEqual([]);
+      const scan = await scanAccessibility(page);
+      expect(scan.violations.map((violation) => `${violation.id}: ${violation.nodes[0]?.target}`)).toEqual([]);
 
       await page.setViewportSize({ width: 390, height: 844 });
       await page.waitForTimeout(150);
@@ -122,6 +172,7 @@ test.describe('paper pages', () => {
       expect(overflow, 'the page scrolls sideways on a phone').toBeLessThanOrEqual(1);
 
       expect(pageErrors, `Uncaught exceptions: ${pageErrors.join(', ')}`).toEqual([]);
+      await expectReflows(page);
     });
   }
 });

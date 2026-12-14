@@ -1,3 +1,4 @@
+import { expectReflows } from './reflow';
 import { expect, test } from '@playwright/test';
 
 test('visitors see public evidence, accurate counts and a working path into the catalogue', async ({ page }) => {
@@ -115,4 +116,5 @@ test('visitors see public evidence, accurate counts and a working path into the 
   await expect(modelCard.getByText(/Visin · \.onnx · \.pth/)).toBeVisible();
   await expect(modelCard.locator('img')).toHaveAttribute('src', picture);
   await page.screenshot({ path: `/tmp/visin-explore-models-${test.info().project.name}.png` });
+  await expectReflows(page);
 });

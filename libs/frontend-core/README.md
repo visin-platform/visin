@@ -35,6 +35,62 @@ navigation, configuration and shared UI components. Each frontend creates its
 own auth context with the shared factory so it can run both standalone and in
 `shell-front`.
 
+## Composing a screen
+
+Use [the frontend accessibility standard](../../apps/frontend/CLAUDE.md#component-accessibility-standard) when building
+with shared components. Keep the main landmark in `AppLayout`. Give the page one title, either from the layout or
+from `PageHeader`. Keep permissions, queries and mutations in the app.
+
+| Task                    | Components                                                                                     |
+| ----------------------- | ---------------------------------------------------------------------------------------------- |
+| Browse a collection     | `Page`, `FilterBar`, `SearchField`, `QueryState`, `EmptyState`, `ListRow`, `ResultsPagination` |
+| Group related content   | `PageSection`, `SectionTabs`, `Disclosure`                                                     |
+| Show a table            | `TableRegion` around a native table, with a label and scoped headers                           |
+| Create, edit or confirm | `FormDialog`, `FormSection`, `FormErrorSummary`, `ConfirmDialog`, `ResponsiveActions`          |
+| Report status           | `StatusMessage`, `StatusChip`, `useToast`, `LiveUpdatesButton`                                 |
+| Share or copy content   | `ShareButton`, `CopyButton`, `Markdown`                                                        |
+
+For a collection with its own heading, compose the page from a query and linkable rows.
+
+```tsx
+import { EmptyState, ListRow, Page, PageSection, QueryState } from '@visin/frontend-core';
+import FolderIcon from '@mui/icons-material/FolderOutlined';
+
+function Datasets({ query }: { query: { data?: { id: string; name: string }[]; error: unknown } }) {
+  return (
+    <Page title="Datasets">
+      <QueryState
+        query={{ data: query.data, error: query.error }}
+        empty={<EmptyState icon={<FolderIcon />} title="No datasets yet" />}
+      >
+        {(datasets) => (
+          <PageSection title="Available datasets">
+            {datasets.map((dataset) => (
+              <ListRow key={dataset.id} title={dataset.name} to={`/datasets/${dataset.id}`} />
+            ))}
+          </PageSection>
+        )}
+      </QueryState>
+    </Page>
+  );
+}
+```
+
+For detail views, give each section a heading and attach occasional actions with `ResponsiveActions`.
+Use `SectionTabs` to switch panels within a view. Give the tab list a label, supply the selected value and
+keep the URL state in the app. For create or edit flows, use `FormDialog` to get a named dialog and native form submission. For destructive actions, use `ConfirmDialog` with the busy and error state from the mutation.
+If a confirmed action removes its trigger, move focus to a surviving control, such as the next row or list heading.
+
+Use `FilterBar` with a controlled `SearchField` for submitted searches. Keep the committed filters and page in the URL
+when the view needs to support bookmarks and browser history. In that case, render each `ResultsPagination` item as
+a router link. Render a visible count in a persistent status region so search results can be announced without moving focus.
+Give a keyboard-scrollable code block a named `ScrollRegion` with `component="pre"`. Use `TableRegion` around native
+table markup and label the table and the scrolling region for their respective purposes.
+
+Import `expectNoAxeViolations` from `@visin/frontend-core/testing` in Vitest tests for new components. Check the
+open state of dialogs and menus as well as their initial render. Use a browser for rendered contrast, focus
+visibility and target size, which jsdom cannot measure.
+
 ## Build and test config
 
 A front's `vite.config.ts` names only what is its own. The dev server, build, tests and coverage come from the lib:

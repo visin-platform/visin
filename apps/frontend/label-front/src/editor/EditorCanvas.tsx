@@ -32,6 +32,8 @@ export interface SamState {
 export interface EditorCanvasProps {
   doc: EditorDocument;
   images: TaskImages;
+  frameLabel?: string;
+  shortcutsEnabled?: boolean;
   classes: JobClass[];
   /** a class's colour as it should draw in the scheme showing */
   colorOf: (jobClass: JobClass) => string;
@@ -63,6 +65,7 @@ const ZOOM_STEP = 1.2;
 type Drag =
   | { kind: 'pan'; lastX: number; lastY: number }
   | { kind: 'draw'; x: number; y: number }
+  | { kind: 'suggestion'; id: string }
   | { kind: 'move'; id: string; x: number; y: number; origin: Bbox; moved: boolean }
   | { kind: 'resize'; id: string; handle: Handle }
   | { kind: 'stroke'; x: number; y: number }
@@ -80,6 +83,8 @@ type Drag =
 const EditorCanvas: React.FC<EditorCanvasProps> = ({
   doc,
   images,
+  frameLabel = 'frame',
+  shortcutsEnabled = true,
   classes,
   colorOf,
   tool,
@@ -104,6 +109,7 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({
   const radarCanvasRef = useRef<HTMLCanvasElement>(null);
   const painterRef = useRef<MaskPainter | null>(null);
   const dragRef = useRef<Drag | null>(null);
+  const activePointer = useRef<number | null>(null);
   const spaceRef = useRef(false);
   const fittedRef = useRef<Viewport | null>(null);
   const [containerSize, setContainerSize] = useState<{ width: number; height: number } | null>(null);
@@ -217,6 +223,7 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({
 
   // Space held pans with a primary-button drag, as in most image editors.
   useEffect(() => {
+    if (!shortcutsEnabled) return;
     // Only when nothing else wants the key: the page itself, or the editor. A
     // focused button or a dialog uses Space for itself.
     const ours = (target: EventTarget | null): boolean =>
@@ -232,13 +239,19 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({
     const up = (event: KeyboardEvent) => {
       if (event.code === 'Space') spaceRef.current = false;
     };
+    const reset = () => {
+      spaceRef.current = false;
+    };
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
+    window.addEventListener('blur', reset);
     return () => {
+      reset();
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
+      window.removeEventListener('blur', reset);
     };
-  }, []);
+  }, [shortcutsEnabled]);
 
   // A native, non-passive listener: React's onWheel is passive, and zooming has
   // to stop the page scrolling underneath.
@@ -276,8 +289,9 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({
     Boolean(jobClass?.tools.includes(need));
 
   const onPointerDown = (event: React.PointerEvent) => {
-    if (!viewport) return;
-    (event.target as Element).setPointerCapture?.(event.pointerId);
+    if (!viewport || dragRef.current) return;
+    activePointer.current = event.pointerId;
+    event.currentTarget.setPointerCapture?.(event.pointerId);
     const { px, py } = local(event);
     const point = toImagePoint(viewport, px, py);
 
@@ -318,7 +332,7 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({
       }
       const suggestion = boxAt(suggestionBoxes, point.x, point.y);
       if (suggestion) {
-        onAcceptSuggestion(suggestion.id);
+        dragRef.current = { kind: 'suggestion', id: suggestion.id };
         return;
       }
       doc.select(null);
@@ -338,7 +352,7 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({
   };
 
   const onPointerMove = (event: React.PointerEvent) => {
-    if (!viewport) return;
+    if (!viewport || (dragRef.current && event.pointerId !== activePointer.current)) return;
     const { px, py } = local(event);
     const point = toImagePoint(viewport, px, py);
     setHover({ x: px, y: py });
@@ -375,6 +389,8 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({
   };
 
   const endDrag = (event: React.PointerEvent) => {
+    if (event.pointerId !== activePointer.current) return;
+    activePointer.current = null;
     const drag = dragRef.current;
     dragRef.current = null;
     setPanning(false);
@@ -386,6 +402,10 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({
       if (isDrawable(bbox) && activeClass) {
         doc.addBox({ id: newBoxId(), classKey: activeClass.key, bbox, source: 'human' });
       }
+    } else if (drag.kind === 'suggestion' && viewport) {
+      const { px, py } = local(event);
+      const { x, y } = toImagePoint(viewport, px, py);
+      if (boxAt(suggestionBoxes, x, y)?.id === drag.id) onAcceptSuggestion(drag.id);
     } else if (drag.kind === 'move' || drag.kind === 'resize') {
       doc.commitGesture();
     } else if (drag.kind === 'stroke') {
@@ -404,6 +424,17 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({
         sam.onPrompt([...sam.points, { x: drag.x, y: drag.y, label: drag.label }], around ? around.bbox : sam.box);
       }
     }
+  };
+
+  const cancelDrag = (event: React.PointerEvent) => {
+    if (event.pointerId !== activePointer.current) return;
+    activePointer.current = null;
+    const drag = dragRef.current;
+    dragRef.current = null;
+    setPanning(false);
+    setDraft(null);
+    if (drag?.kind === 'move' || drag?.kind === 'resize') doc.cancelGesture();
+    if (drag?.kind === 'stroke') doc.cancelStroke();
   };
 
   const transform = viewport
@@ -434,7 +465,8 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
-      onPointerCancel={endDrag}
+      onPointerCancel={cancelDrag}
+      onLostPointerCapture={cancelDrag}
       onPointerLeave={() => setHover(null)}
       onContextMenu={(event) => {
         // Right-click is "not this" for the SAM tool, not the browser's menu.
@@ -454,7 +486,7 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({
       <Box sx={{ position: 'absolute', left: 0, top: 0, width, height, transformOrigin: '0 0', transform }}>
         <img
           src={images.frame.url}
-          alt="frame"
+          alt={frameLabel}
           width={width}
           height={height}
           draggable={false}
@@ -463,7 +495,7 @@ const EditorCanvas: React.FC<EditorCanvasProps> = ({
         {lidar && lidar.kind === 'image' && overlays.lidar && (
           <img
             src={lidar.url}
-            alt="lidar"
+            alt={`LiDAR overlay for ${frameLabel}`}
             width={width}
             height={height}
             draggable={false}

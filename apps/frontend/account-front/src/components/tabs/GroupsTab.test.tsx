@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import GroupsTab from './GroupsTab';
 import { Group } from '../../types/group';
+import { expectNoAxeViolations } from '@visin/frontend-core/testing';
 
 // vi.mock factories are hoisted above module scope, so the mock object has to
 // be created inside vi.hoisted to exist by the time the factory runs.
@@ -136,15 +137,20 @@ describe('GroupsTab group actions', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
-  it('ignores a submit with a blank name', async () => {
+  it('explains a blank group name and returns focus', async () => {
     renderTab();
     await screen.findByText('Team');
 
     fireEvent.click(screen.getByRole('button', { name: /new group/i }));
     fireEvent.change(screen.getByLabelText('Group name'), { target: { value: '   ' } });
-    fireEvent.submit(screen.getByLabelText('Group name'));
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
 
     expect(mockedService.create).not.toHaveBeenCalled();
+    const name = screen.getByRole('textbox', { name: 'Group name' });
+    expect(name).toHaveFocus();
+    expect(name).toHaveAccessibleDescription('Enter a group name.');
+    expect(screen.getByRole('link', { name: 'Enter a group name.' })).toHaveAttribute('href', `#${name.id}`);
+    await expectNoAxeViolations(document.body);
   });
 
   it('cancels group creation without calling the service', async () => {

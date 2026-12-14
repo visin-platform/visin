@@ -1,5 +1,6 @@
+import { expectReflows } from './reflow';
 import { expect, test, type Page, type Route } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import { scanAccessibility } from './axe';
 
 /**
  * The home page's leaderboard section in a real browser, against an API faked in the page: with results, with
@@ -61,9 +62,7 @@ async function mockApi(page: Page, mode: Mode) {
 const SECTION = { name: 'See which model holds up' };
 
 for (const mode of ['results', 'empty', 'down'] as const) {
-  test(`${mode}: the section reads well, has no serious accessibility problems and fits a phone`, async ({
-    page
-  }, testInfo) => {
+  test(`${mode}: the section reads well, passes automated WCAG checks and fits a phone`, async ({ page }, testInfo) => {
     const pageErrors: string[] = [];
     page.on('pageerror', (error) => pageErrors.push(error.message));
     await mockApi(page, mode);
@@ -93,11 +92,8 @@ for (const mode of ['results', 'empty', 'down'] as const) {
     await section.scrollIntoViewIfNeeded();
     await section.screenshot({ path: testInfo.outputPath(`${mode}-desktop.png`) });
 
-    const scan = await new AxeBuilder({ page }).include('#leaderboards').analyze();
-    const serious = scan.violations.filter(
-      (violation) => violation.impact === 'serious' || violation.impact === 'critical'
-    );
-    expect(serious.map((violation) => `${violation.id}: ${violation.nodes[0]?.target}`)).toEqual([]);
+    const scan = await scanAccessibility(page, '#leaderboards');
+    expect(scan.violations.map((violation) => `${violation.id}: ${violation.nodes[0]?.target}`)).toEqual([]);
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(150);
@@ -109,5 +105,6 @@ for (const mode of ['results', 'empty', 'down'] as const) {
     expect(overflow, 'the page scrolls sideways on a phone').toBeLessThanOrEqual(1);
 
     expect(pageErrors, `Uncaught exceptions: ${pageErrors.join(', ')}`).toEqual([]);
+    await expectReflows(page);
   });
 }

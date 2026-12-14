@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Box, Button } from '@mui/material';
+import { usePageTitle, LiveUpdatesButton } from '@visin/frontend-core';
 import { Assignment, AutoAwesome, TimerOutlined, Folder, ModelTraining, PlayArrow, School } from '@mui/icons-material';
 import { useSearchParams } from 'react-router-dom';
 import { useConfig } from '../config/ConfigProvider';
@@ -45,6 +46,7 @@ interface HomePageProps {
  * configured, rather than shown failing.
  */
 export function HomePage({ userName, now }: HomePageProps) {
+  usePageTitle('Home · Visin');
   const config = useConfig();
   const chat = useChatDock();
   const vision = Boolean(config.VISION_PUBLIC_URL);
@@ -52,7 +54,7 @@ export function HomePage({ userName, now }: HomePageProps) {
   const groups = Boolean(config.GROUP_PUBLIC_URL);
   const today = useMemo(() => now ?? new Date(), [now]);
 
-  const { running, recent, stats } = useHomeTrainings(RECENT_TRAININGS, vision);
+  const { running, recent, stats, livePaused, toggleLive } = useHomeTrainings(RECENT_TRAININGS, vision);
   const weeks = useMemo(
     () => (stats.data?.weekly ? activityWeeks(stats.data.weekly, now ?? new Date()) : undefined),
     [stats.data, now]
@@ -186,6 +188,12 @@ export function HomePage({ userName, now }: HomePageProps) {
             </Box>
           )}
         </>
+      )}
+
+      {toggleLive && (
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: { xs: -2, md: -3 } }}>
+          <LiveUpdatesButton paused={livePaused} onToggle={toggleLive} />
+        </Box>
       )}
 
       {/* Two columns from md up, read row by row; one column on a phone in the

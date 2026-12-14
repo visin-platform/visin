@@ -1,3 +1,4 @@
+import { expectReflows } from './reflow';
 import { expect, test, type Page } from '@playwright/test';
 
 const digest = 'a'.repeat(64);
@@ -176,6 +177,7 @@ test.describe('stored model downloads', () => {
     await expect(page.getByText(/camera mean 0.485/).first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     expect(await page.locator('a a').count()).toBe(0);
+    await expectReflows(page);
     expect(errors).toEqual([]);
   });
 });

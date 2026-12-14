@@ -10,6 +10,8 @@ import {
 } from '@mui/icons-material';
 import { Epoch } from '../types';
 import ConceptLine from './common/ConceptLine';
+import { dashedSeriesSx, withDistinctDashes } from './charts/seriesDashes';
+import { EpochData } from './charts/EpochData';
 
 interface TrainingSystemInfoTabProps {
   epochs: Epoch[];
@@ -197,38 +199,46 @@ const MetricCard: React.FC<MetricCardProps & { epochNumbers: number[] }> = ({
   unit,
   series,
   epochNumbers
-}) => (
-  <Card variant="outlined" sx={{ height: '100%', borderRadius: 2 }}>
-    <CardContent>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-        {icon}
-        <Typography variant="h6" sx={{ fontSize: '1rem', fontWeight: 600 }}>
-          {title}
-        </Typography>
-      </Box>
-      <Box sx={{ height: 300, width: '100%' }}>
-        <LineChart
-          xAxis={[{ data: epochNumbers, label: 'Epoch' }]}
-          yAxis={[{ label: unit }]}
-          series={series
-            .filter((line) => line.data.some((value) => value !== null))
-            .map(({ id, label, data, color, area }) => ({
+}) => {
+  // Each line has its own pattern as well as its colour; a reading no epoch has is left out altogether.
+  const lines = withDistinctDashes(series.filter((line) => line.data.some((value) => value !== null)));
+  return (
+    <Card variant="outlined" sx={{ height: '100%', borderRadius: 2 }}>
+      <CardContent>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
+          {icon}
+          <Typography variant="h6" sx={{ fontSize: '1rem', fontWeight: 600 }}>
+            {title}
+          </Typography>
+        </Box>
+        <Box sx={{ height: 300, width: '100%' }}>
+          <LineChart
+            xAxis={[{ data: epochNumbers, label: 'Epoch' }]}
+            yAxis={[{ label: unit }]}
+            series={lines.map(({ id, label, data, color, area }) => ({
               id,
               label,
+              labelMarkType: 'line' as const,
               data,
               color,
               area,
               showMark: false,
               valueFormatter: (value: number | null) => (value === null ? '–' : `${value.toLocaleString()} ${unit}`)
             }))}
-          margin={{ left: 50, right: 20, top: 20, bottom: 30 }}
-          slotProps={{ legend: { position: { vertical: 'top', horizontal: 'end' } } }}
-          // A light wash under the line, so a filled series does not hide the ones drawn over it.
-          sx={{ [`& .${lineClasses.area}`]: { fillOpacity: 0.18 } }}
+            margin={{ left: 50, right: 20, top: 20, bottom: 30 }}
+            slotProps={{ legend: { position: { vertical: 'top', horizontal: 'end' } } }}
+            // A light wash under the line, so a filled series does not hide the ones drawn over it.
+            sx={{ ...(dashedSeriesSx(lines) as object), [`& .${lineClasses.area}`]: { fillOpacity: 0.18 } }}
+          />
+        </Box>
+        <EpochData
+          title={title.toLowerCase()}
+          epochs={epochNumbers}
+          series={lines.map((line) => ({ label: `${line.label} (${unit})`, data: line.data }))}
         />
-      </Box>
-    </CardContent>
-  </Card>
-);
+      </CardContent>
+    </Card>
+  );
+};
 
 export default TrainingSystemInfoTab;

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { EmptyState, ListRow, PageHeader, Panel, ResponsiveActions, RowIcon, SectionHeading } from '.';
+import { expectNoAxeViolations } from '../../testing';
 
 const onPhone = () =>
   Object.defineProperty(window, 'matchMedia', {
@@ -207,4 +208,28 @@ describe('ResponsiveActions', () => {
 
     expect(container).toBeEmptyDOMElement();
   });
+});
+
+it('has no accessibility violations for a header, a list, an empty state and an open actions menu', async () => {
+  onPhone();
+  const { baseElement } = inRouter(
+    <>
+      <PageHeader title="Jobs" subtitle="Labeling jobs." primaryAction={{ label: 'New job', to: '/jobs/new' }} />
+      <Panel>
+        <SectionHeading>Recent</SectionHeading>
+        <ListRow to="/jobs/1" title="Road scenes" secondary="12 frames" />
+      </Panel>
+      <EmptyState icon={<i />} title="Nothing yet" description="Add one." action={<button>Add</button>} />
+      <ResponsiveActions
+        actions={[
+          { label: 'Edit', onClick: vi.fn() },
+          { label: 'Delete', danger: true, onClick: vi.fn() }
+        ]}
+        keepOnPhone={0}
+        menuLabel="More for job"
+      />
+    </>
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'More for job' }));
+  await expectNoAxeViolations(baseElement, { rules: { region: { enabled: false } } });
 });

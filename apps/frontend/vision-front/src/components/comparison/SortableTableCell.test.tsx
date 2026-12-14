@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { Table, TableBody, TableRow } from '@mui/material';
 import SortableTableCell from './SortableTableCell';
 
@@ -34,6 +35,39 @@ describe('SortableTableCell', () => {
     );
     fireEvent.click(screen.getByText('Time'));
     expect(onSort).toHaveBeenCalledWith('time');
+  });
+
+  it('supports keyboard sorting and reports the active direction', async () => {
+    const user = userEvent.setup();
+    const onSort = vi.fn();
+    const { rerender } = render(
+      <Table>
+        <TableBody>
+          <TableRow>
+            <SortableTableCell column="name" sortColumn="name" sortDirection="asc" onSort={onSort}>
+              Name
+            </SortableTableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
+    );
+    expect(screen.getByRole('columnheader')).toHaveAttribute('aria-sort', 'ascending');
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Name' })).toHaveFocus();
+    await user.keyboard('{Enter} ');
+    expect(onSort).toHaveBeenCalledTimes(2);
+    rerender(
+      <Table>
+        <TableBody>
+          <TableRow>
+            <SortableTableCell column="name" sortColumn="name" sortDirection="desc" onSort={onSort}>
+              Name
+            </SortableTableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
+    );
+    expect(screen.getByRole('columnheader')).toHaveAttribute('aria-sort', 'descending');
   });
 
   it('shows ascending arrow icon when active column sorted asc', () => {

@@ -1,3 +1,4 @@
+import { EpochData } from './charts/EpochData';
 import React from 'react';
 import { Box, Paper } from '@mui/material';
 import { LineChart } from '@mui/x-charts';
@@ -70,8 +71,7 @@ const ClassMetricChart: React.FC<ClassMetricChartProps> = ({
   const termFor = (className: string) => taxonomy.classes.find((c) => c.key === className);
   const labelFor = (className: string) => (labelFormatter ? labelFormatter(className) : taxonomy.classLabel(className));
 
-  // Past eight classes (or where a project gave two the same colour) colours
-  // repeat; a line pattern keeps the repeats apart.
+  // The legend and plot both include line patterns so hue is not the only cue.
   const createChartSeries = (classList: string[]) =>
     withDistinctDashes(
       classList.map((className, index) => ({
@@ -93,7 +93,7 @@ const ClassMetricChart: React.FC<ClassMetricChartProps> = ({
     return null;
   }
 
-  const renderChart = (series: typeof regularSeries) => (
+  const renderChart = (series: typeof regularSeries, title: string) => (
     <Paper sx={{ p: 3, position: 'relative' }}>
       <Box sx={{ width: '100%', height: 400 }}>
         <LineChart
@@ -109,13 +109,14 @@ const ClassMetricChart: React.FC<ClassMetricChartProps> = ({
           }}
         />
       </Box>
+      <EpochData title={title} epochs={epochNumbers} series={series} />
     </Paper>
   );
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      {hasRegularData && renderChart(regularSeries)}
-      {hasTwoDData && renderChart(twoDSeries)}
+      {hasRegularData && renderChart(regularSeries, `${metric} by class`)}
+      {hasTwoDData && renderChart(twoDSeries, `${metric} by 2D class`)}
     </Box>
   );
 };

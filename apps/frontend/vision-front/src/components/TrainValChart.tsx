@@ -7,6 +7,8 @@ import { useMobileChartTooltip } from '../hooks/useMobileChartTooltip';
 import { isReported } from '../taxonomy/discover';
 import type { MetricDirection } from '../types/taxonomy';
 import { bestEpoch, formatReading } from './charts/bestEpoch';
+import { dashedSeriesSx } from './charts/seriesDashes';
+import { EpochData } from './charts/EpochData';
 import { BestEpochMarker } from './charts/BestEpochMarker';
 
 interface TrainValChartProps {
@@ -83,23 +85,36 @@ const TrainValChart: React.FC<TrainValChartProps> = ({ epochs, metric, label, di
             ]}
             series={[
               {
+                id: 'train',
+                labelMarkType: 'line',
                 data: chartData.train,
                 label: `Training ${label}`,
                 color: colors.slot(0),
                 showMark: false
               },
               {
+                id: 'validation',
+                labelMarkType: 'line',
                 data: chartData.val,
                 label: `Validation ${label}`,
                 color: colors.slot(1),
                 showMark: false
               }
             ]}
+            sx={dashedSeriesSx([{ id: 'validation', dash: '6 4' }])}
             height={400}
             margin={{ left: 80, right: 20, top: 20, bottom: 60 }}
           >
             {best && <BestEpochMarker best={best} color={colors.slot(best.slot)} />}
           </LineChart>
+          <EpochData
+            title={`training and validation ${label}`}
+            epochs={chartData.epochs}
+            series={[
+              { label: `Training ${label}`, data: chartData.train },
+              { label: `Validation ${label}`, data: chartData.val }
+            ]}
+          />
         </Box>
       ) : (
         <Typography

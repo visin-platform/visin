@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Box, Button, IconButton, Tooltip, Typography } from '@mui/material';
-import { AutoAwesome, ForumOutlined, Close, OpenInFull } from '@mui/icons-material';
+import { AutoAwesome, ChevronLeft, ChevronRight, ForumOutlined, Close, OpenInFull } from '@mui/icons-material';
 import { Loader, chrome, livePalette, tint, useCompactLayout } from '@visin/frontend-core';
 import { useConfig } from '../../config/ConfigProvider';
 import { useAuth } from '../../contexts/AuthContext';
@@ -347,6 +347,17 @@ export function ChatSidePanel() {
         <Typography component="h2" sx={{ flex: 1, fontWeight: 700, fontSize: '1rem', ml: 0.5 }}>
           {dock.available ? 'Chat' : 'Ask Vivi'}
         </Typography>
+        {/* The single-pointer way to do what dragging the edge does. */}
+        <Tooltip title="Wider chat">
+          <IconButton size="small" aria-label="Wider chat" onClick={() => resize(width + PANEL_WIDTH.step)}>
+            <ChevronLeft fontSize="small" />
+          </IconButton>
+        </Tooltip>
+        <Tooltip title="Narrower chat">
+          <IconButton size="small" aria-label="Narrower chat" onClick={() => resize(width - PANEL_WIDTH.step)}>
+            <ChevronRight fontSize="small" />
+          </IconButton>
+        </Tooltip>
         <Tooltip title="Open full page">
           <IconButton
             size="small"

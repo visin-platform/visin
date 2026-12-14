@@ -52,7 +52,8 @@ describe('app layouts', () => {
   });
 
   it('frames Labeling pages at reading width, but gives the workbench the whole display', () => {
-    expect(APPS.label.layout('/jobs/j1')).toEqual({ maxContentWidth: 1400, showPageHeader: true });
+    expect(APPS.label.layout('/jobs')).toEqual({ maxContentWidth: 1400, showPageHeader: true });
+    expect(APPS.label.layout('/jobs/j1')).toEqual({ maxContentWidth: 1400, showPageHeader: false });
     expect(APPS.label.layout('/jobs/j1/work')).toEqual({ maxContentWidth: 100000, showPageHeader: false });
   });
 

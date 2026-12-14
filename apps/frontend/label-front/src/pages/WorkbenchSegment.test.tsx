@@ -50,6 +50,42 @@ describe('the segment tool', () => {
     return { rle: encodeMaskRle(200, 100, data), width: 200, height: 100, bbox: [0, 0, 1, 1], score: 0.9 };
   };
 
+  it('keeps focus on the coordinate control while prompting, clearing and keeping a mask', async () => {
+    connected();
+    let finish!: (result: ReturnType<typeof answer>) => void;
+    modelState.segment.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        })
+    );
+    modelState.segment.mockResolvedValue(answer(2));
+    open();
+    await screen.findByText('Street scenes');
+    fireEvent.click(screen.getByRole('button', { name: 'segment tool' }));
+    fireEvent.click(screen.getByRole('button', { name: /Objects/ }));
+    fireEvent.click(screen.getByText('Segment by point', { exact: true }));
+    const add = await screen.findByRole('button', { name: 'Add point' });
+    add.focus();
+    fireEvent.click(add);
+    await waitFor(() => expect(modelState.segment).toHaveBeenCalledOnce());
+    expect(add).toHaveAttribute('aria-disabled', 'true');
+    expect(add).toHaveFocus();
+    fireEvent.click(add);
+    expect(modelState.segment).toHaveBeenCalledOnce();
+    await act(async () => finish(answer(2)));
+    const keep = screen.getByRole('button', { name: 'Keep mask' });
+    await waitFor(() => expect(keep).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Clear points' }));
+    expect(add).toHaveFocus();
+    expect(keep).toBeDisabled();
+    fireEvent.click(add);
+    await waitFor(() => expect(keep).toBeEnabled());
+    fireEvent.click(keep);
+    expect(add).toHaveFocus();
+    expect(doc.hasMask).toBe(true);
+  });
+
   it.each(['p', 'b', '3'])('keeps a ready mask in its original class when leaving SAM with %s', async (shortcut) => {
     connected();
     modelState.segment.mockResolvedValue(answer(30));
@@ -115,7 +151,7 @@ describe('the segment tool', () => {
     await screen.findByText('Street scenes');
     key('s');
     expect(screen.getByTestId('canvas')).toHaveAttribute('data-tool', 'sam');
-    expect(screen.getByText(/Click the object/)).toBeInTheDocument();
+    expect(screen.getByText(/Segment by point to enter coordinates/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByText('fake-sam-click'));
 
@@ -123,7 +159,7 @@ describe('the segment tool', () => {
     const first = modelState.segment.mock.calls[0][0];
     expect(first).toMatchObject({ imageId: 't1', points: [{ x: 3, y: 4, label: 1 }] });
     expect(first.image).toBeInstanceOf(Blob);
-    expect(screen.getByText(/Enter keeps this mask/)).toBeInTheDocument();
+    expect(screen.getByText(/Use Keep mask or Clear points/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByText('fake-sam-click'));
     await waitFor(() => expect(modelState.segment).toHaveBeenCalledTimes(2));

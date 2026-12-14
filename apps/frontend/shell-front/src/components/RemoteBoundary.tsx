@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { Alert, Button } from '@mui/material';
+import { Alert, AlertTitle, Button } from '@mui/material';
+import { usePageTitle } from '@visin/frontend-core';
 
 interface RemoteBoundaryProps {
   appTitle: string;
@@ -9,6 +10,23 @@ interface RemoteBoundaryProps {
 
 interface RemoteBoundaryState {
   error: Error | null;
+}
+
+function RemoteFailure({ appTitle, error, onRetry }: Omit<RemoteBoundaryProps, 'children'> & { error: Error }) {
+  usePageTitle(`${appTitle} unavailable · Visin`);
+  return (
+    <Alert
+      severity="error"
+      action={
+        <Button color="inherit" size="small" onClick={onRetry}>
+          Retry
+        </Button>
+      }
+    >
+      <AlertTitle component="h2">{appTitle} is unavailable right now.</AlertTitle>
+      {error.message}
+    </Alert>
+  );
 }
 
 /**
@@ -41,17 +59,6 @@ export class RemoteBoundary extends Component<RemoteBoundaryProps, RemoteBoundar
     if (!error) {
       return this.props.children;
     }
-    return (
-      <Alert
-        severity="error"
-        action={
-          <Button color="inherit" size="small" onClick={this.props.onRetry}>
-            Retry
-          </Button>
-        }
-      >
-        {this.props.appTitle} is unavailable right now. {error.message}
-      </Alert>
-    );
+    return <RemoteFailure appTitle={this.props.appTitle} error={error} onRetry={this.props.onRetry} />;
   }
 }

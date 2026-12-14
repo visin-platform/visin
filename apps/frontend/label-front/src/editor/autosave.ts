@@ -54,7 +54,12 @@ export class Autosave {
   private failures = 0;
   private stopped = false;
   private unsubscribe: () => void;
-  private lastSeenVersion: number;
+  // Capture committed data at revision boundaries. The live document can already
+  // contain a cancellable preview by the time the debounce or a retry fires.
+  private boxRevision: number;
+  private maskRevision: number;
+  private objects: EditorDocument['boxes'];
+  private mask: Uint8Array | null = null;
   private adoptPending: boolean;
   private clearRestoredMask = false;
   status: SaveStatus = 'saved';
@@ -64,32 +69,33 @@ export class Autosave {
     const { doc } = options;
     this.savedBoxRevision = doc.boxRevision;
     this.savedMaskRevision = doc.maskRevision;
-    this.lastSeenVersion = doc.version;
+    this.boxRevision = doc.boxRevision;
+    this.maskRevision = doc.maskRevision;
+    this.objects = doc.boxes;
     this.adoptPending = Boolean(options.adoptOnChange);
+    // Done can adopt the original labels while a pointer preview is still active.
+    if (this.adoptPending && doc.hasMask) this.mask = encodeMaskRle(doc.width, doc.height, doc.mask);
     this.unsubscribe = doc.subscribe(this.onChange);
   }
 
   private get pending(): boolean {
-    const { doc } = this.options;
-    return doc.boxRevision !== this.savedBoxRevision || doc.maskRevision !== this.savedMaskRevision;
+    return this.boxRevision !== this.savedBoxRevision || this.maskRevision !== this.savedMaskRevision;
   }
 
   private setStatus(status: SaveStatus, message?: string): void {
     this.status = status;
-    this.options.onStatus?.(status, message);
+    if (!this.stopped) this.options.onStatus?.(status, message);
   }
 
   private onChange = (): void => {
     const { doc } = this.options;
-    if (doc.version === this.lastSeenVersion) return;
-    this.lastSeenVersion = doc.version;
-    if (!this.pending || this.stopped) return;
+    if (doc.boxRevision === this.boxRevision && doc.maskRevision === this.maskRevision) return;
+    if (this.stopped) return;
     if (this.adoptPending) {
       this.adopt();
       return;
     }
     this.remember();
-    // A live drag bumps `version` but not the revisions, so it does not get here.
     this.schedule(this.options.debounceMs);
   };
 
@@ -113,17 +119,23 @@ export class Autosave {
     this.savedBoxRevision = -1;
     this.clearRestoredMask = clearEmptyMask;
     this.savedMaskRevision = this.options.doc.hasMask || clearEmptyMask ? -1 : this.savedMaskRevision;
-    this.remember();
+    this.remember(true);
     this.schedule(this.options.debounceMs);
   }
 
-  private remember(): void {
+  private remember(includeUnchanged = false): void {
     const { doc, taskId, store } = this.options;
     const maskChanged = doc.maskRevision !== this.savedMaskRevision;
+    if (includeUnchanged || this.boxRevision !== doc.boxRevision) this.objects = doc.boxes;
+    if (includeUnchanged || this.maskRevision !== doc.maskRevision) {
+      this.mask = doc.hasMask ? encodeMaskRle(doc.width, doc.height, doc.mask) : null;
+    }
+    this.boxRevision = doc.boxRevision;
+    this.maskRevision = doc.maskRevision;
     void store.save({
       taskId,
-      objects: doc.boxes,
-      ...(maskChanged ? { mask: doc.hasMask ? encodeMaskRle(doc.width, doc.height, doc.mask) : null } : {}),
+      objects: this.objects,
+      ...(maskChanged ? { mask: this.mask } : {}),
       savedAt: Date.now()
     });
   }
@@ -151,18 +163,18 @@ export class Autosave {
   }
 
   private async drain(): Promise<boolean> {
-    const { doc, taskId, api, store } = this.options;
+    const { taskId, api, store } = this.options;
+    // Disposal stops new snapshots. Finish any already queued behind this request.
     while (this.pending) {
-      const boxRevision = doc.boxRevision;
-      const maskRevision = doc.maskRevision;
+      const { boxRevision, maskRevision, objects, mask } = this;
       this.setStatus('saving');
       try {
         if (boxRevision !== this.savedBoxRevision) {
-          await api.saveObjects(taskId, doc.boxes, this.options.elapsedMs?.());
+          await api.saveObjects(taskId, objects, this.options.elapsedMs?.());
           this.savedBoxRevision = boxRevision;
         }
         if (maskRevision !== this.savedMaskRevision) {
-          if (doc.hasMask) await api.saveMask(taskId, encodeMaskRle(doc.width, doc.height, doc.mask));
+          if (mask) await api.saveMask(taskId, mask);
           // An adopted copy with no mask has none to clear.
           else if (this.savedMaskRevision !== -1 || this.clearRestoredMask) await api.clearMask(taskId);
           this.savedMaskRevision = maskRevision;
@@ -182,12 +194,9 @@ export class Autosave {
         if (!this.stopped) this.schedule(Math.min(this.options.maxRetryMs, 1000 * 2 ** Math.min(this.failures, 5)));
         return false;
       }
-      if (this.stopped) break;
     }
-    if (!this.pending) {
-      this.setStatus('saved');
-      void store.clear(taskId);
-    }
+    this.setStatus('saved');
+    void store.clear(taskId);
     return true;
   }
 

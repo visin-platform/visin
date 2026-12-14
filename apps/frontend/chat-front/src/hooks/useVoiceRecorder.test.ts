@@ -146,7 +146,9 @@ describe('useVoiceRecorder', () => {
     await act(() => result.current.start());
 
     expect(result.current.error).toBe('Could not reach a microphone.');
-    void act(() => vi.advanceTimersByTime(6000));
+    void act(() => vi.advanceTimersByTime(10000));
+    expect(result.current.error).toBe('Could not reach a microphone.');
+    act(() => result.current.clearError());
     expect(result.current.error).toBeNull();
   });
 

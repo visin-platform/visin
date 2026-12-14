@@ -14,6 +14,7 @@ export type { LoaderProps } from './components/Loader';
 export { ErrorPage } from './components/ErrorPage';
 export type { ErrorPageProps } from './components/ErrorPage';
 export { AppLayout, useBarBack } from './components/AppLayout';
+export { SkipLink } from './components/AppLayout/SkipLink';
 export { Markdown, MAX_MARKDOWN_LENGTH } from './components/Markdown';
 export type {
   AppLayoutProps,
@@ -27,25 +28,34 @@ export type {
   AppLayoutUser
 } from './components/AppLayout';
 export {
+  Page,
+  PageSection,
   PageHeader,
   Panel,
   ListRow,
   RowIcon,
   SectionHeading,
+  SectionTabs,
+  Disclosure,
   EmptyState,
   ResponsiveActions,
   ConfirmDialog,
   ListSkeleton,
   TAB_BAR_HEIGHT,
   useCompactLayout,
-  useKeyboardAwareHeight
+  useKeyboardAwareHeight,
+  visuallyHidden
 } from './components/Page';
 export type {
+  PageProps,
+  PageSectionProps,
   PageHeaderProps,
   PageAction,
   PanelProps,
   ListRowProps,
   SectionHeadingProps,
+  SectionTabsProps,
+  DisclosureProps,
   EmptyStateProps,
   ResponsiveAction,
   ResponsiveActionsProps,
@@ -103,7 +113,7 @@ export type {
   OwnerRole,
   Visibility
 } from './components/Ownership';
-export { createVisinNavigation } from './navigation';
+export { labelLayoutFor, createVisinNavigation } from './navigation';
 export type { VisinApp, VisinAppUrls, VisinNavigation, VisinNavigationOptions } from './navigation';
 export { createProtectedRoute } from './components/ProtectedRoute';
 export type { ProtectedRouteProps, ProtectedRouteAuth } from './components/ProtectedRoute';
@@ -118,6 +128,8 @@ export type { AuthContextValue } from './auth/AuthProvider';
 export { createConfigProvider } from './config/createConfigProvider';
 export type { CreateConfigProviderOptions } from './config/createConfigProvider';
 
+export { CopyButton, type CopyButtonProps } from './components/CopyButton';
+export { useCopyText, type CopyTextOptions } from './hooks/useCopyText';
 export { ShareButton } from './components/ShareButton';
 export { VerificationMark } from './components/VerificationMark';
 
@@ -128,3 +140,16 @@ export { QueryState } from './components/QueryState';
 export type { QueryStateProps } from './components/QueryState';
 export { ToastHost, showToast, useToast } from './components/Toast';
 export type { ToastSeverity } from './components/Toast';
+
+export { FilterBar, ResultsPagination, ScrollRegion, SearchField, TableRegion } from './components/Collection';
+export type {
+  FilterBarProps,
+  ResultsPaginationProps,
+  ScrollRegionProps,
+  SearchFieldProps,
+  TableRegionProps
+} from './components/Collection';
+export { FormDialog, FormErrorSummary, FormSection } from './components/Forms';
+export type { FormDialogProps, FormError, FormErrorSummaryProps, FormSectionProps } from './components/Forms';
+export { LiveUpdatesButton, StatusChip, StatusMessage } from './components/Feedback';
+export type { LiveUpdatesButtonProps, StatusChipProps, StatusMessageProps } from './components/Feedback';

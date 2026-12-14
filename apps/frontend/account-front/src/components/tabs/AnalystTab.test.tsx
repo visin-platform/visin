@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import AnalystTab from './AnalystTab';
+import { expectNoAxeViolations } from '@visin/frontend-core/testing';
 
 const service = vi.hoisted(() => ({
   capabilities: vi.fn(),
@@ -84,14 +86,22 @@ describe('moving between setup and usage', () => {
   it('opens on setup, switches by tab, and keeps the view in the address', async () => {
     renderTab();
     const tabs = await screen.findByRole('tablist', { name: 'Analyst' });
-    expect(within(tabs).getByRole('tab', { name: 'Setup' })).toHaveAttribute('aria-selected', 'true');
+    const setup = within(tabs).getByRole('tab', { name: 'Setup' });
+    const usage = within(tabs).getByRole('tab', { name: 'Usage and cost' });
+    expect(setup).toHaveAttribute('aria-selected', 'true');
     expect(await screen.findByRole('list', { name: 'Setup steps' })).toBeInTheDocument();
     expect(service.usage).not.toHaveBeenCalled();
-    fireEvent.click(within(tabs).getByRole('tab', { name: 'Usage and cost' }));
+    setup.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(usage).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByRole('tabpanel', { name: 'Usage and cost' }).id).toBe(usage.getAttribute('aria-controls'));
     expect(screen.getByTestId('where')).toHaveTextContent('?view=usage');
     expect(service.usage).toHaveBeenCalled();
-    fireEvent.click(within(tabs).getByRole('tab', { name: 'Setup' }));
+    await userEvent.keyboard('{Home}{Enter}');
+    expect(setup).toHaveFocus();
     expect(screen.getByTestId('where')).toHaveTextContent('');
+    await expectNoAxeViolations(document.body);
   });
 
   it('opens straight on usage from a link', async () => {

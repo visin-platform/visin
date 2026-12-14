@@ -2,18 +2,11 @@ import { trainingStatusLabel } from '../../utils/trainingStatus';
 import { isInferenceRun, progressText } from '../../utils/inferenceRun';
 import React from 'react';
 import { Box, useTheme } from '@mui/material';
-import { keyframes } from '@mui/material/styles';
 import { livePalette, tint } from '@visin/frontend-core';
 import { CheckCircle as SuccessIcon, Error as ErrorIcon, Schedule as PendingIcon } from '@mui/icons-material';
 import { Training } from '../../types';
 
-const pulse = keyframes`
-  0% { box-shadow: 0 0 0 0 var(--live-ring); }
-  70% { box-shadow: 0 0 0 6px transparent; }
-  100% { box-shadow: 0 0 0 0 transparent; }
-`;
-
-/** A dot that pulses: this run is training now. Where motion is reduced it is a steady dot. */
+/** A steady marker beside the progress of a running job. */
 const LiveDot: React.FC<{ color: string }> = ({ color }) => (
   <Box
     aria-hidden
@@ -23,10 +16,7 @@ const LiveDot: React.FC<{ color: string }> = ({ color }) => (
       height: 8,
       m: '4px',
       borderRadius: '50%',
-      bgcolor: color,
-      '--live-ring': tint(color, 0.45),
-      animation: `${pulse} 1.6s ease-out infinite`,
-      '@media (prefers-reduced-motion: reduce)': { animation: 'none' }
+      bgcolor: color
     }}
   />
 );

@@ -311,6 +311,27 @@ export class EditorDocument {
     this.changed();
   }
 
+  cancelStroke(): void {
+    const stroke = this.stroke;
+    this.stroke = null;
+    if (!stroke || stroke.index.length === 0) return;
+    const mask = this.ensureMask();
+    let minY = this.height;
+    let maxY = -1;
+    for (let k = 0; k < stroke.index.length; k++) {
+      const i = stroke.index.values[k];
+      const previous = stroke.before.values[k];
+      if (mask[i] === 0 && previous !== 0) this.labeled++;
+      else if (mask[i] !== 0 && previous === 0) this.labeled--;
+      mask[i] = previous;
+      const y = Math.floor(i / this.width);
+      minY = Math.min(minY, y);
+      maxY = Math.max(maxY, y);
+    }
+    this.markDirty(0, minY, this.width, maxY + 1);
+    this.changed();
+  }
+
   /**
    * Paint every non-zero pixel of `source` as one undo step, as `value` — or as
    * the source's own value when `value` is null. Pixels already given another

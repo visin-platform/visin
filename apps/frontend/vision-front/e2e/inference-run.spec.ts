@@ -1,4 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
+import { expectReflows } from './reflow';
+import { scanAccessibility } from './axe';
 import { expect, test } from '@playwright/test';
 
 /**
@@ -72,11 +73,22 @@ test('an inference run shows its progress in frames, its running rates, and fits
 
   const scheme = info.project.name.endsWith('dark') ? 'dark' : 'light';
   await page.screenshot({ path: info.outputPath(`inference-${scheme}-desktop.png`), fullPage: true });
-  const scan = await new AxeBuilder({ page }).analyze();
-  const serious = scan.violations.filter(
-    (violation) => violation.impact === 'serious' || violation.impact === 'critical'
+  const scan = await scanAccessibility(page);
+  expect(scan.violations.map((violation) => `${violation.id}: ${violation.nodes[0]?.target}`)).toEqual([]);
+  const lines = page.locator('.MuiLineChart-line[data-series]');
+  await expect(lines).toHaveCount(5);
+  const ratePatterns = await lines.evaluateAll((elements) =>
+    elements.slice(0, 4).map((line) => getComputedStyle(line).strokeDasharray)
   );
-  expect(serious.map((violation) => `${violation.id}: ${violation.nodes[0]?.target}`)).toEqual([]);
+  expect(new Set(ratePatterns).size).toBe(4);
+  const viewData = page.getByText('View data for Latency', { exact: true });
+  await viewData.press('Enter');
+  const table = page.getByRole('table', { name: 'Latency' });
+  await expect(table.getByRole('columnheader', { name: 'Frames done' })).toBeVisible();
+  await expect(table.getByRole('cell', { name: '11300' })).toBeVisible();
+  await viewData.press('Enter');
+  await expect(table).toHaveCount(0);
+  await expect(viewData).toBeFocused();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(150);
@@ -85,6 +97,17 @@ test('an inference run shows its progress in frames, its running rates, and fits
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth
   );
   expect(overflow, 'the page scrolls sideways on a phone').toBeLessThanOrEqual(1);
+  // Forced colours repaint fills with the canvas colour: the selected tab and the current section must still show.
+  await page.emulateMedia({ forcedColors: 'active' });
+  const painted = (selector: string, property: 'backgroundColor' | 'outlineStyle') =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((element, name) => getComputedStyle(element)[name], property);
+  expect(await painted('.MuiTabs-indicator', 'backgroundColor')).not.toBe(await painted('body', 'backgroundColor'));
+  expect(await painted('[aria-current] .nav-pill', 'outlineStyle')).toBe('solid');
+  await page.emulateMedia({ forcedColors: 'none' });
+  await expectReflows(page);
   expect(errors).toEqual([]);
 });
 
@@ -185,11 +208,8 @@ test('an inference run lists its samples one by one and filters them by the suit
 
   const scheme = info.project.name.endsWith('dark') ? 'dark' : 'light';
   await page.screenshot({ path: info.outputPath(`samples-${scheme}-desktop.png`), fullPage: true });
-  const scan = await new AxeBuilder({ page }).analyze();
-  const serious = scan.violations.filter(
-    (violation) => violation.impact === 'serious' || violation.impact === 'critical'
-  );
-  expect(serious.map((violation) => `${violation.id}: ${violation.nodes[0]?.target}`)).toEqual([]);
+  const scan = await scanAccessibility(page);
+  expect(scan.violations.map((violation) => `${violation.id}: ${violation.nodes[0]?.target}`)).toEqual([]);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(150);
@@ -199,6 +219,7 @@ test('an inference run lists its samples one by one and filters them by the suit
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth
   );
   expect(overflow, 'the page scrolls sideways on a phone').toBeLessThanOrEqual(1);
+  await expectReflows(page);
   expect(errors).toEqual([]);
 });
 
@@ -372,11 +393,8 @@ test('an inference run pages its progress points and audits its decisions agains
   // Scanned from the top: the navigation bar is translucent, so its contrast depends on what is scrolled under it
   // (a separate, known issue of the shared layout), not on this page.
   await page.evaluate(() => window.scrollTo(0, 0));
-  const scan = await new AxeBuilder({ page }).analyze();
-  const serious = scan.violations.filter(
-    (violation) => violation.impact === 'serious' || violation.impact === 'critical'
-  );
-  expect(serious.map((violation) => `${violation.id}: ${violation.nodes[0]?.target}`)).toEqual([]);
+  const scan = await scanAccessibility(page);
+  expect(scan.violations.map((violation) => `${violation.id}: ${violation.nodes[0]?.target}`)).toEqual([]);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(150);
   await page.screenshot({ path: info.outputPath(`audit-${scheme}-phone.png`), fullPage: true });
@@ -384,6 +402,7 @@ test('an inference run pages its progress points and audits its decisions agains
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth
   );
   expect(overflow, 'the page scrolls sideways on a phone').toBeLessThanOrEqual(1);
+  await expectReflows(page);
   expect(errors).toEqual([]);
 });
 
@@ -489,10 +508,8 @@ test('an inference run shows its per-frame overlays side by side, a page at a ti
   await page.getByLabel('Search by Name').fill('');
   await expect(page.getByText('4,110 images')).toBeVisible();
   await page.screenshot({ path: info.outputPath(`overlays-${scheme}-desktop.png`), fullPage: true });
-  const scan = await new AxeBuilder({ page }).analyze();
-  const serious = scan.violations.filter(
-    (violation) => violation.impact === 'serious' || violation.impact === 'critical'
-  );
-  expect(serious.map((violation) => `${violation.id}: ${violation.nodes[0]?.target}`)).toEqual([]);
+  const scan = await scanAccessibility(page);
+  expect(scan.violations.map((violation) => `${violation.id}: ${violation.nodes[0]?.target}`)).toEqual([]);
+  await expectReflows(page);
   expect(errors).toEqual([]);
 });

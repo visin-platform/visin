@@ -5,6 +5,7 @@ import { render } from '@testing-library/react';
 import { AnalystSetup } from './AnalystSetup';
 import type { AnalystService } from './service';
 import type { AnalystSettings } from './types';
+import { expectNoAxeViolations } from '../testing';
 
 const analystService = {
   settings: vi.fn(),
@@ -101,6 +102,13 @@ it('shows the saved choices, keeps one the provider no longer lists, and returns
   expect(screen.getByRole('combobox', { name: 'Model for shared conversations' })).toHaveTextContent(
     'Claude Haiku 5.5'
   );
+  await expectNoAxeViolations(document.body);
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Model for visitors' }));
+  await screen.findByRole('listbox');
+  await expectNoAxeViolations(document.body);
+  fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' });
+  await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+
   await choose('Model for visitors', 'Same as the main model');
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   await waitFor(() => expect(analystService.save).toHaveBeenCalled());

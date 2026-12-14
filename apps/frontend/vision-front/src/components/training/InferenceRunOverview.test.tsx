@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 const charts = vi.hoisted(() => ({ props: [] as Record<string, unknown>[] }));
-vi.mock('@mui/x-charts', () => ({
+vi.mock('@mui/x-charts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@mui/x-charts')>()),
   LineChart: (props: Record<string, unknown>) => {
     charts.props.push(props);
     return <div data-testid="line-chart" />;
@@ -71,7 +72,7 @@ describe('InferenceRunOverview', () => {
     );
   });
 
-  it('draws rates and latency on separate charts, rates in percent, and labels the axis by frames', () => {
+  it('draws rates and latency separately and exposes exact values and gaps by frame count', async () => {
     show(run(), [
       point(100, 0, { degenerate_rate: 0.02, reject_rate: { first: 0.1 } }),
       point(200, 60, { degenerate_rate: 0.04, reject_rate: { first: 0.2 }, latency_ms: 4000 })
@@ -91,6 +92,12 @@ describe('InferenceRunOverview', () => {
     expect(latency.yAxis[0].label).toBe('Milliseconds');
     // The first point did not report latency: a gap, never a zero.
     expect(latency.series[0].data).toEqual([null, 4000]);
+    fireEvent.click(screen.getByText('View data for Latency'));
+    const table = within(await screen.findByRole('table', { name: 'Latency' }));
+    expect(table.getByRole('columnheader', { name: 'Frames done' })).toBeVisible();
+    expect(table.getByRole('columnheader', { name: /latency \(ms\)/i })).toBeVisible();
+    expect(table.getByRole('cell', { name: 'Not reported' })).toBeVisible();
+    expect(table.getByRole('cell', { name: '4000' })).toBeVisible();
   });
 
   it('warns about a stalled run and waits for a second point before giving a pace', () => {

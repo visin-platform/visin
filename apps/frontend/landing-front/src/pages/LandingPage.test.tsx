@@ -370,8 +370,7 @@ describe('From your training loop', () => {
     expect(screen.getByRole('link', { name: /read the quickstart/i })).toHaveAttribute('href', '/docs/quickstart');
   });
 
-  it('shows the finished run and what was found in it where the page cannot play it', () => {
-    // jsdom has no IntersectionObserver: the section must still say something.
+  it('shows the finished run and what was found in it, and replays only when asked', () => {
     const { container } = render(<LandingPage />);
     const section = within(container.querySelector('#script') as HTMLElement);
 
@@ -380,6 +379,6 @@ describe('From your training loop', () => {
       for (const name of names) expect(section.getByText(name)).toBeInTheDocument();
     }
     expect(section.getByRole('img', { name: /validation mean iou over 60 epochs/i })).toBeInTheDocument();
-    expect(section.queryByRole('button', { name: /replay/i })).not.toBeInTheDocument();
+    expect(section.getByRole('button', { name: /replay/i })).toBeInTheDocument();
   });
 });

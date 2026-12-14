@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { useId, useRef, type ReactNode } from 'react';
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle } from '@mui/material';
+import { focusDialogControl } from './dialogFocus';
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -38,11 +39,25 @@ export function ConfirmDialog({
   onConfirm,
   onCancel
 }: ConfirmDialogProps) {
+  const id = useId();
+  const initialAction = useRef<HTMLButtonElement>(null);
   return (
-    <Dialog open={open} onClose={busy ? undefined : onCancel} aria-labelledby="confirm-dialog-title">
-      <DialogTitle id="confirm-dialog-title">{title}</DialogTitle>
+    <Dialog
+      open={open}
+      onClose={busy ? undefined : onCancel}
+      aria-labelledby={`${id}-title`}
+      aria-describedby={`${id}-description`}
+      slotProps={{
+        transition: {
+          onEntered: () => focusDialogControl(initialAction.current)
+        }
+      }}
+    >
+      <DialogTitle id={`${id}-title`}>{title}</DialogTitle>
       <DialogContent>
-        <DialogContentText component="div">{children}</DialogContentText>
+        <DialogContentText id={`${id}-description`} component="div">
+          {children}
+        </DialogContentText>
         {error && (
           <Alert severity="error" sx={{ mt: 2 }}>
             {error}
@@ -50,10 +65,16 @@ export function ConfirmDialog({
         )}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onCancel} disabled={busy} autoFocus={destructive}>
+        <Button
+          ref={destructive ? initialAction : undefined}
+          onClick={onCancel}
+          disabled={busy}
+          autoFocus={destructive}
+        >
           Cancel
         </Button>
         <Button
+          ref={destructive ? undefined : initialAction}
           onClick={onConfirm}
           disabled={busy}
           variant="contained"

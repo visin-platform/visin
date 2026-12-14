@@ -154,3 +154,31 @@ test('accepts a mutation label and states of two different queries', () =>
     'export function A({ save, a, b }: { save: { isPending: boolean }; a: { isLoading: boolean }; b: { isError: boolean } }) { return <div>{save.isPending ? "Saving…" : "Save"}{a.isLoading ? <p>…</p> : b.isError ? <p>failed</p> : null}</div>; }',
     (status, output) => assert.equal(status, 0, output)
   ));
+
+test('requires a name for icon-only buttons', () => {
+  lint(
+    'import { IconButton } from "@mui/material"; export function Example() { return <IconButton />; }',
+    (status, output) => {
+      assert.notEqual(status, 0);
+      assert.match(output, /visin\(icon-button-name\)/);
+    }
+  );
+  lint(
+    'import { IconButton, Tooltip } from "@mui/material"; export function Example() { return <><IconButton aria-label="Close" /><Tooltip title="Pin"><IconButton /></Tooltip></>; }',
+    (status, output) => assert.equal(status, 0, output)
+  );
+});
+
+test('requires a name for a Select', () => {
+  lint(
+    'import { Select } from "@mui/material"; export function Example() { return <Select value="" label="Run" />; }',
+    (status, output) => {
+      assert.notEqual(status, 0);
+      assert.match(output, /visin\(select-name\)/);
+    }
+  );
+  lint(
+    'import { Select } from "@mui/material"; export function Example() { return <><Select value="" labelId="run" /><Select value="" aria-label="Run" /><Select value="" inputProps={{ "aria-label": "Run" }} /></>; }',
+    (status, output) => assert.equal(status, 0, output)
+  );
+});

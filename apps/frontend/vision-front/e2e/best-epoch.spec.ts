@@ -1,3 +1,4 @@
+import { expectReflows } from './reflow';
 import { expect, test } from '@playwright/test';
 
 /** A run that overfits: validation loss bottoms out at epoch 8 and climbs after, and the chart says so. */
@@ -55,5 +56,6 @@ test('a run chart marks the best epoch and shades what came after it', async ({ 
   await page.getByTestId('best-epoch-marker').nth(1).scrollIntoViewIfNeeded();
   await page.waitForTimeout(1500); // the lines draw in
   await page.screenshot({ path: info.outputPath('best-epoch.png') });
+  await expectReflows(page);
   expect(errors).toEqual([]);
 });

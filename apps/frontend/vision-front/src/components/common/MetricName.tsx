@@ -17,6 +17,7 @@ const MetricName: React.FC<MetricNameProps> = ({ label, description }) => {
   if (!description) return <>{label}</>;
   return (
     <Tooltip title={description} describeChild arrow enterTouchDelay={0}>
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Keyboard users can focus the metric definition. */}
       <Box
         component="span"
         tabIndex={0}

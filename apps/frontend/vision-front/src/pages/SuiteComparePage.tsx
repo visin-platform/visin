@@ -136,7 +136,7 @@ const SuiteComparePage: React.FC = () => {
     }
     const { metric, coverage } = comparison;
     return (
-      <Box sx={{ display: 'grid', gap: 2 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2, overflowWrap: 'anywhere' }}>
         <Alert severity="info">
           Compared on {metric.key}
           {metric.unit ? ` (${metric.unit})` : ''}, {metric.direction === 'max' ? 'higher' : 'lower'} is better, from

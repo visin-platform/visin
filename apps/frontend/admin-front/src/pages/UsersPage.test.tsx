@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { expectNoAxeViolations } from '@visin/frontend-core/testing';
 import { renderPage } from '../test/render';
 import Users from './UsersPage';
 import { admin } from '../services/admin';
@@ -11,10 +12,11 @@ it('shows account state and offers user management', async () => {
     total: 1,
     pageSize: 30
   });
-  renderPage(<Users />);
+  const { container } = renderPage(<Users />);
   expect(await screen.findByText('alice@example.test')).toBeInTheDocument();
   expect(screen.getByText('suspended')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Manage' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /^Manage / })).toBeInTheDocument();
+  await expectNoAxeViolations(container);
 });
 
 it('pins the account revision being edited when background data changes', async () => {
@@ -37,7 +39,7 @@ it('pins the account revision being edited when background data changes', async 
     return [];
   });
   const { client: cache } = renderPage(<Users />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Manage' }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Manage / }));
   expect(await screen.findByDisplayValue('Fresh')).toBeInTheDocument();
   await act(async () => {
     cache.setQueryData(['admin-user', id], { ...fresh, firstName: 'External change', adminRevision: 3 });
@@ -62,7 +64,7 @@ it('keeps Save disabled until something changes and confirms deactivation by ema
     return [];
   }) as typeof admin);
   renderPage(<Users />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Manage' }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Manage / }));
   fireEvent.change(await screen.findByLabelText(/Reason for change/), { target: { value: 'Review' } });
   const save = screen.getByRole('button', { name: 'Save changes' });
   expect(save).toBeDisabled();
@@ -106,7 +108,7 @@ it('says so when a search finds no one, and offers everyone again', async () => 
   fireEvent.change(await screen.findByLabelText('Find users'), { target: { value: 'nobody' } });
   fireEvent.click(screen.getByRole('button', { name: 'Search' }));
   expect(await screen.findByText('No one matches that search')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Show everyone' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
   expect(await screen.findByText('No users yet')).toBeInTheDocument();
 });
 
@@ -125,7 +127,8 @@ it('shows roles and status as chips, and which page of how many', async () => {
   expect(await screen.findByText('Ada')).toBeInTheDocument();
   expect(screen.getByText('admin')).toBeInTheDocument();
   expect(screen.getByText('active')).toBeInTheDocument();
-  expect(screen.getByText(/45 users · showing 1–30/)).toBeInTheDocument();
+  expect(screen.getByRole('status')).toHaveTextContent('45 users');
+  expect(screen.getByText('Showing 1–30 of 45')).toBeInTheDocument();
 });
 
 it('shows when each account was last active, with its last sign-in, and orders by activity on request', async () => {

@@ -12,7 +12,7 @@ import {
   DialogTitle,
   TextField
 } from '@mui/material';
-import { useToast } from '@visin/frontend-core';
+import { useCopyText } from '@visin/frontend-core';
 import { useChatWorkspaceContext } from '../../hooks/useChatWorkspaceContext';
 import { chatService } from '../../services/chatService';
 import { MessageBubble } from './MessageBubble';
@@ -70,7 +70,7 @@ function FailedRun({
 }
 
 export function MessageList() {
-  const toast = useToast();
+  const { copy } = useCopyText({ successMessage: 'Message copied', failureMessage: false });
   const [manualCopy, setManualCopy] = useState<{ messageId: string; text: string }>();
   const {
     scroller,
@@ -170,7 +170,11 @@ export function MessageList() {
   return (
     <Box
       ref={scroller}
+      role="log"
+      aria-label="Conversation messages"
       aria-live="polite"
+      aria-relevant="additions"
+      tabIndex={0}
       onScroll={(event) => {
         const box = event.currentTarget;
         atBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
@@ -254,12 +258,7 @@ export function MessageList() {
             onSelectText={(text) => setManualCopy({ messageId: message._id, text })}
             onCopy={(body) => {
               void (async () => {
-                try {
-                  await navigator.clipboard.writeText(body);
-                  toast('Message copied');
-                } catch {
-                  setManualCopy({ messageId: message._id, text: body });
-                }
+                if (!(await copy(body))) setManualCopy({ messageId: message._id, text: body });
               })();
             }}
           />

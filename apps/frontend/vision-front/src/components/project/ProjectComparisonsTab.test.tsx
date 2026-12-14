@@ -8,7 +8,8 @@ vi.mock('../../queries/useWriteCapabilities', async () => {
   };
 });
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { expectNoAxeViolations } from '@visin/frontend-core/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import type { ReactNode } from 'react';
@@ -102,9 +103,31 @@ describe('ProjectComparisonsTab', () => {
     renderTab();
 
     await waitFor(() => expect(screen.getByText('Comparison 1')).toBeInTheDocument());
-    fireEvent.click(screen.getByText('Comparison 1'));
+    const link = screen.getByRole('link', { name: 'Comparison 1' });
+    expect(link).toHaveAttribute('href', '/comparisons/uuid-c1');
+    fireEvent.click(link.closest('tr')!);
 
     expect(navigateMock).toHaveBeenCalledWith('/comparisons/uuid-c1');
+  });
+
+  it('puts the table in a named scroll region and names each row action after its comparison', async () => {
+    mockedComparison.getComparisons.mockResolvedValue({
+      success: true,
+      data: {
+        comparisons: [comparison(), comparison({ _id: 'c2', uuid: 'uuid-c2', name: 'Comparison 2' })],
+        pagination: {} as never
+      }
+    } as never);
+    const { container } = renderTab();
+    await waitFor(() => expect(screen.getByText('Comparison 2')).toBeInTheDocument());
+
+    const region = screen.getByRole('region', { name: 'Comparison list' });
+    const table = within(region).getByRole('table', { name: 'Comparisons' });
+    for (const name of ['Comparison 1', 'Comparison 2']) {
+      expect(within(table).getByRole('button', { name: `Edit ${name}` })).toBeInTheDocument();
+      expect(within(table).getByRole('button', { name: `Delete ${name}` })).toBeInTheDocument();
+    }
+    await expectNoAxeViolations(container);
   });
 
   it('hides "New Comparison" and row actions when not authenticated', async () => {
@@ -155,7 +178,7 @@ describe('ProjectComparisonsTab', () => {
     renderTab();
     await waitFor(() => expect(screen.getByText('Comparison 1')).toBeInTheDocument());
 
-    fireEvent.click(screen.getByRole('button', { name: /edit comparison/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Comparison 1' }));
     expect(screen.getByDisplayValue('Comparison 1')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Update' }));
@@ -177,7 +200,7 @@ describe('ProjectComparisonsTab', () => {
     renderTab();
     await waitFor(() => expect(screen.getByText('Comparison 1')).toBeInTheDocument());
 
-    fireEvent.click(screen.getByRole('button', { name: /delete comparison/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Comparison 1' }));
     expect(screen.getByText(/Are you sure you want to delete "Comparison 1"/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));

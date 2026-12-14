@@ -5,7 +5,11 @@ import type { EditorPrefs } from '../../editor/useEditorPrefs';
 import type { JobClass } from '../../types';
 import { classHotkey } from '../../editor/classHotkey';
 
+const controls =
+  'input, textarea, select, button, a, summary, [contenteditable], [role="button"], [role="combobox"], [role="option"], [role="slider"], [role="menuitem"]';
+
 interface WorkbenchKeys {
+  shortcutsEnabled: boolean;
   /** Whether a frame is open. */
   hasFrame: boolean;
   /** A dialog on top owns the keyboard: Enter there is its button, not Done. */
@@ -35,8 +39,7 @@ interface WorkbenchKeys {
 }
 
 /**
- * The editor's keyboard. Handled on `window` and with `preventDefault`, so Enter finishes the frame even when a
- * toolbar button still holds focus from a click.
+ * Editor shortcuts are handled on window while enabled. Interactive controls keep their own keys.
  */
 export const useWorkbenchKeys = (keys: WorkbenchKeys): void => {
   // The listener is added once and reads the latest values when a key arrives. Re-adding it whenever one of these
@@ -47,6 +50,7 @@ export const useWorkbenchKeys = (keys: WorkbenchKeys): void => {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const {
+        shortcutsEnabled,
         hasFrame,
         dialogOpen,
         canLabel,
@@ -72,9 +76,8 @@ export const useWorkbenchKeys = (keys: WorkbenchKeys): void => {
         onHelp,
         onToggleObjects
       } = latest.current;
-      const target = event.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
-      if (!hasFrame || dialogOpen) return;
+      if (!shortcutsEnabled || !hasFrame || dialogOpen || event.defaultPrevented || event.isComposing) return;
+      if (event.target instanceof Element && event.target.closest(controls)) return;
       const key = event.key;
       const mod = event.ctrlKey || event.metaKey;
 

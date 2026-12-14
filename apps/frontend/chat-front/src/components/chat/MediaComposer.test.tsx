@@ -12,13 +12,16 @@ const recorder = vi.hoisted(() => ({
   supported: true,
   elapsedMs: 1000,
   levels: [0.2, 0.6],
-  error: null
+  error: null as string | null,
+  clearError: vi.fn()
 }));
 vi.mock('../../hooks/useVoiceRecorder', () => ({ useVoiceRecorder: () => recorder }));
 const reference = { fileId: 'chat/c/file.png', name: 'file.png', mime: 'image/png' };
 beforeEach(() => {
   vi.mocked(uploadAttachment).mockReset();
   recorder.state = 'idle';
+  recorder.error = null;
+  recorder.clearError.mockReset();
 });
 const mount = () => {
   const send = vi.fn().mockResolvedValue(true);
@@ -41,6 +44,15 @@ const mount = () => {
     });
   return { ...view, send, choose };
 };
+
+it('allows dismissing a recording error and returns focus to the recorder', () => {
+  recorder.error = 'Could not reach a microphone.';
+  mount();
+  expect(screen.getByRole('alert')).toHaveTextContent(recorder.error);
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+  expect(recorder.clearError).toHaveBeenCalledOnce();
+  expect(screen.getByRole('button', { name: 'Record voice message' })).toHaveFocus();
+});
 
 it('keeps Send disabled while uploading, then sends an attachment without text', async () => {
   let finish!: (value: typeof reference) => void;

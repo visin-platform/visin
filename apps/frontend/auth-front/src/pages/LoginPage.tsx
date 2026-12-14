@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Box, Button, CircularProgress, Divider, Paper, Typography } from '@mui/material';
-import { createAuthService, type AuthUser, errorMessage } from '@visin/frontend-core';
+import { createAuthService, type AuthUser, errorMessage, usePageTitle } from '@visin/frontend-core';
 import { initializeGoogleSignIn } from '../utils/authFlow';
 import LoggedInUser from '../components/LoggedInUser';
 import GoogleLinkForm from '../components/GoogleLinkForm';
@@ -123,6 +123,7 @@ const LoginPage: React.FC = () => {
   };
 
   const heading = HEADINGS[mode];
+  usePageTitle(`${phase === 'authenticated' ? 'Signed in' : heading.title} · Visin`);
 
   return (
     <Box
@@ -145,7 +146,7 @@ const LoginPage: React.FC = () => {
       <Paper variant="outlined" sx={{ width: '100%', maxWidth: 440, borderRadius: 3, p: { xs: 3, sm: 4 } }}>
         {phase === 'checking' && (
           <Box sx={{ py: 8, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-            <CircularProgress size={36} />
+            <CircularProgress size={36} aria-label="Checking your session" />
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
               Checking your session…
             </Typography>
@@ -207,7 +208,7 @@ const LoginPage: React.FC = () => {
         )}
 
         <Box sx={{ mt: 4, textAlign: 'center' }}>
-          <Typography variant="caption" sx={{ color: 'text.disabled' }}>
+          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
             © {new Date().getFullYear()} Visin
           </Typography>
         </Box>

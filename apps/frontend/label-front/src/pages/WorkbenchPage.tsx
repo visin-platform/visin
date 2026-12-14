@@ -1,21 +1,22 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams, useLocation } from 'react-router-dom';
-import { Alert, Box, Button, Stack } from '@mui/material';
+import { Alert, Box, Button, MenuItem, Stack, TextField } from '@mui/material';
 import { NavigateBefore, Login } from '@mui/icons-material';
-import { Loader, useChartColors, usePageTitle, errorMessage } from '@visin/frontend-core';
+import { Disclosure, Loader, useChartColors, usePageTitle, errorMessage } from '@visin/frontend-core';
 import { useAuth } from '../contexts/AuthContext';
 import { JobClass } from '../types';
 import { useWorkQueue } from '../editor/useWorkQueue';
 import { useFrameDocument } from '../editor/useFrameDocument';
 import { useEditorPrefs } from '../editor/useEditorPrefs';
 import { useTabPresence } from '../editor/useTabPresence';
+import { PointCoordinates } from '../editor/PointCoordinates';
 import ObjectList from '../editor/ObjectList';
 import EditorCanvas, { EditorTool } from '../editor/EditorCanvas';
 import ModelDialog from '../components/ModelDialog';
 import ModelClassMappingDialog from '../components/ModelClassMappingDialog';
 import { useLocalModel } from '../localModel/useLocalModel';
 import EditorToolbar from '../editor/EditorToolbar';
-import { Viewport } from '../editor/viewport';
+import { panBy, zoomAt, type Viewport } from '../editor/viewport';
 import ShortcutsDialog from './workbench/ShortcutsDialog';
 import WorkbenchDone from './workbench/WorkbenchDone';
 import WorkbenchHeader from './workbench/WorkbenchHeader';
@@ -55,10 +56,13 @@ const WorkbenchPage: React.FC = () => {
   const [modelOpen, setModelOpen] = useState(false);
   const [modelMappingOpen, setModelMappingOpen] = useState(false);
   const [prefs, setPrefs] = useEditorPrefs(jobId);
+  const canvasArea = useRef<HTMLDivElement>(null);
   const [viewport, setViewport] = useState<Viewport | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [linkCopied, setLinkCopied] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const objectsButton = useRef<HTMLButtonElement>(null);
+  const addPromptButton = useRef<HTMLButtonElement>(null);
   const [objectsOpen, setObjectsOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const [availableHeight, setAvailableHeight] = useState<number | null>(null);
@@ -212,36 +216,56 @@ const WorkbenchPage: React.FC = () => {
     return ok;
   }, [flush, samBusy, commitSam]);
 
+  // The queue's navigating flag only starts after the save has finished.
+  const moving = useRef(false);
+  const navigateFrame = useCallback(
+    async (move: () => Promise<void>, adopt = false) => {
+      if (moving.current || queue.navigating) return;
+      moving.current = true;
+      try {
+        setActionError(null);
+        if (adopt) frame.adoptCopy();
+        if (canLabel && !(await saveFirst())) return;
+        await move();
+      } catch (err) {
+        setActionError(errorMessage(err));
+      } finally {
+        moving.current = false;
+      }
+    },
+    [queue.navigating, frame, canLabel, saveFirst]
+  );
+
   const step = useCallback(
     async (delta: number) => {
       if (!position) return;
       const target = position.index + delta;
       if (target < 0 || target >= position.total) return;
-      if (canLabel && !(await saveFirst())) return;
-      queue.goTo(target).catch((err) => setActionError(errorMessage(err)));
+      await navigateFrame(() => queue.goTo(target));
     },
-    [position, queue, canLabel, saveFirst]
+    [position, queue, navigateFrame]
   );
 
+  const finishedByMe = item?.annotation.mine?.status === 'done';
   const finish = useCallback(
     async (outcome: 'done' | 'skip') => {
-      if (!canLabel || !item || queue.navigating) return;
-      try {
-        setActionError(null);
-        if (outcome === 'done') frame.adoptCopy();
-        if (!(await saveFirst())) return;
-        await queue.finish(outcome, elapsedMs());
-      } catch (err) {
-        setActionError(errorMessage(err));
-      }
+      if (!canLabel || !item || (outcome === 'done' ? !doc : finishedByMe)) return;
+      await navigateFrame(() => queue.finish(outcome, elapsedMs()), outcome === 'done');
     },
-    [canLabel, item, queue, saveFirst, elapsedMs, frame]
+    [canLabel, item, doc, finishedByMe, queue, navigateFrame, elapsedMs]
   );
+
+  const zoom = (factor: number) => {
+    const area = canvasArea.current;
+    if (area) setViewport((current) => current && zoomAt(current, factor, area.clientWidth / 2, area.clientHeight / 2));
+  };
+  const pan = (x: number, y: number) => setViewport((current) => current && panBy(current, x, y));
 
   const fit = useCallback(() => setViewport(null), []);
   const openHelp = useCallback(() => setHelpOpen(true), []);
   const toggleObjects = useCallback(() => setObjectsOpen((open) => !open), []);
   useWorkbenchKeys({
+    shortcutsEnabled: prefs.shortcutsEnabled,
     hasFrame: Boolean(item),
     dialogOpen: helpOpen || modelOpen || modelMappingOpen,
     canLabel,
@@ -289,7 +313,6 @@ const WorkbenchPage: React.FC = () => {
 
   const total = job.tasksCount || 0;
   const myDone = (job.progress?.myDone ?? 0) + queue.sessionDone;
-  const finishedByMe = item.annotation.mine?.status === 'done';
   const suggestionCount = frame.suggestions?.boxes.length ?? 0;
   const hasSuggestedMask = Boolean(frame.suggestions?.mask);
 
@@ -313,14 +336,7 @@ const WorkbenchPage: React.FC = () => {
         position={position}
         navigating={queue.navigating}
         onStep={(delta) => void step(delta)}
-        onResumeQueue={
-          queue.browsing && canPull
-            ? async () => {
-                if (canLabel && !(await saveFirst())) return;
-                queue.resumeQueue().catch((err) => setActionError(errorMessage(err)));
-              }
-            : undefined
-        }
+        onResumeQueue={queue.browsing && canPull ? () => navigateFrame(queue.resumeQueue) : undefined}
         saveStatus={canLabel ? frame.saveStatus : undefined}
         done={myDone}
         total={total}
@@ -428,17 +444,26 @@ const WorkbenchPage: React.FC = () => {
       )}
 
       {tool === 'sam' && canLabel && (
-        <Alert severity="info" icon={false} sx={{ mb: 1, py: 0.25 }}>
+        <Alert severity="info" role="status" icon={false} sx={{ mb: 1, py: 0.25 }}>
           {samBusy
             ? 'Segmenting…'
             : samPreview
-              ? 'Enter keeps this mask · click more to add · right-click to take away · Esc starts over'
-              : 'Click the object (right-click what is not it), or drag a box around it.'}
+              ? 'Use Keep mask or Clear points in Objects → Segment by point. You can also add more points.'
+              : 'Use Objects → Segment by point to enter coordinates, or select points or draw a box on the frame.'}
         </Alert>
       )}
 
-      <Box sx={{ flexGrow: 1, minHeight: 0, display: 'flex', borderRadius: 2, overflow: 'hidden' }}>
-        <Box sx={{ flexGrow: 1, minWidth: 0, position: 'relative' }}>
+      <Box
+        sx={{
+          flexGrow: 1,
+          minHeight: 0,
+          display: 'flex',
+          flexDirection: { xs: 'column', sm: 'row' },
+          borderRadius: 2,
+          overflow: 'hidden'
+        }}
+      >
+        <Box ref={canvasArea} sx={{ flexGrow: 1, minWidth: 0, position: 'relative' }}>
           {frame.error ? (
             <Alert severity="error">{frame.error}</Alert>
           ) : !doc || frame.loading ? (
@@ -447,6 +472,8 @@ const WorkbenchPage: React.FC = () => {
             <EditorCanvas
               doc={doc}
               images={item.images}
+              shortcutsEnabled={prefs.shortcutsEnabled}
+              frameLabel={item.images.frame.stem || `Frame ${position ? position.index + 1 : item.task._id}`}
               classes={classes}
               colorOf={colorOf}
               tool={tool}
@@ -481,18 +508,98 @@ const WorkbenchPage: React.FC = () => {
             classes={classes}
             colorOf={colorOf}
             readOnly={!canLabel}
-            onClose={() => setObjectsOpen(false)}
+            brushRadius={prefs.brushDiameter / 2}
+            segmentControls={
+              tool === 'sam' && (
+                <Box sx={{ px: 1.5, pb: 1 }}>
+                  <Disclosure label="Segment by point">
+                    <PointCoordinates
+                      title="Model prompt"
+                      width={doc.width}
+                      height={doc.height}
+                      action="Add point"
+                      actionRef={addPromptButton}
+                      busy={samBusy}
+                      onPoint={(x, y, data) =>
+                        void samPrompt([...samPoints, { x, y, label: data.get('point') === 'exclude' ? 0 : 1 }], samBox)
+                      }
+                    >
+                      <TextField select size="small" label="Point type" name="point" defaultValue="include">
+                        <MenuItem value="include">Include</MenuItem>
+                        <MenuItem value="exclude">Exclude</MenuItem>
+                      </TextField>
+                    </PointCoordinates>
+                    {samPoints.length > 0 && (
+                      <Box component="ol" aria-label="Model prompt points" sx={{ typography: 'caption', pl: 3 }}>
+                        {samPoints.map((point, index) => (
+                          <li key={index}>
+                            {point.label ? 'Include' : 'Exclude'} ({Math.floor(point.x)}, {Math.floor(point.y)})
+                          </li>
+                        ))}
+                      </Box>
+                    )}
+                    <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap' }}>
+                      <Button
+                        disabled={!samPreview || samBusy}
+                        onClick={() => {
+                          commitSam(false);
+                          addPromptButton.current?.focus();
+                        }}
+                      >
+                        Keep mask
+                      </Button>
+                      <Button
+                        disabled={samPoints.length === 0 && !samBox}
+                        onClick={() => {
+                          clearSam();
+                          addPromptButton.current?.focus();
+                        }}
+                      >
+                        Clear points
+                      </Button>
+                    </Stack>
+                  </Disclosure>
+                </Box>
+              )
+            }
+            onClose={() => {
+              setObjectsOpen(false);
+              objectsButton.current?.focus();
+            }}
           />
         )}
       </Box>
 
-      <Stack direction="row" spacing={1} sx={{ mt: 1, alignItems: 'center' }}>
+      <Disclosure label="Frame view controls">
+        <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: 'wrap' }}>
+          <Button size="small" onClick={() => zoom(1.2)}>
+            Zoom in
+          </Button>
+          <Button size="small" onClick={() => zoom(1 / 1.2)}>
+            Zoom out
+          </Button>
+          <Button size="small" onClick={() => pan(-48, 0)}>
+            Pan left
+          </Button>
+          <Button size="small" onClick={() => pan(48, 0)}>
+            Pan right
+          </Button>
+          <Button size="small" onClick={() => pan(0, -48)}>
+            Pan up
+          </Button>
+          <Button size="small" onClick={() => pan(0, 48)}>
+            Pan down
+          </Button>
+        </Stack>
+      </Disclosure>
+      <Stack direction="row" spacing={1} useFlexGap sx={{ mt: 1, alignItems: 'center', flexWrap: 'wrap' }}>
         {doc && (
           <Button
             size="small"
             color="inherit"
             onClick={() => setObjectsOpen((open) => !open)}
-            aria-pressed={objectsOpen}
+            ref={objectsButton}
+            aria-expanded={objectsOpen}
           >
             Objects ({doc.boxes.length}){' '}
             <Box component="kbd" sx={{ ml: 0.75, opacity: 0.6 }}>
@@ -560,7 +667,12 @@ const WorkbenchPage: React.FC = () => {
         />
       )}
 
-      <ShortcutsDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <ShortcutsDialog
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+        enabled={prefs.shortcutsEnabled}
+        onEnabledChange={(shortcutsEnabled) => setPrefs({ shortcutsEnabled })}
+      />
     </Box>
   );
 };

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { Paper, Typography, Box, FormControl, InputLabel, Select, MenuItem } from '@mui/material';
 
 interface NumberFormattingControlsProps {
@@ -14,6 +14,7 @@ const NumberFormattingControls: React.FC<NumberFormattingControlsProps> = ({
   onDecimalsChange,
   onMultiplierChange
 }) => {
+  const id = useId();
   return (
     <Paper sx={{ p: 2, mb: 2, bgcolor: 'background.default' }}>
       <Typography variant="subtitle2" gutterBottom sx={{ fontWeight: 600 }}>
@@ -22,8 +23,13 @@ const NumberFormattingControls: React.FC<NumberFormattingControlsProps> = ({
       <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
         <Box sx={{ flex: '1 1 160px', minWidth: '140px' }}>
           <FormControl fullWidth size="small">
-            <InputLabel>Decimals</InputLabel>
-            <Select value={decimals} label="Decimals" onChange={(e) => onDecimalsChange(Number(e.target.value))}>
+            <InputLabel id={`${id}-decimals`}>Decimals</InputLabel>
+            <Select
+              labelId={`${id}-decimals`}
+              value={decimals}
+              label="Decimals"
+              onChange={(e) => onDecimalsChange(Number(e.target.value))}
+            >
               <MenuItem value={0}>0</MenuItem>
               <MenuItem value={1}>1</MenuItem>
               <MenuItem value={2}>2</MenuItem>
@@ -36,8 +42,9 @@ const NumberFormattingControls: React.FC<NumberFormattingControlsProps> = ({
         </Box>
         <Box sx={{ flex: '1 1 160px', minWidth: '140px' }}>
           <FormControl fullWidth size="small">
-            <InputLabel>× Multiplier</InputLabel>
+            <InputLabel id={`${id}-multiplier`}>× Multiplier</InputLabel>
             <Select
+              labelId={`${id}-multiplier`}
               value={multiplier}
               label="× Multiplier"
               onChange={(e) => onMultiplierChange(Number(e.target.value))}

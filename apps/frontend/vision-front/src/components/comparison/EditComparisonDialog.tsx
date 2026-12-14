@@ -94,7 +94,7 @@ const EditComparisonDialog: React.FC<EditComparisonDialogProps> = ({
         variant="contained"
         disabled={!editName.trim() || editSelectedIds.length === 0 || updating}
       >
-        {updating ? <CircularProgress size={20} /> : 'Update'}
+        {updating ? <CircularProgress size={20} aria-label="Updating" /> : 'Update'}
       </Button>
     </DialogActions>
   </Dialog>

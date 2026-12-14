@@ -69,6 +69,9 @@ export function NavButton({
       placeItems: 'center',
       color: active ? tone.activeIcon : 'inherit',
       bgcolor: active ? tone.pill : 'transparent',
+      // Invisible until forced colours replace the tint: then it is what marks the current group.
+      outline: active ? '2px solid transparent' : 'none',
+      outlineOffset: -2,
       transition: 'background-color .2s ease, color .2s ease, transform .15s ease'
     },
     '&:hover': { color: tone.active },

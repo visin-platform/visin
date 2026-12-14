@@ -10,6 +10,7 @@ declare module '@mui/material/styles' {
   }
 }
 
+const FORCED_COLORS = '@media (forced-colors: active)';
 /** Below `md` — the compact (phone) layout, as `useCompactLayout` reads it. */
 const PHONE = '@media (max-width:899.95px)';
 
@@ -109,8 +110,29 @@ export function createVisinTheme(overrides: ThemeOptions = {}): Theme {
       },
       shape: { borderRadius: 4 },
       components: {
+        // A spinner always has a name (WCAG 4.1.2). A caller that can say more passes its own, and one that only
+        // decorates text passes `aria-hidden`.
+        MuiCircularProgress: { defaultProps: { 'aria-label': 'Loading' } },
         MuiCssBaseline: {
           styleOverrides: {
+            // A MUI field's own input is left out: the ring goes on its InputBase root, once.
+            ':is(a, button, input, select, textarea, [tabindex]):not(.MuiInputBase-input):focus-visible, .MuiButtonBase-root.Mui-focusVisible, .MuiInputBase-root:has(.MuiInputBase-input:focus-visible)':
+              {
+                outline: '2px solid #fff',
+                outlineOffset: 2,
+                boxShadow: '0 0 0 2px #111, 0 0 0 6px #111',
+                '@media (forced-colors: active)': { outlineColor: 'Highlight' }
+              },
+            '@media (prefers-reduced-motion: reduce)': {
+              '*, *::before, *::after': {
+                animationDelay: '0ms !important',
+                animationDuration: '0.01ms !important',
+                animationIterationCount: '1 !important',
+                transitionDelay: '0ms !important',
+                transitionDuration: '0.01ms !important',
+                scrollBehavior: 'auto !important'
+              }
+            },
             // The tokens pages use (`ink.muted`, `surface.sunken`, `glass`…) are
             // variables; these are their values in each scheme. The attribute
             // also works on an element, not only <html>, so a region can pin
@@ -248,11 +270,36 @@ export function createVisinTheme(overrides: ThemeOptions = {}): Theme {
         // A tab strip wider than the phone it is on is the commonest cause of a
         // page that slides sideways. A page that wants fixed tabs says so.
         MuiTabs: {
-          defaultProps: { variant: 'scrollable', scrollButtons: 'auto', allowScrollButtonsMobile: true }
+          defaultProps: { variant: 'scrollable', scrollButtons: 'auto', allowScrollButtonsMobile: true },
+          styleOverrides: {
+            indicator: { [FORCED_COLORS]: { forcedColorAdjust: 'none', backgroundColor: 'Highlight' } }
+          }
         },
         MuiTab: {
           styleOverrides: {
             root: { textTransform: 'none', fontWeight: 600, [HANDHELD]: { minWidth: 'auto', paddingInline: 12 } }
+          }
+        },
+        // Forced colours repaint backgrounds with the canvas colour, so a state drawn only as a fill vanishes. The
+        // tab indicator, a pressed toggle, a switch's thumb and a progress bar are all fills.
+        MuiToggleButton: {
+          styleOverrides: {
+            root: {
+              [FORCED_COLORS]: {
+                '&.Mui-selected, &.Mui-selected:hover': {
+                  forcedColorAdjust: 'none',
+                  backgroundColor: 'Highlight',
+                  color: 'HighlightText'
+                }
+              }
+            }
+          }
+        },
+        MuiSwitch: {
+          styleOverrides: {
+            switchBase: { [FORCED_COLORS]: { '&.Mui-checked .MuiSwitch-thumb': { backgroundColor: 'Highlight' } } },
+            thumb: { [FORCED_COLORS]: { forcedColorAdjust: 'none', backgroundColor: 'CanvasText' } },
+            track: { [FORCED_COLORS]: { border: '1px solid CanvasText' } }
           }
         },
         MuiTableCell: {
@@ -272,7 +319,10 @@ export function createVisinTheme(overrides: ThemeOptions = {}): Theme {
           styleOverrides: { tooltip: { fontSize: '0.75rem', borderRadius: 8, padding: '6px 10px' } }
         },
         MuiLinearProgress: {
-          styleOverrides: { root: { borderRadius: 999 }, bar: { borderRadius: 999 } }
+          styleOverrides: {
+            root: { borderRadius: 999, [FORCED_COLORS]: { border: '1px solid CanvasText' } },
+            bar: { borderRadius: 999, [FORCED_COLORS]: { forcedColorAdjust: 'none', backgroundColor: 'Highlight' } }
+          }
         }
       }
     },

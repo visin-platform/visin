@@ -8,7 +8,6 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
   TableRow,
   Button,
@@ -16,7 +15,7 @@ import {
   useTheme
 } from '@mui/material';
 import { Delete as DeleteIcon, CloudUpload as CloudUploadIcon, Add as AddIcon } from '@mui/icons-material';
-import { livePalette, tint } from '@visin/frontend-core';
+import { livePalette, tint, TableRegion } from '@visin/frontend-core';
 import { Epoch } from '../types';
 import DeleteConfirmationDialog from './training/DeleteConfirmationDialog';
 import UploadResultsDialog from './training/UploadResultsDialog';
@@ -206,8 +205,8 @@ const TrainingEpochsTab: React.FC<TrainingEpochsTabProps> = ({
             </Button>
           </Box>
         ) : (
-          <TableContainer>
-            <Table sx={{ minWidth: 650 }}>
+          <TableRegion label="Training epochs">
+            <Table aria-label={inference ? 'Inference progress by frame' : 'Metrics by epoch'} sx={{ minWidth: 650 }}>
               <TableHead sx={{ bgcolor: tint(livePalette(theme).primary.main, 0.04) }}>
                 <TableRow>
                   <TableCell sx={{ fontWeight: 600 }}>{inference ? 'Frames done' : 'Epoch'}</TableCell>
@@ -278,7 +277,7 @@ const TrainingEpochsTab: React.FC<TrainingEpochsTabProps> = ({
                 ))}
               </TableBody>
             </Table>
-          </TableContainer>
+          </TableRegion>
         )}
       </Paper>
       {/* Delete Confirmation Dialog */}

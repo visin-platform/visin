@@ -6,7 +6,7 @@ import RemoteApp from './federation/RemoteApp';
 createRoot(document.getElementById('chat-root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <RemoteApp />
+      <RemoteApp standalone />
       <ToastHost />
     </BrowserRouter>
   </StrictMode>

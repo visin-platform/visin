@@ -406,6 +406,15 @@ describe('showing cameras', () => {
     expect(buttons).toHaveStyle({ opacity: '1' });
   });
 
+  it('restores hidden controls with the keyboard', async () => {
+    render(<CallScreen state={live({ remoteCamera: true, remoteCameraStream: stream('her') })} {...handlers()} />);
+    await userEvent.click(screen.getByTestId('call-stage'));
+    expect(screen.queryByRole('button', { name: 'End' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Show call controls' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: 'End' })).toBeVisible();
+  });
+
   it('brings the controls back when their picture goes', async () => {
     const { rerender } = render(
       <CallScreen state={live({ remoteCamera: true, remoteCameraStream: stream('her') })} {...handlers()} />

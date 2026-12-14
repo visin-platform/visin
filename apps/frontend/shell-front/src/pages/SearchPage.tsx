@@ -1,4 +1,4 @@
-import { QueryState } from '@visin/frontend-core';
+import { QueryState, usePageTitle } from '@visin/frontend-core';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import { Box, Button, InputAdornment, Link, TextField, Typography } from '@mui/material';
@@ -97,6 +97,7 @@ function Shelf({
  * service's address is not configured.
  */
 export function SearchPage({ now }: { now?: Date }) {
+  usePageTitle('Search · Visin');
   const config = useConfig();
   const [params, setParams] = useSearchParams();
   const q = params.get('q')?.trim() ?? '';

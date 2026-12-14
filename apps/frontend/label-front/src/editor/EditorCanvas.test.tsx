@@ -104,11 +104,11 @@ describe('rendering', () => {
       sensors: [{ key: 'lidar' as const, kind: 'image' as const, url: 'https://files.example.test/l.png' }]
     };
     const first = setup({ images });
-    expect(screen.queryByAltText('lidar')).not.toBeInTheDocument();
+    expect(screen.queryByAltText('LiDAR overlay for frame')).not.toBeInTheDocument();
     first.view.unmount();
 
     setup({ images, overlays: { lidar: true, radar: false } });
-    expect(screen.getByAltText('lidar')).toHaveAttribute('src', 'https://files.example.test/l.png');
+    expect(screen.getByAltText('LiDAR overlay for frame')).toHaveAttribute('src', 'https://files.example.test/l.png');
   });
 
   it('dots radar points coloured by their reading', () => {
@@ -427,13 +427,54 @@ describe('painting', () => {
     expect(screen.queryByTestId('brush-ring')).not.toBeInTheDocument();
   });
 
-  it('ends a stroke when the pointer is cancelled', () => {
+  it('discards a stroke when the pointer is cancelled', () => {
     const { doc, surface, at } = setup({ tool: 'brush', activeClass: roadClass, brushRadius: 3 });
 
     fireEvent.pointerDown(surface, at(10, 10));
     fireEvent.pointerCancel(surface, at(10, 10));
 
-    expect(doc.maskRevision).toBe(1);
+    expect(doc.maskRevision).toBe(0);
+    expect(doc.hasMask).toBe(false);
+  });
+});
+
+describe('cancelled gestures', () => {
+  it('ignores a second pointer until the active drawing gesture ends', () => {
+    const { surface, at, doc } = setup();
+    fireEvent.pointerDown(surface, at(10, 10));
+    fireEvent.pointerDown(surface, at(40, 20, { pointerId: 2 }));
+    fireEvent.pointerCancel(surface, at(40, 20, { pointerId: 2 }));
+    fireEvent.pointerUp(surface, at(90, 60));
+    expect(doc.boxes[0]?.bbox).toEqual([10, 10, 80, 50]);
+  });
+
+  it('does not accept a suggested box until the pointer is released inside it', () => {
+    const { surface, at, props } = setup({ suggestionBoxes: [box('suggestion', [10, 10, 50, 30])] });
+    fireEvent.pointerDown(surface, at(30, 20));
+    expect(props.onAcceptSuggestion).not.toHaveBeenCalled();
+    fireEvent.pointerCancel(surface, at(30, 20));
+    fireEvent.pointerDown(surface, at(30, 20));
+    fireEvent.pointerUp(surface, at(90, 60));
+    expect(props.onAcceptSuggestion).not.toHaveBeenCalled();
+  });
+
+  it('discards a draft box and restores a moved box', () => {
+    const doc = new EditorDocument(WIDTH, HEIGHT);
+    doc.load([box('a', [10, 10, 50, 30])]);
+    const { surface, at } = setup({}, doc);
+    fireEvent.pointerDown(surface, at(100, 50));
+    fireEvent.pointerMove(surface, at(150, 80));
+    fireEvent.pointerCancel(surface, at(150, 80));
+    expect(doc.boxes).toHaveLength(1);
+    fireEvent.pointerDown(surface, at(30, 20));
+    fireEvent.pointerMove(surface, at(45, 25));
+    fireEvent.pointerCancel(surface, at(45, 25));
+    expect(doc.boxes[0].bbox).toEqual([10, 10, 50, 30]);
+    fireEvent.pointerDown(surface, at(60, 40));
+    fireEvent.pointerMove(surface, at(85, 65));
+    fireEvent.lostPointerCapture(surface, at(85, 65));
+    expect(doc.boxes[0].bbox).toEqual([10, 10, 50, 30]);
+    expect(doc.canUndo).toBe(false);
   });
 });
 
@@ -445,6 +486,15 @@ describe('segment tool', () => {
     busy: false,
     onPrompt: vi.fn(),
     ...overrides
+  });
+
+  it('discards a cancelled box prompt', () => {
+    const state = sam();
+    const { surface, at } = setup({ tool: 'sam', activeClass: roadClass, sam: state });
+    fireEvent.pointerDown(surface, at(20, 20));
+    fireEvent.pointerMove(surface, at(80, 60));
+    fireEvent.pointerCancel(surface, at(80, 60));
+    expect(state.onPrompt).not.toHaveBeenCalled();
   });
 
   it('a click is a point on the object, a right-click or Alt-click is a point off it', () => {

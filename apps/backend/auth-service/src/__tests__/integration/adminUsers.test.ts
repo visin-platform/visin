@@ -413,7 +413,9 @@ describe('platform user administration', () => {
     expect(result.data.token).toMatch(/^[a-f0-9]{64}$/);
     const user = await User.findById(userId).select('+recoveryHash +recoveryExpiresAt');
     expect(user?.recoveryHash).not.toBe(result.data.token);
-    expect(user?.recoveryExpiresAt).toBeInstanceOf(Date);
+    const hoursLeft = (user!.recoveryExpiresAt!.getTime() - Date.now()) / 3_600_000;
+    expect(hoursLeft).toBeGreaterThan(23.9);
+    expect(hoursLeft).toBeLessThanOrEqual(24);
     const detail = await (await request(`/users/${userId}`)).json();
     expect(JSON.stringify(detail)).not.toContain(result.data.token);
     await User.updateOne({ _id: userId }, { $set: { status: 'suspended' } });

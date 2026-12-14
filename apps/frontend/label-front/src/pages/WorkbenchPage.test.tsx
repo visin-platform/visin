@@ -99,6 +99,9 @@ describe('states', () => {
     setFrame({ loading: true, doc: null });
     open();
     expect(await screen.findByText('Loading frame...')).toBeInTheDocument();
+    key('Enter');
+    expect(adoptCopy).not.toHaveBeenCalled();
+    expect(flush).not.toHaveBeenCalled();
   });
 });
 
@@ -195,15 +198,24 @@ describe('finishing a frame', () => {
     expect(useFrameDocument).toHaveBeenLastCalledWith(expect.anything(), { readOnly: false, independent: true });
   });
 
-  it('finishes on Enter even with a toolbar button holding focus', async () => {
+  it('does not intercept Enter on a toolbar button', async () => {
     open();
     await screen.findByText('Street scenes');
-    screen.getByRole('button', { name: /Done/ }).focus();
+    const button = screen.getByRole('button', { name: /Done/ });
+    button.focus();
 
-    const notCancelled = fireEvent.keyDown(window, { key: 'Enter' });
+    const notCancelled = fireEvent.keyDown(button, { key: 'Enter' });
 
-    expect(notCancelled).toBe(false);
-    await waitFor(() => expect(queueState.finish).toHaveBeenCalledWith('done', 4200));
+    expect(notCancelled).toBe(true);
+    expect(queueState.finish).not.toHaveBeenCalled();
+  });
+
+  it('lets Enter open the native frame disclosure without finishing the frame', async () => {
+    open();
+    const summary = await screen.findByText('Frame view controls');
+    summary.focus();
+    expect(fireEvent.keyDown(summary, { key: 'Enter' })).toBe(true);
+    expect(queueState.finish).not.toHaveBeenCalled();
   });
 
   it('skips with the button and with K', async () => {
@@ -255,6 +267,20 @@ describe('finishing a frame', () => {
     await screen.findByText('Street scenes');
 
     expect(screen.getByRole('button', { name: /Skip/ })).toBeDisabled();
+    key('k');
+    expect(flush).not.toHaveBeenCalled();
+  });
+
+  it('accepts only one finish action while saving the frame', async () => {
+    let release!: (ok: boolean) => void;
+    flush.mockImplementationOnce(() => new Promise<boolean>((resolve) => (release = resolve)));
+    open();
+    await screen.findByText('Street scenes');
+    key('Enter');
+    key('k');
+    await act(async () => release(true));
+    expect(queueState.finish).toHaveBeenCalledTimes(1);
+    expect(queueState.finish).toHaveBeenCalledWith('done', 4200);
   });
 });
 
@@ -351,6 +377,21 @@ describe('moving between frames', () => {
 });
 
 describe('dialogs and side panels', () => {
+  it('can turn shortcuts off and remembers the choice', async () => {
+    const view = open();
+    await screen.findByText('Street scenes');
+    fireEvent.click(screen.getByRole('button', { name: 'keyboard shortcuts' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Enable keyboard shortcuts' }));
+    fireEvent.keyDown(document.activeElement ?? window, { key: 'Escape' });
+    key('k');
+    expect(queueState.finish).not.toHaveBeenCalled();
+    view.unmount();
+    open();
+    await screen.findByText('Street scenes');
+    key('k');
+    expect(queueState.finish).not.toHaveBeenCalled();
+  });
+
   it('keeps the editor’s keys away while a dialog is open', async () => {
     open();
     await screen.findByText('Street scenes');

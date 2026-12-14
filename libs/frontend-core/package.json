@@ -38,6 +38,11 @@
       "import": "./dist/vite.js",
       "default": "./dist/vite.js"
     },
+    "./testing": {
+      "types": "./dist/testing/index.d.ts",
+      "import": "./dist/testing/index.js",
+      "default": "./dist/testing/index.js"
+    },
     "./tsconfig.front.json": "./tsconfig.front.json"
   },
   "files": [
@@ -118,6 +123,7 @@
   },
   "dependencies": {
     "@grafana/faro-web-sdk": "^2.14.0",
-    "@grafana/faro-web-tracing": "^2.14.0"
+    "@grafana/faro-web-tracing": "^2.14.0",
+    "axe-core": "^4.14.0"
   }
 }

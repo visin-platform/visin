@@ -1,4 +1,4 @@
-import { QueryState } from '@visin/frontend-core';
+import { QueryState, usePageTitle } from '@visin/frontend-core';
 import { useEffect, useMemo, useState } from 'react';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import { Box, Button, Chip, InputAdornment, Link, MenuItem, TextField, Typography } from '@mui/material';
@@ -154,6 +154,7 @@ const asHomeFindings = (rows: PublicFinding[]): HomeFinding[] =>
   }));
 
 export function ExplorePage({ now }: ExplorePageProps) {
+  usePageTitle('Explore · Visin');
   const config = useConfig();
   const { isAuthenticated, isLoading, signup } = useAuth();
   const vision = Boolean(config.VISION_PUBLIC_URL);

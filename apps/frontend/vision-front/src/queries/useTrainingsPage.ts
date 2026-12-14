@@ -1,6 +1,6 @@
 import { useWriteCapabilities } from './useWriteCapabilities';
 import React, { useState, useEffect, useMemo } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { trainingService } from '../services/trainingService';
 import { projectService } from '../services/projectService';
@@ -8,7 +8,7 @@ import { useTrainingTags } from './useTrainingTags';
 import { Training } from '../types/index';
 import { exportTrainingsToCSV } from '../utils/csvExport';
 import { useAuth } from '../contexts/AuthContext';
-import { pollWhileRunning } from '../utils/liveRuns';
+import { anyRunning, pollWhileRunning } from '../utils/liveRuns';
 import { useCompactLayout, errorMessage } from '@visin/frontend-core';
 import { queryKeys } from './keys';
 
@@ -24,6 +24,7 @@ export const useTrainingsPage = () => {
   const compact = useCompactLayout();
   const [rowsPerPage, setRowsPerPage] = useState(compact ? 25 : 100);
   const [searchTerm, setSearchTerm] = useState('');
+  const [livePaused, setLivePaused] = useState(false);
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [sortBy, setSortBy] = useState<
     'name' | 'createdAt' | 'updatedAt' | 'status' | 'totalTime' | 'cpuCost' | 'gpuCost' | 'totalCost' | 'epochCount'
@@ -123,7 +124,7 @@ export const useTrainingsPage = () => {
   }, [searchTerm]);
 
   // Tag exclusion is filtered on the server too, so every view is one page.
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, isPlaceholderData, error, refetch } = useQuery({
     queryKey: queryKeys.trainings(
       page + 1,
       rowsPerPage,
@@ -143,10 +144,15 @@ export const useTrainingsPage = () => {
         tags: selectedTags.length > 0 ? selectedTags : undefined,
         excludeTags: excludedTags.length > 0 ? excludedTags : undefined
       }),
+    // Keep the focused sort or pagination control mounted while the next page arrives.
+    placeholderData: keepPreviousData,
     // A page of runs with one training is read again as it goes: its epoch count moves, and its status turns over.
-    refetchInterval: pollWhileRunning(
-      (response: Awaited<ReturnType<typeof trainingService.getTrainings>> | undefined) => response?.data?.trainings
-    )
+    refetchOnReconnect: !livePaused,
+    refetchInterval:
+      !livePaused &&
+      pollWhileRunning(
+        (response: Awaited<ReturnType<typeof trainingService.getTrainings>> | undefined) => response?.data?.trainings
+      )
   });
 
   const { availableTags, refetchTags } = useTrainingTags();
@@ -341,7 +347,18 @@ export const useTrainingsPage = () => {
     }
   };
 
+  // Offered while there is something that moves, and for as long as it is held still.
+  const toggleLive =
+    anyRunning(displayTrainings) || livePaused
+      ? () => {
+          setLivePaused(!livePaused);
+          if (livePaused) void refetch();
+        }
+      : undefined;
+
   return {
+    livePaused,
+    toggleLive,
     canWrite,
     canDeleteSelected,
     isAuthenticated,
@@ -382,6 +399,7 @@ export const useTrainingsPage = () => {
     excludedTags,
     setExcludedTags,
     isLoading,
+    isPlaceholderData,
     error,
     displayTrainings,
     totalCount,

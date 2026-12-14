@@ -130,8 +130,9 @@ export const TrainingFormDialog: React.FC<TrainingFormDialogProps> = ({
           sx={{ mb: 2 }}
         />
         <FormControl fullWidth required sx={{ mb: 2 }}>
-          <InputLabel>Select Project</InputLabel>
+          <InputLabel id="training-project-label">Select Project</InputLabel>
           <Select
+            labelId="training-project-label"
             value={selectedProjectId}
             onChange={(e: SelectChangeEvent<string>) => onProjectChange(e.target.value)}
             label="Select Project"
@@ -180,8 +181,9 @@ export const TrainingFormDialog: React.FC<TrainingFormDialogProps> = ({
           </Box>
         )}
         <FormControl fullWidth sx={{ mb: 2 }}>
-          <InputLabel>Status</InputLabel>
+          <InputLabel id="training-status-label">Status</InputLabel>
           <Select
+            labelId="training-status-label"
             value={selectedStatus}
             onChange={(e: SelectChangeEvent<string>) => onStatusChange(e.target.value as Training['status'])}
             label="Status"
@@ -219,7 +221,13 @@ export const TrainingFormDialog: React.FC<TrainingFormDialogProps> = ({
           variant="contained"
           disabled={isCreating || isLoadingData || !trainingName.trim() || !selectedProjectId}
         >
-          {isCreating ? <CircularProgress size={24} /> : isEditing ? 'Update' : 'Create'}
+          {isCreating ? (
+            <CircularProgress size={24} aria-label={isEditing ? 'Updating' : 'Creating'} />
+          ) : isEditing ? (
+            'Update'
+          ) : (
+            'Create'
+          )}
         </Button>
       </DialogActions>
     </Dialog>

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Box, type SxProps, type Theme } from '@mui/material';
+import { Box, ButtonBase, type SxProps, type Theme } from '@mui/material';
 import { freshImageUrl, useClassColours, useNearViewport } from '../../queries/useOutputImages';
 import {
   describePixel,
@@ -49,9 +49,12 @@ interface OutputImageProps {
 }
 
 /** A picture shown as it is. A link that has expired by the time the browser asks is replaced, once. */
-const PlainImage: React.FC<
-  Pick<OutputImageProps, 'visualization' | 'sx' | 'onClick' | 'onStatus'> & { alt: string }
-> = ({ visualization, alt, sx, onClick, onStatus }) => {
+const PlainImage: React.FC<Pick<OutputImageProps, 'visualization' | 'sx' | 'onStatus'> & { alt: string }> = ({
+  visualization,
+  alt,
+  sx,
+  onStatus
+}) => {
   const [src, setSrc] = useState(visualization.signedUrl || '');
   const [retried, setRetried] = useState(false);
   return (
@@ -60,7 +63,6 @@ const PlainImage: React.FC<
       src={src}
       alt={alt}
       loading="lazy"
-      onClick={onClick}
       onLoad={() => onStatus?.('ready')}
       onError={() => {
         if (retried) {
@@ -87,19 +89,24 @@ const PlainImage: React.FC<
  */
 const OutputImage: React.FC<OutputImageProps> = (props) => {
   const { visualization, alt = visualization.filename, sx, onClick } = props;
-  if (isDecodedKind(visualization.type) && visualization.signedUrl && canDecode()) {
-    return <DecodedOutput key={visualization.visualization_uuid} {...props} kind={visualization.type} alt={alt} />;
-  }
-  // Keyed so another frame in the same place, or a refreshed link, starts from its own URL.
-  return (
-    <PlainImage
-      key={`${visualization.visualization_uuid}:${visualization.signedUrl}`}
-      visualization={visualization}
-      alt={alt}
-      sx={sx}
-      onClick={onClick}
-      onStatus={props.onStatus}
-    />
+  const picture =
+    isDecodedKind(visualization.type) && visualization.signedUrl && canDecode() ? (
+      <DecodedOutput key={visualization.visualization_uuid} {...props} kind={visualization.type} alt={alt} />
+    ) : (
+      <PlainImage
+        key={`${visualization.visualization_uuid}:${visualization.signedUrl}`}
+        visualization={visualization}
+        alt={alt}
+        sx={sx}
+        onStatus={props.onStatus}
+      />
+    );
+  return onClick ? (
+    <ButtonBase aria-label={`Open ${alt}`} onClick={onClick} sx={{ width: '100%' }}>
+      {picture}
+    </ButtonBase>
+  ) : (
+    picture
   );
 };
 
@@ -110,7 +117,6 @@ const DecodedOutput: React.FC<OutputImageProps & { kind: 'mask' | 'confidence'; 
   maxWidth,
   alt,
   sx,
-  onClick,
   onPixel,
   onDecoded,
   onStatus
@@ -153,8 +159,7 @@ const DecodedOutput: React.FC<OutputImageProps & { kind: 'mask' | 'confidence'; 
     onPixel(describePixel(kind, data.values[y * data.width + x], classes));
   };
 
-  if (isError)
-    return <PlainImage visualization={visualization} alt={alt} sx={sx} onClick={onClick} onStatus={onStatus} />;
+  if (isError) return <PlainImage visualization={visualization} alt={alt} sx={sx} onStatus={onStatus} />;
   return (
     <Box
       component="canvas"
@@ -162,7 +167,6 @@ const DecodedOutput: React.FC<OutputImageProps & { kind: 'mask' | 'confidence'; 
       role="img"
       aria-label={alt}
       aria-busy={!data}
-      onClick={onClick}
       onMouseMove={readPixel}
       onMouseLeave={() => onPixel?.(null)}
       sx={[{ display: 'block', objectFit: 'contain', imageRendering: 'pixelated' }, ...(Array.isArray(sx) ? sx : [sx])]}

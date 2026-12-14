@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-// Check that every front's src/ follows the one layout, and that server data is read through queries/.
+// Check front layout, query boundaries and consistency of the WCAG tags used in tests.
 // The layout is described in apps/frontend/CLAUDE.md.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const FRONTS = join(ROOT, 'apps/frontend');
+const CORE_AXE = join(ROOT, 'libs/frontend-core/src/testing/index.ts');
 
 const FILES = new Set(['main.tsx', 'App.tsx', 'App.test.tsx', 'vite-env.d.ts', 'index.css']);
 const FOLDERS = new Set([
@@ -51,6 +52,9 @@ const walk = (dir) =>
   });
 
 const errors = [];
+const wcagTags = (source) => [...new Set(source.match(/'wcag2(?:[12])?aa?'/g))].sort().join(', ');
+const componentTestTags = wcagTags(readFileSync(CORE_AXE, 'utf8'));
+if (!componentTestTags) errors.push(`${relative(ROOT, CORE_AXE)}: WCAG tags are missing`);
 
 for (const front of readdirSync(FRONTS)) {
   const src = join(FRONTS, front, 'src');
@@ -59,6 +63,10 @@ for (const front of readdirSync(FRONTS)) {
     entries = readdirSync(src);
   } catch {
     continue; // CLAUDE.md and other plain files
+  }
+  const browserAxe = join(FRONTS, front, 'e2e/axe.ts');
+  if (wcagTags(readFileSync(browserAxe, 'utf8')) !== componentTestTags) {
+    errors.push(`${relative(ROOT, browserAxe)}: WCAG tags must match the Core testing helper`);
   }
   for (const entry of entries) {
     const isFolder = statSync(join(src, entry)).isDirectory();

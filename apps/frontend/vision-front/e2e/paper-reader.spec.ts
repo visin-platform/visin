@@ -1,3 +1,4 @@
+import { expectReflows } from './reflow';
 import { expect, test } from '@playwright/test';
 
 /** A tiny but real one-page PDF, so the browser is handed what the API really sends. */
@@ -87,5 +88,6 @@ test('a paper with a PDF shows it in the page beside its abstract and results', 
   }
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: info.outputPath('paper-reader.png') });
+  await expectReflows(page);
   expect(errors).toEqual([]);
 });

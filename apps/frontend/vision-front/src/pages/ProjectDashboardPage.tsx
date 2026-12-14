@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { Alert, Box, Button, Container } from '@mui/material';
 import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
-import { useTrackVisit, usePageTitle, logError } from '@visin/frontend-core';
+import { useTrackVisit, usePageTitle, logError, LiveUpdatesButton } from '@visin/frontend-core';
 
 import { useAuth } from '../contexts/AuthContext';
 
@@ -59,7 +59,9 @@ const ProjectDashboardPage: React.FC = () => {
     sortOrder,
     handlePageChange,
     handleRowsPerPageChange,
-    handleSort
+    handleSort,
+    livePaused,
+    toggleLive
   } = useProjectDashboard(id, resolveProjectTab(requestedTab, true));
 
   // Settings is for managers only: without that permission a request for it opens the overview.
@@ -134,6 +136,8 @@ const ProjectDashboardPage: React.FC = () => {
           </Box>
 
           <CitedInPapers projectId={project._id} />
+
+          {tab === 'trainings' && toggleLive && <LiveUpdatesButton paused={livePaused} onToggle={toggleLive} />}
 
           <ProjectTabs
             tab={tab}

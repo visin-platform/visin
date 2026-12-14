@@ -21,6 +21,7 @@ import { BarChart } from '@mui/x-charts';
 import { PageHeader, useChartColors, usePageTitle, errorMessage, QueryState } from '@visin/frontend-core';
 import { useParams, useSearchParams } from 'react-router-dom';
 import PageBreadcrumbs from '../components/common/PageBreadcrumbs';
+import { EpochData } from '../components/charts/EpochData';
 import { checkpointLabel } from '../components/evaluations/sources';
 import JudgeDisagreements, { type JudgeTransition } from '../components/evaluations/JudgeDisagreements';
 import type { Evaluation, JudgePair, JudgePairGroup, Suite } from '../types/evaluation';
@@ -183,6 +184,15 @@ const PairResults: React.FC<{ pair: JudgePair; suite: Suite; onTransition: (tran
                 series={series}
               />
             </Box>
+            <EpochData
+              title="divergence by size"
+              axisLabel="Size"
+              epochs={sizes}
+              series={series.map(({ label, data }) => ({
+                label: `${label} (%)`,
+                data: data.map((value) => (value === null ? null : Number(value.toFixed(1))))
+              }))}
+            />
           </Paper>
         </section>
       )}

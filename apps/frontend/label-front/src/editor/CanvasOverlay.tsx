@@ -7,6 +7,31 @@ import { type Bbox, HANDLES, handlePoint } from './boxes';
 import type { EditorTool, SamState } from './EditorCanvas';
 
 const HANDLE_SIZE_PX = 9;
+/**
+ * A photograph can be any colour, so every stroke and label sits on a dark edge of its own: without it a class colour
+ * can vanish into the frame behind it (WCAG 1.4.3, 1.4.11).
+ */
+const HALO = 3;
+
+interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+const Halo = ({ rect, stroke, dash }: { rect: Rect; stroke: number; dash?: string }) => (
+  <rect
+    x={rect.x}
+    y={rect.y}
+    width={rect.w}
+    height={rect.h}
+    fill="none"
+    stroke={onImage.scrimStrong}
+    strokeWidth={stroke + HALO}
+    strokeDasharray={dash}
+  />
+);
 
 interface CanvasOverlayProps {
   doc: EditorDocument;
@@ -76,18 +101,20 @@ const CanvasOverlay: React.FC<CanvasOverlayProps> = ({
         const rect = toScreen(box.bbox);
         const color = colorFor(box.classKey);
         return (
-          <rect
-            key={`s-${box.id}`}
-            data-testid="suggestion-box"
-            x={rect.x}
-            y={rect.y}
-            width={rect.w}
-            height={rect.h}
-            fill="none"
-            stroke={color}
-            strokeWidth={2}
-            strokeDasharray="6 4"
-          />
+          <g key={`s-${box.id}`}>
+            <Halo rect={rect} stroke={2} dash="6 4" />
+            <rect
+              data-testid="suggestion-box"
+              x={rect.x}
+              y={rect.y}
+              width={rect.w}
+              height={rect.h}
+              fill="none"
+              stroke={color}
+              strokeWidth={2}
+              strokeDasharray="6 4"
+            />
+          </g>
         );
       })}
       {doc.boxes.map((box) => {
@@ -96,6 +123,7 @@ const CanvasOverlay: React.FC<CanvasOverlayProps> = ({
         const isSelected = box.id === doc.selectedId;
         return (
           <g key={box.id}>
+            <Halo rect={rect} stroke={isSelected ? 3 : 2} />
             <rect
               data-testid="box"
               data-selected={isSelected}
@@ -108,12 +136,23 @@ const CanvasOverlay: React.FC<CanvasOverlayProps> = ({
               stroke={color}
               strokeWidth={isSelected ? 3 : 2}
             />
-            <text x={rect.x + 3} y={Math.max(11, rect.y - 4)} fill={color} fontSize={12} fontWeight={600}>
+            <text
+              x={rect.x + 3}
+              y={Math.max(11, rect.y - 4)}
+              // White on a dark edge reads on any frame; the box beside it carries the class colour.
+              fill={onImage.ink}
+              stroke={onImage.scrimStrong}
+              strokeWidth={HALO}
+              paintOrder="stroke"
+              fontSize={12}
+              fontWeight={600}
+            >
               {classByKey.get(box.classKey)?.name ?? box.classKey}
             </text>
           </g>
         );
       })}
+      {draft && <Halo rect={toScreen(draft)} stroke={2} dash="4 3" />}
       {draft && (
         <rect
           data-testid="draft-box"
@@ -146,6 +185,7 @@ const CanvasOverlay: React.FC<CanvasOverlayProps> = ({
             />
           );
         })}
+      {sam?.box && <Halo rect={toScreen(sam.box)} stroke={2} dash="4 3" />}
       {sam?.box && (
         <rect
           data-testid="sam-box"
@@ -172,6 +212,16 @@ const CanvasOverlay: React.FC<CanvasOverlayProps> = ({
           strokeWidth={1.5}
         />
       ))}
+      {brushActive && hover && (
+        <circle
+          cx={hover.x}
+          cy={hover.y}
+          r={Math.max(2, brushRadius * scale)}
+          fill="none"
+          stroke={onImage.scrimStrong}
+          strokeWidth={1.5 + HALO}
+        />
+      )}
       {brushActive && hover && (
         <circle
           data-testid="brush-ring"

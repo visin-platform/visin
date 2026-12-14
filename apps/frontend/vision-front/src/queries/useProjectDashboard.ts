@@ -5,7 +5,7 @@ import { trainingService } from '../services/trainingService';
 import { runEvaluationService } from '../services/runEvaluationService';
 import { benchmarkService } from '../services/benchmarkService';
 import type { ProjectTabKey } from '../components/project/projectTabs';
-import { pollWhileRunning } from '../utils/liveRuns';
+import { anyRunning, pollWhileRunning } from '../utils/liveRuns';
 import { queryKeys } from './keys';
 
 type TrainingSortColumn =
@@ -21,6 +21,7 @@ export const useProjectDashboard = (projectId: string | undefined, tab: ProjectT
 
   // Table state
   const [page, setPage] = useState(0);
+  const [livePaused, setLivePaused] = useState(false);
   const [rowsPerPage, setRowsPerPage] = useState(50);
   const [sortBy, setSortBy] = useState<TrainingSortColumn>('updatedAt');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
@@ -51,7 +52,11 @@ export const useProjectDashboard = (projectId: string | undefined, tab: ProjectT
   });
 
   // Full trainings query
-  const { data: fullTrainingsResponse, isLoading: isFullTrainingsLoading } = useQuery({
+  const {
+    data: fullTrainingsResponse,
+    isLoading: isFullTrainingsLoading,
+    refetch: refetchTrainings
+  } = useQuery({
     queryKey: queryKeys.projectTrainingsFull(projectId, page, rowsPerPage, sortBy, sortOrder),
     queryFn: () =>
       trainingService.getTrainings({
@@ -62,9 +67,12 @@ export const useProjectDashboard = (projectId: string | undefined, tab: ProjectT
         order: sortOrder
       }),
     enabled: !!projectResponse?.data && tab === 'trainings',
-    refetchInterval: pollWhileRunning(
-      (response: Awaited<ReturnType<typeof trainingService.getTrainings>> | undefined) => response?.data?.trainings
-    )
+    refetchOnReconnect: !livePaused,
+    refetchInterval:
+      !livePaused &&
+      pollWhileRunning(
+        (response: Awaited<ReturnType<typeof trainingService.getTrainings>> | undefined) => response?.data?.trainings
+      )
   });
 
   // Evaluations query: every evaluation of the project, up to a cap, because the tab ranks runs by their
@@ -121,7 +129,18 @@ export const useProjectDashboard = (projectId: string | undefined, tab: ProjectT
     queryClient.invalidateQueries({ queryKey: queryKeys.projectDashboardStats(projectId) });
   };
 
+  // Offered while there is something that moves, and for as long as it is held still.
+  const toggleLive =
+    anyRunning(fullTrainingsResponse?.data?.trainings) || livePaused
+      ? () => {
+          setLivePaused(!livePaused);
+          if (livePaused) void refetchTrainings();
+        }
+      : undefined;
+
   return {
+    livePaused,
+    toggleLive,
     // Data
     project: projectResponse?.data,
     stats: statsResponse?.data,

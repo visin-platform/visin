@@ -1,7 +1,8 @@
 const canWriteMock = vi.hoisted(() => vi.fn(() => true));
 vi.mock('../queries/useWriteCapabilities', () => ({ useWriteCapabilities: () => canWriteMock }));
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
+import { expectNoAxeViolations } from '@visin/frontend-core/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 
@@ -140,13 +141,41 @@ describe('BenchmarksPage', () => {
     expect(screen.getAllByText('—')).toHaveLength(4);
   });
 
+  it('names the loading state while the first page arrives', () => {
+    benchmarkServiceMock.getBenchmarks.mockReturnValue(new Promise(() => {}));
+    renderPage();
+    expect(screen.getByRole('progressbar', { name: 'Loading benchmarks' })).toBeInTheDocument();
+  });
+
+  it('names the table, its scroll region, every column and each row action', async () => {
+    benchmarkServiceMock.getBenchmarks.mockResolvedValue({ data: { benchmarks: [benchmark1] } });
+    const { container } = renderPage();
+    await waitFor(() => expect(screen.getByText('Training One')).toBeInTheDocument());
+
+    const region = screen.getByRole('region', { name: 'Benchmark results' });
+    expect(region).toHaveAttribute('tabindex', '0');
+    const table = within(region).getByRole('table', { name: 'Benchmarks' });
+    expect(within(table).getByRole('columnheader', { name: 'Details' })).toBeInTheDocument();
+    const toggle = screen.getByRole('button', { name: 'Show details of Training One' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    expect(await screen.findByRole('table', { name: 'Results of Training One' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hide details of Training One' })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
+    await expectNoAxeViolations(container);
+  });
+
   it('navigates to the training page when a row with a linked training is clicked', async () => {
     benchmarkServiceMock.getBenchmarks.mockResolvedValue({ data: { benchmarks: [benchmark1] } });
 
     renderPage();
     await waitFor(() => expect(screen.getByText('Training One')).toBeInTheDocument());
 
-    fireEvent.click(screen.getByText('Training One'));
+    const link = screen.getByRole('link', { name: 'Training One' });
+    expect(link).toHaveAttribute('href', '/trainings/t1?tab=benchmarks');
+    fireEvent.click(link.closest('tr')!);
 
     expect(navigateMock).toHaveBeenCalledWith('/trainings/t1?tab=benchmarks');
   });
@@ -158,7 +187,7 @@ describe('BenchmarksPage', () => {
     renderPage();
     await waitFor(() => expect(screen.getByText('Training One')).toBeInTheDocument());
 
-    fireEvent.click(screen.getByTestId('DeleteIcon').closest('button')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete benchmark of Training One' }));
     expect(screen.getByText('Delete Benchmark')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
@@ -175,7 +204,7 @@ describe('BenchmarksPage', () => {
     renderPage();
     await waitFor(() => expect(screen.getByText('Training One')).toBeInTheDocument());
 
-    fireEvent.click(screen.getByTestId('DeleteIcon').closest('button')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete benchmark of Training One' }));
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
     await waitFor(() => {
@@ -191,7 +220,7 @@ describe('BenchmarksPage', () => {
     renderPage();
     await waitFor(() => expect(screen.getByText('Training One')).toBeInTheDocument());
 
-    expect(screen.queryByTestId('DeleteIcon')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Delete benchmark/ })).not.toBeInTheDocument();
   });
 
   it('refetches benchmarks when the refresh button is clicked', async () => {

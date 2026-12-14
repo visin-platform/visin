@@ -314,8 +314,7 @@ export function Composer({
                 sx={
                   speech.listening
                     ? {
-                        animation: `${listening} 1.2s ease-in-out infinite`,
-                        '@media (prefers-reduced-motion: reduce)': { animation: 'none' }
+                        animation: `${listening} 1.2s ease-in-out infinite`
                       }
                     : undefined
                 }

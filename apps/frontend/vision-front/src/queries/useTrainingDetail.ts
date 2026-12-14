@@ -7,7 +7,7 @@ import { RunEvaluation } from '../types/index';
 import { LIVE_POLL_MS, pollWhileRunning } from '../utils/liveRuns';
 import { queryKeys } from './keys';
 
-export const useTrainingDetail = (id: string | undefined) => {
+export const useTrainingDetail = (id: string | undefined, live = true) => {
   const [selectedTestEpoch, setSelectedTestEpoch] = useState<number | null>(null);
 
   const {
@@ -20,10 +20,12 @@ export const useTrainingDetail = (id: string | undefined) => {
     queryFn: () => trainingService.getTrainingWithEpochs(id!),
     enabled: !!id,
     // A run that is training is read again as it goes, so its curves grow on screen; one that is not is left alone.
-    refetchInterval: pollWhileRunning(
-      (response: Awaited<ReturnType<typeof trainingService.getTrainingWithEpochs>> | undefined) =>
+    refetchOnReconnect: live,
+    refetchInterval:
+      live &&
+      pollWhileRunning((response: Awaited<ReturnType<typeof trainingService.getTrainingWithEpochs>> | undefined) =>
         response?.data?.training ? [response.data.training] : undefined
-    )
+      )
   });
 
   const training = data?.data?.training;
@@ -49,7 +51,8 @@ export const useTrainingDetail = (id: string | undefined) => {
       }),
     enabled: !!training?.uuid,
     // Test results come after training, but a run being watched should not need a reload to show the first ones.
-    refetchInterval: training?.status === 'running' ? LIVE_POLL_MS * 2 : false
+    refetchOnReconnect: live,
+    refetchInterval: live && training?.status === 'running' ? LIVE_POLL_MS * 2 : false
   });
 
   const allEvaluations = useMemo(

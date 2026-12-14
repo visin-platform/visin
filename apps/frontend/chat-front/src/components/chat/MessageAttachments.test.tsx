@@ -61,6 +61,30 @@ it('asks once for the files of every message on screen, and signs again when an 
   expect(chatService.attachmentUrls).toHaveBeenLastCalledWith('c', ['a']);
 });
 
+it('keeps the transcript readable when the recording is unavailable', async () => {
+  vi.mocked(chatService.attachmentUrls).mockResolvedValue({ urls: {}, expiresMs: Date.now() + 3600000 });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MessageAttachments
+        conversationId="c"
+        files={[
+          {
+            fileId: 'voice',
+            name: 'voice.m4a',
+            mime: 'audio/mp4',
+            size: 12,
+            kind: 'audio',
+            transcript: 'Researcher: The run is ready.'
+          }
+        ]}
+      />
+    </QueryClientProvider>
+  );
+  expect(await screen.findByText('voice.m4a · Unavailable')).toBeInTheDocument();
+  fireEvent.click(screen.getByText('Read transcript for voice.m4a'));
+  expect(await screen.findByText('Researcher: The run is ready.')).toBeVisible();
+});
+
 it('shows a retry when the addresses cannot be signed', async () => {
   vi.mocked(chatService.attachmentUrls).mockRejectedValue(new Error('down'));
   render(

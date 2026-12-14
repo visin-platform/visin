@@ -1,3 +1,5 @@
+import { expectReflows } from './reflow';
+import { scanAccessibility } from './axe';
 import { expect, test } from '@playwright/test';
 test.use({ timezoneId: 'Europe/Tallinn', locale: 'en-US' });
 test('human chat works without a provider and stays usable on mobile', async ({ page }) => {
@@ -127,6 +129,8 @@ test('human chat works without a provider and stays usable on mobile', async ({ 
   await page.getByLabel('Message', { exact: true }).fill('Can we compare validation peaks?');
   await page.getByRole('button', { name: 'Send message' }).click();
   await expect(page.getByText('Can we compare validation peaks?', { exact: true })).toBeVisible();
+  const { violations } = await scanAccessibility(page, '[role="log"]');
+  expect(violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) }))).toEqual([]);
   await expect(page.locator('time').first()).toHaveText(/^\d{2}:\d{2}$/);
   await page.screenshot({ path: `/tmp/visin-input-regional-${test.info().project.name}.png` });
   const original = page.locator('[data-message-id="message1"]');
@@ -222,6 +226,7 @@ test('human chat works without a provider and stays usable on mobile', async ({ 
     fullPage: true,
     animations: 'disabled'
   });
+  await expectReflows(page);
 });
 
 test('the shell loads the real chat panel and expands the selected conversation', async ({ page }) => {
@@ -384,6 +389,7 @@ test('direct chats keep assistant mentions as text on desktop and mobile', async
   expect(invocation).toBeUndefined();
   expect(errors).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await expectReflows(page);
 });
 
 for (const transport of ['polling', 'stream'])

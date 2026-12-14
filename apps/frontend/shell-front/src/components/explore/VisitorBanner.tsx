@@ -56,7 +56,6 @@ export function VisitorBanner({
     return (
       <Box
         component="section"
-        role="region"
         aria-label="About Visin"
         sx={{
           position: 'relative',

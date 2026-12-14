@@ -1,14 +1,14 @@
 import { useWriteCapabilities } from '../../queries/useWriteCapabilities';
 import React, { useState } from 'react';
-import { useCompactLayout, livePalette, QueryState } from '@visin/frontend-core';
+import { useCompactLayout, livePalette, QueryState, TableRegion } from '@visin/frontend-core';
 import { MobileListRow } from '../common/MobileList';
 import {
   Box,
   Button,
   Table,
+  Link,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
   TableRow,
   Paper,
@@ -25,7 +25,7 @@ import {
   useTheme
 } from '@mui/material';
 import { Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon } from '@mui/icons-material';
-import { useNavigate } from 'react-router-dom';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { Comparison, Training } from '../../types';
 import TrainingSelector from '../../components/comparison/TrainingSelector';
 import { formatDateTime } from '../../utils';
@@ -225,74 +225,86 @@ const ProjectComparisonsTab: React.FC<ProjectComparisonsTabProps> = ({ projectId
               ))}
             </Paper>
           ) : (
-            <TableContainer component={Paper} elevation={0} sx={{ border: '1px solid', borderColor: 'divider' }}>
-              <Table>
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Name</TableCell>
-                    <TableCell>Items</TableCell>
-                    <TableCell>Created</TableCell>
-                    <TableCell align="center" sx={{ fontWeight: 600 }}>
-                      Actions
-                    </TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {comparisons.map((comparison) => (
-                    <TableRow
-                      key={comparison._id}
-                      hover
-                      sx={{ cursor: 'pointer' }}
-                      onClick={() => handleComparisonClick(comparison)}
-                    >
-                      <TableCell>{comparison.name}</TableCell>
-                      <TableCell>{comparison.itemIds.length} items</TableCell>
-                      <TableCell>{formatDateTime(comparison.createdAt)}</TableCell>
-                      <TableCell align="center">
-                        <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'center' }}>
-                          {isAuthenticated && (
-                            <>
-                              <Tooltip title="Edit comparison">
-                                <IconButton
-                                  size="small"
-                                  onClick={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    handleEditComparison(comparison);
-                                  }}
-                                  sx={{
-                                    color: livePalette(theme).text.secondary,
-                                    '&:hover': { color: livePalette(theme).primary.main }
-                                  }}
-                                >
-                                  <EditIcon fontSize="small" />
-                                </IconButton>
-                              </Tooltip>
-                              <Tooltip title="Delete comparison">
-                                <IconButton
-                                  size="small"
-                                  onClick={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    handleDeleteComparison(comparison);
-                                  }}
-                                  sx={{
-                                    color: livePalette(theme).text.secondary,
-                                    '&:hover': { color: livePalette(theme).error.main }
-                                  }}
-                                >
-                                  <DeleteIcon fontSize="small" />
-                                </IconButton>
-                              </Tooltip>
-                            </>
-                          )}
-                        </Box>
+            <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider', overflow: 'hidden' }}>
+              <TableRegion label="Comparison list">
+                <Table aria-label="Comparisons">
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>Name</TableCell>
+                      <TableCell>Items</TableCell>
+                      <TableCell>Created</TableCell>
+                      <TableCell align="center" sx={{ fontWeight: 600 }}>
+                        Actions
                       </TableCell>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
+                  </TableHead>
+                  <TableBody>
+                    {comparisons.map((comparison) => (
+                      <TableRow
+                        key={comparison._id}
+                        hover
+                        sx={{ cursor: 'pointer' }}
+                        onClick={() => handleComparisonClick(comparison)}
+                      >
+                        <TableCell>
+                          <Link
+                            component={RouterLink}
+                            to={`/comparisons/${comparison.uuid}`}
+                            onClick={(event) => event.stopPropagation()}
+                          >
+                            {comparison.name}
+                          </Link>
+                        </TableCell>
+                        <TableCell>{comparison.itemIds.length} items</TableCell>
+                        <TableCell>{formatDateTime(comparison.createdAt)}</TableCell>
+                        <TableCell align="center">
+                          <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'center' }}>
+                            {isAuthenticated && (
+                              <>
+                                <Tooltip title="Edit comparison">
+                                  <IconButton
+                                    size="small"
+                                    aria-label={`Edit ${comparison.name}`}
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      handleEditComparison(comparison);
+                                    }}
+                                    sx={{
+                                      color: livePalette(theme).text.secondary,
+                                      '&:hover': { color: livePalette(theme).primary.main }
+                                    }}
+                                  >
+                                    <EditIcon fontSize="small" />
+                                  </IconButton>
+                                </Tooltip>
+                                <Tooltip title="Delete comparison">
+                                  <IconButton
+                                    size="small"
+                                    aria-label={`Delete ${comparison.name}`}
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      handleDeleteComparison(comparison);
+                                    }}
+                                    sx={{
+                                      color: livePalette(theme).text.secondary,
+                                      '&:hover': { color: livePalette(theme).error.main }
+                                    }}
+                                  >
+                                    <DeleteIcon fontSize="small" />
+                                  </IconButton>
+                                </Tooltip>
+                              </>
+                            )}
+                          </Box>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableRegion>
+            </Paper>
           )
         }
       </QueryState>

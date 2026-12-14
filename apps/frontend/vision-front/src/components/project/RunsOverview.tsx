@@ -2,7 +2,7 @@ import React from 'react';
 import { Box, Button, Link, Paper, Skeleton, Typography, useTheme } from '@mui/material';
 import { AnimatedLine, LineChart, type AnimatedLineProps, type MarkElementProps } from '@mui/x-charts/LineChart';
 import { Link as RouterLink } from 'react-router-dom';
-import { livePalette, useChartColors } from '@visin/frontend-core';
+import { livePalette, TableRegion, useChartColors } from '@visin/frontend-core';
 import { humanize } from '../../taxonomy/humanize';
 import { useTaxonomy } from '../../taxonomy/useTaxonomy';
 import { formatRelativeTime } from '../../utils';
@@ -99,89 +99,91 @@ const RunsOverview: React.FC<RunsOverviewProps> = ({ projectId, onSeeAll }) => {
             {direction === 'higher' ? 'higher' : 'lower'} is better
           </Typography>
         </Box>
-        <Box
-          component="table"
-          aria-label={`Runs ranked by ${label}`}
-          sx={{
-            width: '100%',
-            borderCollapse: 'collapse',
-            '& th': { textAlign: 'left', fontWeight: 500, color: 'text.secondary', fontSize: '0.75rem', pb: 0.5 },
-            '& td': { py: 0.75, pr: 1.5, borderTop: 1, borderColor: 'divider', verticalAlign: 'middle' }
-          }}
-        >
-          <thead>
-            <tr>
-              <th scope="col" style={{ width: 28 }}>
-                #
-              </th>
-              <th scope="col">Run</th>
-              <th scope="col" style={{ width: '34%' }}>
-                {label}
-              </th>
-              <th scope="col" style={{ whiteSpace: 'nowrap' }}>
-                Started
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((row, index) => (
-              <tr key={row.training._id}>
-                <td style={{ color: 'inherit', fontVariantNumeric: 'tabular-nums' }}>{index + 1}</td>
-                <td style={{ minWidth: 0 }}>
-                  <Link
-                    component={RouterLink}
-                    to={`/trainings/${row.training._id}`}
-                    underline="hover"
-                    sx={{ fontWeight: index === 0 ? 700 : 500, overflowWrap: 'anywhere' }}
-                  >
-                    {row.training.name}
-                  </Link>
-                  {row.training.status !== 'completed' && (
-                    <Box sx={{ mt: 0.25 }}>
-                      <StatusChip training={{ status: row.training.status }} />
-                    </Box>
-                  )}
-                </td>
-                <td>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Box
-                      aria-hidden
-                      sx={{ flex: 1, height: 6, borderRadius: 3, bgcolor: 'action.hover', overflow: 'hidden' }}
-                    >
-                      <Box
-                        sx={{
-                          height: '100%',
-                          width: `${Math.round(barShare(row.value, values, direction) * 100)}%`,
-                          borderRadius: 3,
-                          bgcolor: index === 0 ? 'primary.main' : 'text.disabled'
-                        }}
-                      />
-                    </Box>
-                    <Typography
-                      component="span"
-                      sx={{
-                        fontVariantNumeric: 'tabular-nums',
-                        fontWeight: index === 0 ? 700 : 400,
-                        minWidth: '4.5em',
-                        textAlign: 'right'
-                      }}
-                    >
-                      {fmt(row.value)}
-                    </Typography>
-                  </Box>
-                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                    epoch {row.epoch}
-                  </Typography>
-                </td>
-                <td style={{ whiteSpace: 'nowrap' }}>
-                  <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                    {formatRelativeTime(row.training.createdAt)}
-                  </Typography>
-                </td>
+        <TableRegion label="Run ranking">
+          <Box
+            component="table"
+            aria-label={`Runs ranked by ${label}`}
+            sx={{
+              width: '100%',
+              borderCollapse: 'collapse',
+              '& th': { textAlign: 'left', fontWeight: 500, color: 'text.secondary', fontSize: '0.75rem', pb: 0.5 },
+              '& td': { py: 0.75, pr: 1.5, borderTop: 1, borderColor: 'divider', verticalAlign: 'middle' }
+            }}
+          >
+            <thead>
+              <tr>
+                <th scope="col" style={{ width: 28 }}>
+                  #
+                </th>
+                <th scope="col">Run</th>
+                <th scope="col" style={{ width: '34%' }}>
+                  {label}
+                </th>
+                <th scope="col" style={{ whiteSpace: 'nowrap' }}>
+                  Started
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </Box>
+            </thead>
+            <tbody>
+              {shown.map((row, index) => (
+                <tr key={row.training._id}>
+                  <td style={{ color: 'inherit', fontVariantNumeric: 'tabular-nums' }}>{index + 1}</td>
+                  <td style={{ minWidth: 0 }}>
+                    <Link
+                      component={RouterLink}
+                      to={`/trainings/${row.training._id}`}
+                      underline="hover"
+                      sx={{ fontWeight: index === 0 ? 700 : 500, overflowWrap: 'anywhere' }}
+                    >
+                      {row.training.name}
+                    </Link>
+                    {row.training.status !== 'completed' && (
+                      <Box sx={{ mt: 0.25 }}>
+                        <StatusChip training={{ status: row.training.status }} />
+                      </Box>
+                    )}
+                  </td>
+                  <td>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <Box
+                        aria-hidden
+                        sx={{ flex: 1, height: 6, borderRadius: 3, bgcolor: 'action.hover', overflow: 'hidden' }}
+                      >
+                        <Box
+                          sx={{
+                            height: '100%',
+                            width: `${Math.round(barShare(row.value, values, direction) * 100)}%`,
+                            borderRadius: 3,
+                            bgcolor: index === 0 ? 'primary.main' : 'text.disabled'
+                          }}
+                        />
+                      </Box>
+                      <Typography
+                        component="span"
+                        sx={{
+                          fontVariantNumeric: 'tabular-nums',
+                          fontWeight: index === 0 ? 700 : 400,
+                          minWidth: '4.5em',
+                          textAlign: 'right'
+                        }}
+                      >
+                        {fmt(row.value)}
+                      </Typography>
+                    </Box>
+                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                      epoch {row.epoch}
+                    </Typography>
+                  </td>
+                  <td style={{ whiteSpace: 'nowrap' }}>
+                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                      {formatRelativeTime(row.training.createdAt)}
+                    </Typography>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Box>
+        </TableRegion>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 1 }}>
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
             {ranking.length < data!.runs

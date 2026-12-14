@@ -3,6 +3,7 @@ import { Paper, Typography, Box } from '@mui/material';
 import { BarChart } from '@mui/x-charts';
 import { useChartColors } from '@visin/frontend-core';
 import { Epoch } from '../types';
+import { EpochData } from './charts/EpochData';
 import { useMobileChartTooltip } from '../hooks/useMobileChartTooltip';
 
 interface TrainingTimeMetricsProps {
@@ -79,6 +80,11 @@ const TrainingTimeMetrics: React.FC<TrainingTimeMetricsProps> = ({ epochs }) => 
                 margin={{ top: 10, bottom: 40, left: 60, right: 10 }}
               />
             </Box>
+            <EpochData
+              title="time spent per epoch"
+              epochs={epochNumbers}
+              series={[{ label: 'Time (seconds)', data: epochTimes }]}
+            />
           </Paper>
         </Box>
       )}

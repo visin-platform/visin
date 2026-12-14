@@ -12,6 +12,7 @@ export function ChatContextChips({
     Boolean(context.projectId || context.trainingIds?.length || context.paperId) && (
       <Stack direction="row" sx={{ px: 2, pb: 1, gap: 0.5, flexWrap: 'wrap' }}>
         {context.trainingIds?.map((id) => (
+          // oxlint-disable-next-line jsx-a11y/anchor-has-content -- R2. The MUI Chip renders its label as the anchor content.
           <Chip
             key={id}
             size="small"
@@ -22,6 +23,7 @@ export function ChatContextChips({
           />
         ))}
         {context.paperId && (
+          // oxlint-disable-next-line jsx-a11y/anchor-has-content -- R2. The MUI Chip renders its label as the anchor content.
           <Chip
             size="small"
             component="a"
@@ -33,6 +35,7 @@ export function ChatContextChips({
           />
         )}
         {context.projectId && (
+          // oxlint-disable-next-line jsx-a11y/anchor-has-content -- R2. The MUI Chip renders its label as the anchor content.
           <Chip
             size="small"
             component="a"

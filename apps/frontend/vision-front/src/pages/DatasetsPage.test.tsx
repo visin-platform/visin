@@ -19,6 +19,7 @@ vi.mock('../contexts/AuthContext', () => ({ useAuth: () => useAuthMock() }));
 import { resetDatasetUploads } from '../services/datasetUploads';
 import DatasetsPage from './DatasetsPage';
 import { renderWithClient } from '../test/renderWithClient';
+import { expectNoAxeViolations } from '@visin/frontend-core/testing';
 
 const dataset = (overrides = {}) => ({
   _id: 'd1',
@@ -110,6 +111,7 @@ describe('DatasetsPage', () => {
     await waitFor(() =>
       expect(service.listDatasets).toHaveBeenLastCalledWith({ search: 'zod', owner: undefined, page: 1, limit: 24 })
     );
+    await expectNoAxeViolations(document.body);
   });
 
   it('shows the placeholder, not a broken-image icon, for a cover that fails to load', async () => {
@@ -187,7 +189,9 @@ describe('DatasetsPage', () => {
   it('offers a signed-in user their first upload', async () => {
     service.listDatasets.mockResolvedValue({ datasets: [], pagination: { page: 1, limit: 24, total: 0, pages: 0 } });
     renderWithClient(<DatasetsPage />, { route: '/datasets', path: '/datasets' });
-    fireEvent.click(await screen.findByRole('button', { name: 'Upload dataset' }));
+    await screen.findByText('No datasets yet.');
+    expect(screen.getAllByRole('button', { name: 'New dataset' })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'New dataset' }));
     expect(await screen.findByRole('dialog', { name: 'New dataset' })).toBeInTheDocument();
   });
 

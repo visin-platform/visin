@@ -79,6 +79,7 @@ const DatasetHeader: React.FC<DatasetHeaderProps> = ({
           <OwnerChip owner={dataset.owner} userId={userId} groups={ownerGroups} ownerName={dataset.owner.name} />
           <Chip size="small" label={dataset.visibility === 'public' ? 'Visible to everyone' : 'Private'} />
           {dataset.source && (
+            // oxlint-disable-next-line jsx-a11y/anchor-has-content -- R2. The MUI Chip renders its label as the anchor content.
             <Chip
               size="small"
               icon={<HubIcon />}

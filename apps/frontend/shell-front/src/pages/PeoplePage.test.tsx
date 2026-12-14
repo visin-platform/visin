@@ -13,6 +13,7 @@ vi.mock('../services/exploreApi', async (importOriginal) => ({
 
 import { PeoplePage } from './PeoplePage';
 import { exploreApi } from '../services/exploreApi';
+import { expectNoAxeViolations } from '@visin/frontend-core/testing';
 
 const api = vi.mocked(exploreApi);
 
@@ -51,6 +52,7 @@ describe('PeoplePage', () => {
     expect(screen.getByText('2 people')).toBeInTheDocument();
     expect(api.directoryPeople).toHaveBeenCalledWith(1, 24);
     expect(api.directoryGroups).not.toHaveBeenCalled();
+    await expectNoAxeViolations(document.body);
   });
 
   it('gives the page its own title and canonical', async () => {
@@ -88,8 +90,10 @@ describe('PeoplePage', () => {
   it('moves between the two with links', async () => {
     renderAt();
 
-    expect(await screen.findByRole('tab', { name: 'Groups' })).toHaveAttribute('href', '/people/groups');
-    expect(screen.getByRole('tab', { name: 'People' })).toHaveAttribute('href', '/people');
+    expect(await screen.findByRole('link', { name: 'Groups' })).toHaveAttribute('href', '/people/groups');
+    const people = screen.getByRole('link', { name: 'People' });
+    expect(people).toHaveAttribute('href', '/people');
+    expect(people).toHaveAttribute('aria-current', 'page');
   });
 
   it('pages with links a crawler can follow, and names the page in its canonical', async () => {

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   Alert,
-  Box,
   Button,
   CircularProgress,
   Dialog,
@@ -12,7 +11,7 @@ import {
 } from '@mui/material';
 import type { HubModelReference } from '../../types/training';
 import { useModelCard } from '../../queries/useModels';
-import { errorMessage } from '@visin/frontend-core';
+import { errorMessage, ScrollRegion } from '@visin/frontend-core';
 
 interface ModelCardDialogProps {
   trainingId: string;
@@ -53,18 +52,16 @@ const ModelCardDialog: React.FC<ModelCardDialogProps> = ({ trainingId, model, on
           Written from what this run recorded. Add it to the repo as README.md; Visin holds no Hugging Face token, so it
           cannot do that for you. <code>run.log_model</code> adds it by itself when the repo has no README.
         </Typography>
-        {isLoading && <CircularProgress />}
+        {isLoading && <CircularProgress aria-label="Loading model card" />}
         {isError && <Alert severity="error">{errorMessage(error, 'Failed to load the model card')}</Alert>}
         {data && (
-          <Box
+          <ScrollRegion
             component="pre"
-            tabIndex={0}
-            aria-label="Model card"
+            label="Model card"
+            maxHeight="50vh"
             sx={{
               m: 0,
               p: 2,
-              maxHeight: '50vh',
-              overflow: 'auto',
               fontSize: '0.8rem',
               whiteSpace: 'pre-wrap',
               overflowWrap: 'anywhere',
@@ -74,7 +71,7 @@ const ModelCardDialog: React.FC<ModelCardDialogProps> = ({ trainingId, model, on
             }}
           >
             {data}
-          </Box>
+          </ScrollRegion>
         )}
       </DialogContent>
       <DialogActions>
