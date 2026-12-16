@@ -3,7 +3,7 @@ import { Assistant } from '../models/Assistant';
 import { Conversation } from '../models/ChatConversation';
 import { usableAssistant } from './assistantAvailability';
 import { defaultAssistantFor } from './assistantService';
-import { screenContextSchema } from './screen';
+import { screenContextSchema } from './screenContext';
 import { assistantStatus } from './settings';
 import { requireSharedBot, sharedEnabled } from './sharedAssistants';
 

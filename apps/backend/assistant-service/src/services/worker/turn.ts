@@ -16,8 +16,7 @@ import { assistantSettings, modelFor } from '../settings';
 import { runAllowed } from '../sharedAssistants';
 import { BUSY_MESSAGE, failureCodeOf } from '../failureCode';
 import { tokensHeld } from '../allowance';
-import { screenContextSchema } from '../screen';
-import { steerScreen } from '../screenSteering';
+import { screenContextSchema } from '../screenContext';
 import { priceSnapshot } from '../usage';
 import { notify } from '../wakeBus';
 import { type Claimed, LEASE_MS } from './claim';
@@ -100,13 +99,7 @@ export async function runTurn({ run, conversation: c }: Claimed, controllers: Ma
       run.screen
         ? {
             tabId: run.screen.tabId,
-            allowActions: run.screen.allowActions ?? undefined,
-            path: run.screen.path,
-            actions: run.screen.actions?.map((action) => ({
-              name: action.name,
-              ids: [...action.ids],
-              labels: action.labels ? [...action.labels] : undefined
-            }))
+            path: run.screen.path
           }
         : undefined
     );
@@ -148,12 +141,11 @@ export async function runTurn({ run, conversation: c }: Claimed, controllers: Ma
       { $inc: { requests: 1 } }
     );
     if (!admitted) throw new Error('Your daily Vivi question allowance is used. It resets at midnight UTC.');
-    // The best plan the day's budget still holds: page changes need more room, and are given up before the question.
+    // The best plan the day's budget still holds: looking at frames needs more room, and is given up before the question.
     let plan: ReturnType<typeof budgetPlans>[number] | undefined;
     const plans = budgetPlans(
       limit,
       toolRounds,
-      screen?.allowActions === true,
       imageCount,
       requestBytesFor(Boolean(asked?.paperId), c.kind === 'assistant'),
       // Frames belong to a project's runs, and share the provider's per-request image limit with uploads.
@@ -190,9 +182,8 @@ export async function runTurn({ run, conversation: c }: Claimed, controllers: Ma
     held = {
       day,
       reserve,
-      oneRound: reservationFor(false, 1, imageCount, requestBytes, plan.frames === true)
+      oneRound: reservationFor(1, imageCount, requestBytes, plan.frames === true)
     };
-    const steering = plan.screen;
     // Reserve the full worst-case turn budget. Failures retain their reservation because a
     // provider may have consumed tokens even if the connection did not return usage.
     // Every private turn has tools: Vivi answers questions about Visin by looking, as the person who asked. The key is
@@ -239,17 +230,6 @@ export async function runTurn({ run, conversation: c }: Claimed, controllers: Ma
       guard,
       spent,
       screenContext: screen,
-      screen: steering
-        ? (request, signal) =>
-            steerScreen(
-              { id: run.id, conversationId: run.conversationId, userId: run.userId, screen },
-              asked?.projectId ?? undefined,
-              key?.token || '',
-              request,
-              signal,
-              guard
-            )
-        : undefined,
       personality: run.personality ?? undefined,
       history,
       signal: AbortSignal.any([controller.signal, AbortSignal.timeout(260000)]),

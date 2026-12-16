@@ -14,8 +14,8 @@ import {
  * How chat reaches the assistants, which are their own service (assistant-service). Every way is one call to its
  * internal API (`/api/assistant/internal`), authenticated by the shared internal token and never by a person's
  * session, and this is the only module that makes one: the rest of chat never imports or calls Vivi. What it merely
- * reads of Vivi's (names, runs, page calls) it reads from the collections themselves, through models/Assistant,
- * models/AssistantRun and models/ScreenCall.
+ * reads of Vivi's (names, runs) it reads from the collections themselves, through models/Assistant and
+ * models/AssistantRun.
  *
  * A refusal from the assistant service reaches the person as the same kind of error with its own message ("This
  * assistant is paused or removed"), so what a person is told does not depend on which service decided.

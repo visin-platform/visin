@@ -41,7 +41,6 @@ export function useChatWorkspace({ panel }: { panel: boolean }) {
     selected: navigation.selected,
     userId: isAuthenticated ? user?.id : undefined,
     isAuthenticated,
-    panel,
     setError,
     setConversations: list.setConversations
   });

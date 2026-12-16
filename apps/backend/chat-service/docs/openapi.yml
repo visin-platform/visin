@@ -520,8 +520,7 @@ paths:
         - Chat
       x-internal: true
       operationId: chatEvents
-      summary: Replay persisted messages and current job state over SSE, plus screen calls for the asking
-        tab
+      summary: Replay persisted messages and current job state over SSE
       responses:
         '200':
           description: Success
@@ -558,16 +557,9 @@ paths:
           schema:
             type: integer
             minimum: 0
-        - name: tab
-          in: query
-          schema:
-            type: string
-            pattern: ^[A-Za-z0-9_-]{8,64}$
-          description: The asking browser tab. Only a stream with a tab is sent `screen` events, for that
-            tab's calls, and it polls faster while the tab's run is working.
       description: 'Streams message state and run progress. Private threads also emit selection events
         with trainingIds and trainingLabels, initially and whenever their selected runs change.
-        Screen events are sent only to the asking user and tab. Private analyst threads also send
+        Private analyst threads also send
         `draft` events, {runId, messageId, text}: the answer as written so far, for the asker only,
         sent when it changes (`text` is empty once the run is over). The draft stays until the
         answer is published as a message, so a reader can hold it up until a message replying to

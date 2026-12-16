@@ -1,4 +1,46 @@
-import { entityId, TRAINING_TABS, COMPARE_TABS, PROJECT_TABS } from './screen';
+import { z } from '@visin/backend-core';
+
+const objectId = z.string().regex(/^[a-f\d]{24}$/i);
+const uuid = z.string().regex(/^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i);
+/** Visin ids are Mongo ids or uuids; anything else is not an address. */
+export const entityId = z.union([objectId, uuid]);
+/** Mirrors vision-front's TRAINING_TABS; `screenContext.test.ts` fails when the two drift. */
+export const TRAINING_TABS = [
+  'overview',
+  'samples',
+  'audit',
+  'epochs',
+  'evaluations',
+  'visualizations',
+  'models',
+  'system-info',
+  'config',
+  'benchmarks',
+  'analysis'
+] as const;
+export const COMPARE_TABS = ['tests', 'benchmarks'] as const;
+/** Mirrors vision-front's PROJECT_TAB_KEYS, for reading which tab of a project page is open. */
+export const PROJECT_TABS = [
+  'overview',
+  'trainings',
+  'evaluations',
+  'visualizations',
+  'benchmarks',
+  'comparisons',
+  'analysis',
+  'models',
+  'settings'
+] as const;
+
+/**
+ * Where the panel sits, as the asking tab reports it with a message: read, never changed. A plain object, so the
+ * `allowActions` and `actions` a chat-front from an earlier release still sends are dropped rather than refused.
+ */
+export const screenContextSchema = z.object({
+  tabId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
+  path: z.string().max(500).startsWith('/')
+});
+export type ScreenContext = z.infer<typeof screenContextSchema>;
 
 /** What the address of the page beside the chat says it shows. Every id still has to be verified before use. */
 export type PageContext =

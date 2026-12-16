@@ -6,22 +6,18 @@ import { chatService } from '../services/chatService';
 
 import type { Conversation, Draft, Message, MessageUpdate, Run } from '../types/chat';
 import { PAGE, mergeMessages, applyMessageUpdates } from '../utils/messages';
-import { TAB_ID, parseScreenCalls, showOnScreen, type ScreenCall, type ScreenResult } from '../utils/screen';
 import { useConversationRows } from './useConversationRows';
 
 export function useChatThread({
   selected,
   userId,
   isAuthenticated,
-  panel = false,
   setError,
   setConversations
 }: {
   selected?: string;
   userId?: string;
   isAuthenticated: boolean;
-  /** In the shell's side panel: the stream then also carries the analyst's requests to change the page. */
-  panel?: boolean;
   setError: (error: string) => void;
   setConversations: Dispatch<SetStateAction<Conversation[]>>;
 }) {
@@ -72,53 +68,6 @@ export function useChatThread({
     setError('');
     const streamBase = getGlobalConfig().CHAT_PUBLIC_URL;
     let stream: EventSource | undefined;
-    // A reconnect may repeat a call that is still pending; it is acted on once.
-    const handled = new Set<string>();
-    let screenWaiting = false;
-    const answers = new Map<string, ScreenResult>();
-    const answering = new Set<string>();
-    const reply = async (id: string) => {
-      const result = answers.get(id);
-      if (!result || answering.has(id) || controller.signal.aborted) return;
-      answering.add(id);
-      try {
-        await chatService.screenResult(id, result);
-        answers.delete(id);
-      } catch {
-        /* A pending call is polled again; retry the answer without navigating twice. */
-      } finally {
-        answering.delete(id);
-      }
-    };
-    const receiveScreens = (calls: ScreenCall[]) => {
-      if (!panel || controller.signal.aborted) return;
-      for (const call of calls) {
-        if (handled.has(call.id)) {
-          void reply(call.id);
-          continue;
-        }
-        handled.add(call.id);
-        screenWaiting = true;
-        revision++;
-        void showOnScreen(call).then((result) => {
-          if (controller.signal.aborted) return;
-          answers.set(call.id, result);
-          void reply(call.id);
-        });
-      }
-    };
-    let pollingScreens = false;
-    const pollScreens = async () => {
-      if (!panel || pollingScreens || !navigator.onLine || controller.signal.aborted) return;
-      pollingScreens = true;
-      try {
-        receiveScreens(await chatService.screenCalls(selected!, TAB_ID, controller.signal));
-      } catch {
-        /* Stream and polling recover independently; never interrupt the conversation. */
-      } finally {
-        pollingScreens = false;
-      }
-    };
     let streaming = false;
     let lastEvent = Date.now();
     let revision = 0;
@@ -140,7 +89,6 @@ export function useChatThread({
       if (!streamBase || typeof EventSource === 'undefined') return;
       const query = new URLSearchParams();
       if (replayAfter) query.set('after', String(replayAfter));
-      if (panel) query.set('tab', TAB_ID);
       stream = new EventSource(
         `${streamBase.replace(/\/$/, '')}/api/chat/conversations/${selected}/events${query.size ? `?${query}` : ''}`,
         {
@@ -162,11 +110,6 @@ export function useChatThread({
       stream.addEventListener('heartbeat', () => {
         if (controller.signal.aborted || source !== stream) return;
         lastEvent = Date.now();
-      });
-      stream.addEventListener('screen', (event) => {
-        if (controller.signal.aborted || source !== stream) return;
-        lastEvent = Date.now();
-        receiveScreens(parseScreenCalls((event as MessageEvent).data));
       });
       stream.addEventListener('selection', (event) => {
         if (controller.signal.aborted || source !== stream) return;
@@ -264,17 +207,6 @@ export function useChatThread({
       });
     };
     connect();
-    if (panel) void pollScreens();
-    // Calls exist only while a run is working. The stream brings them within about half a second; this HTTP
-    // fallback covers a stream that is down (every second) or held by a buffering proxy (every third second, since
-    // each request re-checks access with other services).
-    let screenTicks = 0;
-    const screenTimer = panel
-      ? setInterval(() => {
-          screenTicks++;
-          if (runningRef.current && (!streaming || screenTicks % 3 === 0)) void pollScreens();
-        }, 1000)
-      : undefined;
     let first = true;
     let loading = false;
     const load = async () => {
@@ -295,10 +227,7 @@ export function useChatThread({
         setError('');
         first = false;
         setMessages((old) => mergeMessages(old, rows));
-        if (startedAt === revision) {
-          setRuns(jobs);
-          screenWaiting = jobs.some((job) => job.state === 'queued' || job.state === 'running');
-        }
+        if (startedAt === revision) setRuns(jobs);
         if (!streaming) setConnection(streamBase && typeof EventSource !== 'undefined' ? 'reconnecting' : 'live');
       } catch (e) {
         if (!controller.signal.aborted) {
@@ -321,7 +250,7 @@ export function useChatThread({
         setConnection('reconnecting');
         connect();
       }
-      if (!streaming || runningRef.current || screenWaiting) void load();
+      if (!streaming || runningRef.current) void load();
     }, 5000);
     const resume = () => {
       if (document.visibilityState === 'hidden') return;
@@ -332,7 +261,6 @@ export function useChatThread({
       }
       if (!streaming || Date.now() - lastEvent > 45000) connect();
       void load();
-      if (panel) void pollScreens();
     };
     const offline = () => {
       disconnect();
@@ -348,20 +276,8 @@ export function useChatThread({
       controller.abort();
       stream?.close();
       clearInterval(timer);
-      clearInterval(screenTimer);
     };
-  }, [
-    selected,
-    userId,
-    isAuthenticated,
-    panel,
-    setMessages,
-    setRuns,
-    setDrafts,
-    setError,
-    setConversations,
-    setSelections
-  ]);
+  }, [selected, userId, isAuthenticated, setMessages, setRuns, setDrafts, setError, setConversations, setSelections]);
 
   const lastSeq = messages.at(-1)?.seq;
 

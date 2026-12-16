@@ -7,7 +7,6 @@ import ShellLayout from './components/ShellLayout';
 import ShellRoutes from './routes';
 import { ChatProvider } from './components/chat/ChatDock';
 import { ChatBackground } from './components/chat/ChatBackground';
-import { ScreenCue } from './components/chat/ScreenCue';
 import VisionUploads from './components/VisionUploads';
 import { UpdatePrompt } from './components/UpdatePrompt';
 import { ObservabilityNavigation } from './components/ObservabilityNavigation';
@@ -32,7 +31,6 @@ function App() {
               <ShellRoutes />
             </ShellLayout>
             <ChatBackground />
-            <ScreenCue />
             <UpdatePrompt />
             <ToastHost />
           </ChatProvider>

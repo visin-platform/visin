@@ -1,6 +1,5 @@
 import { MAX_REQUEST_BYTES, MAX_OUTPUT_TOKENS, PAPER_REQUEST_BYTES, TOOL_REQUEST_BYTES } from './providers';
 import { IMAGE_TOKENS_PER_ROUND } from './imageInput';
-import { MAX_SCREEN_CALLS } from './screen';
 
 export const DEFAULT_TOOL_ROUNDS = 8;
 export const MIN_TOOL_ROUNDS = 2;
@@ -18,17 +17,16 @@ export const FRAME_IMAGES = 2;
  */
 export const FRAME_TOKENS_PER_ROUND = 6000;
 export const reservationFor = (
-  screen: boolean,
   toolRounds = DEFAULT_TOOL_ROUNDS,
   imageCount = 0,
   requestBytes = MAX_REQUEST_BYTES,
   frames = false
 ) =>
-  (toolRounds + (screen ? MAX_SCREEN_CALLS : 0)) *
+  toolRounds *
   (perRound(requestBytes) + imageCount * IMAGE_TOKENS_PER_ROUND + (frames ? FRAME_IMAGES * FRAME_TOKENS_PER_ROUND : 0));
-export const RESERVATION = reservationFor(false);
+export const RESERVATION = reservationFor();
 /** The least a private question can run on: its fewest rounds with the research tools. Below it, the day is used. */
-export const SMALLEST_PRIVATE_QUESTION = reservationFor(false, MIN_TOOL_ROUNDS, 0, TOOL_REQUEST_BYTES);
+export const SMALLEST_PRIVATE_QUESTION = reservationFor(MIN_TOOL_ROUNDS, 0, TOOL_REQUEST_BYTES);
 /**
  * The request ceiling for a turn, which is also what it reserves against the day: a conversation about a paper reads
  * whole pages, a private chat carries the research tools, and a shared one has neither. `undefined` is the default.
@@ -37,15 +35,13 @@ export const requestBytesFor = (paper: boolean, tools: boolean): number | undefi
   paper ? PAPER_REQUEST_BYTES : tools ? TOOL_REQUEST_BYTES : undefined;
 
 export interface BudgetPlan {
-  /** Whether this turn may move the page; a turn that may reserves MAX_SCREEN_CALLS more rounds. */
-  screen: boolean;
   toolRounds: number;
   reserve: number;
   /** Set when the turn may look at rendered frames, which reserves room for FRAME_IMAGES of them. */
   frames?: true;
 }
 /**
- * The ways a question can run within a daily limit, best first. A page change is a convenience, so a question
+ * The ways a question can run within a daily limit, best first. Looking at frames is a convenience, so a question
  * that cannot also reserve room for it runs without it rather than being refused. A limit saved before the round
  * setting existed (or below what the rounds now need), or a day with less left than a full question reserves
  * (`available`), runs with fewer rounds instead of refusing every question.
@@ -53,7 +49,6 @@ export interface BudgetPlan {
 export function budgetPlans(
   limit: number,
   toolRounds = DEFAULT_TOOL_ROUNDS,
-  screen = false,
   imageCount = 0,
   requestBytes = MAX_REQUEST_BYTES,
   frames = false,
@@ -65,28 +60,18 @@ export function budgetPlans(
     toolRounds,
     Math.floor(Math.min(limit, available) / (perRound(requestBytes) + imageCount * IMAGE_TOKENS_PER_ROUND))
   );
-  const withFrames = (on: boolean): BudgetPlan => ({
-    screen: on,
-    toolRounds,
-    reserve: reservationFor(on, toolRounds, imageCount, requestBytes, true),
-    frames: true
-  });
-  // Looking at frames, like moving the page, is given up before the question is: those plans come first.
+  // Looking at frames is given up before the question is: that plan comes first.
   const plans: BudgetPlan[] = [
-    ...(frames && screen ? [withFrames(true)] : []),
-    ...(frames ? [withFrames(false)] : []),
-    ...(screen
-      ? [{ screen: true, toolRounds, reserve: reservationFor(true, toolRounds, imageCount, requestBytes) }]
+    ...(frames
+      ? [{ toolRounds, reserve: reservationFor(toolRounds, imageCount, requestBytes, true), frames: true as const }]
       : []),
-    { screen: false, toolRounds, reserve: reservationFor(false, toolRounds, imageCount, requestBytes) },
-    { screen: false, toolRounds: capped, reserve: reservationFor(false, capped, imageCount, requestBytes) }
+    { toolRounds, reserve: reservationFor(toolRounds, imageCount, requestBytes) },
+    { toolRounds: capped, reserve: reservationFor(capped, imageCount, requestBytes) }
   ];
   return plans.filter(
     (plan, index) =>
       plan.reserve <= limit &&
       plan.toolRounds >= MIN_TOOL_ROUNDS &&
-      plans.findIndex(
-        (other) => other.reserve === plan.reserve && other.screen === plan.screen && other.frames === plan.frames
-      ) === index
+      plans.findIndex((other) => other.reserve === plan.reserve && other.frames === plan.frames) === index
   );
 }

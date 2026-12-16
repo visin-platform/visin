@@ -14,7 +14,6 @@ import type {
 
 import { api, apiDelete, apiSend } from './apiClient';
 import { assistantApi } from './assistantApiClient';
-import type { ScreenCall } from '../utils/screen';
 
 const read = <T>(path: string, signal?: AbortSignal) => (signal ? api<T>(path, undefined, signal) : api<T>(path));
 const readAssistant = <T>(path: string, signal?: AbortSignal) =>
@@ -62,10 +61,6 @@ export const chatService = {
   invite: (id: string, handle: string) => api<void>(`/conversations/${id}/participants`, { handle }),
   removeParticipant: (id: string, userId: string) => api<void>(`/conversations/${id}/remove-participant`, { userId }),
   cancel: (id: string) => assistantApi<void>(`/conversations/${id}/cancel`, {}),
-  screenCalls: (id: string, tab: string, signal?: AbortSignal) =>
-    readAssistant<ScreenCall[]>(`/conversations/${id}/screen-calls?tab=${encodeURIComponent(tab)}`, signal),
-  screenResult: (id: string, result: { ok: boolean; summary: string }) =>
-    assistantApi<void>(`/screen-calls/${id}/result`, result),
   attachmentTicket: (id: string, input: { name: string; mime: string; size: number }, signal?: AbortSignal) =>
     api<{ fileId: string; uploadUrl: string }>(`/conversations/${id}/attachments`, input, signal),
   attachmentUrls: (id: string, fileIds: string[]) =>

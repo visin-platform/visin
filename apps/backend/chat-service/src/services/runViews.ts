@@ -1,12 +1,8 @@
 import { type Caller } from '@visin/backend-core';
 import { Message } from '../models/Message';
 import { AssistantRun } from '../models/AssistantRun';
-import { ScreenCall } from '../models/ScreenCall';
 import { type ChatConversation } from '../models/Conversation';
 import { authorize, historyFilter } from './access';
-
-/** Screen calls one tab is sent at a time. */
-const MAX_SCREEN_CALLS = 3;
 
 /**
  * What a conversation's readers may see of the assistants' runs in it. Chat decides this, from the runs Vivi keeps
@@ -66,13 +62,4 @@ export async function visibleRuns(c: ChatConversation, userId: string) {
       canCancel: run.userId === userId && ['queued', 'screen_queued', 'running'].includes(run.state),
       canRetry: run.userId === userId && run.state === 'failed'
     }));
-}
-
-/** The pending calls one tab should act on, oldest first. */
-export async function pendingScreenCalls(userId: string, tabId: string, conversationId: string) {
-  const calls = await ScreenCall.find({ userId, tabId, conversationId, state: 'pending' })
-    .sort({ createdAt: 1 })
-    .limit(MAX_SCREEN_CALLS)
-    .lean();
-  return calls.map((c) => ({ id: c._id.toString(), place: c.place, params: c.params ?? {} }));
 }

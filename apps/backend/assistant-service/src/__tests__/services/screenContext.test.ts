@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { PROJECT_TABS } from '../../services/screen';
-import { pageContext } from '../../services/screenContext';
+import { PROJECT_TABS, TRAINING_TABS, pageContext } from '../../services/screenContext';
 const A = 'a'.repeat(24),
   B = '123e4567-e89b-12d3-a456-426614174000';
 it('recognizes the run and tab, and the complete comparison selection', () => {
@@ -94,4 +93,12 @@ it.each([
   `/evaluations/${A}/compare/${A}`
 ])('does not take %s for a page it can name', (path) => {
   expect(pageContext(path)).toBeUndefined();
+});
+it('keeps its tab list in step with the training page', () => {
+  const source = readFileSync(
+    resolve(process.cwd(), '../../frontend/vision-front/src/components/training/trainingTabs.ts'),
+    'utf8'
+  );
+  const names = [...source.matchAll(/\['([a-z-]+)',\s*'[^']+'\]/g)].map((m) => m[1]);
+  expect([...TRAINING_TABS]).toEqual(names);
 });

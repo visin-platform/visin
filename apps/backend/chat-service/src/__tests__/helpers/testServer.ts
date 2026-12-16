@@ -76,7 +76,7 @@ export function setupChatTests() {
     await Message.deleteMany({});
     await Block.deleteMany({});
     // The assistant service's collections, which chat only reads.
-    for (const collection of ['chatassistants', 'chatassistantruns', 'chatscreencalls'])
+    for (const collection of ['chatassistants', 'chatassistantruns'])
       await mongoose.connection.collection(collection).deleteMany({});
     await PushSubscription.deleteMany({});
     await PushPreference.deleteMany({});

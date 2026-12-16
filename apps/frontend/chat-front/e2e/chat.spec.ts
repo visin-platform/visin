@@ -297,25 +297,12 @@ test('the shell loads the real chat panel and expands the selected conversation'
   expect(Math.round(box?.height ?? 0)).toBe(page.viewportSize()?.height);
   await panel.getByText('Team conversation', { exact: true }).click();
   await expect(panel.getByLabel('Message', { exact: true })).toBeVisible();
-  // A request from the chat remote changes the host route while the same conversation stays open.
-  const result = await page.evaluate(
-    () =>
-      new Promise((resolve) => {
-        const answered = (event: Event) => {
-          const detail = (event as CustomEvent).detail;
-          if (detail.id !== 'screen-browser-test') return;
-          window.removeEventListener('visin:screen-done', answered);
-          resolve(detail);
-        };
-        window.addEventListener('visin:screen-done', answered);
-        window.dispatchEvent(
-          new CustomEvent('visin:screen', {
-            detail: { id: 'screen-browser-test', place: 'trainings', params: { project: 'aaaaaaaaaaaaaaaaaaaaaaaa' } }
-          })
-        );
-      })
+  // A link the chat remote opens changes the host route while the same conversation stays open.
+  await page.evaluate(() =>
+    window.dispatchEvent(
+      new CustomEvent('visin:navigate', { detail: '/projects/aaaaaaaaaaaaaaaaaaaaaaaa?tab=trainings' })
+    )
   );
-  expect(result).toMatchObject({ ok: true, summary: 'Opened trainings for project aaaaaaaaaaaaaaaaaaaaaaaa' });
   await expect(page).toHaveURL(/\/projects\/aaaaaaaaaaaaaaaaaaaaaaaa\?tab=trainings$/);
   await expect(panel.getByLabel('Message', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Open full chat' }).click();
@@ -392,104 +379,67 @@ test('direct chats keep assistant mentions as text on desktop and mobile', async
   await expectReflows(page);
 });
 
-for (const transport of ['polling', 'stream'])
-  test(`a panel message opens Projects using ${transport} and acknowledges the call`, async ({ page }) => {
-    test.skip(test.info().project.name === 'mobile', 'A phone uses full-page chat, without screen navigation.');
-    const conversation = {
-      _id: '111111111111111111111111',
-      kind: 'assistant',
-      title: 'Navigation check',
-      trainingIds: [],
-      seq: 0,
-      participants: [{ userId: 'alice', name: 'Alice', state: 'active', role: 'owner', readSeq: 0 }]
+test('a link in a panel answer opens its page beside the chat, which stays open', async ({ page }) => {
+  test.skip(test.info().project.name === 'mobile', 'A phone uses full-page chat, with no page beside it.');
+  const conversation = {
+    _id: '111111111111111111111111',
+    kind: 'assistant',
+    title: 'Navigation check',
+    trainingIds: [],
+    seq: 0,
+    participants: [{ userId: 'alice', name: 'Alice', state: 'active', role: 'owner', readSeq: 0 }]
+  };
+  const messages: Record<string, unknown>[] = [];
+  let sent: Record<string, unknown> | undefined;
+  await page.route(/^http:\/\/localhost:(5001|5012|5018)\//, async (route) => {
+    const req = route.request(),
+      url = new URL(req.url());
+    const headers = {
+      'access-control-allow-origin': req.headers().origin || 'http://localhost:3010',
+      'access-control-allow-credentials': 'true',
+      'access-control-allow-headers': 'content-type, authorization, x-request-id',
+      'access-control-allow-methods': 'GET, POST, OPTIONS'
     };
-    let askingTab = '';
-    let answer: { ok: boolean; summary: string } | undefined;
-    let message: Record<string, unknown> | undefined;
-    let polls = 0;
-    await page.route(/^http:\/\/localhost:(5001|5012|5018)\//, async (route) => {
-      const req = route.request(),
-        url = new URL(req.url());
-      const headers = {
-        'access-control-allow-origin': req.headers().origin || 'http://localhost:3010',
-        'access-control-allow-credentials': 'true',
-        'access-control-allow-headers': 'content-type, authorization, x-request-id',
-        'access-control-allow-methods': 'GET, POST, OPTIONS'
-      };
-      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
-      if (url.pathname.endsWith('/auth/verify'))
-        return route.fulfill({
-          headers,
-          json: {
-            success: true,
-            authenticated: true,
-            user: { id: 'alice', name: 'Alice', email: 'alice@test.invalid' }
-          }
-        });
-      if (url.pathname.endsWith('/events')) {
-        if (transport === 'polling') return route.abort();
-        const calls =
-          askingTab && url.searchParams.get('tab') === askingTab && !answer
-            ? [{ id: 'aaaaaaaaaaaaaaaaaaaaaaaa', place: 'projects' }]
-            : [];
-        return route.fulfill({
-          headers: { ...headers, 'content-type': 'text/event-stream' },
-          body: `retry: 100\n\nevent: screen\ndata: ${JSON.stringify(calls)}\n\n`
-        });
-      }
-      let data: unknown = [];
-      if (url.pathname.endsWith('/capabilities')) data = { assistant: true };
-      else if (url.pathname.endsWith('/conversations')) data = url.searchParams.has('hidden') ? [] : [conversation];
-      else if (url.pathname.endsWith('/messages')) {
-        if (req.method() === 'POST') {
-          const input = req.postDataJSON();
-          expect(input.screen.allowActions).toBe(true);
-          askingTab = input.screen.tabId;
-          message = {
-            _id: 'm1',
-            kind: 'person',
-            senderName: 'Alice',
-            body: input.body,
-            seq: 1,
-            createdAt: new Date().toISOString(),
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    if (url.pathname.endsWith('/auth/verify'))
+      return route.fulfill({
+        headers,
+        json: { success: true, authenticated: true, user: { id: 'alice', name: 'Alice', email: 'alice@test.invalid' } }
+      });
+    if (url.pathname.endsWith('/events')) return route.abort();
+    let data: unknown = [];
+    if (url.pathname.endsWith('/capabilities')) data = { assistant: true };
+    else if (url.pathname.endsWith('/conversations')) data = url.searchParams.has('hidden') ? [] : [conversation];
+    else if (url.pathname.endsWith('/messages')) {
+      if (req.method() === 'POST') {
+        sent = req.postDataJSON();
+        const at = new Date().toISOString();
+        messages.push(
+          { _id: 'm1', kind: 'person', senderName: 'Alice', body: sent!.body, seq: 1, createdAt: at, evidence: [] },
+          {
+            _id: 'm2',
+            kind: 'assistant',
+            senderName: 'Vivi',
+            body: 'Here it is: [your projects](/projects).',
+            seq: 2,
+            createdAt: at,
             evidence: []
-          };
-          data = message;
-        } else data = message ? [message] : [];
-      } else if (url.pathname.endsWith('/runs'))
-        data = askingTab
-          ? [
-              {
-                _id: 'run1',
-                state: answer ? 'completed' : 'running',
-                activity: answer ? 'Completed' : 'Opening a page'
-              }
-            ]
-          : [];
-      else if (url.pathname.endsWith('/screen-calls')) {
-        polls++;
-        data =
-          transport === 'polling' && askingTab && url.searchParams.get('tab') === askingTab && !answer
-            ? [{ id: 'aaaaaaaaaaaaaaaaaaaaaaaa', place: 'projects', params: {} }]
-            : [];
-      } else if (url.pathname.endsWith('/screen-calls/aaaaaaaaaaaaaaaaaaaaaaaa/result')) answer = req.postDataJSON();
-      return route.fulfill({ headers, json: { success: true, data } });
-    });
-    await page.goto('http://localhost:3010/nowhere');
-    await page.getByRole('button', { name: 'Chat', exact: true }).click();
-    const panel = page.getByRole('complementary', { name: 'Chat', exact: true });
-    await panel.getByText('Navigation check', { exact: true }).click();
-    await expect(panel.getByRole('checkbox', { name: /Allow page changes/ })).toHaveCount(0);
-    await panel.getByLabel('Ask a follow-up').fill('Go to projects page');
-    await panel.getByLabel('Ask a follow-up').press('Enter');
-    await expect(page).toHaveURL('http://localhost:3010/projects');
-    await expect.poll(() => answer?.ok).toBe(true);
-    expect(polls).toBeGreaterThan(0);
-    await expect(panel.getByLabel('Ask a follow-up')).toBeVisible();
-    // The page changed because the analyst asked: the person is told so, and can take it back.
-    await expect(page.getByRole('status').filter({ hasText: 'Analyst opened the projects' })).toBeVisible();
-    await page.screenshot({ path: test.info().outputPath('analyst-cue.png') });
-    await page.getByRole('button', { name: 'Undo' }).click();
-    await expect(page).toHaveURL('http://localhost:3010/nowhere');
-    await expect(page.getByRole('status').filter({ hasText: 'Analyst opened' })).toHaveCount(0);
+          }
+        );
+        data = messages[0];
+      } else data = messages;
+    }
+    return route.fulfill({ headers, json: { success: true, data } });
   });
+  await page.goto('http://localhost:3010/nowhere');
+  await page.getByRole('button', { name: 'Chat', exact: true }).click();
+  const panel = page.getByRole('complementary', { name: 'Chat', exact: true });
+  await panel.getByText('Navigation check', { exact: true }).click();
+  await panel.getByLabel('Ask a follow-up').fill('Go to projects page');
+  await panel.getByLabel('Ask a follow-up').press('Enter');
+  // The question says which page it was asked on, and asks for no right to change it.
+  await expect.poll(() => sent?.screen).toEqual({ tabId: expect.any(String), path: '/nowhere' });
+  await panel.getByRole('link', { name: 'your projects' }).click();
+  await expect(page).toHaveURL('http://localhost:3010/projects');
+  await expect(panel.getByLabel('Ask a follow-up')).toBeVisible();
+});

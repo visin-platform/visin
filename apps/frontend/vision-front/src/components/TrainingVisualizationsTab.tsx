@@ -12,7 +12,6 @@ import ImageViewDialog from './visualizations/ImageViewDialog';
 import type { ModelReference, Training } from '../types/training';
 import { outputClassesOf } from '../providers/visin';
 import { describeEmpty } from '../utils/trainingStatus';
-import { useScreenAction } from '../hooks/useScreenAction';
 import ConceptLine from './common/ConceptLine';
 
 interface TrainingVisualizationsTabProps {
@@ -107,17 +106,6 @@ const TrainingVisualizationsTab: React.FC<TrainingVisualizationsTabProps> = ({
     setSelectedImage(viz);
     setImageDialogOpen(true);
   }, [frameInAddress, visualizations]);
-
-  useScreenAction(
-    visualizations.map((viz) => viz.visualization_uuid),
-    (id) => {
-      const frame = visualizations.find((viz) => viz.visualization_uuid === id);
-      if (!frame) return { ok: false, summary: 'That frame is no longer loaded' };
-      openFrame(frame);
-      return { ok: true, summary: `Opened frame ${id}` };
-    },
-    visualizations.map((viz) => viz.filename || viz.visualization_uuid)
-  );
 
   // Handle compare selection
   const handleCompareToggle = (viz: Visualization) => {

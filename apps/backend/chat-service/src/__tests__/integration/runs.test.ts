@@ -119,7 +119,7 @@ it('shows a run that waits on the page as queued, and one the asker can cancel',
     email: 'alice@example.test',
     name: 'Alice',
     state: 'screen_queued',
-    screen: { tabId: 'tab-aaaa1111', path: '/projects', allowActions: true }
+    screen: { tabId: 'tab-aaaa1111', path: '/projects' }
   });
   const runs = (await request<Record<string, unknown>[]>(`/conversations/${id}/runs`)).body.data;
   expect(runs[0]).toMatchObject({ state: 'queued', canCancel: true });

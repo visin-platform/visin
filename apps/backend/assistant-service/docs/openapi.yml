@@ -15,7 +15,7 @@ security:
   - sessionBearer: []
 tags:
   - name: Assistants
-    description: The assistants, their configuration, allowance and screen, and what chat asks of them
+    description: The assistants, their configuration and allowance, and what chat asks of them
 paths:
   /settings/assistant:
     get:
@@ -391,69 +391,6 @@ paths:
           application/json:
             schema:
               $ref: ./generated/request-schemas.json#/SaveFinding
-  /screen-calls/{id}/result:
-    post:
-      tags:
-        - Assistants
-      x-internal: true
-      operationId: answerChatScreenCall
-      summary: Report what the page did for a screen call, once, while it is pending
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: ./generated/request-schemas.json#/ScreenResult
-      responses:
-        '200':
-          description: Success
-        '400':
-          description: Invalid input or service not configured
-        '401':
-          description: Sign-in required
-        '403':
-          description: Action not permitted
-        '404':
-          description: Screen call not found, already answered or expired
-        '429':
-          description: Rate limit reached
-        '503':
-          description: An authorization dependency is unavailable
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            pattern: ^[a-fA-F0-9]{24}$
-  /conversations/{id}/screen-calls:
-    get:
-      tags:
-        - Assistants
-      x-internal: true
-      operationId: listChatScreenCalls
-      summary: Poll pending page calls for the asking tab when streaming is unavailable
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            pattern: ^[a-fA-F0-9]{24}$
-        - name: tab
-          in: query
-          required: true
-          schema:
-            $ref: ./generated/request-schemas.json#/ScreenCallsQuery/properties/tab
-      responses:
-        '200':
-          description: Pending calls for this conversation, user and tab; no calls for shared conversations
-        '400':
-          description: Invalid tab identifier
-        '401':
-          description: Sign-in required
-        '404':
-          description: Conversation unavailable
   /usage/me:
     get:
       tags:

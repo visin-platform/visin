@@ -14,17 +14,7 @@ const assistantRequestSchema = new Schema(
       type: new Schema(
         {
           tabId: String,
-          allowActions: Boolean,
-          path: String,
-          actions: {
-            type: [
-              new Schema(
-                { name: String, ids: [String], labels: { type: [String], default: undefined } },
-                { _id: false }
-              )
-            ],
-            default: undefined
-          }
+          path: String
         },
         { _id: false }
       )

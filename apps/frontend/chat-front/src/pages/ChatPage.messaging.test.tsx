@@ -404,8 +404,7 @@ describe('telling the analyst which page is beside the chat', () => {
   it('sends the tab and path from the side panel', async () => {
     expect((await ask(true)).screen).toEqual({
       tabId: expect.stringMatching(/^[A-Za-z0-9_-]{8,64}$/),
-      path: '/trainings/abc?tab=epochs',
-      allowActions: true
+      path: '/trainings/abc?tab=epochs'
     });
   });
   it('sends nothing from the full page', async () => {
@@ -413,7 +412,7 @@ describe('telling the analyst which page is beside the chat', () => {
   });
 });
 
-it('keeps page changes enabled across consecutive Enter sends without a checkbox', async () => {
+it('sends the page with each consecutive Enter send, with no page-change checkbox', async () => {
   state.conversations[0].kind = 'assistant';
   state.enabled = true;
   render(<Chat panel />);
@@ -426,7 +425,7 @@ it('keeps page changes enabled across consecutive Enter sends without a checkbox
     await waitFor(() =>
       expect(api).toHaveBeenCalledWith(
         '/conversations/c1/messages',
-        expect.objectContaining({ body, screen: expect.objectContaining({ allowActions: true }) })
+        expect.objectContaining({ body, screen: expect.objectContaining({ path: expect.any(String) }) })
       )
     );
     await waitFor(() => expect(input).toHaveValue(''));

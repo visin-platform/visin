@@ -22,6 +22,7 @@ const LABELS: Record<string, [doing: string, done: string]> = {
   search_paper: ['Searching the paper', 'Searched the paper'],
   read_paper_pages: ['Reading the paper', 'Read the paper'],
   get_screen_context: ['Looking at the page', 'Looked at the page'],
+  // No longer offered, but answers from before it was removed still list it among their steps.
   show_on_screen: ['Opening a page', 'Opened a page']
 };
 

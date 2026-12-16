@@ -394,7 +394,7 @@ describe("a failed question and the day's budget", () => {
       spent.inFlight = true;
     });
     // A private chat carries the research tools, so a round reserves the larger request it may send.
-    expect(reserved).toBe(6000 + reservationFor(false, 1, 0, TOOL_REQUEST_BYTES));
+    expect(reserved).toBe(6000 + reservationFor(1, 0, TOOL_REQUEST_BYTES));
   });
 
   it('keeps only the used tokens when every request answered', async () => {

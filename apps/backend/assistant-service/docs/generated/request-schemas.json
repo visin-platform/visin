@@ -514,35 +514,6 @@
     ],
     "additionalProperties": false
   },
-  "ScreenCallsQuery": {
-    "type": "object",
-    "properties": {
-      "tab": {
-        "type": "string",
-        "pattern": "^[A-Za-z0-9_-]{8,64}$"
-      }
-    },
-    "required": [
-      "tab"
-    ]
-  },
-  "ScreenResult": {
-    "type": "object",
-    "properties": {
-      "ok": {
-        "type": "boolean"
-      },
-      "summary": {
-        "default": "",
-        "type": "string",
-        "maxLength": 200
-      }
-    },
-    "required": [
-      "ok"
-    ],
-    "additionalProperties": false
-  },
   "Settings": {
     "type": "object",
     "properties": {

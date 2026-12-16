@@ -13,7 +13,6 @@ import { createAssistantRoutes } from '../../routes/assistantRoutes';
 import { createAssistantAdminRoutes } from '../../routes/assistantAdminRoutes';
 import { createSharedAssistantRoutes } from '../../routes/sharedAssistantRoutes';
 import { createRunRoutes } from '../../routes/runRoutes';
-import { createScreenRoutes } from '../../routes/screenRoutes';
 import { createFindingRoutes } from '../../routes/findingRoutes';
 import { createInternalRoutes } from '../../routes/internalRoutes';
 import { createGuestRoutes } from '../../routes/guestRoutes';
@@ -23,7 +22,6 @@ import * as assistantAdminSchemas from '../../validation/assistantAdminSchemas';
 import * as assistantSchemas from '../../validation/assistantSchemas';
 import * as findingSchemas from '../../validation/findingSchemas';
 import * as internalSchemas from '../../validation/internalSchemas';
-import * as screenSchemas from '../../services/screen';
 
 /**
  * `docs/openapi.yml` checked against the routes the app really mounts.
@@ -43,7 +41,6 @@ const routes = collectRoutes(
     { path: '', router: createAssistantAdminRoutes(limits) },
     { path: '', router: createSharedAssistantRoutes(limits) },
     { path: '', router: createRunRoutes(limits) },
-    { path: '', router: createScreenRoutes(limits) },
     { path: '', router: createFindingRoutes(limits) },
     { path: '/guest', router: createGuestRoutes() }
   ],
@@ -55,8 +52,7 @@ const nameOf = schemaNamer([
   assistantAdminSchemas,
   assistantSchemas,
   findingSchemas,
-  internalSchemas,
-  screenSchemas
+  internalSchemas
 ]);
 const requestSchemas = buildRequestSchemas(routes, nameOf);
 

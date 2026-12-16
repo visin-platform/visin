@@ -17,7 +17,6 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useGuestVivi } from '../../queries/useGuestVivi';
 import { forgetChatPanel, remoteChatPanel } from '../../federation/remotes';
 import { RemoteBoundary } from '../RemoteBoundary';
-import { useScreenCalls, type ScreenCue } from './useScreenCalls';
 import { useNotificationNavigation } from './notifications';
 import {
   ChatDockContext,
@@ -126,9 +125,6 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
   // Not on the chat page itself, which would be the same conversation twice; not on a phone, which has no room.
   const panelOpen = reachable && open && !onChatPage && !compact;
-  const [screenCue, setScreenCue] = useState<ScreenCue | null>(null);
-  const dismissScreenCue = useCallback(() => setScreenCue(null), []);
-  useScreenCalls(panelOpen && available, setScreenCue);
   useNotificationNavigation();
   const toggle = useCallback(() => {
     if (compact || onChatPage) navigate('/chat');
@@ -158,15 +154,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       toggle,
       close: () => setOpen(false),
       openWith,
-      conversationId,
-      screenCue,
-      dismissScreenCue,
-      undoScreenCue: () => {
-        if (screenCue?.undoTo) navigate(screenCue.undoTo);
-        setScreenCue(null);
-      }
+      conversationId
     }),
-    [available, guest, panelOpen, toggle, navigate, openWith, conversationId, screenCue, dismissScreenCue]
+    [available, guest, panelOpen, toggle, openWith, conversationId]
   );
   return <ChatDockContext.Provider value={value}>{children}</ChatDockContext.Provider>;
 }

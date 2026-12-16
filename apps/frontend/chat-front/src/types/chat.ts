@@ -208,13 +208,8 @@ export interface SendMessageInput {
   replyTo?: string;
   /** What the question is about. Ids only: the server checks them, as the sender, and keeps the names. */
   context?: { projectId?: string; trainingIds?: string[]; paperId?: string };
-  /** The side panel's tab and page, so the analyst can change the page beside it. */
-  screen?: {
-    tabId: string;
-    path: string;
-    allowActions?: boolean;
-    actions?: { name: 'open_frame'; ids: string[]; labels?: string[] }[];
-  };
+  /** The asking tab and the page it was asked on, for the analyst to read. */
+  screen?: { tabId: string; path: string };
 }
 
 export interface FindingInput {

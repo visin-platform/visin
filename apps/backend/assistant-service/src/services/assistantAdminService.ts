@@ -42,7 +42,7 @@ const settingsView = async () => {
     maxToolRounds: MAX_TOOL_ROUNDS,
     // What a question in a private chat reserves, which carries the research tools.
     tokensPerRound: TOOL_TOKENS_PER_ROUND,
-    tokenReservation: reservationFor(true, settings.toolRounds, 0, TOOL_REQUEST_BYTES),
+    tokenReservation: reservationFor(settings.toolRounds, 0, TOOL_REQUEST_BYTES),
     source: settings.source,
     ready,
     missing,
@@ -87,7 +87,7 @@ export async function updateSettings(userId: string, input: SettingsInput) {
   }
   const dailyTokenLimit = input.dailyTokenLimit ?? current.dailyTokenLimit;
   const toolRounds = input.toolRounds ?? current.toolRounds;
-  const reservation = reservationFor(true, toolRounds, 0, TOOL_REQUEST_BYTES);
+  const reservation = reservationFor(toolRounds, 0, TOOL_REQUEST_BYTES);
   // A question reserves its worst case up front, so a limit below one question would refuse every one.
   if (dailyTokenLimit < reservation)
     throw new BadRequestError(

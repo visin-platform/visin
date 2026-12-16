@@ -7,7 +7,6 @@ import { releaseLock } from '../../models/AssistantLock';
 import { assistantSettings } from '../settings';
 import { runAllowed } from '../sharedAssistants';
 import { INTERRUPTED_MESSAGE } from '../failureCode';
-import { expireScreenCalls } from '../screen';
 import { failStaleGuestRuns } from '../guestTurn';
 
 /** Publishes one finished answer, once: a run whose conversation or question has moved on is let go unpublished. */
@@ -47,7 +46,6 @@ export const reason = (error: unknown) => errorMessage(error, 'unknown');
 
 /** What each look does before claiming: expires, publishes and recovers whatever was left unfinished. */
 export async function housekeeping() {
-  await expireScreenCalls();
   await failStaleGuestRuns();
   // A completed result is an outbox too: retries publish the same message ID after a crash.
   const completed = await AssistantRun.find({ state: 'completed', published: false }).sort({ createdAt: 1 }).limit(50);

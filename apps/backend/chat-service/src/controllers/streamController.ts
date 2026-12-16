@@ -1,17 +1,12 @@
 import { redactQuotes } from '../services/quotes';
 import { flushMembershipEvents } from '../services/membershipAudit';
-import { authenticateToken, BadRequestError, paramId, parsed, z, callerOf } from '@visin/backend-core';
+import { authenticateToken, BadRequestError, paramId, parsed, callerOf } from '@visin/backend-core';
 import { type RequestHandler } from 'express';
-import { pendingScreenCalls, visibleRuns } from '../services/runViews';
+import { visibleRuns } from '../services/runViews';
 import { authorize } from '../services/access';
 import { liveDrafts, messagesAfter, mutatedMessages, streamState } from '../services/streamFeed';
 import { listen, pollDelay } from '../services/wakeBus';
 import { streamCursorSchema } from '../validation/messageSchemas';
-
-const tabSchema = z
-  .string()
-  .regex(/^[A-Za-z0-9_-]{8,64}$/)
-  .optional();
 
 /** How often an open event stream polls for new messages and run progress. */
 const STREAM_POLL_MS = 2000;
@@ -19,8 +14,6 @@ const STREAM_POLL_MS = 2000;
 const STREAM_SIGNALLED_POLL_MS = 5000;
 /** The closest two polls of one stream may be when signals call for them. */
 const STREAM_MIN_GAP_MS = 200;
-/** How often a stream polls while its tab has a run that can move the page, so the page follows within about half a second. */
-const STREAM_FAST_POLL_MS = 500;
 /** How often it polls while the asker's analyst is working, so the answer reads as it is written. */
 const STREAM_DRAFT_POLL_MS = 300;
 /** How often an open event stream re-checks the session and conversation access. */
@@ -37,8 +30,6 @@ export function createStreamController(): RequestHandler {
     const userId = req.user!.id;
     if ((streams.get(userId) || 0) >= 4) throw new BadRequestError('Too many open chat streams');
     let after = parsed(streamCursorSchema, req.headers['last-event-id'] || req.query.after || 0);
-    // The tab this stream belongs to; only it is ever asked to change its page.
-    const tabId = parsed(tabSchema, req.query.tab);
     streams.set(userId, (streams.get(userId) || 0) + 1);
     res.set({
       'Content-Type': 'text/event-stream',
@@ -57,7 +48,6 @@ export function createStreamController(): RequestHandler {
     let lastMessageVersion = -1;
     let refreshedMutationsAt = 0;
     const sentRevisions = new Map<string, number>();
-    const sentCalls = new Set<string>();
     // What each run's draft was when it was last sent, so only a change is sent again.
     const sentDrafts = new Map<string, { messageId: string; text: string }>();
     // Whether the asker has an answer on its way (queued or being written), known from the last poll.
@@ -177,15 +167,6 @@ export function createStreamController(): RequestHandler {
         if (draftFrames.length) wroteAt = Date.now();
         answering = conversation.kind === 'assistant' && jobs.some((job) => ['queued', 'running'].includes(job.state));
         if (answering || sentDrafts.size > 0) delay = STREAM_DRAFT_POLL_MS;
-        // A call exists only while one of this person's runs is working, which the runs above already say:
-        // an idle stream costs no extra query, and a working one polls quickly so the page follows within ~0.5 s.
-        if (tabId && conversation.kind === 'assistant' && jobs.some((job) => job.state === 'running')) {
-          delay = Math.min(delay, STREAM_FAST_POLL_MS);
-          // Calls are sent once each.
-          const calls = (await pendingScreenCalls(userId, tabId, conversationId)).filter((c) => !sentCalls.has(c.id));
-          for (const call of calls) sentCalls.add(call.id);
-          if (calls.length && !stopped && !res.write(`event: screen\ndata: ${JSON.stringify(calls)}\n\n`)) res.end();
-        }
       } catch {
         res.end();
       } finally {

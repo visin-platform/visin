@@ -122,3 +122,34 @@ it('offers a simple picker with project analysis behind More options', async () 
     expect(api).toHaveBeenCalledWith('/conversations', expect.objectContaining({ kind: 'direct', handles: ['ada'] }))
   );
 });
+
+it('opens a link in an answer beside the panel rather than leaving the page', async () => {
+  state.enabled = true;
+  state.conversations = [analysisOf()];
+  state.messages = [
+    {
+      _id: 'ans1',
+      kind: 'assistant',
+      senderName: 'Vivi',
+      body: 'Here it is: [your projects](/projects).',
+      seq: 1,
+      createdAt: '2026-11-02T12:00:00Z',
+      evidence: []
+    }
+  ];
+  const asked: string[] = [];
+  const navigate = (event: Event) => asked.push((event as CustomEvent<string>).detail);
+  window.addEventListener('visin:navigate', navigate);
+  try {
+    render(<Chat panel />);
+    fireEvent.click(await screen.findByText('Vivi'));
+    const link = await screen.findByRole('link', { name: 'your projects' });
+    // A click the browser keeps (a new tab) is left alone; a plain one moves the page beside the chat.
+    fireEvent.click(link, { ctrlKey: true });
+    expect(asked).toEqual([]);
+    expect(fireEvent.click(link)).toBe(false);
+    expect(asked).toEqual(['/projects']);
+  } finally {
+    window.removeEventListener('visin:navigate', navigate);
+  }
+});

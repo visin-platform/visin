@@ -10,7 +10,6 @@ import { Budget } from '../../models/Budget';
 import { ConversationAssistant } from '../../models/ConversationAssistant';
 import { Pricing } from '../../models/Pricing';
 import { ProviderKey } from '../../models/ProviderKey';
-import { ScreenCall } from '../../models/ScreenCall';
 import { Settings } from '../../models/Settings';
 import { initializeAssistantProfileIndexes } from '../../services/assistantProfiles';
 import { resetAssistantSettingsCache } from '../../services/settings';
@@ -65,17 +64,9 @@ export function setupAssistantTests() {
     await mongoose.connect(mongo.getUri());
     await initializeAssistantProfileIndexes();
     await Promise.all(
-      [
-        Assistant,
-        AssistantRun,
-        AssistantLock,
-        ConversationAssistant,
-        Budget,
-        Settings,
-        ProviderKey,
-        Pricing,
-        ScreenCall
-      ].map((model) => model.init())
+      [Assistant, AssistantRun, AssistantLock, ConversationAssistant, Budget, Settings, ProviderKey, Pricing].map(
+        (model) => model.init()
+      )
     );
     currentApp = createApp();
     server = createServer((req, res) => currentApp(req, res));
@@ -105,7 +96,6 @@ export function setupAssistantTests() {
     await Settings.deleteMany({});
     await ProviderKey.deleteMany({});
     await Pricing.deleteMany({});
-    await ScreenCall.deleteMany({});
     await mongoose.connection.collection('users').deleteMany({});
     resetAssistantSettingsCache();
     (groups.getMyGroups as Mock).mockResolvedValue([]);

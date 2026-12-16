@@ -46,7 +46,7 @@ describe('analyst settings', () => {
       provider: 'anthropic',
       model: '',
       dailyTokenLimit: 800000,
-      tokenReservation: 550000,
+      tokenReservation: 400000,
       source: 'default',
       ready: false
     });
@@ -281,7 +281,7 @@ describe('the daily token limit', () => {
     expect(saved.status).toBe(200);
     expect(((await saved.json()) as { data: Record<string, unknown> }).data).toMatchObject({
       dailyTokenLimit: 2000000,
-      tokenReservation: 550000,
+      tokenReservation: 400000,
       source: 'admin'
     });
     // Saving only the switch leaves the limit alone.
@@ -291,10 +291,10 @@ describe('the daily token limit', () => {
   });
 
   it('is a whole number of tokens, at least what one question reserves, and not absurdly large', async () => {
-    const tooSmall = await save({ dailyTokenLimit: 549999 });
+    const tooSmall = await save({ dailyTokenLimit: 399999 });
     expect(tooSmall.status).toBe(400);
-    expect(((await tooSmall.json()) as { message: string }).message).toContain('at least 550,000 tokens');
-    expect((await save({ dailyTokenLimit: 550000 })).status).toBe(200);
+    expect(((await tooSmall.json()) as { message: string }).message).toContain('at least 400,000 tokens');
+    expect((await save({ dailyTokenLimit: 400000 })).status).toBe(200);
     expect((await save({ dailyTokenLimit: 1_000_000_001 })).status).toBe(400);
     expect((await save({ dailyTokenLimit: 1_000_000_000 })).status).toBe(200);
     for (const bad of [1.5, '800000', -5, 0, null, Number.NaN])
@@ -425,12 +425,12 @@ describe('the tool-round limit', () => {
     await makeAdmin();
     await enableAnalyst();
     const view = async () => (await request('/settings/assistant', ADMIN)).body.data;
-    expect(await view()).toMatchObject({ toolRounds: 8, tokenReservation: 550000 });
+    expect(await view()).toMatchObject({ toolRounds: 8, tokenReservation: 400000 });
     const save = (extra: object) => putSettings(ADMIN, { enabled: false, provider: 'anthropic', model: '', ...extra });
     for (const toolRounds of [1, 17, 2.5, '8', null]) expect((await save({ toolRounds })).status).toBe(400);
-    expect((await save({ toolRounds: 12, dailyTokenLimit: 749999 })).status).toBe(400);
-    expect((await save({ toolRounds: 12, dailyTokenLimit: 750000 })).status).toBe(200);
-    expect(await view()).toMatchObject({ toolRounds: 12, tokenReservation: 750000 });
+    expect((await save({ toolRounds: 12, dailyTokenLimit: 599999 })).status).toBe(400);
+    expect((await save({ toolRounds: 12, dailyTokenLimit: 600000 })).status).toBe(200);
+    expect(await view()).toMatchObject({ toolRounds: 12, tokenReservation: 600000 });
     expect((await save({})).status).toBe(200);
     expect((await Settings.findById('assistant'))?.toolRounds).toBe(12);
   });
