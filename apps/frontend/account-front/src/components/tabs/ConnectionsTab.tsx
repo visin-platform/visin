@@ -3,6 +3,7 @@ import { PageHeader, ConfirmDialog, Loader, QueryState } from '@visin/frontend-c
 import { Box, Chip, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material';
 import { LinkOff } from '@mui/icons-material';
 import { useConnections, useRevokeConnection } from '../../queries/useConnections';
+import { useFocusAfterClose } from '../../hooks/useFocusAfterClose';
 import { useMcpEndpoint } from '../../hooks/useMcpEndpoint';
 import { SCOPE_DESCRIPTIONS } from '../../types/apiKey';
 import { Connection } from '../../types/connection';
@@ -12,6 +13,7 @@ const formatDate = (value: string): string => new Date(value).toLocaleDateString
 const ConnectionsTab: React.FC = () => {
   const [confirm, setConfirm] = useState<Connection | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const focusAfterClose = useFocusAfterClose(confirm !== null);
 
   const connections = useConnections();
   const revoke = useRevokeConnection();
@@ -127,8 +129,8 @@ const ConnectionsTab: React.FC = () => {
           onConfirm={() => {
             revoke.mutate(confirm.clientId, {
               onSuccess: () => {
+                focusAfterClose(() => listRef.current);
                 setConfirm(null);
-                requestAnimationFrame(() => listRef.current?.focus());
               }
             });
           }}

@@ -10,6 +10,7 @@ import {
   useRevealApiKey,
   useRevokeApiKey
 } from '../../queries/useApiKeys';
+import { useFocusAfterClose } from '../../hooks/useFocusAfterClose';
 import { ApiKey, ApiKeyScope, SCOPE_DESCRIPTIONS, statusOf } from '../../types/apiKey';
 
 type PendingConfirm = { kind: 'revoke' | 'delete'; key: ApiKey };
@@ -29,6 +30,7 @@ const ApiKeysTab: React.FC = () => {
   const menuButtons = useRef(new Map<string, HTMLButtonElement>());
   const [createOpen, setCreateOpen] = useState(false);
   const [confirm, setConfirm] = useState<PendingConfirm | null>(null);
+  const focusAfterClose = useFocusAfterClose(confirm !== null);
   const [shown, setShown] = useState<{ token: string; isNew: boolean } | null>(null);
 
   const keys = useApiKeys();
@@ -74,9 +76,9 @@ const ApiKeysTab: React.FC = () => {
           confirmLabel: 'Delete'
         };
 
-  const restoreFocus = (id: string, remove: boolean) => {
-    requestAnimationFrame(() => (remove ? listRef.current : (menuButtons.current.get(id) ?? listRef.current))?.focus());
-  };
+  // The dialog opens from a menu that is gone by then: back to the key's menu button, or the list once it is deleted.
+  const restoreFocus = (id: string, remove: boolean) =>
+    focusAfterClose(() => (remove ? listRef.current : (menuButtons.current.get(id) ?? listRef.current)));
 
   const runConfirmed = () => {
     if (!confirm) return;
