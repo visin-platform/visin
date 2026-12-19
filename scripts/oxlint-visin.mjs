@@ -126,6 +126,35 @@ export default {
         };
       }
     },
+    'no-deferred-focus': {
+      meta: {
+        type: 'problem',
+        schema: [],
+        messages: {
+          deferred:
+            'Focus moved on a timer races the render: after a dialog closes use useFocusAfterClose from @visin/frontend-core, otherwise focus in an effect once the element is there.'
+        }
+      },
+      create(context) {
+        const timers = new Set(['requestAnimationFrame', 'setTimeout', 'queueMicrotask']);
+        const nameOf = (callee) =>
+          callee.type === 'Identifier'
+            ? callee.name
+            : callee.type === 'MemberExpression' && !callee.computed
+              ? callee.property.name
+              : undefined;
+        return {
+          CallExpression(node) {
+            const callback = node.arguments[0];
+            if (!timers.has(nameOf(node.callee)) || !callback) return;
+            if (callback.type !== 'ArrowFunctionExpression' && callback.type !== 'FunctionExpression') return;
+            if (/\??\.focus\(/.test(context.sourceCode.getText(callback))) {
+              context.report({ node, messageId: 'deferred' });
+            }
+          }
+        };
+      }
+    },
     'no-mui-alpha': {
       meta: {
         type: 'problem',

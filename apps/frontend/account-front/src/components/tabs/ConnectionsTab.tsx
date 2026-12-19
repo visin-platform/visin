@@ -1,9 +1,8 @@
-import React, { useRef, useState } from 'react';
-import { PageHeader, ConfirmDialog, Loader, QueryState } from '@visin/frontend-core';
+import React, { useEffect, useRef, useState } from 'react';
+import { PageHeader, ConfirmDialog, Loader, QueryState, useFocusAfterClose } from '@visin/frontend-core';
 import { Box, Chip, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material';
 import { LinkOff } from '@mui/icons-material';
 import { useConnections, useRevokeConnection } from '../../queries/useConnections';
-import { useFocusAfterClose } from '../../hooks/useFocusAfterClose';
 import { useMcpEndpoint } from '../../hooks/useMcpEndpoint';
 import { SCOPE_DESCRIPTIONS } from '../../types/apiKey';
 import { Connection } from '../../types/connection';
@@ -23,15 +22,20 @@ const ConnectionsTab: React.FC = () => {
   // but this page answers "what can reach my account right now" — a disconnected
   // app in the list only invites someone to disconnect it again.
   const active = connections.data?.filter((connection) => !connection.revokedAt) ?? [];
-  const retryConnections = async () => {
+  // A keyboard retry that works removes the Retry button it was pressed on: keep focus in the list. Done in an
+  // effect, so it runs once the reloaded list has rendered and the button is really gone.
+  const refocusAfterRetry = useRef(false);
+  const retryConnections = () => {
     const region = listRef.current;
-    const hadFocus = region?.contains(region.ownerDocument.activeElement);
-    const result = await connections.refetch();
-    if (!result.isSuccess || !region || !hadFocus) return;
-    requestAnimationFrame(() => {
-      if (region.isConnected && region.ownerDocument.activeElement === region.ownerDocument.body) region.focus();
-    });
+    refocusAfterRetry.current = Boolean(region?.contains(region.ownerDocument.activeElement));
+    void connections.refetch();
   };
+  useEffect(() => {
+    if (!refocusAfterRetry.current || connections.isFetching) return;
+    refocusAfterRetry.current = false;
+    const region = listRef.current;
+    if (connections.isSuccess && region?.ownerDocument.activeElement === region?.ownerDocument.body) region?.focus();
+  }, [connections.isFetching, connections.isSuccess]);
 
   return (
     <Box>
@@ -48,7 +52,7 @@ const ConnectionsTab: React.FC = () => {
           query={connections}
           loading={<Loader message="Loading connected apps" size={24} fullHeight={false} />}
           errorText="Your connected apps could not be loaded."
-          onRetry={() => void retryConnections()}
+          onRetry={retryConnections}
           isEmpty={() => active.length === 0}
           empty={
             <Box sx={{ py: 6, textAlign: 'center' }}>

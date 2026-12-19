@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { Composer } from './Composer';
 
@@ -79,7 +79,7 @@ it('keeps mention insertion within the message limit', () => {
   expect(screen.queryByRole('option')).not.toBeInTheDocument();
 });
 
-it('inserts an emoji at the selected text without sending the message', () => {
+it('inserts an emoji at the selected text without sending the message', async () => {
   const { input, send } = setup('Hello world');
   (input as HTMLTextAreaElement).setSelectionRange(6, 11);
   fireEvent.click(screen.getByRole('button', { name: 'Choose emoji' }));
@@ -87,6 +87,9 @@ it('inserts an emoji at the selected text without sending the message', () => {
   expect(input).toHaveValue('Hello 😊');
   expect(send).not.toHaveBeenCalled();
   expect(screen.queryByRole('dialog', { name: 'Emoji picker' })).not.toBeInTheDocument();
+  // Typing goes on after the emoji, not from the picker's button.
+  await waitFor(() => expect(input).toHaveFocus());
+  expect((input as HTMLTextAreaElement).selectionStart).toBe('Hello 😊'.length);
 });
 
 it('disables the emoji picker when messaging is disabled', () => {

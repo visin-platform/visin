@@ -15,7 +15,7 @@ import {
   Typography
 } from '@mui/material';
 import { keyframes } from '@mui/material/styles';
-import { useId, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useAssistantMentions } from '../../hooks/useAssistantMentions';
 import { useSlashCommands } from '../../hooks/useSlashCommands';
 import { useSpeechInput } from '../../hooks/useSpeechInput';
@@ -73,6 +73,15 @@ export function Composer({
   const listId = useId();
   const [emojiAnchor, setEmojiAnchor] = useState<HTMLElement | null>(null);
   const emojiSelection = useRef({ start: 0, end: 0 });
+  // Where the caret goes after an insert. Placed in an effect, once the new text and a closed picker have rendered:
+  // the picker hands focus back to its button as it closes, and a caret set before the text renders lands short.
+  const [caret, setCaret] = useState<number | null>(null);
+  useEffect(() => {
+    if (caret === null) return;
+    ref.current?.focus();
+    ref.current?.setSelectionRange(caret, caret);
+    setCaret(null);
+  }, [caret, ref]);
   const emojis = [
     ['😀', 'Grinning face'],
     ['😊', 'Smiling face'],
@@ -106,10 +115,7 @@ export function Composer({
     speech.stop();
     onChange(value.slice(0, start) + emoji + value.slice(end));
     setEmojiAnchor(null);
-    requestAnimationFrame(() => {
-      ref.current?.focus();
-      ref.current?.setSelectionRange(start + emoji.length, start + emoji.length);
-    });
+    setCaret(start + emoji.length);
   };
   const mentions = useAssistantMentions(value, disabled || sending ? [] : assistants, selectedAssistantId, onMention);
   const slash = useSlashCommands(value, commands && !disabled && !sending);
@@ -117,19 +123,13 @@ export function Composer({
   const apply = (text: string) => {
     speech.stop();
     onChange(text);
-    requestAnimationFrame(() => {
-      ref.current?.focus();
-      ref.current?.setSelectionRange(text.length, text.length);
-    });
+    setCaret(text.length);
   };
   const pick = (bot: SharedAssistant) => {
     speech.stop();
     const next = mentions.select(bot);
     onChange(next.value);
-    requestAnimationFrame(() => {
-      ref.current?.focus();
-      ref.current?.setSelectionRange(next.caret, next.caret);
-    });
+    setCaret(next.caret);
   };
   return (
     <Stack

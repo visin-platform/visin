@@ -1,5 +1,13 @@
 import React, { useRef, useState } from 'react';
-import { PageHeader, ConfirmDialog, Loader, QueryState, ResponsiveActions, StatusChip } from '@visin/frontend-core';
+import {
+  PageHeader,
+  ConfirmDialog,
+  Loader,
+  QueryState,
+  ResponsiveActions,
+  StatusChip,
+  useFocusAfterClose
+} from '@visin/frontend-core';
 import { Alert, Box, Chip, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material';
 import { Delete, Key, Visibility, Block } from '@mui/icons-material';
 import { CreateApiKeyDialog, ShowTokenDialog } from '../apiKeys/ApiKeyDialogs';
@@ -10,7 +18,6 @@ import {
   useRevealApiKey,
   useRevokeApiKey
 } from '../../queries/useApiKeys';
-import { useFocusAfterClose } from '../../hooks/useFocusAfterClose';
 import { ApiKey, ApiKeyScope, SCOPE_DESCRIPTIONS, statusOf } from '../../types/apiKey';
 
 type PendingConfirm = { kind: 'revoke' | 'delete'; key: ApiKey };

@@ -70,7 +70,8 @@
     "visin/no-theme-palette": "error",
     "visin/no-taxonomy-literals": "error",
     "visin/no-hand-error-message": "error",
-    "visin/no-hand-query-state": "error"
+    "visin/no-hand-query-state": "error",
+    "visin/no-deferred-focus": "error"
   },
   "overrides": [
     {
@@ -81,7 +82,8 @@
         "visin/no-theme-palette": "off",
         "visin/no-taxonomy-literals": "off",
         "visin/no-hand-error-message": "off",
-        "visin/no-hand-query-state": "off"
+        "visin/no-hand-query-state": "off",
+        "visin/no-deferred-focus": "off"
       }
     }
   ],

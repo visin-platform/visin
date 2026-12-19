@@ -182,3 +182,24 @@ test('requires a name for a Select', () => {
     (status, output) => assert.equal(status, 0, output)
   );
 });
+test('rejects focus moved on a timer, which races a closing dialog', () => {
+  for (const call of [
+    'requestAnimationFrame(() => list.current?.focus())',
+    'window.requestAnimationFrame(() => { list.current.focus(); })',
+    'setTimeout(function () { list.current?.focus(); }, 0)',
+    'queueMicrotask(() => list.current?.focus())'
+  ]) {
+    lint(
+      `import { useRef } from "react"; export function Example() { const list = useRef<HTMLDivElement>(null); const close = () => ${call}; return <div ref={list} onClick={close} />; }`,
+      (status, output) => {
+        assert.notEqual(status, 0, call);
+        assert.match(output, /visin\(no-deferred-focus\)/, call);
+      }
+    );
+  }
+});
+test('accepts a timer that moves no focus, and focus from an effect', () =>
+  lint(
+    'import { useEffect, useRef } from "react"; export function Example() { const list = useRef<HTMLDivElement>(null); useEffect(() => { list.current?.focus(); const id = requestAnimationFrame(() => list.current?.scrollIntoView()); return () => cancelAnimationFrame(id); }, []); return <div ref={list} />; }',
+    (status, output) => assert.equal(status, 0, output)
+  ));

@@ -35,7 +35,8 @@ import {
   QueryState,
   SearchField,
   ResultsPagination,
-  TableRegion
+  TableRegion,
+  useFocusAfterClose
 } from '@visin/frontend-core';
 import StatusChip from '../components/StatusChip';
 import { useUserNames } from '../queries/useUserNames';
@@ -297,6 +298,7 @@ function UserDialog({ user, close }: { user: User; close: () => void }) {
     path: string;
     method: 'DELETE' | 'POST';
   } | null>(null);
+  const focusAfterClose = useFocusAfterClose(pendingRevoke !== null);
   const detail = useUser(user._id);
   const actorName = useUserNames(detail.data?.history?.map((h) => h.actorId) ?? []);
   useEffect(() => {
@@ -513,9 +515,9 @@ function UserDialog({ user, close }: { user: User; close: () => void }) {
                   { path, method },
                   {
                     onSuccess: () => {
-                      setPendingRevoke(null);
                       const heading = path.includes('/keys/') ? keysHeading : sessionsHeading;
-                      requestAnimationFrame(() => heading.current?.focus());
+                      focusAfterClose(() => heading.current);
+                      setPendingRevoke(null);
                     }
                   }
                 );

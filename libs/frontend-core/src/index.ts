@@ -4,6 +4,7 @@ export { createApiClient, ApiError, unwrap } from './apiClient';
 export { createApiKeyService } from './apiKeys';
 export type { ApiKey, CreateApiKeyRequest, CreatedApiKey } from './apiKeys';
 export { usePageTitle } from './hooks/usePageTitle';
+export { useFocusAfterClose } from './hooks/useFocusAfterClose';
 export { ObservabilityGate, ObservabilityPageViews } from './components/Observability';
 export { clearVisits, readVisits, recordVisit, useRecentVisits, useTrackVisit } from './recentVisits';
 export type { Visit, VisitKind } from './recentVisits';

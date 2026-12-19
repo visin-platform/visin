@@ -29,7 +29,7 @@ Rules for one part of the stack live beside it, and load when you work there. Re
 The conventions a machine can check are lint rules in [scripts/oxlint-visin.mjs](scripts/oxlint-visin.mjs)
 (`visin/no-color-literals`, `no-mui-alpha`, `no-theme-palette`, `no-taxonomy-literals`, `no-bare-fetch`,
 `no-hand-envelope`, `no-unchecked-body`, `no-inline-query-key`, `no-hand-error-message`,
-`no-hand-query-state`, `icon-button-name`, `select-name`). When a new
+`no-hand-query-state`, `no-deferred-focus`, `icon-button-name`, `select-name`). When a new
 rule can be checked that way, add it there rather than only writing it down.
 
 ## Commands
