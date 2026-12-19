@@ -1,5 +1,22 @@
 # Visin Changelog
 
+## [3.4.0](https://github.com/visin-platform/visin/compare/v3.3.0...v3.4.0) (2026-12-19)
+
+### Features
+
+* **assistant:** answer "open this" with links instead of moving the page ([bd1557b](https://github.com/visin-platform/visin/commit/bd1557b72fe95da4cde0dbf70542f7422c9ef0ae))
+
+### Bug Fixes
+
+* **account:** focus the list after the confirm dialog has closed, not on a racing animation frame ([e809e17](https://github.com/visin-platform/visin/commit/e809e174afed9707f79fd72a3d1a1b994f3441c0))
+* **fronts:** move focus only after a dialog closes, and fail lint on focus set from a timer ([6e8b162](https://github.com/visin-platform/visin/commit/6e8b16250e979e291bc68229fd0aa2e64b0a3d49))
+
+### Chores
+
+* **deps:** upgrade dependencies to latest, moving to TypeScript 7 and OpenTelemetry 3 ([8c38b52](https://github.com/visin-platform/visin/commit/8c38b527b66027d4901fea2872d7eebdaaba10c7))
+* **release:** @visin/backend-core 2.1.1 ([ac8ce73](https://github.com/visin-platform/visin/commit/ac8ce73f5c48a5f834f2d3985f0a776785038bf8))
+* **release:** @visin/frontend-core 2.2.1 ([52a74c2](https://github.com/visin-platform/visin/commit/52a74c255394f89ba81d925e0ac0528a4b8fe3f3))
+
 ## [3.3.0](https://github.com/visin-platform/visin/compare/v3.2.0...v3.3.0) (2026-12-14)
 
 ### Features
