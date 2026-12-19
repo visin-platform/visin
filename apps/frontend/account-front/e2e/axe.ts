@@ -11,6 +11,23 @@ export async function scanAccessibility(page: Page, selector?: string) {
     'wcag22aa'
   ]);
   if (selector) builder.include(selector);
+  // A dialog or menu that is still fading in reads as low contrast: measure the settled page.
+  // Only running, finite ones: a paused animation and a spinner never finish, and a cancelled
+  // transition rejects. Capped, so a page that keeps starting new ones is still scanned.
+  await page.evaluate(() =>
+    Promise.race([
+      Promise.allSettled(
+        document
+          .getAnimations()
+          .filter(
+            (animation) =>
+              animation.playState === 'running' && animation.effect?.getComputedTiming().endTime !== Infinity
+          )
+          .map((animation) => animation.finished)
+      ),
+      new Promise((resolve) => setTimeout(resolve, 2000))
+    ])
+  );
   const report = await builder.analyze();
   if (report.incomplete.length) {
     await test.info().attach('axe-manual-review', {

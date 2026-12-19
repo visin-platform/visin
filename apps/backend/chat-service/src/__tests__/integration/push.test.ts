@@ -1,5 +1,5 @@
 import '../helpers/mocks';
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 import { vi, type Mock } from 'vitest';
 import { Conversation } from '../../models/Conversation';
 import { Message } from '../../models/Message';
@@ -10,8 +10,12 @@ import { MAX_FAILURES, resetPushConfig, sendToUsers } from '../../services/pushS
 import { base, create, request, setupChatTests } from '../helpers/testServer';
 
 vi.mock('web-push', async () => {
-  const actual = await vi.importActual<{ default: typeof import('web-push') }>('web-push');
-  return { default: { ...actual.default, sendNotification: vi.fn(async () => ({ statusCode: 201 })) } };
+  const actual = await vi.importActual<typeof import('web-push')>('web-push');
+  return {
+    ...actual,
+    sendNotification: vi.fn(async () => ({ statusCode: 201 })),
+    setVapidDetails: vi.fn(actual.setVapidDetails)
+  };
 });
 
 setupChatTests();
@@ -95,11 +99,10 @@ describe('signing keys', () => {
   });
 
   it("signs as the deployment's https origin, not a local development one listed first", async () => {
-    const setDetails = vi.spyOn(webpush, 'setVapidDetails');
+    const setDetails = vi.mocked(webpush.setVapidDetails);
     process.env.CORS_ORIGIN = 'http://localhost:3004, https://app.example.test';
     expect((await request<{ enabled: boolean }>('/push/config')).body.data.enabled).toBe(true);
     expect(setDetails.mock.calls.at(-1)?.[0]).toBe('https://app.example.test');
-    setDetails.mockRestore();
   });
 
   it('is unavailable when the contact address is not a mailto: or a URL', async () => {

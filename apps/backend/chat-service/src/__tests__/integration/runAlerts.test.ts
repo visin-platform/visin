@@ -1,13 +1,13 @@
 import '../helpers/mocks';
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 import { vi, type Mock } from 'vitest';
 import { PushPreference } from '../../models/PushPreference';
 import { PushSubscription } from '../../models/PushSubscription';
 import { base, request, setupChatTests } from '../helpers/testServer';
 
 vi.mock('web-push', async () => {
-  const actual = await vi.importActual<{ default: typeof import('web-push') }>('web-push');
-  return { default: { ...actual.default, sendNotification: vi.fn(async () => ({ statusCode: 201 })) } };
+  const actual = await vi.importActual<typeof import('web-push')>('web-push');
+  return { ...actual, sendNotification: vi.fn(async () => ({ statusCode: 201 })) };
 });
 
 setupChatTests();

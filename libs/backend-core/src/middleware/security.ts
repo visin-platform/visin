@@ -1,5 +1,5 @@
 import helmet from 'helmet';
-import rateLimit, { Options as RateLimitOptions } from 'express-rate-limit';
+import { rateLimit, type Options as RateLimitOptions } from 'express-rate-limit';
 
 /**
  * Standard security headers (helmet) for all services.

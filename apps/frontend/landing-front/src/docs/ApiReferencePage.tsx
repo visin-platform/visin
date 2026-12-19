@@ -60,6 +60,9 @@ export default function ApiReferencePage() {
             '--scalar-color-red': '#b91c1c',
             '--scalar-color-yellow': '#854d0e',
             '--scalar-color-orange': '#9a3412',
+            // Scalar derives these from orange with its own lightness, which falls under AA.
+            '--scalar-code-number': '#9a3412',
+            '--scalar-code-function': '#9a3412',
             '--scalar-sidebar-search-color': '#475569'
           }
         }}

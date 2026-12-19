@@ -1,7 +1,7 @@
 import express, { Express, Request } from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { securityHeaders } from '../middleware/security';
 import { requestLogger } from '../middleware/requestLogger';
 import { metricsHandler, metricsMiddleware } from '../metrics';

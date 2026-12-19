@@ -1,21 +1,20 @@
 import { vi } from 'vitest';
 const {
   providerCtorMock,
-  registerMock,
+  setProviderMock,
   getTracerMock,
   batchCtorMock,
   parentBasedCtorMock,
   ratioCtorMock,
   exporterCtorMock
 } = vi.hoisted(() => {
-  const registerMock = vi.fn();
+  const setProviderMock = vi.fn(() => true);
   const getTracerMock = vi.fn(function (name: string) {
     return { tracerFor: name };
   });
   const providerCtorMock = vi.fn().mockImplementation(function (options: unknown) {
     return {
       __options: options,
-      register: registerMock,
       getTracer: getTracerMock
     };
   });
@@ -33,7 +32,7 @@ const {
   });
   return {
     providerCtorMock,
-    registerMock,
+    setProviderMock,
     getTracerMock,
     batchCtorMock,
     parentBasedCtorMock,
@@ -47,9 +46,14 @@ const {
  * identifies the service). tracing.test.ts runs the real SDK end to end.
  */
 
-vi.mock('@opentelemetry/sdk-trace-node', async () => {
+vi.mock('@opentelemetry/api', async () => {
+  const actual = await vi.importActual<typeof import('@opentelemetry/api')>('@opentelemetry/api');
+  const trace = Object.assign(Object.create(actual.trace), { setGlobalTracerProvider: setProviderMock });
+  return { ...actual, trace };
+});
+vi.mock('@opentelemetry/sdk-trace', async () => {
   const module = await (() => ({
-    NodeTracerProvider: providerCtorMock,
+    TracerProvider: providerCtorMock,
     BatchSpanProcessor: batchCtorMock,
     ParentBasedSampler: parentBasedCtorMock,
     TraceIdRatioBasedSampler: ratioCtorMock
@@ -121,7 +125,8 @@ describe('initTracer', () => {
 
     expect(exporterCtorMock).not.toHaveBeenCalled();
     expect(providerCtorMock.mock.calls[0][0].spanProcessors).toEqual([]);
-    expect(registerMock).toHaveBeenCalledTimes(1);
+    expect(setProviderMock).toHaveBeenCalledTimes(1);
+    expect(setProviderMock).toHaveBeenCalledWith(providerCtorMock.mock.results[0].value);
   });
 
   it('exports in batches over OTLP/HTTP to the endpoint', async () => {

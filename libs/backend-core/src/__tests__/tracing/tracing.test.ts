@@ -7,7 +7,7 @@ const { exported } = vi.hoisted(() => {
  * The real OpenTelemetry SDK, with the OTLP exporter swapped for one that keeps
  * the spans, so what a request and a query leave in a trace can be read back.
  */
-import type { ReadableSpan } from '@opentelemetry/sdk-trace-node';
+import type { ReadableSpan } from '@opentelemetry/sdk-trace';
 
 vi.mock('@opentelemetry/exporter-trace-otlp-http', async () => {
   const module = await (() => ({

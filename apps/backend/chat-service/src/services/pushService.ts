@@ -1,5 +1,5 @@
 import { decryptSecret, encryptSecret, isEncryptionConfigured, logger, errorMessage } from '@visin/backend-core';
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 import { DeploymentSecret } from '../models/DeploymentSecret';
 import { PushSubscription } from '../models/PushSubscription';
 

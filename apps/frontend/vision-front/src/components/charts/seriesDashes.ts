@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { SxProps, Theme } from '@mui/material';
 import { labelMarkClasses, legendClasses, lineClasses } from '@mui/x-charts';
 
@@ -24,7 +25,9 @@ export function withDistinctDashes<T extends { color: string }>(series: T[]): (T
  * (`data-series`) and the legend item.
  */
 export function dashedSeriesSx(series: { id: string; dash?: string }[]): SxProps<Theme> {
-  return Object.fromEntries(
+  // Built as a plain record first: TypeScript 7 gives up ("union type that is too
+  // complex") inferring these entries straight against SxProps.
+  const rules: Record<string, CSSProperties> = Object.fromEntries(
     series
       .filter((item) => item.dash)
       .flatMap(({ id, dash }) => {
@@ -47,4 +50,5 @@ export function dashedSeriesSx(series: { id: string; dash?: string }[]): SxProps
         ];
       })
   );
+  return rules;
 }

@@ -9,7 +9,7 @@ cache
 
 # Written by a test from the Zod schemas; formatting it would churn on every regenerate
 **/docs/generated/
-# Written by tools/openapi-types from the API specs
+# Written by scripts/openapi-types.mjs from the API specs
 **/src/types/generated/
 # Written by scripts; a reformatted copy would fail its own drift check
 CHANGELOG.md

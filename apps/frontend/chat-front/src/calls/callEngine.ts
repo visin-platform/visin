@@ -94,6 +94,7 @@ export class CallEngine {
   private sending: Promise<void> = Promise.resolve();
   private receiving: Promise<void> = Promise.resolve();
   private lingerTimer: ReturnType<typeof setTimeout> | null = null;
+  // oxlint-disable-next-line no-unused-private-class-members -- read as this[name] in clearTimer
   private connectTimer: ReturnType<typeof setTimeout> | null = null;
   private recoverTimer: ReturnType<typeof setTimeout> | null = null;
   private disposed = false;

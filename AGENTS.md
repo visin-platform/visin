@@ -8,8 +8,7 @@ apps/backend/{admin,assistant,auth,chat,dataset,file,group,label,mcp,vision}-ser
 apps/frontend/{account,admin,auth,chat,label,landing,shell,vision}-front  React + Vite + MUI
 libs/backend-core     @visin/backend-core   — shared Express middleware/app bootstrap
 libs/frontend-core    @visin/frontend-core  — shared auth/API-client/React components
-scripts/              repo-wide checks, release, diagrams, the `visin` oxlint plugin
-tools/openapi-types   API types generated from vision-service's spec (its own TypeScript 5)
+scripts/              repo-wide checks, release, diagrams, front API types, the `visin` oxlint plugin
 compose.yml           the whole stack, zero-config; per-service compose.yml alongside each app
 ```
 

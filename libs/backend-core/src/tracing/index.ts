@@ -1,11 +1,13 @@
 import { context, propagation, trace, SpanKind, SpanStatusCode, type Tracer } from '@opentelemetry/api';
 import type { NextFunction, Request, Response } from 'express';
 import {
-  NodeTracerProvider,
+  TracerProvider,
   BatchSpanProcessor,
   ParentBasedSampler,
   TraceIdRatioBasedSampler
-} from '@opentelemetry/sdk-trace-node';
+} from '@opentelemetry/sdk-trace';
+import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
+import { CompositePropagator, W3CBaggagePropagator, W3CTraceContextPropagator } from '@opentelemetry/core';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
 import { resourceFromAttributes } from '@opentelemetry/resources';
 import { ATTR_SERVICE_NAME, ATTR_SERVICE_VERSION } from '@opentelemetry/semantic-conventions';
@@ -36,16 +38,24 @@ export const sampleRatio = (env: NodeJS.ProcessEnv = process.env): number => {
 export const initTracer = (serviceName: string): Tracer => {
   const url = process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT;
 
-  const provider = new NodeTracerProvider({
+  const provider = new TracerProvider({
     sampler: new ParentBasedSampler({ root: new TraceIdRatioBasedSampler(sampleRatio()) }),
     resource: resourceFromAttributes({
       [ATTR_SERVICE_NAME]: serviceName,
       [ATTR_SERVICE_VERSION]: appVersion(),
       'deployment.environment': process.env.NODE_ENV || 'development'
     }),
-    spanProcessors: url ? [new BatchSpanProcessor(new OTLPTraceExporter({ url }))] : []
+    spanProcessors: url ? [new BatchSpanProcessor({ exporter: new OTLPTraceExporter({ url }) })] : []
   });
-  provider.register();
+  // What the 2.x NodeTracerProvider's register() did: the 3.x SDK leaves the
+  // context manager and the propagator to the caller. Without the first, a span
+  // started inside a request has no parent; without the second, no `traceparent`
+  // is read from a caller or forwarded by fetchWithTimeout.
+  context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable());
+  propagation.setGlobalPropagator(
+    new CompositePropagator({ propagators: [new W3CTraceContextPropagator(), new W3CBaggagePropagator()] })
+  );
+  trace.setGlobalTracerProvider(provider);
 
   return provider.getTracer(serviceName);
 };

@@ -1,7 +1,7 @@
 import '../helpers/mocks';
 import { createHmac } from 'node:crypto';
 import { fetchWithTimeout } from '@visin/backend-core';
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 import { vi, type Mock } from 'vitest';
 import { Call } from '../../models/Call';
 import { CallSignal } from '../../models/CallSignal';
@@ -13,8 +13,8 @@ import { DROP_GRACE_MS, RING_TIMEOUT_MS, finishIfLive, formatDuration, sweepCall
 import { base, create, request, setupChatTests } from '../helpers/testServer';
 
 vi.mock('web-push', async () => {
-  const actual = await vi.importActual<{ default: typeof import('web-push') }>('web-push');
-  return { default: { ...actual.default, sendNotification: vi.fn(async () => ({ statusCode: 201 })) } };
+  const actual = await vi.importActual<typeof import('web-push')>('web-push');
+  return { ...actual, sendNotification: vi.fn(async () => ({ statusCode: 201 })) };
 });
 
 setupChatTests();
