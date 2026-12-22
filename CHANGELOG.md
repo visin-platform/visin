@@ -1,5 +1,13 @@
 # Visin Changelog
 
+## [3.4.1](https://github.com/visin-platform/visin/compare/v3.4.0...v3.4.1) (2026-12-22)
+
+### Chores
+
+* **deps:** upgrade mongoose to 9.13, jsdom to 31 and the rest to latest, fixing all open security alerts ([e39aa68](https://github.com/visin-platform/visin/commit/e39aa68ccae1e2184ec88ac98661538f6482805a))
+* **release:** @visin/backend-core 2.1.2 ([a98f50b](https://github.com/visin-platform/visin/commit/a98f50b80ff8d9d11371399c731f57ce68a8586e))
+* **release:** @visin/frontend-core 2.2.2 ([10e014a](https://github.com/visin-platform/visin/commit/10e014a7d4043b30cfee914b33fdaa34f0edf611))
+
 ## [3.4.0](https://github.com/visin-platform/visin/compare/v3.3.0...v3.4.0) (2026-12-19)
 
 ### Features
