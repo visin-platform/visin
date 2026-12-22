@@ -283,6 +283,8 @@ describe('LandingPage section links', () => {
 });
 
 describe('LandingPage mobile menu', () => {
+  // jsdom's screen is always 1024px wide, where the CSS hides this button: hidden, it has a label but no role name.
+  const openMenu = () => screen.getByLabelText(/open menu/i);
   // The drawer unmounts after its close transition, so closure is awaited.
   const expectDrawerClosed = () =>
     waitFor(() => expect(screen.queryByRole('button', { name: /close menu/i })).not.toBeInTheDocument());
@@ -290,7 +292,7 @@ describe('LandingPage mobile menu', () => {
   it('opens and closes the drawer', async () => {
     render(<LandingPage />);
 
-    fireEvent.click(screen.getByRole('button', { name: /open menu/i }));
+    fireEvent.click(openMenu());
     const drawer = screen.getByRole('presentation');
     expect(within(drawer).getByRole('link', { name: 'Product' })).toBeInTheDocument();
 
@@ -301,7 +303,7 @@ describe('LandingPage mobile menu', () => {
   it('closes the drawer when a link inside it is followed', async () => {
     render(<LandingPage />);
 
-    fireEvent.click(screen.getByRole('button', { name: /open menu/i }));
+    fireEvent.click(openMenu());
     fireEvent.click(within(screen.getByRole('presentation')).getByRole('link', { name: 'Product' }));
 
     await expectDrawerClosed();
@@ -310,7 +312,7 @@ describe('LandingPage mobile menu', () => {
   it('closes the drawer on Escape', async () => {
     render(<LandingPage />);
 
-    fireEvent.click(screen.getByRole('button', { name: /open menu/i }));
+    fireEvent.click(openMenu());
     fireEvent.keyDown(screen.getByRole('presentation'), { key: 'Escape', code: 'Escape' });
 
     await expectDrawerClosed();
@@ -319,7 +321,7 @@ describe('LandingPage mobile menu', () => {
   it('closes the drawer when the app link inside it is followed', async () => {
     render(<LandingPage />);
 
-    fireEvent.click(screen.getByRole('button', { name: /open menu/i }));
+    fireEvent.click(openMenu());
     const drawer = screen.getByRole('presentation');
     fireEvent.click(within(drawer).getByRole('link', { name: /^explore$/i }));
 

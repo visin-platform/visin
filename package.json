@@ -50,14 +50,14 @@
     "release": "node scripts/release.mjs"
   },
   "devDependencies": {
-    "@redocly/openapi-core": "^2.73.0",
+    "@redocly/openapi-core": "^2.98.0",
     "ajv": "^8.20.0",
-    "concurrently": "^10.0.6",
-    "prettier": "^3.9.10",
-    "oxlint": "^1.98.0",
+    "concurrently": "^10.1.0",
+    "prettier": "^3.10.3",
+    "oxlint": "^1.99.0",
     "conventional-changelog": "^8.1.3",
     "conventional-recommended-bump": "^12.1.0",
-    "conventional-changelog-conventionalcommits": "^10.4.0",
+    "conventional-changelog-conventionalcommits": "^10.4.3",
     "semver": "^7.8.5"
   },
   "optionalDependencies": {

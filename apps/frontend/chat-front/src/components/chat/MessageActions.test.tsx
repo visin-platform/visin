@@ -2,6 +2,9 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { expect, it, vi } from 'vitest';
 import { MessageActions } from './MessageActions';
 import type { Message } from '../../types/chat';
+
+// jsdom always reports a mouse, so the CSS hides the menu entries meant for a long press. A hidden element has no role
+// name: those entries are found by their text or label, and asserted absent the same way.
 const message: Message = {
   _id: 'm1',
   senderId: 'alice',
@@ -69,8 +72,8 @@ it("offers no reaction on an assistant's answer, in the row beside it or in its 
   render(<MessageActions message={answer} userId="bob" onCopy={vi.fn()} onReply={vi.fn()} onReact={vi.fn()} />);
   expect(screen.queryByRole('button', { name: 'React to message' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Message actions' }));
-  expect(screen.queryByRole('group', { name: 'Quick reactions' })).toBeNull();
-  expect(screen.queryByRole('button', { name: /^React / })).toBeNull();
+  expect(screen.queryByLabelText('Quick reactions')).toBeNull();
+  expect(screen.queryByLabelText(/^React /)).toBeNull();
 });
 
 it('treats an answer like any message beside it, and keeps copy and save in its menu', async () => {
@@ -95,7 +98,7 @@ it('treats an answer like any message beside it, and keeps copy and save in its 
   expect(save).toHaveBeenCalledWith(answer);
   await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
   fireEvent.click(screen.getByRole('button', { name: 'Message actions' }));
-  fireEvent.click(screen.getByRole('menuitem', { name: 'Select text' }));
+  fireEvent.click(screen.getByText('Select text'));
   expect(select).toHaveBeenCalledWith('Peak at 42.');
   view.unmount();
   render(<MessageActions message={{ ...answer, findingId: 'f1' }} onCopy={copy} onReply={reply} onSave={save} />);
@@ -110,7 +113,7 @@ it('reacts from the menu’s quick row, and offers nothing for a notice', async 
   );
   fireEvent.click(screen.getByRole('button', { name: 'Message actions' }));
   fireEvent.click(
-    within(screen.getByRole('group', { name: 'Quick reactions' })).getByRole('button', { name: 'React 🔥' })
+    within(screen.getByLabelText('Quick reactions')).getByRole('button', { name: 'React 🔥', hidden: true })
   );
   await waitFor(() => expect(react).toHaveBeenCalledWith(message, '🔥'));
   view.unmount();
@@ -122,13 +125,13 @@ it('offers to edit and ask again only where it is given, as an icon and in the m
   const view = render(<MessageActions message={message} own onCopy={vi.fn()} onReply={vi.fn()} />);
   expect(screen.queryByRole('button', { name: 'Edit question' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Message actions' }));
-  expect(screen.queryByRole('menuitem', { name: 'Edit and ask again' })).toBeNull();
+  expect(screen.queryByText('Edit and ask again')).toBeNull();
   view.unmount();
 
   render(<MessageActions message={message} own onCopy={vi.fn()} onReply={vi.fn()} onEdit={edit} />);
   fireEvent.click(screen.getByRole('button', { name: 'Edit question' }));
   expect(edit).toHaveBeenCalledWith(message);
   fireEvent.click(screen.getByRole('button', { name: 'Message actions' }));
-  fireEvent.click(screen.getByRole('menuitem', { name: 'Edit and ask again' }));
+  fireEvent.click(screen.getByText('Edit and ask again'));
   expect(edit).toHaveBeenCalledTimes(2);
 });

@@ -141,8 +141,9 @@ describe('docs pages', () => {
 
     const heading = article().getByRole('heading', { level: 2, name: /create a pipeline key/i });
     expect(heading).toHaveAttribute('id', 'create-a-pipeline-key');
-    const outline = within(screen.getByRole('navigation', { name: 'On this page' }));
-    expect(outline.getByRole('link', { name: 'Create a pipeline key' })).toHaveAttribute(
+    // Shown from 1200px; jsdom's screen is 1024px, so it is found by its label.
+    const outline = within(screen.getByLabelText('On this page'));
+    expect(outline.getByRole('link', { name: 'Create a pipeline key', hidden: true })).toHaveAttribute(
       'href',
       '#create-a-pipeline-key'
     );

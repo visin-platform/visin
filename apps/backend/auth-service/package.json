@@ -26,7 +26,7 @@
     "express-rate-limit": "^8.7.6",
     "google-auth-library": "^11.4.1",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "~9.10.4"
+    "mongoose": "~9.13.6"
   },
   "devDependencies": {
     "@types/cookie-parser": "^1.4.10",
@@ -40,7 +40,7 @@
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "yaml": "^2.9.1",
-    "oxlint": "^1.98.0",
+    "oxlint": "^1.99.0",
     "vitest": "^5.1.2",
     "@vitest/coverage-istanbul": "^5.1.2"
   },

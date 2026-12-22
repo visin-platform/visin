@@ -315,6 +315,8 @@ describe('headings', () => {
 });
 
 describe('DocsSidebar', () => {
+  // jsdom's screen is always 1024px wide, where the CSS hides the phone's button.
+  const menuButton = () => screen.getByRole('button', { name: 'Docs menu', hidden: true });
   // The drawer unmounts after its close transition, so closure is awaited.
   const expectDrawerClosed = () => waitFor(() => expect(screen.queryByRole('presentation')).not.toBeInTheDocument());
 
@@ -325,7 +327,7 @@ describe('DocsSidebar', () => {
       </MemoryRouter>
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Docs menu' }));
+    fireEvent.click(menuButton());
     const drawer = within(screen.getByRole('presentation'));
     fireEvent.click(drawer.getByRole('link', { name: 'Authentication' }));
     await expectDrawerClosed();
@@ -338,7 +340,7 @@ describe('DocsSidebar', () => {
       </MemoryRouter>
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Docs menu' }));
+    fireEvent.click(menuButton());
     fireEvent.keyDown(screen.getByRole('presentation'), { key: 'Escape', code: 'Escape' });
     await expectDrawerClosed();
   });
@@ -379,7 +381,8 @@ describe('Outline', () => {
       </>
     );
 
-    const outline = within(screen.getByRole('navigation', { name: 'On this page' }));
+    // Shown from 1200px; jsdom's screen is 1024px, so it is found by its label.
+    const outline = within(screen.getByLabelText('On this page'));
     const detail = document.getElementById('detail')!;
     act(() =>
       notify(
@@ -387,7 +390,7 @@ describe('Outline', () => {
         {} as IntersectionObserver
       )
     );
-    expect(outline.getByRole('link', { name: 'Detail' })).not.toHaveAttribute('aria-current');
+    expect(outline.getByRole('link', { name: 'Detail', hidden: true })).not.toHaveAttribute('aria-current');
 
     act(() =>
       notify(
@@ -395,8 +398,8 @@ describe('Outline', () => {
         {} as IntersectionObserver
       )
     );
-    expect(outline.getByRole('link', { name: 'Detail' })).toHaveAttribute('aria-current', 'location');
-    expect(outline.getByRole('link', { name: 'First' })).not.toHaveAttribute('aria-current');
+    expect(outline.getByRole('link', { name: 'Detail', hidden: true })).toHaveAttribute('aria-current', 'location');
+    expect(outline.getByRole('link', { name: 'First', hidden: true })).not.toHaveAttribute('aria-current');
 
     unmount();
     expect(disconnect).toHaveBeenCalled();

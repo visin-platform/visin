@@ -74,7 +74,7 @@
     "ajv-formats": "^3.0.1",
     "express": "^5.2.1",
     "ioredis": "^6.0.0",
-    "mongoose": "^9.10.4",
+    "mongoose": "^9.13.0",
     "yaml": "^2.9.1"
   },
   "peerDependenciesMeta": {
@@ -101,8 +101,8 @@
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
     "ioredis": "6.2.0",
-    "mongoose": "~9.10.4",
-    "oxlint": "^1.98.0",
+    "mongoose": "~9.13.6",
+    "oxlint": "^1.99.0",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2",
     "yaml": "^2.9.1"
